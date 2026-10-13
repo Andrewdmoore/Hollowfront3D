@@ -16,6 +16,8 @@ extends Node3D
 ##     crackle and pool water. Streams load from AUDIO_* paths when the files exist. Wind gusts (a slow noise) swell
 ##     the wind volume and speed up the dust; it's louder on high, exposed ground.
 ##  7. Dusk (and a little at dawn): thicker fog and more ash, driven by DayNightCycle.time_of_day.
+##  8. The Last Light cantina: a faint volumetric haze under the dome (lit by the bar's own lamps), the hub's slow vent
+##     fan, and old screens that stutter now and then.
 
 const AUDIO_WIND := "res://assets/audio/ambient/wind_outside.ogg"
 const AUDIO_HUM := "res://assets/audio/ambient/station_hum.ogg"
@@ -25,7 +27,7 @@ const AUDIO_POOL := "res://assets/audio/ambient/pool_water.ogg"
 ## Perimeter wall bounds (Godot XZ); ash is lighter inside them.
 const PERIMETER := Rect2(-31.0, -20.6, 61.6, 42.2)
 const INTERIOR_FLOORS := ["Hub_Floor", "Corridor_A_Floor", "Corridor_B_Floor", "Corridor_C_Floor",
-	"Building_A_Floor", "Building_B_Floor", "Building_C_Floor"]
+	"Building_A_Floor", "Building_B_Floor", "Building_C_Floor", "Corridor_D_Floor", "LastLight_Floor"]
 const INTERIOR_HEIGHT := 3.5
 const STACKS := ["Wastes_Foundry_Stack_01", "Wastes_Foundry_Stack_02", "Wastes_Foundry_Stack_03", "Wastes_Foundry_Stack_04"]
 ## Zone smoke sources: [mesh, colour, particle size, amount].
@@ -42,6 +44,12 @@ const DUST_RADIUS := 110.0
 const ZONE_ASH_DISTANCE := 250.0
 const ZONE_ASH_BOOST := 1.35
 const ZONE_BEACONS := 39
+## The cantina's haze: two crossed boxes inside the rounded walls, [size along the floor's local x, z] (m).
+const CANTINA_HAZE := [Vector2(12.8, 2.6), Vector2(6.8, 8.6)]
+const CANTINA_HAZE_HEIGHT := 2.4
+const CANTINA_HAZE_DENSITY := 0.07
+const CANTINA_FAN_SPEED := 0.6        # rad/s
+const CANTINA_SCREENS := ["LastLight_WallScreens_Screen_NoCol", "LastLight_Hub_Screens_NoCol"]
 
 @export var day_night: DayNightCycle
 @export var world_environment: WorldEnvironment
@@ -75,6 +83,7 @@ var _dust_anchors := PackedVector3Array()
 var _dust: Array[GPUParticles3D] = []
 var _dust_slot: PackedInt32Array = []   # anchor index per pooled emitter (-1 = unused)
 var _dust_timer := 0.0
+var _cantina_fan: Node3D
 
 
 func _ready() -> void:
@@ -88,6 +97,7 @@ func _ready() -> void:
 	_build_smoke()
 	_build_campfire()
 	_build_pulses()
+	_build_cantina()
 	_build_audio()
 	if day_night:
 		day_night.time_of_day.connect(_on_time_of_day)
@@ -118,6 +128,8 @@ func _process(delta: float) -> void:
 		d.speed_scale = gust
 	if world_environment and world_environment.environment:
 		world_environment.environment.fog_density = _base_fog * lerpf(1.0, dusk_fog_multiplier, dusk)
+	if _cantina_fan:
+		_cantina_fan.rotate_object_local(Vector3.UP, delta * CANTINA_FAN_SPEED)
 	for p in _pulsing:
 		(p[0] as StandardMaterial3D).emission_energy_multiplier = float(p[1]) * float((p[2] as Callable).call(_t))
 	if _wind_player:
@@ -518,6 +530,46 @@ func _pulse_mesh(mesh_name: String, f: Callable) -> void:
 	var mat := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	mi.material_override = mat
 	_pulsing.append([mat, mat.emission_energy_multiplier, f])
+
+
+# ------------------------------------------------------------------ 8. The Last Light
+
+func _build_cantina() -> void:
+	var floor_mi := _find_mesh("LastLight_Floor")
+	if floor_mi == null:
+		return
+	# haze: local volumetric fog only (global density stays 0), so it shows just under the dome and catches the lamps
+	if world_environment and world_environment.environment:
+		var env := world_environment.environment
+		if not env.volumetric_fog_enabled:
+			env.volumetric_fog_enabled = true
+			env.volumetric_fog_density = 0.0
+	var fog_mat := FogMaterial.new()
+	fog_mat.density = CANTINA_HAZE_DENSITY
+	fog_mat.albedo = Color(0.82, 0.74, 0.64)
+	fog_mat.edge_fade = 0.35
+	var centre := floor_mi.global_transform * Vector3(0.0, 0.1 + CANTINA_HAZE_HEIGHT * 0.5, 0.0)
+	for i in CANTINA_HAZE.size():
+		var fog := FogVolume.new()
+		fog.name = "CantinaHaze_%d" % (i + 1)
+		fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		fog.size = Vector3(CANTINA_HAZE[i].x, CANTINA_HAZE_HEIGHT, CANTINA_HAZE[i].y)
+		fog.material = fog_mat
+		add_child(fog)
+		fog.global_transform = Transform3D(floor_mi.global_basis.orthonormalized(), centre)
+	_cantina_fan = _find_mesh("LastLight_Hub_Fan_NoCol")
+	# old screens: steady with a faint scan wobble, and every so often a stutter
+	var screen_noise := FastNoiseLite.new()
+	screen_noise.frequency = 0.6
+	for i in CANTINA_SCREENS.size():
+		if _find_mesh(CANTINA_SCREENS[i]) == null:
+			continue
+		var offset := 23.0 * i
+		var screen := func(t: float) -> float:
+			if screen_noise.get_noise_1d(t + offset) > 0.5:
+				return 0.3 if fmod((t + offset) * 17.0, 1.0) < 0.45 else 1.0
+			return 0.93 + 0.07 * sin(t * 47.0 + offset)
+		_pulse_mesh(CANTINA_SCREENS[i], screen)
 
 
 # ------------------------------------------------------------------ 6. audio

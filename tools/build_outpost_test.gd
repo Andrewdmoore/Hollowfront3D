@@ -158,9 +158,13 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.0
+	# glow: only the brightest emissives (beacons, exterior lamps) bloom, and only into a tight halo
+	env.glow_intensity = 0.5
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.4
+	for level in 7:
+		env.set_glow_level(level, [0.0, 0.8, 0.3, 0.0, 0.0, 0.0, 0.0][level])
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0035

@@ -68,5 +68,32 @@
 			"Operators train with me. Pick your shot, then take it.",
 			"(Training isn't open in the 3D build yet.)"
 		]
+	},
+	"NPC_Bartender": {
+		"type": "flavor",
+		"portrait": "",
+		"placeholder": true,
+		"lines": [
+			"Welcome to The Last Light. Last bar before the Reaches, and the last light you'll see out there at night.",
+			"Water's recycled, the coolant isn't for drinking, and the band plays when Kassius is sober. Pick a stool."
+		]
+	},
+	"NPC_Patron_01": {
+		"type": "flavor",
+		"portrait": "",
+		"placeholder": true,
+		"lines": [
+			"Twelve hours hauling ore through the ash. I've earned this booth.",
+			"Don't sit there. That's where Dekker sat. Before the drones."
+		]
+	},
+	"NPC_Patron_02": {
+		"type": "flavor",
+		"portrait": "",
+		"placeholder": true,
+		"lines": [
+			"Found a seam out past the foundry ruins once. Never found it again.",
+			"Buy me a drink and I'll tell you where not to dig."
+		]
 	}
 }

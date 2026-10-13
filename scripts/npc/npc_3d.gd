@@ -3,6 +3,8 @@ extends Node3D
 ## A talking NPC: catalog model + shared humanoid animations, floating name, faces the player when close,
 ## waves the first time the player walks up, F opens its dialogue (Interaction / DialogueBox).
 ## Built by NpcSpawner from data/npc_roster.cfg; the node's own -Z is the NPC's resting facing.
+## Roster pose="sit": the NPC sits (SitPoseModifier; the spawn empty is on the seat) and keeps facing its table
+## instead of turning to the player.
 
 const FACE_RANGE := 3.0
 const TURN_SPEED := 6.0
@@ -11,6 +13,7 @@ var npc_id := ""
 var display_name := ""
 var role := "npc"
 var idle_animation := "Idle"
+var pose := "stand"
 var interact_range := 3.0
 ## Dialogue closes by itself beyond this distance.
 var conversation_range := 5.0
@@ -32,6 +35,7 @@ func setup(id: String) -> bool:
 	display_name = String(CharacterCatalog.get_value(id, "display_name", id))
 	role = String(CharacterCatalog.get_value(id, "role", "npc"))
 	idle_animation = String(CharacterCatalog.get_value(id, "idle_animation", "Idle"))
+	pose = String(CharacterCatalog.get_value(id, "pose", "stand"))
 	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for(id))
 	if model == null:
 		return false
@@ -53,6 +57,11 @@ func setup(id: String) -> bool:
 		push_warning("%s: no animation '%s', using Idle" % [id, idle_animation])
 		idle_animation = "Idle"
 	_anim.animation_finished.connect(_on_animation_finished)
+	if pose == "sit":
+		var sit := SitPoseModifier.new()
+		sit.name = "SitPose"
+		sit.anchor = self
+		model.get_node("%GeneralSkeleton").add_child(sit)
 
 	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	var body := StaticBody3D.new()
@@ -94,8 +103,9 @@ func _process(delta: float) -> void:
 	var talking := Interaction.instance().current == self
 	var target_yaw := _rest_yaw
 	if d <= FACE_RANGE or talking:
-		var local := global_basis.inverse() * (player.global_position - global_position)
-		target_yaw = atan2(-local.x, -local.z)
+		if pose != "sit":
+			var local := global_basis.inverse() * (player.global_position - global_position)
+			target_yaw = atan2(-local.x, -local.z)
 		if not _waved:
 			_waved = true
 			_anim.play(&"Wave", 0.25)

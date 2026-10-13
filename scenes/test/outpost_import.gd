@@ -10,6 +10,9 @@ extends EditorScenePostImport
 ##  - Light energies from Blender (W -> glTF candela) are rescaled to Godot ranges,
 ##    and lamps are tagged for the day/night lamp controller.
 ##  - Desert materials use vertex colour as albedo.
+##  - Emissive meshes get their emission energy capped by what they are (EMISSION_TIERS): bar bottles / holo table
+##    and screens just glint, ceiling lights stay soft, exterior beacons and lamps stay bright enough to read at night.
+##    Each tier shares one copy of the emissive material.
 ##  - Ashen Reaches zone only: small props get a visibility range (SMALL_PROP / MEDIUM_PROP) and tiny ones cast no
 ##    shadow, so the far side of the 600 m zone isn't drawn at full detail.
 
@@ -19,6 +22,18 @@ const NO_COLLISION := [
 	"Rivet", "FishingRod", "Comms_", "HazardRing", "LandingPad_Beacon", "Pool_SignBoard",
 	"NoCol", "FloorMarker",
 ]
+## [name patterns, emission energy multiplier]; first match wins, anything else gets EMISSION_DEFAULT.
+## The WorldEnvironment glow only picks up pixels above its HDR threshold (1.4), so tiers below that don't bloom.
+const EMISSION_TIERS := [
+	[["Bottles", "HoloTable"], 0.9],
+	[["Screen", "Display", "Dials", "Keys", "Alerts", "Icons", "Till", "Jukebox", "BackBar", "Darts_Score",
+		"Counter_Neon", "CoveStrip", "Booth", "Stage_Edge", "Cross", "MedBay_Sign", "WantedBoard", "FloorMarker",
+		"Burners", "Pool_Water", "AccentStrip", "Range_Target", "TradeDeck_Sign", "Scanner", "SightGlass"], 1.2],
+	[["CeilingLight", "Door_Light"], 1.5],
+	[["Beacon", "PerimeterWall_Light", "LightHead", "StringLight", "StringBulbs", "WarningLight", "NavLights",
+		"Exhaust", "Embers", "Sign_Text", "Sign_Tube", "Facade_Strip", "WhipTip", "Lamp", "Lantern"], 3.0],
+]
+const EMISSION_DEFAULT := 1.5
 const ENERGY_SCALE := 1.0 / 2000.0
 const WELD := 1000.0   # position welding precision: 1 mm
 const ZONE_ROOT := "AshenReaches"
@@ -28,11 +43,15 @@ const MEDIUM_PROP := [8.0, 220.0]
 const NO_SHADOW_BELOW := 1.0
 
 
+var _tier_materials := {}   # [source material, energy] -> capped copy
+
+
 func _post_import(scene: Node) -> Object:
 	var stats := {"trimesh": 0, "box": 0, "convex": 0, "skipped": 0, "lights": 0}
+	_tier_materials.clear()
 	for node in _all_children(scene):
 		if node is MeshInstance3D:
-			_fix_materials(node)
+			_fix_materials(node, stats)
 			_add_collision(node, scene, stats)
 			if scene.name == ZONE_ROOT:
 				_set_draw_range(node, stats)
@@ -54,11 +73,30 @@ func _all_children(n: Node) -> Array:
 	return out
 
 
-func _fix_materials(mi: MeshInstance3D) -> void:
+func _fix_materials(mi: MeshInstance3D, stats: Dictionary) -> void:
 	for i in mi.mesh.get_surface_count():
 		var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 		if m and m.resource_name.begins_with("M_Desert"):
 			m.vertex_color_use_as_albedo = true
+		if m and m.emission_enabled:
+			var energy := minf(_emission_tier(mi.name), m.emission_energy_multiplier)
+			var key := [m, energy]
+			if not _tier_materials.has(key):
+				var capped := m.duplicate() as StandardMaterial3D
+				capped.resource_name = "%s_E%.1f" % [m.resource_name, energy]
+				capped.emission_energy_multiplier = energy
+				capped.set_meta("source_emission_energy", m.emission_energy_multiplier)
+				_tier_materials[key] = capped
+			mi.mesh.surface_set_material(i, _tier_materials[key])
+			stats["emissive"] = stats.get("emissive", 0) + 1
+
+
+func _emission_tier(mesh_name: String) -> float:
+	for tier in EMISSION_TIERS:
+		for pat in tier[0]:
+			if mesh_name.contains(pat):
+				return tier[1]
+	return EMISSION_DEFAULT
 
 
 func _set_draw_range(mi: MeshInstance3D, stats: Dictionary) -> void:

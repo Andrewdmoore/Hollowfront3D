@@ -37,8 +37,9 @@ func _run() -> void:
 		return "%s(%s)" % [c.name, "stream" if c.stream else "no file"])))
 	# station: 4 foundry stacks, 10 flickering lights; Ashen Reaches zone: 3 more smoke sources, 15 beacon lights + the
 	# hacked Supply Camp beacon, Worker Camp lantern and Kassius' rig lamp; dust is a pool that follows the player
-	_check(count.call("Interior_") == 7 and count.call("Smoke_") == 7 and count.call("DustWisps_") == Atmosphere.DUST_POOL
-			and flick.size() == 28, "all effects built")
+	# + corridor D and The Last Light: 2 more interiors, 2 haze volumes and the hub fan
+	_check(count.call("Interior_") == 9 and count.call("Smoke_") == 7 and count.call("DustWisps_") == Atmosphere.DUST_POOL
+			and flick.size() == 28 and count.call("CantinaHaze_") == 2 and atmo._cantina_fan != null, "all effects built")
 
 	# ---- ash: outside the walls vs inside the walls vs indoors
 	sun.set_hour(12.0)
