@@ -13,6 +13,9 @@ extends CharacterBody3D
 ## share a budget of QUERIES_PER_FRAME: on the ~50k-polygon Ashen Reaches navmesh one query costs ~2 ms, and a
 ## NavigationAgent3D per drone did that work far more often.
 ## Collision: layer ENEMY_LAYER (picked by Targeting), mask = world only.
+## Ground creatures (type locomotion "ground": the Brood and frontier wildlife) use the same AI but walk on the ground
+## and play their model's clips: Idle / Walk / Run by speed, Attack (the blow lands STRIKE_AT through the clip), Hit
+## when damaged, Death leaves a corpse that sinks away after WRECK_SECONDS.
 
 signal died(drone: EnemyDrone)
 
@@ -38,6 +41,9 @@ const QUERIES_PER_FRAME := 2
 const WAYPOINT_REACHED := 0.8
 const PATH_SEARCH_MAX_POLYGONS := 2048     # chase scale: drones leash at ~40 m
 const PATH_SEARCH_MAX_DISTANCE := 120.0
+## Ground creatures: where in the Attack clip the blow lands, and the cross-fade between clips.
+const STRIKE_AT := 0.45
+const ANIM_BLEND := 0.18
 
 static var _query_frame := -1
 static var _queries_left := 0
@@ -61,6 +67,10 @@ var xp_reward := 10.0
 var credit_reward_min := 1
 var credit_reward_max := 3
 var hover_height := 1.5
+## Centre of the body (collision sphere, aim point, nameplate base) above the node's origin.
+var body_height := 1.5
+var ground := false
+var projectile_color := Color(1.0, 0.7, 0.2)
 
 var state := State.IDLE
 var spawn_position := Vector3.ZERO
@@ -92,6 +102,8 @@ var _dormant_check := 0.0
 var _bob_phase := 0.0
 var _last_path_target := Vector3.INF
 var _killer: Node = null
+var _anim: AnimationPlayer
+var _anim_lock := 0.0
 
 
 func _ready() -> void:
@@ -111,6 +123,13 @@ func _ready() -> void:
 	credit_reward_min = int(data.get("credit_reward_min", 1))
 	credit_reward_max = int(data.get("credit_reward_max", 3))
 	hover_height = float(data.get("hover_height", 1.5))
+	ground = String(data.get("locomotion", "hover")) == "ground"
+	body_height = float(data.get("body_height", hover_height))
+	if ground:
+		hover_height = 0.0       # stands on whatever is below
+	var pc: Array = data.get("projectile_color", [])
+	if pc.size() == 3:
+		projectile_color = Color(pc[0], pc[1], pc[2])
 	if level <= 0:
 		level = int(data.get("level", 1))
 	max_health *= 1.0 + (level - 1) * float(scaling.get("health", 0.15))
@@ -128,7 +147,7 @@ func _ready() -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = float(data.get("body_radius", 0.5))
 	cs.shape = sphere
-	cs.position.y = hover_height
+	cs.position.y = body_height
 	add_child(cs)
 
 	_model = (load(String(data.get("scene", ""))) as PackedScene).instantiate() as Node3D
@@ -143,6 +162,16 @@ func _ready() -> void:
 			_aim.append(n)
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(mi)
+	if ground:
+		var players := _model.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():
+			_anim = players[0]
+			for clip in ["Idle", "Walk", "Run"]:
+				if _anim.has_animation(clip):
+					_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			if _anim.has_animation("Idle"):
+				_anim.play("Idle")
+				_anim.seek(randf() * _anim.current_animation_length, true)
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -163,7 +192,7 @@ func is_dead() -> bool:
 
 ## Where shots should aim (body centre).
 func aim_point() -> Vector3:
-	return global_position + Vector3.UP * (hover_height + (_model.position.y if _model else 0.0))
+	return global_position + Vector3.UP * (body_height + (_model.position.y if _model and not ground else 0.0))
 
 
 func get_health_fraction() -> float:
@@ -317,6 +346,9 @@ func drop_aggro_on(node: Node) -> void:
 
 
 func _attack(target: Node3D) -> void:
+	if ground:
+		_ground_attack(target)
+		return
 	var from := _optic.global_position if _optic else aim_point()
 	if not _aim.is_empty():
 		from = (_aim.back() as Node3D).global_position + (-global_basis.z) * 0.3
@@ -325,6 +357,43 @@ func _attack(target: Node3D) -> void:
 	CombatFX.tracer(get_tree().current_scene, from, to, color, 0.05 if enemy_type == "heavy_drone" else 0.03)
 	if target.has_method("take_damage"):
 		target.take_damage(attack_damage, enemy_name, self)
+
+
+## Ground creatures: play the Attack clip (sped up if the attack interval is shorter); the blow lands at the strike.
+func _ground_attack(target: Node3D) -> void:
+	var length := 0.6
+	var speed := 1.0
+	if _anim and _anim.has_animation("Attack"):
+		length = _anim.get_animation("Attack").length
+		speed = maxf(1.0, length / maxf(attack_interval * 0.95, 0.1))
+		_play_once("Attack", speed)
+	get_tree().create_timer(length / speed * STRIKE_AT, false).timeout.connect(_strike.bind(target))
+
+
+func _strike(target: Node3D) -> void:
+	if state == State.DEAD or not is_inside_tree() or not is_instance_valid(target):
+		return
+	if target.has_method("is_dead") and target.is_dead():
+		return
+	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP
+	if behavior == "ranged_kiter":
+		var from := aim_point() + (-global_basis.z) * 0.6 + Vector3.UP * body_height * 0.4
+		CombatFX.tracer(get_tree().current_scene, from, to, projectile_color, 0.06)
+		CombatFX.sparks(get_tree().current_scene, to, 10, projectile_color, 2.5, 0.4)
+	else:
+		if _flat(global_position, target.global_position) > attack_range * 1.35:
+			return        # stepped out of reach during the wind-up
+		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.35, 0.2), 2.0, 0.3)
+	if target.has_method("take_damage"):
+		target.take_damage(attack_damage, enemy_name, self)
+
+
+func _play_once(clip: String, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	_anim.speed_scale = 1.0
+	_anim.play(clip, ANIM_BLEND, speed)
+	_anim_lock = _anim.get_animation(clip).length / speed
 
 
 # ------------------------------------------------------------------ damage / death
@@ -339,6 +408,8 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 		threat_table[source.get_instance_id()] = float(threat_table.get(source.get_instance_id(), 0.0)) + amount
 		_killer = source
 	_update_bar()
+	if ground and health > 0.0 and _anim and _anim.current_animation != "Attack":
+		_play_once("Hit")
 	if state != State.AGGRO and source is Node3D:
 		_enter_aggro(source)
 	if health <= 0.0:
@@ -357,9 +428,13 @@ func _die() -> void:
 	_ring.visible = false
 	var scene := get_tree().current_scene
 	var centre := aim_point()
-	CombatFX.sparks(scene, centre, 40, Color(1.0, 0.6, 0.2), 6.0, 0.9)
-	CombatFX.smoke(scene, centre)
-	_drop_wreck(scene)
+	if ground:
+		CombatFX.sparks(scene, centre, 24, Color(0.65, 0.95, 0.25), 3.5, 0.7)      # ichor
+		_drop_corpse(scene)
+	else:
+		CombatFX.sparks(scene, centre, 40, Color(1.0, 0.6, 0.2), 6.0, 0.9)
+		CombatFX.smoke(scene, centre)
+		_drop_wreck(scene)
 	if _killer and _killer.is_in_group(&"player"):
 		_award_kill_rewards()
 	died.emit(self)
@@ -398,6 +473,24 @@ func _drop_wreck(scene: Node) -> void:
 	tw.tween_callback(CombatFX.sparks.bind(scene, landed, 16, Color(1, 0.5, 0.2), 3.0, 0.6))
 	tw.tween_interval(WRECK_SECONDS)
 	tw.tween_property(_model, "global_position:y", _model.global_position.y + drop - 1.2, 2.0)
+	tw.tween_callback(_model.queue_free)
+
+
+## Ground creatures: the model stays where it fell and plays Death, then sinks into the ground and is freed.
+func _drop_corpse(scene: Node) -> void:
+	var xf := _model.global_transform
+	remove_child(_model)
+	scene.add_child(_model)
+	_model.global_transform = xf
+	for mi in _meshes:
+		mi.material_overlay = null
+	if _anim and _anim.has_animation("Death"):
+		_anim.speed_scale = 1.0
+		_anim.play("Death", 0.1)
+	# the creature node is freed right after this: the tween lives on the model and must not call back into it
+	var tw := _model.create_tween()
+	tw.tween_interval(WRECK_SECONDS)
+	tw.tween_property(_model, "global_position:y", xf.origin.y - body_height * 2.0 - 0.5, 2.5)
 	tw.tween_callback(_model.queue_free)
 
 
@@ -470,7 +563,10 @@ func _separation() -> Vector3:
 
 
 func _animate(delta: float) -> void:
-	_model.position.y = 0.12 * sin(_t * 2.2 + _bob_phase)
+	if ground:
+		_animate_clips(delta)
+	else:
+		_model.position.y = 0.12 * sin(_t * 2.2 + _bob_phase)
 	var look_dir := Vector3.ZERO
 	var target := _get_attack_target() if state == State.AGGRO else null
 	if target:
@@ -480,8 +576,9 @@ func _animate(delta: float) -> void:
 	if look_dir.length() > 0.01:
 		var yaw := atan2(-look_dir.x, -look_dir.z)
 		rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-TURN_SPEED * delta))
-	var lean := clampf(Vector3(velocity.x, 0, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
-	_model.rotation.x = lerpf(_model.rotation.x, -0.18 * lean, 1.0 - exp(-4.0 * delta))
+	if not ground:
+		var lean := clampf(Vector3(velocity.x, 0, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+		_model.rotation.x = lerpf(_model.rotation.x, -0.18 * lean, 1.0 - exp(-4.0 * delta))
 	if _spin:
 		_spin.rotate_object_local(Vector3(0, 0, 1), delta * (6.0 if state == State.AGGRO else 1.5))
 	for a in _aim:
@@ -502,8 +599,35 @@ func _animate(delta: float) -> void:
 		_nameplate.modulate = DifficultyColors.get_color(level, player.stats.level)
 
 
+## Idle / Walk / Run by ground speed (playback rate follows the speed) unless a one-shot clip is playing.
+func _animate_clips(delta: float) -> void:
+	if _anim == null:
+		return
+	_anim_lock -= delta
+	if _anim_lock > 0.0:
+		return
+	var speed := Vector3(velocity.x, 0, velocity.z).length()
+	var clip := "Idle"
+	var rate := 1.0
+	if speed > 0.15:
+		if speed < move_speed * 0.6 and _anim.has_animation("Walk"):
+			clip = "Walk"
+			rate = clampf(speed / maxf(move_speed * WANDER_SPEED_FACTOR, 0.1), 0.6, 1.8)
+		else:
+			clip = "Run" if _anim.has_animation("Run") else "Walk"
+			rate = clampf(speed / maxf(move_speed, 0.1), 0.7, 1.6)
+	_anim.speed_scale = rate
+	if _anim.current_animation != clip:
+		_anim.play(clip, ANIM_BLEND)
+
+
+## The clip a ground creature is showing ("" for drones).
+func current_clip() -> String:
+	return _anim.current_animation if _anim else ""
+
+
 func _build_nameplate(radius: float) -> void:
-	var top := hover_height + radius + 0.55
+	var top := body_height + radius + 0.55
 	_nameplate = Label3D.new()
 	_nameplate.text = "%s [L%d]" % [enemy_name, level]
 	_nameplate.position.y = top + 0.18

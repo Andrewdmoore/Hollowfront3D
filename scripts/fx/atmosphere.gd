@@ -18,13 +18,15 @@ extends Node3D
 ##  7. Dusk (and a little at dawn): thicker fog and more ash, driven by DayNightCycle.time_of_day.
 ##  8. The Last Light cantina: a faint volumetric haze under the dome (lit by the bar's own lamps), the hub's slow vent
 ##     fan, and old screens that stutter now and then.
-##  9. The Underdeep cave (Perimeter's Edge): underground the sky light fades (DayNightCycle.ambient_scale), the haze
-##     thins and no ash falls; the mine's dying work lamps stutter.
+##  9. The Underdeep cave (Perimeter's Edge): one interior area (Interior_Cave, a box per rock shell) counts as indoors
+##     (no ash, no wind), the sky light fades (DayNightCycle.ambient_scale), the haze thins, the cave ambience takes
+##     over from the station hum, and the mine's dying work lamps stutter.
 
 const AUDIO_WIND := "res://assets/audio/ambient/wind_outside.ogg"
 const AUDIO_HUM := "res://assets/audio/ambient/station_hum.ogg"
 const AUDIO_CAMPFIRE := "res://assets/audio/ambient/campfire_crackle.ogg"
 const AUDIO_POOL := "res://assets/audio/ambient/pool_water.ogg"
+const AUDIO_CAVE := "res://assets/audio/ambient/cave_ambience.ogg"
 
 ## Perimeter wall bounds (Godot XZ); ash is lighter inside them.
 const PERIMETER := Rect2(-31.0, -20.6, 61.6, 42.2)
@@ -82,6 +84,7 @@ var _t := 0.0
 var _pulsing: Array = []             # [material, base_energy, Callable]
 var _wind_player: AudioStreamPlayer
 var _hum_player: AudioStreamPlayer
+var _cave_player: AudioStreamPlayer
 var _soft_tex: GradientTexture2D
 var gust := 1.0                      # wind strength multiplier, ~0.75 .. 1.35
 var _gust_noise := FastNoiseLite.new()
@@ -119,7 +122,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var indoor_target := 1.0 if _inside_count > 0 else 0.0
+	var indoor_target := 1.0 if _inside_count > 0 or _cave_count > 0 else 0.0
 	indoor_blend = move_toward(indoor_blend, indoor_target, delta / 0.8)
 	dusk = lerpf(dusk, _dusk_target, 1.0 - exp(-delta * 0.5))
 	gust = 1.05 + 0.3 * _gust_noise.get_noise_1d(_t)
@@ -143,7 +146,6 @@ func _process(delta: float) -> void:
 			day_night.ambient_scale = lerpf(1.0, CAVE_AMBIENT, cave_blend)
 			if day_night.paused:
 				day_night.refresh()
-	ash.amount_ratio *= 1.0 - cave_blend
 	for c in _cave_lamps:
 		(c[0] as Light3D).light_energy = float(c[1]) * float((c[2] as Callable).call(_t))
 	if world_environment and world_environment.environment:
@@ -155,7 +157,8 @@ func _process(delta: float) -> void:
 	if _wind_player:
 		var exposed := clampf((_player.global_position.y - 2.0) / 10.0, 0.0, 1.0) * 3.0 if _player else 0.0
 		_wind_player.volume_db = linear_to_db(maxf((1.0 - indoor_blend) * gust, 0.001)) - 6.0 + 3.0 * dusk + exposed
-		_hum_player.volume_db = linear_to_db(maxf(indoor_blend, 0.001)) - 10.0
+		_hum_player.volume_db = linear_to_db(maxf(indoor_blend * (1.0 - cave_blend), 0.001)) - 10.0
+		_cave_player.volume_db = linear_to_db(maxf(cave_blend, 0.001)) - 6.0
 
 
 # ------------------------------------------------------------------ 1. ash + interiors
@@ -595,24 +598,39 @@ func _build_cantina() -> void:
 # ------------------------------------------------------------------ 9. the Underdeep cave
 
 func _build_cave() -> void:
+	var area := Area3D.new()
+	area.name = "Interior_Cave"
+	area.monitorable = false
+	area.collision_mask = 2  # the player's own layer (test_player_3d.gd PLAYER_LAYER)
 	for shell_name in CAVE_SHELLS:
 		var mi := _find_mesh(shell_name)
 		if mi == null:
 			continue
 		var box := mi.global_transform * mi.get_aabb()
-		var area := Area3D.new()
-		area.name = "Cave_" + shell_name.trim_prefix("Terrain_Cave_")
-		area.monitorable = false
-		area.collision_mask = 2  # the player's own layer (test_player_3d.gd PLAYER_LAYER)
 		var cs := CollisionShape3D.new()
+		cs.name = shell_name.trim_prefix("Terrain_Cave_")
 		var shape := BoxShape3D.new()
 		shape.size = box.size - Vector3(0.4, 0.2, 0.4)
 		cs.shape = shape
+		cs.position = box.get_center()
 		area.add_child(cs)
+	if area.get_child_count() == 0:
+		area.free()
+	else:
 		add_child(area)
-		area.global_position = box.get_center()
+		area.global_transform = Transform3D.IDENTITY
 		area.body_entered.connect(_on_cave_entered)
 		area.body_exited.connect(_on_cave_exited)
+		var col := GPUParticlesCollisionBox3D.new()     # flakes that drift in through the mouth vanish
+		col.name = "AshBlock_Cave"
+		var all := AABB()
+		for c in area.get_children():
+			var b := AABB((c as CollisionShape3D).position - ((c as CollisionShape3D).shape as BoxShape3D).size * 0.5,
+					((c as CollisionShape3D).shape as BoxShape3D).size)
+			all = b if all.size == Vector3.ZERO else all.merge(b)
+		col.size = all.size
+		add_child(col)
+		col.global_position = all.get_center()
 	# dying work lamps: mostly on, with brownout dips and the odd dead second
 	var lamp_noise := FastNoiseLite.new()
 	lamp_noise.frequency = 1.3
@@ -652,6 +670,9 @@ func _build_audio() -> void:
 	_hum_player = AudioStreamPlayer.new()
 	_hum_player.name = "StationHumIndoor"
 	audio.add_child(_hum_player)
+	_cave_player = AudioStreamPlayer.new()
+	_cave_player.name = "CaveAmbience"
+	audio.add_child(_cave_player)
 	var crackle := AudioStreamPlayer3D.new()
 	crackle.name = "CampfireCrackle"
 	crackle.unit_size = 3.0
@@ -668,7 +689,8 @@ func _build_audio() -> void:
 	var pool := _find_mesh("Pool_Water")
 	if pool:
 		water.global_position = pool.global_position
-	for pair in [[_wind_player, AUDIO_WIND], [_hum_player, AUDIO_HUM], [crackle, AUDIO_CAMPFIRE], [water, AUDIO_POOL]]:
+	for pair in [[_wind_player, AUDIO_WIND], [_hum_player, AUDIO_HUM], [crackle, AUDIO_CAMPFIRE], [water, AUDIO_POOL],
+			[_cave_player, AUDIO_CAVE]]:
 		var stream := _load_loop(pair[1])
 		if stream == null:
 			missing.append(String(pair[1]).trim_prefix("res://"))

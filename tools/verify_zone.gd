@@ -131,7 +131,8 @@ func _run() -> void:
 					and d.level == sp.level_override:
 				on_marker += 1
 	_check(spawned > 0 and on_marker == spawned, "zone drones spawned on their markers at the camp level (%d/%d)" % [on_marker, spawned])
-	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n))
+	# (the cavern's Brood camps are checked by verify_cave.gd)
+	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n) 			and not String(n.name).begins_with("Brood_"))
 	var clash := false
 	for s: EnemySpawnPoint in starters:
 		clash = clash or s.enemy_type != "sentry_drone"
@@ -141,13 +142,13 @@ func _run() -> void:
 
 	print("[zone] ---- POI triggers + quests")
 	var triggers := get_nodes_in_group(&"quest_location").filter(func(t: Node) -> bool: return not String(t.get("display_name")).is_empty())
-	_check(triggers.size() == 8, "a named trigger at every POI (%d)" % triggers.size())
+	_check(triggers.size() == 10, "a named trigger at every POI, the cave's two included (%d)" % triggers.size())
 	var by_marker := 0
 	for t: QuestTrigger3D in triggers:
 		for poi: Node3D in pois:
 			if MapMarkers.flat(t.global_position).distance_to(MapMarkers.flat(poi.position)) < 0.5:
 				by_marker += 1
-	_check(by_marker == 8, "triggers sit on their POI_ empties (%d/8)" % by_marker)
+	_check(by_marker == 10, "triggers sit on their POI_ empties (%d/10)" % by_marker)
 	_check(not _scene.has_node("QuestWorld/Trigger_frontier_far_edge"), "old x=130 frontier_far_edge trigger removed")
 	var minimap: Minimap = _scene.get_node("Minimap")
 	# Mira's chain
@@ -195,8 +196,8 @@ func _run() -> void:
 	var inside := 0
 	for poi in MapMarkers.pois(self):
 		inside += int(zmap.map_rect().has_point(zmap.world_to_screen(poi["pos"])))
-	_check(inside == 8 and zmap.map_rect().has_point(zmap.world_to_screen(_player.global_position)),
-		"all 8 POIs and the player fall on the map (%d/8)" % inside)
+	_check(inside == 10 and zmap.map_rect().has_point(zmap.world_to_screen(_player.global_position)),
+		"all 10 POIs and the player fall on the map (%d/10)" % inside)
 	_check(MapMarkers.camps(self).size() >= 7, "drone camps listed for the map (%d)" % MapMarkers.camps(self).size())
 	await _press(KEY_ESCAPE)
 	await process_frame

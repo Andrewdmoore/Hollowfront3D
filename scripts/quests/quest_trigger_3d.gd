@@ -5,15 +5,19 @@ extends Area3D
 ## a 2D quest's own location id). Unlike 2D it re-arms, so a quest accepted later can still be completed here.
 ## The box is `size`. Triggers with a display_name are zone points of interest: the minimap / zone map list them
 ## (group "quest_location"), entering one announces it, and active quests that point at it ("poi") get a reminder.
+## approach_message (optional) is shown every time the player walks in (short cooldown), e.g. a sealed way.
 
 const ANNOUNCE_COOLDOWN := 60.0
+const APPROACH_COOLDOWN := 8.0
 
 @export var location_id := ""
 @export var aliases := PackedStringArray()
 @export var display_name := ""
 @export var size := Vector3(12, 20, 12)
+@export var approach_message := ""
 
 var _last_announce := -INF
+var _last_approach := -INF
 
 
 func _ready() -> void:
@@ -44,6 +48,9 @@ func _on_body_entered(body: Node3D) -> void:
 		for quest_id in log.get_quests_at_poi(location_id):
 			log.notify.emit("%s -- %s" % [QuestData.get_quest_data(quest_id).get("title", quest_id),
 					log.get_objective_text(quest_id)], "story")
+	if not approach_message.is_empty() and now - _last_approach > APPROACH_COOLDOWN:
+		_last_approach = now
+		log.notify.emit(approach_message, "story")
 	log.record_location(location_id)
 	for a in aliases:
 		log.record_location(a)

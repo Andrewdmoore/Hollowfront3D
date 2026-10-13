@@ -7,7 +7,8 @@ extends SceneTree
 ## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
 
 const GATE_SPAWN := Vector3(33.5, 0.05, 8.0)   # just outside the east gate (Blender 33.5, -8)
-## Zone points of interest: POI_<key> empty in ashen_reaches.glb -> [location_id, display name, aliases, box size].
+## Zone points of interest: POI_<key> empty in ashen_reaches.glb -> [location_id, display name, aliases, box size,
+## (optional) metres the box reaches below the marker (default 8), (optional) approach message].
 ## Each becomes a QuestTrigger3D. Aliases are the 2D quests' own location ids: frontier_far_edge = Mira's "What the
 ## Drones Saw", static_ridge = Dax's "Static" (the signal), camp_one_lookout = Sana's "The Empty Bunk" (the lookout).
 ## Mira's kill quests point at their camps through their "poi" field in data/quests.json (supply_camp, foundry).
@@ -20,7 +21,12 @@ const POIS := {
 	"SensorArray": ["sensor_array", "Sensor Array", ["static_ridge"], Vector3(36, 50, 36)],
 	"PerimeterEdge": ["perimeter_edge", "Perimeter's Edge", ["frontier_far_edge"], Vector3(30, 40, 40)],
 	"KassiusRig": ["kassius_rig", "Kassius' Rig", [], Vector3(30, 40, 30)],
+	# the Underdeep cave under Perimeter's Edge (markers on the cave floor; boxes stay underground)
+	"Cavern": ["brood_cavern", "Brood Cavern", [], Vector3(34, 11, 34), 1.0],
+	"UnderdeepEntrance": ["underdeep_entrance", "Sealed Tunnel", [], Vector3(9, 7, 9), 1.0, "The way is sealed."],
 }
+## Brood in the cavern (never on the surface): BroodSpawn_<n> marker -> [enemy_type, count, scatter radius].
+const CAVE_CAMPS := {1: ["skitter", 2, 1.5], 3: ["skitter", 2, 1.5], 6: ["spitter", 1, 0.0]}
 ## Drone camps at the zone's DroneSpawn_<area>_<n> empties: area -> one [enemy_type, count, scatter radius] per marker.
 ## Supply Camp (Mira's "Hold the Line": 4 Gun Drones) and Mining Rig are Sentry / Gun mixes, the Foundry holds the
 ## Heavy ("Ghosts in the Machine") with Gun Drones and Sentries, the Sensor Array is Gun Drones. Levels rise with
@@ -253,12 +259,15 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		var trig := Area3D.new()
 		trig.name = "Trigger_" + poi[0]
 		trig.set_script(load("res://scripts/quests/quest_trigger_3d.gd"))
-		trig.position = marker.position + Vector3.UP * (poi[3].y * 0.5 - 8.0)    # reaches 8 m below the marker
+		var below: float = poi[4] if poi.size() > 4 else 8.0
+		trig.position = marker.position + Vector3.UP * (poi[3].y * 0.5 - below)    # reaches `below` m under the marker
 		_own(trig, quest_world, root)
 		trig.set("location_id", poi[0])
 		trig.set("display_name", poi[1])
 		trig.set("aliases", PackedStringArray(poi[2]))
 		trig.set("size", poi[3])
+		if poi.size() > 5:
+			trig.set("approach_message", poi[5])
 	for i in QUEST_PICKUPS.size():
 		var c: Array = QUEST_PICKUPS[i]
 		var pick := Area3D.new()
@@ -301,6 +310,18 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 			sp.set("count", slot[1])
 			sp.set("radius", slot[2])
 			sp.set("level_override", _camp_level(slot[0], marker.position))
+	for n in CAVE_CAMPS:
+		var marker := zone.get_node("BroodSpawn_%d" % n) as Node3D
+		var slot: Array = CAVE_CAMPS[n]
+		var sp := Node3D.new()
+		sp.name = "Brood_Cavern_%d_%s" % [n, String(slot[0]).capitalize()]
+		sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
+		sp.position = marker.position + Vector3.UP * 1.5      # dropped onto the cave floor at runtime
+		_own(sp, enemies, root)
+		sp.set("enemy_type", slot[0])
+		sp.set("count", slot[1])
+		sp.set("radius", slot[2])
+		sp.set("level_override", _camp_level(slot[0], marker.position))
 	var combat_hud := CanvasLayer.new()
 	combat_hud.name = "CombatHud"
 	combat_hud.set_script(load("res://scripts/combat/combat_hud.gd"))

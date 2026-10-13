@@ -37,7 +37,7 @@ func _run() -> void:
 	Engine.time_scale = SPEED
 
 	print("[combat] ---- setup")
-	var drones := _drones()
+	var drones := _drones().filter(func(d: EnemyDrone) -> bool: return not d.ground)    # the cavern's Brood: verify_cave.gd
 	var counts := {}
 	for d in drones:
 		counts[d.enemy_type] = int(counts.get(d.enemy_type, 0)) + 1
@@ -184,10 +184,12 @@ func _run() -> void:
 		d.drop_aggro_on(_player)
 	await _wait(6.0)
 	var alive := 0
+	var slots := 0
 	for sp in _scene.get_node("Enemies").get_children():
 		if sp is EnemySpawnPoint:
 			alive += sp.alive_count()
-	_check(alive == 33, "all camps refilled after respawn_time (%d/33 alive)" % alive)
+			slots += sp.count
+	_check(alive == slots and slots == 38, "all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood)" % [alive, slots])
 
 	print("[combat] ---- leash + reset")
 	var supply: Array = _camp("Camp_SupplyCamp_1_Gun")
