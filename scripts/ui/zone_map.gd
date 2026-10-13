@@ -1,0 +1,151 @@
+class_name ZoneMap
+extends CanvasLayer
+## Full zone map, toggled with M ("toggle_map"; Esc closes): the whole Ashen Reaches map image with the station and
+## every point of interest named, drone camps with their level, the player arrow and tracked quest objectives
+## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend. Frees the mouse
+## while open like the journal.
+
+const MAX_SIZE := 900.0
+const COL_TEXT := Color(0.9, 0.9, 0.95)
+const COL_TITLE := Color(1.0, 0.85, 0.2)
+
+var panel: Control
+var _view: Control
+var _restore_capture := false
+var _tex: Texture2D
+
+
+func _ready() -> void:
+	layer = 6
+	_tex = MapMarkers.map_texture()
+	panel = Control.new()
+	panel.name = "Panel"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.theme = load("res://assets/ui/ui_theme.tres")
+	panel.visible = false
+	add_child(panel)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(dim)
+	_view = Control.new()
+	_view.name = "MapView"
+	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.draw.connect(_draw_view)
+	panel.add_child(_view)
+
+
+func is_open() -> bool:
+	return panel.visible
+
+
+func toggle() -> void:
+	if panel.visible:
+		close()
+	else:
+		panel.visible = true
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_restore_capture = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func close() -> void:
+	panel.visible = false
+	if _restore_capture:
+		_restore_capture = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _input(event: InputEvent) -> void:
+	if panel.visible and event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_map") and not Interaction.instance().dialogue_active:
+		toggle()
+		get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if panel.visible:
+		_view.queue_redraw()
+
+
+## Screen rect the map image occupies.
+func map_rect() -> Rect2:
+	var vs := _view.size
+	var s := minf(MAX_SIZE, vs.y - 160.0)
+	return Rect2(Vector2((vs.x - s) * 0.5, (vs.y - s) * 0.5 + 20.0), Vector2(s, s))
+
+
+func world_to_screen(p: Vector3) -> Vector2:
+	var r := map_rect()
+	return r.position + MapMarkers.world_to_uv(p) * r.size
+
+
+func _draw_view() -> void:
+	var r := map_rect()
+	var font := ThemeDB.fallback_font
+	_view.draw_rect(r.grow(6.0), Color(0.05, 0.06, 0.09, 0.95))
+	_view.draw_rect(r.grow(6.0), Color(0.35, 0.75, 0.95, 0.6), false, 2.0)
+	if _tex:
+		_view.draw_texture_rect(_tex, r, false, Color(0.85, 0.85, 0.85))
+	else:
+		_view.draw_rect(r, Color(0.3, 0.27, 0.22))
+	_text(font, Vector2(r.position.x, r.position.y - 22.0), MapMarkers.ZONE_NAME, 30, COL_TITLE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(font, r.position + Vector2(r.size.x * 0.5 - 6.0, 22.0), "N", 18, COL_TEXT)
+
+	# drone camps
+	for c in MapMarkers.camps(get_tree()):
+		var sp := world_to_screen(c["pos"])
+		_view.draw_circle(sp, 7.0, Color(0, 0, 0, 0.7))
+		_view.draw_circle(sp, 5.0, MapMarkers.COL_ENEMY)
+		_text(font, sp + Vector2(9.0, 5.0), "Lv %d" % c["level"], 13, Color(1.0, 0.55, 0.5))
+	# station and points of interest
+	var st := world_to_screen(Vector3.ZERO)
+	_view.draw_colored_polygon(MapMarkers.diamond(st, 9.0), MapMarkers.COL_STATION)
+	_text(font, st + Vector2(-80.0, -14.0), "Ashfall Station", 18, MapMarkers.COL_STATION, 160.0, HORIZONTAL_ALIGNMENT_CENTER)
+	for poi in MapMarkers.pois(get_tree()):
+		var sp := world_to_screen(poi["pos"])
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 8.0), Color(0, 0, 0, 0.8))
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 6.0), MapMarkers.COL_POI)
+		_text(font, sp + Vector2(-90.0, -12.0), String(poi["name"]), 18, COL_TEXT, 180.0, HORIZONTAL_ALIGNMENT_CENTER)
+	# quest objectives
+	var stacked := {}
+	for o in MapMarkers.objectives(get_tree()):
+		var sp := world_to_screen(o["pos"])
+		var key := Vector2i(sp / 20.0)
+		var row: int = stacked.get(key, 0)
+		stacked[key] = row + 1
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 12.0), Color(0, 0, 0, 0.85))
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 9.0), col)
+		var label := ("Turn in: " if o["turn_in"] else "") + String(o["title"])
+		_text(font, sp + Vector2(-110.0, 30.0 + row * 20.0), label, 17, col, 220.0, HORIZONTAL_ALIGNMENT_CENTER)
+	# player
+	var player := MapMarkers.player(get_tree())
+	if player:
+		var pp := world_to_screen(player.global_position)
+		var h := MapMarkers.heading(get_viewport())
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 13.0), Color(0, 0, 0, 0.85))
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 10.0), MapMarkers.COL_PLAYER)
+
+	# legend
+	var lx := r.position.x
+	var ly := r.end.y + 30.0
+	for item in [[MapMarkers.COL_PLAYER, "You"], [MapMarkers.COL_OBJECTIVE_MAIN, "Main quest"],
+			[MapMarkers.COL_OBJECTIVE_SIDE, "Side quest"], [MapMarkers.COL_POI, "Point of interest"],
+			[MapMarkers.COL_ENEMY, "Drone camp"]]:
+		_view.draw_colored_polygon(MapMarkers.diamond(Vector2(lx + 7.0, ly - 6.0), 6.0), item[0])
+		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
+		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_text(font, Vector2(r.end.x - 200.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _text(font: Font, pos: Vector2, text: String, size: int, col: Color, width := -1.0,
+		align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	_view.draw_string_outline(font, pos, text, align, width, size, 5, Color(0, 0, 0, 0.9))
+	_view.draw_string(font, pos, text, align, width, size, col)

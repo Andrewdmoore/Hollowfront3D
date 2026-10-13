@@ -1,0 +1,136 @@
+extends SceneTree
+## Builds the player's AnimationTree and saves it as a resource.
+## Run: godot --headless --path . -s res://tools/build_player_anim.gd
+##
+## Root: BlendTree  loco (state machine) -> shoot (OneShot, upper body only) -> output.
+##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every shot
+##    (parameters/shoot/request); its filter keeps the legs on the locomotion.
+## loco states: Idle, Walk, Run, Jump, Fall, Land, Dead.
+##  - Idle blends to Idle_Gun while in combat (parameters/loco/Idle/combat/blend_amount).
+##  - Dead plays Death (held on the last frame) while player.anim_dead, back to Idle on respawn.
+##  - Walk / Run playback rate follows ground speed (TimeScale nodes, driven by the player script).
+##  - Walk <-> Run cross-fade on speed (player.anim_run_blend), so Shift blends in as the body accelerates.
+##  - Idle / Walk / Run come from the shared humanoid library (res://assets/animations/humanoid_base.res, the
+##    AnimationTree's default library), so the tree works with any humanoid-retargeted model.
+##  - Jump / Fall / Land play clips from the "air" animation library. Until real Mixamo clips are retargeted,
+##    the player script fills that library with Idle-based placeholders (see test_player_3d.gd).
+## Transitions use advance expressions evaluated on the player (advance_expression_base_node).
+
+const LIBRARY := "res://assets/animations/humanoid_base.res"
+const OUT := "res://scenes/test/player_anim_tree.tres"
+
+
+func _initialize() -> void:
+	var lib := load(LIBRARY) as AnimationLibrary
+	for clip in ["Idle", "Idle_Gun", "Walk", "Run", "Gun_Shoot", "Run_Shoot", "Death"]:
+		assert(lib.has_animation(clip), "missing %s in %s" % [clip, LIBRARY])
+	var sm := AnimationNodeStateMachine.new()
+
+	var idle := AnimationNodeBlendTree.new()
+	idle.add_node(&"calm", _clip("Idle"), Vector2(0, 0))
+	idle.add_node(&"armed", _clip("Idle_Gun"), Vector2(0, 150))
+	idle.add_node(&"combat", AnimationNodeBlend2.new(), Vector2(250, 50))
+	idle.connect_node(&"combat", 0, &"calm")
+	idle.connect_node(&"combat", 1, &"armed")
+	idle.connect_node(&"output", 0, &"combat")
+	sm.add_node(&"Idle", idle, Vector2(300, 100))
+	var dead := _clip("Death")
+	dead.use_custom_timeline = true
+	dead.timeline_length = lib.get_animation("Death").length
+	dead.loop_mode = Animation.LOOP_NONE
+	sm.add_node(&"Dead", dead, Vector2(550, 600))
+	sm.add_node(&"Walk", _scaled(_clip("Walk")), Vector2(550, 0))
+	sm.add_node(&"Run", _scaled(_clip("Run")), Vector2(800, 100))
+	sm.add_node(&"Jump", _air("air/Jump"), Vector2(300, 350))
+	sm.add_node(&"Fall", _air("air/Falling_Idle"), Vector2(550, 400))
+	sm.add_node(&"Land", _air("air/Falling_To_Landing"), Vector2(800, 350))
+
+	_link(sm, &"Start", &"Idle", "", 0.0)
+	# ground locomotion
+	_link(sm, &"Idle", &"Walk", "anim_grounded and anim_ground_speed > 0.15", 0.2)
+	_link(sm, &"Walk", &"Idle", "anim_ground_speed < 0.1", 0.25)
+	_link(sm, &"Walk", &"Run", "anim_run_blend > 0.5", 0.3)
+	_link(sm, &"Run", &"Walk", "anim_run_blend < 0.4 and anim_ground_speed >= 0.1", 0.3)
+	_link(sm, &"Run", &"Idle", "anim_ground_speed < 0.1", 0.3)
+	# leaving the ground
+	for g in [&"Idle", &"Walk", &"Run"]:
+		_link(sm, g, &"Jump", "not anim_grounded and anim_vertical_speed > 0.5", 0.1)
+		_link(sm, g, &"Fall", "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5", 0.25)
+	_link(sm, &"Jump", &"Fall", "anim_vertical_speed < 0.0", 0.25)
+	# back to the ground: landing on the move blends straight into locomotion (a state can't be left
+	# while it is still fading in, so a short Land would otherwise force a stop); landing in place plays Land.
+	for air in [&"Jump", &"Fall"]:
+		_link(sm, air, &"Land", "anim_grounded and anim_ground_speed <= 0.6", 0.1)
+		_link(sm, air, &"Walk", "anim_grounded and anim_ground_speed > 0.6 and anim_run_blend <= 0.5", 0.15)
+		_link(sm, air, &"Run", "anim_grounded and anim_run_blend > 0.5", 0.15)
+	_link(sm, &"Land", &"Walk", "anim_ground_speed > 0.6 and anim_run_blend <= 0.5", 0.2)
+	_link(sm, &"Land", &"Run", "anim_run_blend > 0.5", 0.2)
+	var t := _link(sm, &"Land", &"Idle", "", 0.2)
+	t.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+	# death from anywhere, back to Idle on respawn
+	for st in [&"Idle", &"Walk", &"Run", &"Jump", &"Fall", &"Land"]:
+		_link(sm, st, &"Dead", "anim_dead", 0.15)
+	_link(sm, &"Dead", &"Idle", "not anim_dead", 0.2)
+
+	var root := AnimationNodeBlendTree.new()
+	root.add_node(&"loco", sm, Vector2(0, 0))
+	root.add_node(&"stand_shot", _clip("Gun_Shoot"), Vector2(0, 200))
+	root.add_node(&"run_shot", _clip("Run_Shoot"), Vector2(0, 320))
+	root.add_node(&"shoot_pick", AnimationNodeBlend2.new(), Vector2(250, 250))
+	root.connect_node(&"shoot_pick", 0, &"stand_shot")
+	root.connect_node(&"shoot_pick", 1, &"run_shot")
+	var shoot := AnimationNodeOneShot.new()
+	shoot.fadein_time = 0.08
+	shoot.fadeout_time = 0.25
+	shoot.filter_enabled = true
+	var profile := SkeletonProfileHumanoid.new()
+	var upper := 0
+	for i in profile.bone_size:
+		var b := profile.get_bone_name(i)
+		if b in [&"Root", &"Hips"] or String(b).contains("Leg") or String(b).contains("Foot") or String(b).contains("Toes"):
+			continue
+		shoot.set_filter_path(NodePath("%GeneralSkeleton:" + b), true)
+		upper += 1
+	root.add_node(&"shoot", shoot, Vector2(500, 100))
+	root.connect_node(&"shoot", 0, &"loco")
+	root.connect_node(&"shoot", 1, &"shoot_pick")
+	root.connect_node(&"output", 0, &"shoot")
+
+	var err := ResourceSaver.save(root, OUT)
+	print("[anim] saved %s err=%d states=%s, shoot filter: %d upper-body bones" % [OUT, err,
+		["Idle", "Walk", "Run", "Jump", "Fall", "Land", "Dead"], upper])
+	quit()
+
+
+## Clip node; looping comes from the library clip itself.
+func _clip(anim_name: String) -> AnimationNodeAnimation:
+	var n := AnimationNodeAnimation.new()
+	n.animation = anim_name
+	return n
+
+
+## Air clips come from a library filled at runtime, so their length isn't known here: keep the clip's own timeline.
+func _air(anim_name: String) -> AnimationNodeAnimation:
+	var n := AnimationNodeAnimation.new()
+	n.animation = anim_name
+	n.use_custom_timeline = false
+	return n
+
+
+## clip -> TimeScale("speed") -> output
+func _scaled(clip: AnimationNodeAnimation) -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"clip", clip, Vector2(0, 0))
+	bt.add_node(&"speed", AnimationNodeTimeScale.new(), Vector2(250, 0))
+	bt.connect_node(&"speed", 0, &"clip")
+	bt.connect_node(&"output", 0, &"speed")
+	return bt
+
+
+func _link(sm: AnimationNodeStateMachine, a: StringName, b: StringName, expr: String, xfade: float) -> AnimationNodeStateMachineTransition:
+	var t := AnimationNodeStateMachineTransition.new()
+	t.xfade_time = xfade
+	t.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+	t.advance_expression = expr
+	sm.add_transition(a, b, t)
+	return t

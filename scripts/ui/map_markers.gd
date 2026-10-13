@@ -1,0 +1,110 @@
+class_name MapMarkers
+extends RefCounted
+## Shared data for the minimap and the zone map: the map image and the world area it covers, plus what to mark on it,
+## gathered from the running scene -- points of interest (QuestTrigger3Ds with a display_name), quest objectives
+## (QuestLog.get_objective_target(): the trigger a quest points at, or the giver once it's ready to turn in), drone
+## camps, the player and the camera heading. Map space: X = world X (east), Y = world Z (south), so north is up.
+
+const WORLD_RECT := Rect2(-300.0, -300.0, 600.0, 600.0)
+## Rendered by tools/render_zone_map.gd.
+const MAP_TEXTURE := "res://assets/ui/maps/ashen_reaches_map.png"
+const ZONE_NAME := "Ashen Reaches"
+
+const COL_POI := Color(0.45, 0.85, 0.95)
+const COL_OBJECTIVE_MAIN := Color(1.0, 0.85, 0.2)
+const COL_OBJECTIVE_SIDE := Color(0.55, 0.9, 0.7)
+const COL_ENEMY := Color(0.9, 0.2, 0.2)
+const COL_ALLY := Color(0.3, 0.9, 0.3)
+const COL_PLAYER := Color(1.0, 1.0, 1.0)
+const COL_STATION := Color(0.25, 0.9, 0.95)
+
+
+static func map_texture() -> Texture2D:
+	return load(MAP_TEXTURE) as Texture2D if ResourceLoader.exists(MAP_TEXTURE) else null
+
+
+## World position -> 0..1 across the map image.
+static func world_to_uv(p: Vector3) -> Vector2:
+	return Vector2((p.x - WORLD_RECT.position.x) / WORLD_RECT.size.x, (p.z - WORLD_RECT.position.y) / WORLD_RECT.size.y)
+
+
+static func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+static func player(tree: SceneTree) -> Node3D:
+	return tree.get_first_node_in_group(&"player") as Node3D
+
+
+## Direction the camera looks, as a map-space angle (0 = east, PI/2 = south).
+static func heading(viewport: Viewport) -> float:
+	var cam := viewport.get_camera_3d()
+	if cam == null:
+		return -PI / 2.0
+	var f := -cam.global_basis.z
+	return Vector2(f.x, f.z).angle()
+
+
+## [{id, name, pos}] for every named QuestTrigger3D.
+static func pois(tree: SceneTree) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t in tree.get_nodes_in_group(&"quest_location"):
+		if String(t.get("display_name")).is_empty():
+			continue
+		out.append({"id": String(t.get("location_id")), "name": String(t.get("display_name")),
+				"pos": (t as Node3D).global_position})
+	return out
+
+
+## [{quest_id, title, pos, main, turn_in}] for tracked quests that have somewhere to point.
+static func objectives(tree: SceneTree) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var log := QuestLog.instance()
+	for quest_id in log.get_tracked_quest_ids():
+		var target := log.get_objective_target(quest_id)
+		var node: Node3D = null
+		if target.has("location"):
+			for t in tree.get_nodes_in_group(&"quest_location"):
+				if t.has_method("matches") and t.matches(String(target["location"])):
+					node = t
+					break
+		elif target.has("npc"):
+			for n in tree.get_nodes_in_group(&"interactable"):
+				if String(n.get("display_name")) == String(target["npc"]) and n is Node3D:
+					node = n
+					break
+		if node == null:
+			continue
+		var data := QuestData.get_quest_data(quest_id)
+		out.append({"quest_id": quest_id, "title": String(data.get("title", quest_id)), "pos": node.global_position,
+				"main": String(data.get("quest_type", "main")) != "side", "turn_in": target.has("npc")})
+	return out
+
+
+## [{pos, level, types}] per drone camp (EnemySpawnPoint), camps closer than 12 m merged.
+static func camps(tree: SceneTree) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sp in tree.get_nodes_in_group(&"enemy_camp"):
+		var p := (sp as Node3D).global_position
+		var lvl := int(sp.get("level_override"))
+		var merged := false
+		for c in out:
+			if flat(c["pos"]).distance_to(flat(p)) < 12.0:
+				c["level"] = maxi(c["level"], lvl)
+				merged = true
+				break
+		if not merged:
+			out.append({"pos": p, "level": lvl})
+	return out
+
+
+static func diamond(c: Vector2, h: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(h, 0), c + Vector2(0, -h), c + Vector2(-h, 0), c + Vector2(0, h)])
+
+
+## Player arrow pointing along `angle` (map space).
+static func arrow(c: Vector2, angle: float, s: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(s, 0), Vector2(-s * 0.7, -s * 0.65), Vector2(-s * 0.35, 0), Vector2(-s * 0.7, s * 0.65)])
+	for i in pts.size():
+		pts[i] = c + pts[i].rotated(angle)
+	return pts

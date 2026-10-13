@@ -1,0 +1,358 @@
+extends CharacterBody3D
+## Third-person controller for walking test scenes (AnimationTree locomotion on a swappable humanoid model).
+## WASD (move_* actions), Shift (sprint), Space jump, mouse look, wheel zoom.
+## Combat (ported from the 2D player.gd input): Tab cycles targets, left-click selects the enemy under the cursor
+## (screen centre while the mouse is captured), right-click selects + starts auto-attack, 1-9 use ability-bar slots.
+## Esc clears the target, or (with no target) releases the mouse; left click recaptures it.
+## Stats come from the class in data/classes.json ([player] class in data/npc_roster.cfg); the AbilitySystem child
+## ("Abilities") holds the bar, cooldowns and auto-attack. Dying respawns you at PlayerSpawn_Gate.
+## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
+## The character model is the single child Visual/Model. At startup it is (re)built from the [player] section of
+## data/npc_roster.cfg via CharacterCatalog, so changing models is a config edit; any humanoid-retargeted model
+## plays the shared library on the AnimationTree.
+
+## Ground speeds. The shared Walk / Run clips cover ~1.31 / ~2.85 m/s at 1.8 m scale;
+## playback is sped up to match, so keep these within ~0.6-1.8x of the clip speeds to avoid skating.
+@export var walk_speed: float = 2.0
+@export var sprint_speed: float = 5.0
+@export var acceleration: float = 14.0
+@export var jump_velocity: float = 4.6
+@export var turn_speed: float = 10.0
+@export var mouse_sensitivity: float = 0.0025
+@export var step_height: float = 0.35
+@export var min_zoom: float = 1.5
+@export var max_zoom: float = 9.0
+@export_group("Animation")
+@export var walk_clip_speed: float = 1.31     # m/s the Walk clip covers at 1x
+@export var run_clip_speed: float = 2.85      # m/s the Run clip covers at 1x
+## Jump / Falling_Idle / Falling_To_Landing clips (e.g. retargeted from Mixamo). Empty = Idle-based placeholders.
+@export var air_library: AnimationLibrary
+## Config section that picks the model and capsule (data/npc_roster.cfg). Empty = keep the scene's Model as is.
+@export var character_section := "player"
+
+@onready var _pivot: Node3D = $CameraPivot
+@onready var _arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var _camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+@onready var _visual: Node3D = $Visual
+@onready var _anim: AnimationTree = $Visual/AnimationTree
+
+## Health regenerates out of combat (placeholder until the stat system brings real regen rules).
+@export var out_of_combat_regen := 0.03
+@export var respawn_delay := 2.5
+
+signal health_changed(health: float, max_health: float)
+signal died
+
+## Physics layer 2: only the player is on it, so Area3Ds watching for the player (mask PLAYER_LAYER) don't have to
+## track the zone's hundreds of static shapes.
+const PLAYER_LAYER := 2
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+var stats: PlayerStats
+var abilities: AbilitySystem
+var health := 100.0
+var max_health := 100.0
+var _dead := false
+var _since_combat := 99.0
+var _face_target_time := 0.0
+var _hand: Node3D
+
+# Read by the AnimationTree's transition expressions.
+var anim_ground_speed := 0.0
+var anim_run_blend := 0.0          # 0 = walk speed, 1 = sprint speed
+var anim_grounded := true
+var anim_vertical_speed := 0.0
+var anim_air_time := 0.0
+var anim_dead := false
+
+
+func _ready() -> void:
+	add_to_group(&"player")
+	collision_layer |= PLAYER_LAYER    # layer 1 (world) as before, plus its own for trigger / pickup / interior areas
+	_camera.current = true
+	_arm.add_excluded_object(get_rid())
+	floor_snap_length = step_height + 0.1
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if character_section != "":
+		set_model(CharacterCatalog.model_for(character_section))
+		_fit_capsule()
+	_setup_air_clips()
+	_anim.active = true
+	stats = PlayerStats.new(String(CharacterCatalog.get_value(character_section, "class", "operator")) if character_section != "" else "operator")
+	stats.recompute(QuestLog.instance().xp)
+	max_health = stats.max_health
+	health = max_health
+	abilities = AbilitySystem.new()
+	abilities.name = "Abilities"
+	abilities.caster = self
+	add_child(abilities)
+	abilities.load_class(stats.class_data)
+	QuestLog.instance().stats_changed.connect(_on_progress_changed)
+
+
+func is_dead() -> bool:
+	return _dead
+
+
+## Where enemies aim (chest).
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * 1.25
+
+
+## Where shots leave from: the held weapon if there is one, else the right hand area.
+func muzzle_position() -> Vector3:
+	if _hand and is_instance_valid(_hand):
+		return _hand.global_position + (-_visual.global_basis.z) * 0.22 + Vector3.UP * 0.06
+	return global_position + Vector3.UP * 1.35 + (-_visual.global_basis.z) * 0.4
+
+
+## AbilitySystem callback for every shot: animation, tracer, turn to face the target.
+func on_shot(target: Node, is_ability: bool) -> void:
+	_since_combat = 0.0
+	_face_target_time = 0.8
+	_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
+	_anim.set("parameters/shoot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else (target as Node3D).global_position
+	if is_ability:
+		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, Color(1.0, 0.45, 0.2), 0.07, 0.18)
+		CombatFX.sparks(get_tree().current_scene, to, 18, Color(1.0, 0.5, 0.2), 4.0, 0.45)
+	else:
+		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, Color(1.0, 0.92, 0.6), 0.025, 0.07)
+		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.8, 0.4), 2.5, 0.3)
+
+
+func take_damage(amount: float, source_name := "Unknown", _source: Node = null) -> void:
+	if _dead:
+		return
+	_since_combat = 0.0
+	health = maxf(health - amount, 0.0)
+	FloatingText3D.spawn_player_hit(self, aim_point() + Vector3.UP * 0.8, amount)
+	health_changed.emit(health, max_health)
+	if health <= 0.0:
+		_die(source_name)
+
+
+func heal(amount: float) -> void:
+	if _dead:
+		return
+	health = minf(health + amount, max_health)
+	health_changed.emit(health, max_health)
+
+
+func _die(source_name: String) -> void:
+	_dead = true
+	anim_dead = true
+	abilities.stop_auto_attack()
+	Targeting.instance().clear_target()
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if e.has_method("drop_aggro_on"):
+			e.drop_aggro_on(self)
+	QuestLog.instance().notify.emit("You were killed by %s. Respawning at the gate..." % source_name, "system")
+	died.emit()
+	await get_tree().create_timer(respawn_delay).timeout
+	respawn()
+
+
+## Back to PlayerSpawn_Gate (or where you are) at full health.
+func respawn() -> void:
+	var scene := get_tree().current_scene
+	var spawn: Node3D = scene.find_child("PlayerSpawn_Gate", true, false) as Node3D if scene else null
+	if spawn:
+		global_transform = spawn.global_transform
+	velocity = Vector3.ZERO
+	health = max_health
+	_dead = false
+	anim_dead = false
+	_since_combat = 99.0
+	health_changed.emit(health, max_health)
+
+
+func _on_progress_changed() -> void:
+	var old := stats.level
+	if stats.recompute(QuestLog.instance().xp) and stats.level > old:
+		max_health = stats.max_health
+		health = max_health
+		QuestLog.instance().notify.emit("You reached level %d!" % stats.level, "system")
+		health_changed.emit(health, max_health)
+
+
+## Replaces Visual/Model with a catalog model (no-op if it's already that scene, apart from re-fitting it).
+func set_model(model_id: String) -> void:
+	if model_id == "":
+		return
+	var old := _visual.get_node_or_null(^"Model") as Node3D
+	var path := CharacterCatalog.scene_path(model_id)
+	if old and old.scene_file_path == path:
+		CharacterCatalog.fit(old, path, float(CharacterCatalog.get_value(character_section, "height", 1.8)),
+				String(CharacterCatalog.config().get_value("model." + model_id, "forward", "+z")))
+		_attach_held_item(old)
+		return
+	var model := CharacterCatalog.instantiate_model(model_id, float(CharacterCatalog.get_value(character_section, "height", 1.8)))
+	if model == null:
+		return
+	if old:
+		_visual.remove_child(old)
+		old.queue_free()
+	model.name = "Model"
+	_visual.add_child(model)
+	_visual.move_child(model, 0)
+	_anim.root_node = _anim.get_path_to(model)
+	_anim.clear_caches()
+	_attach_held_item(model)
+
+
+## [player] held_item from the config (e.g. "pistol") on a BoneAttachment3D, once per model.
+func _attach_held_item(model: Node3D) -> void:
+	var item := String(CharacterCatalog.get_value(character_section, "held_item", ""))
+	if item == "":
+		return
+	var existing := model.find_child("Held_" + item, true, false) as Node3D
+	_hand = existing if existing else CharacterCatalog.attach_held_item(model, item)
+
+
+func _fit_capsule() -> void:
+	var shape := ($CollisionShape3D as CollisionShape3D).shape as CapsuleShape3D
+	var h := float(CharacterCatalog.get_value(character_section, "height", 1.8))
+	shape.radius = float(CharacterCatalog.get_value(character_section, "capsule_radius", shape.radius))
+	shape.height = h
+	($CollisionShape3D as CollisionShape3D).position.y = h * 0.5
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_pivot.rotate_y(-event.relative.x * mouse_sensitivity)
+		_arm.rotation.x = clampf(_arm.rotation.x - event.relative.y * mouse_sensitivity, deg_to_rad(-70.0), deg_to_rad(35.0))
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				_arm.spring_length = maxf(min_zoom, _arm.spring_length - 0.5)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_arm.spring_length = minf(max_zoom, _arm.spring_length + 0.5)
+			MOUSE_BUTTON_LEFT:
+				_click_select(event.position, false)
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			MOUSE_BUTTON_RIGHT:
+				_click_select(event.position, true)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_ESCAPE:
+			if Targeting.instance().current_target:
+				Targeting.instance().clear_target()
+				abilities.stop_auto_attack()
+			else:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.physical_keycode == KEY_TAB and not _dead:
+			Targeting.instance().cycle_target(global_position)
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9 and not _dead:
+			abilities.try_use_ability(event.physical_keycode - KEY_1)
+
+
+## Left click: select the enemy under the cursor (screen centre while captured); clicking empty ground with a free
+## cursor clears the target (as 2D). Right click: select + start auto-attack.
+func _click_select(mouse_pos: Vector2, attack: bool) -> void:
+	if _dead:
+		return
+	var free_cursor := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	var point := mouse_pos if free_cursor else get_viewport().get_visible_rect().size * 0.5
+	var picked := Targeting.instance().pick(_camera, point)
+	if picked:
+		Targeting.instance().select_target(picked)
+		if attack:
+			abilities.start_auto_attack()
+	elif attack and Targeting.instance().current_target:
+		abilities.start_auto_attack()
+	elif free_cursor and not attack:
+		Targeting.instance().clear_target()
+		abilities.stop_auto_attack()
+
+
+func _physics_process(delta: float) -> void:
+	_since_combat += delta
+	_face_target_time = maxf(_face_target_time - delta, 0.0)
+	if not _dead and _since_combat > 6.0 and health < max_health:
+		heal(max_health * out_of_combat_regen * delta)
+	if _dead:
+		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
+		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
+		if not is_on_floor():
+			velocity.y -= _gravity * delta
+		move_and_slide()
+		_update_animation(delta)
+		return
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	elif Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active:   # Space advances dialogue
+		velocity.y = jump_velocity
+
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dir := (_pivot.global_basis * Vector3(input.x, 0.0, input.y))
+	dir.y = 0.0
+	dir = dir.normalized()
+	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var move := dir * speed
+	velocity.x = move_toward(velocity.x, move.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, move.z, acceleration * delta)
+
+	_try_step_up(delta)
+	move_and_slide()
+
+	var target := Targeting.instance().current_target as Node3D
+	if _face_target_time > 0.0 and target and is_instance_valid(target) and dir.length() < 0.1:
+		dir = (target.global_position - global_position) * Vector3(1, 0, 1)     # turn to shoot when standing still
+	if dir.length() > 0.1:
+		var local_dir := global_basis.inverse() * dir     # Visual's yaw is relative to the body
+		var yaw := atan2(-local_dir.x, -local_dir.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
+	_update_animation(delta)
+
+
+func _update_animation(delta: float) -> void:
+	var ground := Vector2(velocity.x, velocity.z).length()
+	anim_ground_speed = ground
+	anim_run_blend = clampf(inverse_lerp(walk_speed, sprint_speed, ground), 0.0, 1.0)
+	anim_grounded = is_on_floor()
+	anim_vertical_speed = velocity.y
+	anim_air_time = 0.0 if anim_grounded else anim_air_time + delta
+	# stride matching: play the clips as fast as the body actually moves
+	_anim.set("parameters/loco/Walk/speed/scale", clampf(ground / walk_clip_speed, 0.6, 1.8))
+	_anim.set("parameters/loco/Run/speed/scale", clampf(ground / run_clip_speed, 0.6, 1.8))
+	var in_combat := abilities != null and (abilities.auto_attack_enabled or _since_combat < 5.0)
+	var combat_now := float(_anim.get("parameters/loco/Idle/combat/blend_amount"))
+	_anim.set("parameters/loco/Idle/combat/blend_amount", move_toward(combat_now, 1.0 if in_combat else 0.0, delta * 3.0))
+
+
+## Adds the "air" library the Jump / Fall / Land states play from.
+func _setup_air_clips() -> void:
+	var player: AnimationMixer = _anim
+	if player.has_animation_library(&"air"):
+		return
+	var lib := air_library
+	if lib == null:
+		# Placeholders until Mixamo clips are retargeted: short holds of the Idle pose.
+		lib = AnimationLibrary.new()
+		var idle := player.get_animation(&"Idle")
+		for spec in [[&"Jump", 0.35, Animation.LOOP_NONE], [&"Falling_Idle", idle.length, Animation.LOOP_LINEAR],
+				[&"Falling_To_Landing", 0.2, Animation.LOOP_NONE]]:
+			var a := idle.duplicate() as Animation
+			a.length = spec[1]
+			a.loop_mode = spec[2]
+			a.set_meta(&"placeholder", true)
+			lib.add_animation(spec[0], a)
+		print("[player] Jump/Fall/Land use Idle placeholders (no Mixamo air clips yet)")
+	player.add_animation_library(&"air", lib)
+
+
+## Lifts the body onto ledges up to step_height (door thresholds, pad rim, kerbs).
+func _try_step_up(delta: float) -> void:
+	if not is_on_floor():
+		return
+	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if motion.length() < 0.0001 or not test_move(global_transform, motion):
+		return
+	var up := Vector3.UP * step_height
+	if test_move(global_transform, up):
+		return
+	var raised := global_transform.translated(up)
+	if test_move(raised, motion):
+		return
+	global_position += up

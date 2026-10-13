@@ -1,0 +1,231 @@
+extends SceneTree
+## NPC + dialogue smoke test for outpost_test.tscn.
+## Run (windowed, for screenshots): godot --path . --resolution 1920x1080 -s res://tools/verify_npcs.gd [-- <shot_dir>]
+## For each NPC: spawned at its empty with the configured model / idle, waves + turns to the player on approach,
+## F opens its dialogue (name, first line, portrait), Space advances, walking away closes it.
+## Then the Wanted Board terminal: F opens the placeholder panel, walking away closes it.
+
+const ORDER := ["NPC_Mira", "NPC_Pip", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Tamsin", "NPC_Vendor"]
+
+var _shot_dir := ""
+var _all_ok := true
+
+
+func _initialize() -> void:
+	QuestLog.save_path = "user://verify_npcs_save.json"      # talking writes quest flags; keep the real save clean
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		_shot_dir = args[0]
+	_run()
+
+
+func _run() -> void:
+	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	for i in 15:
+		await physics_frame
+	var spawner: NpcSpawner = scene.get_node("Npcs")
+	var player: CharacterBody3D = scene.get_node("TestPlayer3D")
+	var box = scene.get_node("DialogueBox")
+	var outpost := scene.get_node("Outpost")
+	var hub := Interaction.instance()
+	print("[npcs] spawned=%d %s" % [spawner.spawned.size(), spawner.spawned.keys()])
+
+	for id in ORDER:
+		var npc: Npc3D = spawner.spawned.get(id)
+		if npc == null:
+			_fail("%s not spawned" % id)
+			continue
+		var marker := outpost.find_child(id, true, false) as Node3D
+		var placed := npc.global_position.distance_to(marker.global_position) < 0.01
+		var model: Node3D = npc.get_node("Visual/Model")
+		var model_ok := model.scene_file_path == CharacterCatalog.scene_path(CharacterCatalog.model_for(id))
+		var idle_ok := npc.current_animation() == npc.idle_animation
+		var held_id := String(CharacterCatalog.get_value(id, "held_item", ""))
+		var held_txt := "-"
+		var held_ok := true
+		if held_id != "":
+			var att := model.find_child("Held_" + held_id, true, false) as BoneAttachment3D
+			var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+			held_ok = att != null and att.get_child_count() == 1
+			if held_ok:
+				var hand := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(att.bone_name))
+				var off := att.global_position.distance_to(hand.origin)
+				held_ok = off < 0.005
+				held_txt = "%s@%s(off %.3fm)" % [held_id, att.bone_name, off]
+			else:
+				held_txt = "MISSING " + held_id
+		if _shot_dir != "" and held_id != "":
+			await _closeup(scene, npc, "npc_%s_%s" % [id.trim_prefix("NPC_").to_lower(), held_id])
+		# walk up: stand 2 m from the NPC (front if free, else a side / behind), camera looking at it
+		var fwd := _free_dir(scene, npc, player, 2.0)
+		player.global_position = npc.global_position + fwd * 2.0 + Vector3.UP * 0.05
+		player.velocity = Vector3.ZERO
+		(player.get_node("CameraPivot") as Node3D).global_rotation.y = atan2(fwd.x, fwd.z)
+		for i in 40:
+			await physics_frame
+		var waved := npc.has_waved() and npc.current_animation() == "Wave"
+		var to_player := (player.global_position - npc.global_position) * Vector3(1, 0, 1)
+		var facing := -(npc.get_node("Visual") as Node3D).global_basis.z
+		var face_err := rad_to_deg(facing.signed_angle_to(to_player.normalized(), Vector3.UP))
+		# talk
+		Input.parse_input_event(_action("interact", true))
+		await physics_frame
+		Input.parse_input_event(_action("interact", false))
+		for i in 10:
+			await process_frame
+		var opened: bool = box.is_open() and hub.current == npc
+		var name_ok: bool = box.get_node("Root/Panel/Info/NameLabel").text == npc.display_name
+		var first_line: String = box.current_text()
+		var portrait: TextureRect = box.get_node("Root/Panel/PortraitFrame/Portrait")
+		var portrait_txt := "%s %dx%d nearest=%s" % [portrait.texture.resource_path.get_file(), portrait.texture.get_width(),
+				portrait.texture.get_height(), portrait.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST] if portrait.visible else "placeholder"
+		if _shot_dir != "" and id in ["NPC_Mira", "NPC_Pip"]:
+			var cam := _side_camera(scene, npc, player)
+			await _shot("npc_dialogue_%s" % id.trim_prefix("NPC_").to_lower())
+			cam.queue_free()
+			(player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D).current = true
+		# Space advances (when there is more than one line)
+		var adv := "single line"
+		if box.get_node("Root/Panel/Info/Buttons/ContinueButton").visible:
+			Input.parse_input_event(_key(KEY_SPACE, true))
+			Input.parse_input_event(_key(KEY_SPACE, false))
+			for i in 3:
+				await process_frame
+			adv = "advanced" if box.current_text() != first_line else "STUCK"
+		# walk away
+		player.global_position = npc.global_position + fwd * 7.0 + Vector3.UP * 0.05
+		for i in 10:
+			await physics_frame
+		var closed: bool = not box.is_open() and hub.current == null and not hub.dialogue_active
+		var ok := placed and model_ok and idle_ok and held_ok and waved and absf(face_err) < 15.0 and opened and name_ok \
+				and adv != "STUCK" and closed
+		_all_ok = _all_ok and ok
+		print("[npc] %-10s %s | model=%s idle=%s held=%s placed=%s | wave=%s face_err=%.0fdeg | open=%s name='%s' portrait=%s | %s | closed_on_walk_away=%s" % [
+			id, "OK" if ok else "FAIL", CharacterCatalog.model_for(id), npc.idle_animation, held_txt, placed, waved, face_err, opened,
+			npc.display_name, portrait_txt, adv, closed])
+		print("        first line: \"%s\"" % first_line.left(90))
+		# let the NPC settle back to idle before moving on
+		player.global_position = npc.global_position + fwd * 12.0 + Vector3.UP * 0.05
+		for i in 5:
+			await physics_frame
+
+	# ---- Wanted Board terminal
+	var board: Terminal3D = spawner.spawned.get("NPC_WantedBoard")
+	if board == null:
+		_fail("NPC_WantedBoard not spawned")
+	else:
+		var fwd := -board.global_basis.z
+		player.global_position = board.global_position + fwd * 1.3 + Vector3.UP * 0.05
+		(player.get_node("CameraPivot") as Node3D).global_rotation.y = atan2(fwd.x, fwd.z)
+		for i in 20:
+			await physics_frame
+		Input.parse_input_event(_action("interact", true))
+		await physics_frame
+		Input.parse_input_event(_action("interact", false))
+		for i in 10:
+			await process_frame
+		var panel: Control = box.get_node("Root/WantedBoard")
+		var opened := panel.visible and hub.current == board
+		if _shot_dir != "":
+			await _shot("wanted_board_panel")
+		player.global_position = board.global_position + fwd * 6.0 + Vector3.UP * 0.05
+		for i in 10:
+			await physics_frame
+		var closed := not panel.visible and hub.current == null
+		_all_ok = _all_ok and opened and closed
+		print("[board] NPC_WantedBoard %s | opened=%s closed_on_walk_away=%s" % ["OK" if opened and closed else "FAIL", opened, closed])
+	print("[npcs] all ok: ", _all_ok)
+	QuestLog.instance().reset()
+	quit()
+
+
+## First direction (front, left, right, back of the NPC) where a player capsule fits on a floor at `dist`.
+func _free_dir(scene: Node3D, npc: Node3D, player: CharacterBody3D, dist: float) -> Vector3:
+	var space := scene.get_world_3d().direct_space_state
+	var shape := (player.get_node("CollisionShape3D") as CollisionShape3D).shape
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.exclude = [player.get_rid()]
+	var fwd := -npc.global_basis.z
+	for a in [0.0, PI / 2, -PI / 2, PI]:
+		var d := fwd.rotated(Vector3.UP, a)
+		var p := npc.global_position + d * dist
+		var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.DOWN * 0.5)
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or absf(hit.position.y - npc.global_position.y) > 0.2:
+			continue
+		q.transform = Transform3D(Basis(), Vector3(p.x, hit.position.y + 0.36 + 0.9, p.z))
+		if space.intersect_shape(q, 1).is_empty():
+			return d
+	return fwd
+
+
+## Idle close-up from the NPC's front-right (player kept away so it doesn't wave).
+func _closeup(scene: Node3D, npc: Npc3D, file_name: String) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	scene.add_child(cam)
+	var fwd := -npc.global_basis.z
+	var right := fwd.cross(Vector3.UP)
+	cam.global_position = npc.global_position + fwd * 1.9 + right * 0.9 + Vector3.UP * 1.45
+	cam.look_at(npc.global_position + Vector3.UP * 1.05)
+	cam.current = true
+	await _shot(file_name)
+	cam.queue_free()
+	var pcam := current_scene.get_node("TestPlayer3D/CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	pcam.current = true
+
+
+## Temporary camera off to the side of the player-NPC line (whichever side has a clear view), framing both.
+func _side_camera(scene: Node3D, npc: Node3D, player: Node3D) -> Camera3D:
+	var space := scene.get_world_3d().direct_space_state
+	var mid := (npc.global_position + player.global_position) * 0.5 + Vector3.UP * 1.2
+	var across := (player.global_position - npc.global_position).cross(Vector3.UP).normalized()
+	var best := mid + across * 3.2 + Vector3.UP * 0.5
+	for side in [1.0, -1.0]:
+		for dist in [3.2, 2.4, 1.8]:
+			var p: Vector3 = mid + across * side * dist + Vector3.UP * 0.5
+			var ray := PhysicsRayQueryParameters3D.create(mid, p)
+			ray.exclude = [player.get_rid()]
+			if space.intersect_ray(ray).is_empty():
+				best = p
+				break
+		if best != mid + across * 3.2 + Vector3.UP * 0.5 or side == -1.0:
+			break
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	scene.add_child(cam)
+	cam.global_position = best
+	cam.look_at(mid + Vector3.DOWN * 0.15)
+	cam.current = true
+	return cam
+
+
+func _shot(file_name: String) -> void:
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	var path := _shot_dir.path_join(file_name + ".png")
+	root.get_texture().get_image().save_png(path)
+	print("[shot] ", path)
+
+
+func _action(action: String, pressed: bool) -> InputEventAction:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	return ev
+
+
+func _key(code: Key, pressed: bool) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = pressed
+	return ev
+
+
+func _fail(msg: String) -> void:
+	_all_ok = false
+	print("[npc] FAIL ", msg)

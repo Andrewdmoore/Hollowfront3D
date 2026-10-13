@@ -1,0 +1,124 @@
+extends SceneTree
+## Atmosphere checks + screenshots for outpost_test.tscn.
+## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/verify_atmosphere.gd [-- <shot_dir>]
+
+var _shot_dir := ""
+var _ok := true
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		_shot_dir = args[0]
+	_run()
+
+
+func _run() -> void:
+	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	for i in 20:
+		await physics_frame
+	var atmo: Atmosphere = scene.get_node("Atmosphere")
+	var player: CharacterBody3D = scene.get_node("TestPlayer3D")
+	var sun: DayNightCycle = scene.get_node("Sun")
+	var env: Environment = (scene.get_node("WorldEnvironment") as WorldEnvironment).environment
+	sun.paused = true
+
+	# ---- what got built
+	var count := func(prefix: String) -> int:
+		return atmo.get_children().filter(func(c: Node) -> bool: return String(c.name).begins_with(prefix)).size()
+	var flick := scene.find_children("Light_*", "Light3D", true, false).filter(func(l: Node) -> bool: return l.has_meta("flicker"))
+	print("[atmo] interiors=%d ash_blockers=%d ash=%d particles dust_emitters=%d smoke_columns=%d campfire=%s flicker_lights=%d pulsing_meshes=%d" % [
+		count.call("Interior_"), count.call("AshBlock_"), atmo.ash.amount, count.call("DustWisps_"), count.call("Smoke_"),
+		atmo.has_node("CampfireFlames") and atmo.has_node("CampfireEmbers"), flick.size(), atmo._pulsing.size()])
+	var audio := atmo.get_node("Audio")
+	print("[atmo] audio players: %s" % ", ".join(audio.get_children().map(func(c: Node) -> String:
+		return "%s(%s)" % [c.name, "stream" if c.stream else "no file"])))
+	# station: 4 foundry stacks, 10 flickering lights; Ashen Reaches zone: 3 more smoke sources, 15 beacon lights + the
+	# hacked Supply Camp beacon, Worker Camp lantern and Kassius' rig lamp; dust is a pool that follows the player
+	_check(count.call("Interior_") == 7 and count.call("Smoke_") == 7 and count.call("DustWisps_") == Atmosphere.DUST_POOL
+			and flick.size() == 28, "all effects built")
+
+	# ---- ash: outside the walls vs inside the walls vs indoors
+	sun.set_hour(12.0)
+	var samples := {}
+	for spot in [["outside gate", Vector3(40, 0.6, 8)], ["inside walls", Vector3(18, 0.3, 14)], ["hub (indoors)", Vector3(0.6, 0.2, 0)],
+			["corridor C", Vector3(-10, 0.2, 0)], ["drill hall", Vector3(-20, 0.2, 0)], ["back outside", Vector3(18, 0.3, 14)]]:
+		player.global_position = spot[1]
+		player.velocity = Vector3.ZERO
+		for i in 90:
+			await physics_frame
+		samples[spot[0]] = atmo.ash.amount_ratio
+		print("[ash] %-14s amount_ratio=%.2f indoor_blend=%.2f wind_db=%.1f hum_db=%.1f" % [spot[0], atmo.ash.amount_ratio,
+			atmo.indoor_blend, atmo._wind_player.volume_db, atmo._hum_player.volume_db])
+	_check(samples["outside gate"] > samples["inside walls"] and samples["inside walls"] > 0.0, "ash denser outside the walls")
+	_check(samples["hub (indoors)"] == 0.0 and samples["corridor C"] == 0.0 and samples["drill hall"] == 0.0, "no ash emitted indoors")
+	_check(samples["back outside"] > 0.0, "ash resumes outdoors")
+
+	# ---- flicker / pulse at night
+	sun.set_hour(22.0)
+	for i in 120:
+		await process_frame
+	for light_name in ["Light_Campfire", "Light_RoadBeacon_03", "Light_MineShaft_Warning_01"]:
+		var l := scene.find_child(light_name, true, false) as Light3D
+		var lo := INF
+		var hi := -INF
+		for i in 90:
+			await process_frame
+			lo = minf(lo, l.light_energy)
+			hi = maxf(hi, l.light_energy)
+		print("[flicker] %-28s energy %.2f .. %.2f (on_energy %.2f)" % [light_name, lo, hi, float(l.get_meta("on_energy"))])
+		_check(hi - lo > 0.05 * float(l.get_meta("on_energy")) and lo > 0.0, light_name + " flickers")
+
+	# ---- dusk haze
+	sun.set_hour(13.0)
+	for i in 400:
+		await process_frame
+	var day_fog := env.fog_density
+	player.global_position = Vector3(40, 0.6, 8)
+	for i in 60:
+		await physics_frame
+	var day_ash := atmo.ash.amount_ratio
+	sun.set_hour(19.0)
+	for i in 400:
+		await process_frame
+	print("[dusk] fog density day %.4f -> dusk %.4f | ash ratio day %.2f -> dusk %.2f" % [day_fog, env.fog_density, day_ash, atmo.ash.amount_ratio])
+	_check(env.fog_density > day_fog * 1.5 and atmo.ash.amount_ratio > day_ash, "dusk is hazier with more ash")
+
+	# ---- screenshots
+	if _shot_dir != "":
+		var shots := [
+			["atmo_dusk_gate", 18.9, Vector3(31, 0.3, 9), Vector3(36, 2.4, 13), Vector3(60, 3.0, -10)],
+			["atmo_dust_day", 15.0, Vector3(38, 0.6, 2), Vector3(42, 1.4, 0), Vector3(62, 0.8, 9)],
+			["atmo_foundry_smoke", 16.5, Vector3(36, 0.6, -2), Vector3(38, 2.0, -4), Vector3(165, 26, -96)],
+			["atmo_campfire_night", 22.5, Vector3(44, 0.6, 21), Vector3(44.2, 1.6, 22.6), Vector3(47, 0.7, 19)],
+			["atmo_beacons_night", 23.0, Vector3(36, 0.6, 14), Vector3(37, 2.2, 15), Vector3(70, 1.2, 12.4)],
+			["atmo_hub_inside", 12.0, Vector3(0.6, 0.2, 0.0), Vector3(2.8, 1.7, 0.4), Vector3(-3, 1.4, -0.5)],
+		]
+		for s in shots:
+			sun.set_hour(s[1])
+			player.global_position = s[2]
+			var cam := Camera3D.new()
+			cam.fov = 65.0
+			cam.far = 1500.0
+			scene.add_child(cam)
+			cam.global_position = s[3]
+			cam.look_at(s[4])
+			cam.current = true
+			for i in 240:
+				await process_frame
+			for i in 3:
+				await RenderingServer.frame_post_draw
+			var path := _shot_dir.path_join(String(s[0]) + ".png")
+			root.get_texture().get_image().save_png(path)
+			print("[shot] ", path)
+			cam.queue_free()
+	print("[atmo] all ok: ", _ok)
+	quit()
+
+
+func _check(cond: bool, what: String) -> void:
+	_ok = _ok and cond
+	if not cond:
+		print("[atmo] FAIL ", what)

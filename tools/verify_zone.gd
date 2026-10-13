@@ -1,0 +1,320 @@
+extends SceneTree
+## Ashen Reaches zone check (headless): godot --headless --path . -s res://tools/verify_zone.gd
+## Uses its own save file (deleted afterwards). Covers: the zone model in the test scene with collision (ground under
+## every point of interest, boundary walls), the whole-zone navmesh (paths from the gate to every camp / POI and
+## across the zone), drone camps at every DroneSpawn_ marker (types, distance levels, spawned on their markers, no
+## overlap with the starter camps), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
+## zone map (M), and the zone-wide atmosphere (dust pool, smoke, beacon pulses).
+
+const SAVE := "user://verify_zone_save.json"
+const GATE := Vector3(33.5, 0.05, 8.0)
+const CAMP_AREAS := {"SupplyCamp": 4, "MiningRig": 3, "Foundry": 4, "SensorArray": 4}
+
+var _ok := true
+var _scene: Node3D
+var _player: CharacterBody3D
+var _ql: QuestLog
+var _messages: Array[String] = []
+
+
+func _initialize() -> void:
+	QuestLog.save_path = SAVE
+	_run()
+
+
+func _run() -> void:
+	_scene = load("res://scenes/test/outpost_test.tscn").instantiate()
+	root.add_child(_scene)
+	current_scene = _scene
+	_ql = QuestLog.instance()
+	for i in 30:
+		await physics_frame
+	_ql.reset()
+	_ql.notify.connect(func(t: String, _k: String) -> void: _messages.append(t))
+	_player = _scene.get_node("TestPlayer3D")
+	(_scene.get_node("Sun") as DayNightCycle).paused = true
+	var zone := _scene.get_node("Zone") as Node3D
+	var space := _scene.get_world_3d().direct_space_state
+
+	print("[zone] ---- model + collision")
+	_check(zone != null and zone.position == Vector3.ZERO, "Zone instanced at the station origin")
+	var pois := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("POI_"))
+	_check(pois.size() == 8, "8 POI_ empties (%d)" % pois.size())
+	var grounded := 0
+	for poi: Node3D in pois:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(poi.position + Vector3.UP * 2.0, poi.position + Vector3.DOWN * 10.0, 1))
+		if not hit.is_empty() and absf(hit.position.y - poi.position.y) < 3.0:
+			grounded += 1
+		else:
+			print("   nothing under ", poi.name, " ", hit)
+	_check(grounded == 8, "ground collision under every POI (%d/8)" % grounded)
+	var walls := 0
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(d * 280.0 + Vector3.UP * 30.0, d * 330.0 + Vector3.UP * 30.0, 1))
+		walls += int(not hit.is_empty())
+	_check(walls == 4, "boundary walls block all four sides (%d/4)" % walls)
+
+	print("[zone] ---- navigation")
+	var map := _scene.get_world_3d().navigation_map
+	var nm := (_scene.get_node("Navigation") as NavigationRegion3D).navigation_mesh
+	_check(nm.get_polygon_count() > 20000, "whole-zone navmesh (%d polygons)" % nm.get_polygon_count())
+	# the region syncs to the map on a thread: wait until it answers
+	var t0 := Time.get_ticks_msec()
+	while NavigationServer3D.map_get_closest_point(map, Vector3(150, 0, 4)).distance_to(Vector3(150, 0, 4)) > 5.0 			and Time.get_ticks_msec() - t0 < 30000:
+		await physics_frame
+	print("   nav map ready after %d ms" % (Time.get_ticks_msec() - t0))
+	var gate := NavigationServer3D.map_get_closest_point(map, GATE)
+	var reached := 0
+	var targets := 0
+	var longest := 0.0
+	for n in zone.get_children():
+		var s := String(n.name)
+		if not (s.begins_with("POI_") or s.begins_with("DroneSpawn_")):
+			continue
+		targets += 1
+		var goal := NavigationServer3D.map_get_closest_point(map, (n as Node3D).position)
+		var path := _path(map, gate, goal)
+		# arrive within 6 m of the marker (a POI marker can sit inside a hut, so not necessarily on its closest point)
+		var ok := path.size() > 1 and MapMarkers.flat(path[path.size() - 1]).distance_to(MapMarkers.flat((n as Node3D).position)) < 6.0
+		if ok:
+			reached += 1
+			longest = maxf(longest, _length(path))
+		else:
+			print("   no path to ", s, " ends ", path[path.size() - 1] if path.size() else Vector3.INF)
+	_check(reached == targets, "nav paths from the gate to every POI and drone marker (%d/%d, longest %.0f m)" % [reached, targets, longest])
+	var a := NavigationServer3D.map_get_closest_point(map, zone.get_node("POI_MiningRig").position)
+	var b := NavigationServer3D.map_get_closest_point(map, zone.get_node("POI_SensorArray").position)
+	var across := _path(map, a, b)
+	_check(across.size() > 1 and MapMarkers.flat(across[across.size() - 1]).distance_to(MapMarkers.flat(b)) < 6.0, "path across the zone, Mining Rig -> Sensor Array (%.0f m)" % _length(across))
+
+	print("[zone] ---- drone camps")
+	var enemies := _scene.get_node("Enemies")
+	var zone_camps := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and String(n.name).begins_with("Camp_") \
+			and CAMP_AREAS.keys().any(func(k: String) -> bool: return String(n.name).begins_with("Camp_%s_" % k)))
+	_check(zone_camps.size() == 15, "a camp at every DroneSpawn_ marker (%d/15)" % zone_camps.size())
+	var types := {}
+	for sp: EnemySpawnPoint in zone_camps:
+		var area := String(sp.name).split("_")[1]
+		if not types.has(area):
+			types[area] = {}
+		types[area][sp.enemy_type] = true
+	_check(types.get("SupplyCamp", {}).keys().size() == 2 and types["SupplyCamp"].has("gun_drone") and types["SupplyCamp"].has("sentry_drone")
+			and types.get("MiningRig", {}).has("gun_drone") and types["MiningRig"].has("sentry_drone"),
+			"Supply Camp + Mining Rig: Sentry / Gun mix (%s | %s)" % [str(types.get("SupplyCamp", {}).keys()), str(types.get("MiningRig", {}).keys())])
+	_check(types.get("Foundry", {}).has("heavy_drone") and types["Foundry"].size() >= 2, "Foundry: tougher mix with a Heavy (%s)" % str(types.get("Foundry", {}).keys()))
+	_check(types.get("SensorArray", {}).keys() == ["gun_drone"], "Sensor Array: Gun Drones (%s)" % str(types.get("SensorArray", {}).keys()))
+	var supply_guns := 0
+	for sp: EnemySpawnPoint in zone_camps:
+		if String(sp.name).begins_with("Camp_SupplyCamp_") and sp.enemy_type == "gun_drone":
+			supply_guns += sp.count
+	_check(supply_guns >= 4, "Supply Camp has the 4 Gun Drones 'Hold the Line' asks for (%d)" % supply_guns)
+	var levels := {}
+	var level_ok := true
+	for sp: EnemySpawnPoint in enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint):
+		var base := int(EnemyTypes.get_enemy_data(sp.enemy_type).get("level", 1))
+		var bonus := sp.level_override - base
+		var dist := MapMarkers.flat(sp.position).length()
+		levels[String(sp.name)] = "+%d@%.0fm" % [bonus, dist]
+		if (dist < 100.0 and bonus != 0) or (dist > 120.0 and bonus < 1) or (dist > 200.0 and bonus < 2):
+			level_ok = false
+	_check(level_ok, "camps further from the station are higher level (starter +0, Supply / Foundry / Mining +1, Sensor +2)")
+	print("   ", levels)
+	var on_marker := 0
+	var spawned := 0
+	for sp: EnemySpawnPoint in zone_camps:
+		for d in sp.drones:
+			if d == null or not is_instance_valid(d):
+				continue
+			spawned += 1
+			if MapMarkers.flat(d.global_position).distance_to(MapMarkers.flat(sp.global_position)) <= sp.radius + 1.0 \
+					and d.level == sp.level_override:
+				on_marker += 1
+	_check(spawned > 0 and on_marker == spawned, "zone drones spawned on their markers at the camp level (%d/%d)" % [on_marker, spawned])
+	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n))
+	var clash := false
+	for s: EnemySpawnPoint in starters:
+		clash = clash or s.enemy_type != "sentry_drone"
+		for z: EnemySpawnPoint in zone_camps:
+			clash = clash or MapMarkers.flat(s.position).distance_to(MapMarkers.flat(z.position)) < 40.0
+	_check(starters.size() == 3 and not clash, "old wreck camps: 3 Sentry camps kept, Gun / Heavy camps moved out, none near a zone camp")
+
+	print("[zone] ---- POI triggers + quests")
+	var triggers := get_nodes_in_group(&"quest_location").filter(func(t: Node) -> bool: return not String(t.get("display_name")).is_empty())
+	_check(triggers.size() == 8, "a named trigger at every POI (%d)" % triggers.size())
+	var by_marker := 0
+	for t: QuestTrigger3D in triggers:
+		for poi: Node3D in pois:
+			if MapMarkers.flat(t.global_position).distance_to(MapMarkers.flat(poi.position)) < 0.5:
+				by_marker += 1
+	_check(by_marker == 8, "triggers sit on their POI_ empties (%d/8)" % by_marker)
+	_check(not _scene.has_node("QuestWorld/Trigger_frontier_far_edge"), "old x=130 frontier_far_edge trigger removed")
+	var minimap: Minimap = _scene.get_node("Minimap")
+	# Mira's chain
+	_ql.accept_quest("hold_the_line")
+	var objs := MapMarkers.objectives(self)
+	var supply := _trigger("supply_camp")
+	_check(objs.size() == 1 and (objs[0]["pos"] as Vector3).distance_to(supply.global_position) < 0.1,
+		"Hold the Line: map objective on the Supply Camp")
+	_messages.clear()
+	await _walk_into(supply)
+	_check(_messages.has("Entering: Supply Camp") and _messages.any(func(m: String) -> bool: return m.begins_with("Hold the Line --")),
+		"entering the Supply Camp announces it and the quest there (%s)" % str(_messages))
+	_check(minimap.location_name(_player.global_position) == "Supply Camp", "minimap location reads 'Supply Camp'")
+	for i in 4:
+		_ql.record_kill("gun_drone")
+	var turn_in := MapMarkers.objectives(self)
+	var mira := _npc("Tech-Adept Mira Sennit")
+	_check(turn_in.size() == 1 and turn_in[0]["turn_in"] and mira != null and (turn_in[0]["pos"] as Vector3).distance_to(mira.global_position) < 0.1,
+		"ready to turn in: the marker moves to Mira")
+	_ql.turn_in("hold_the_line")
+	_ql.accept_quest("ghosts_in_the_machine")
+	objs = MapMarkers.objectives(self)
+	_check(objs.size() == 1 and (objs[0]["pos"] as Vector3).distance_to(_trigger("foundry").global_position) < 0.1,
+		"Ghosts in the Machine: map objective on the Foundry Ruins (the deep camp with the Heavy)")
+	_ql.record_kill("heavy_drone")
+	_ql.turn_in("ghosts_in_the_machine")
+	await _location_quest("what_the_drones_saw", "perimeter_edge")
+	# 2D side quests at the zone's POIs
+	await _location_quest("static", "sensor_array")
+	await _location_quest("the_empty_bunk", "worker_camp")
+	_check(minimap.location_name(GATE) == MapMarkers.ZONE_NAME and minimap.location_name(Vector3.ZERO) == "Ashfall Station",
+		"minimap location: gate road = '%s', centre = 'Ashfall Station'" % MapMarkers.ZONE_NAME)
+
+	print("[zone] ---- minimap + zone map")
+	_check(MapMarkers.map_texture() != null and MapMarkers.map_texture().get_width() == 2048, "map image loaded (2048 px)")
+	var mm_panel := minimap.find_child("Panel", true, false) as Control
+	var vp := root.get_visible_rect().size
+	_check(mm_panel != null and mm_panel.get_global_rect().end.x > vp.x - 40.0 and mm_panel.get_global_rect().position.y < 40.0,
+		"minimap sits top right (%s in %s)" % [mm_panel.get_global_rect() if mm_panel else "none", vp])
+	var zmap: ZoneMap = _scene.get_node("ZoneMap")
+	_check(not zmap.is_open(), "zone map starts closed")
+	await _press(KEY_M)
+	await process_frame
+	_check(zmap.is_open(), "M opens the zone map")
+	var inside := 0
+	for poi in MapMarkers.pois(self):
+		inside += int(zmap.map_rect().has_point(zmap.world_to_screen(poi["pos"])))
+	_check(inside == 8 and zmap.map_rect().has_point(zmap.world_to_screen(_player.global_position)),
+		"all 8 POIs and the player fall on the map (%d/8)" % inside)
+	_check(MapMarkers.camps(self).size() >= 7, "drone camps listed for the map (%d)" % MapMarkers.camps(self).size())
+	await _press(KEY_ESCAPE)
+	await process_frame
+	_check(not zmap.is_open(), "Esc closes the zone map")
+	await _press(KEY_M)
+	await process_frame
+	await _press(KEY_M)
+	await process_frame
+	_check(not zmap.is_open(), "M toggles it closed again")
+
+	print("[zone] ---- atmosphere across the zone")
+	var atmo := _scene.get_node("Atmosphere")
+	_check(atmo.dust_anchor_count() > 150, "dust anchors over the zone (%d)" % atmo.dust_anchor_count())
+	for spot in [GATE, _trigger("perimeter_edge").global_position, _trigger("sensor_array").global_position, _trigger("hauler_wreck").global_position]:
+		_player.global_position = spot + Vector3.UP * 2.0
+		for i in 45:
+			await physics_frame
+		var near := 0
+		for c in atmo.get_children():
+			if c is GPUParticles3D and String(c.name).begins_with("DustWisps_") and c.emitting \
+					and MapMarkers.flat(c.global_position).distance_to(MapMarkers.flat(spot)) < Atmosphere.DUST_RADIUS + 1.0:
+				near += 1
+		_check(near == Atmosphere.DUST_POOL, "dust wisps follow the player: %d/%d around %s" % [near, Atmosphere.DUST_POOL, spot.snappedf(1)])
+		_check(atmo.ash.amount_ratio > 0.5, "ash falling at %s (ratio %.2f)" % [spot.snappedf(1), atmo.ash.amount_ratio])
+	_check(atmo.has_node("Smoke_Foundry_Furnace_1") and atmo.has_node("Smoke_Foundry_Furnace_2") and atmo.has_node("Smoke_WorkerCamp_FirePit_Ash"),
+		"smoke from the Foundry Ruins furnaces and the Worker Camp fire pit")
+	var pulsing := 0
+	for i in range(1, 40):
+		var lamp := zone.get_node_or_null("Zone_RoadBeacon_%02d_Lamp" % i) as MeshInstance3D
+		pulsing += int(lamp != null and lamp.material_override != null)
+	var lights := zone.find_children("Light_ZoneBeacon_*", "Light3D", true, false)
+	_check(pulsing == 39 and lights.all(func(l: Node) -> bool: return l.has_meta("flicker")),
+		"zone beacons pulse (%d/39 lamps, %d lights)" % [pulsing, lights.size()])
+	var g0: float = atmo.gust
+	await _wait_s(3.0)
+	_check(absf(atmo.gust - g0) > 0.0005 and atmo.gust > 0.6 and atmo.gust < 1.5, "wind gusts vary (%.2f -> %.2f)" % [g0, atmo.gust])
+
+	_ql.reset()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	print("[zone] all ok: ", _ok)
+	quit()
+
+
+# ------------------------------------------------------------------ helpers
+
+func _location_quest(quest_id: String, location: String) -> void:
+	_ql.accept_quest(quest_id)
+	var t := _trigger(location)
+	var objs := MapMarkers.objectives(self).filter(func(o: Dictionary) -> bool: return o["quest_id"] == quest_id)
+	_check(objs.size() == 1 and (objs[0]["pos"] as Vector3).distance_to(t.global_position) < 0.1,
+		"%s: map objective on %s" % [QuestData.get_quest_data(quest_id)["title"], t.display_name])
+	await _walk_into(t)
+	_check(_ql.get_state(quest_id) == QuestLog.STATE_COMPLETE, "%s completes at %s" % [QuestData.get_quest_data(quest_id)["title"], t.display_name])
+	_ql.turn_in(quest_id)
+	_player.global_position = GATE
+	for i in 5:
+		await physics_frame
+
+
+func _walk_into(t: QuestTrigger3D) -> void:
+	_player.global_position = GATE
+	for i in 5:
+		await physics_frame
+	var hit := _scene.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			t.global_position + Vector3.UP * 30.0, t.global_position + Vector3.DOWN * 60.0, 1, [_player.get_rid()]))
+	_player.global_position = (hit.position if not hit.is_empty() else t.global_position) + Vector3.UP * 0.5
+	for i in 20:
+		await physics_frame
+
+
+func _trigger(id: String) -> QuestTrigger3D:
+	for t in get_nodes_in_group(&"quest_location"):
+		if t.location_id == id:
+			return t
+	return null
+
+
+func _npc(display_name: String) -> Node3D:
+	for n in get_nodes_in_group(&"interactable"):
+		if String(n.get("display_name")) == display_name:
+			return n
+	return null
+
+
+func _press(key: Key) -> void:
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = key
+		e.keycode = key
+		e.pressed = pressed
+		Input.parse_input_event(e)
+		await process_frame
+
+
+func _wait_s(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+## Full-length path query: map_get_path() stops searching after 4096 polygons (Godot's default), which a 0.25 m-cell
+## navmesh hits on routes over ~250 m; drones never path that far (leash), so lift the cap to test connectivity.
+func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var r := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, r)
+	return r.path
+
+
+func _length(path: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i].distance_to(path[i - 1])
+	return total
+
+
+func _check(cond: bool, what: String) -> void:
+	print("  [%s] %s" % ["ok" if cond else "FAIL", what])
+	if not cond:
+		_ok = false

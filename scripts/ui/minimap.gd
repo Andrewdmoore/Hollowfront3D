@@ -1,0 +1,168 @@
+class_name Minimap
+extends CanvasLayer
+## Minimap, top right (ported from the 2D minimap.gd, 1.5x for 1080p): north-up square view of the zone map image
+## centred on the player, with the player arrow (camera heading), enemy and NPC blips in range, point-of-interest
+## diamonds and quest objective markers -- the last two clamp to the edge as direction pointers when out of range,
+## as 2D's static markers did. The zone / location name sits underneath.
+
+const SIZE := 240.0                ## panel is SIZE x SIZE pixels (2D: 160)
+const MARGIN := 24.0
+## World-space half-width shown, metres (2D: 800 px = 67 m). One value to zoom in or out.
+const MINIMAP_RANGE := 80.0
+const BLIP_SIZE := 6.0
+const MARKER_HALF := 7.0
+const EDGE_PAD := 10.0
+const STATION_RECT := Rect2(-31.0, -20.6, 61.6, 42.2)   # perimeter walls (Godot X / Z)
+const LOCATION_RADIUS := 26.0
+const REDRAW_INTERVAL := 1.0 / 30.0     ## the map redraws at 30 Hz ...
+const MARKER_INTERVAL := 0.5            ## ... and re-reads POIs / objectives / location twice a second
+
+var _tex: Texture2D
+var _view: Control
+var _location: Label
+var _pois: Array[Dictionary] = []
+var _objectives: Array[Dictionary] = []
+var _redraw_t := 0.0
+var _marker_t := 0.0
+
+
+func _ready() -> void:
+	layer = 4
+	_tex = MapMarkers.map_texture()
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = load("res://assets/ui/ui_theme.tres")
+	add_child(root)
+
+	var frame := Panel.new()
+	frame.name = "Panel"
+	frame.anchor_left = 1.0
+	frame.anchor_right = 1.0
+	frame.offset_left = -SIZE - MARGIN - 8.0
+	frame.offset_right = -MARGIN
+	frame.offset_top = MARGIN
+	frame.offset_bottom = MARGIN + SIZE + 8.0
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.09, 0.85)
+	sb.border_color = Color(0.35, 0.75, 0.95, 0.6)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	frame.add_theme_stylebox_override("panel", sb)
+	root.add_child(frame)
+	_view = Control.new()
+	_view.name = "MapView"
+	_view.position = Vector2(4, 4)
+	_view.size = Vector2(SIZE, SIZE)
+	_view.clip_contents = true
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.draw.connect(_draw_view)
+	frame.add_child(_view)
+
+	_location = Label.new()
+	_location.name = "Location"
+	_location.anchor_left = 1.0
+	_location.anchor_right = 1.0
+	_location.offset_left = -SIZE - MARGIN - 8.0
+	_location.offset_right = -MARGIN
+	_location.offset_top = MARGIN + SIZE + 12.0
+	_location.offset_bottom = MARGIN + SIZE + 42.0
+	_location.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_location.add_theme_font_size_override("font_size", 20)
+	_location.add_theme_color_override("font_color", MapMarkers.COL_POI)
+	_location.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_location.add_theme_constant_override("shadow_offset_x", 2)
+	_location.add_theme_constant_override("shadow_offset_y", 2)
+	root.add_child(_location)
+
+
+func _process(delta: float) -> void:
+	_marker_t -= delta
+	if _marker_t <= 0.0:
+		_marker_t = MARKER_INTERVAL
+		_pois = MapMarkers.pois(get_tree())
+		_objectives = MapMarkers.objectives(get_tree())
+		var p := MapMarkers.player(get_tree())
+		if p:
+			_location.text = location_name(p.global_position)
+	_redraw_t -= delta
+	if _redraw_t <= 0.0:
+		_redraw_t = REDRAW_INTERVAL
+		_view.queue_redraw()
+
+
+## Name of where `pos` is: the station, a point of interest within LOCATION_RADIUS, or the zone.
+func location_name(pos: Vector3) -> String:
+	if STATION_RECT.has_point(MapMarkers.flat(pos)):
+		return "Ashfall Station"
+	for poi in MapMarkers.pois(get_tree()):
+		if MapMarkers.flat(poi["pos"]).distance_to(MapMarkers.flat(pos)) < LOCATION_RADIUS:
+			return String(poi["name"])
+	return MapMarkers.ZONE_NAME
+
+
+## Pixel offset from the view centre for a world-space offset from the player.
+func _to_view(offset: Vector2) -> Vector2:
+	return offset * (SIZE * 0.5 / MINIMAP_RANGE)
+
+
+func _draw_view() -> void:
+	var player := MapMarkers.player(get_tree())
+	var centre := Vector2(SIZE, SIZE) * 0.5
+	_view.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.1, 0.09, 0.08))
+	if player == null:
+		return
+	var pp := MapMarkers.flat(player.global_position)
+
+	# map image: the part of the texture under the view, clipped to the texture
+	if _tex:
+		var tex_size := _tex.get_size()
+		var world_view := Rect2(pp - Vector2.ONE * MINIMAP_RANGE, Vector2.ONE * MINIMAP_RANGE * 2.0)
+		var shown := world_view.intersection(MapMarkers.WORLD_RECT)
+		if shown.has_area():
+			var src := Rect2((shown.position - MapMarkers.WORLD_RECT.position) / MapMarkers.WORLD_RECT.size * tex_size,
+					shown.size / MapMarkers.WORLD_RECT.size * tex_size)
+			var dst := Rect2(centre + _to_view(shown.position - pp), _to_view(shown.size))
+			_view.draw_texture_rect_region(_tex, dst, src, Color(0.85, 0.85, 0.85))
+
+	var clamp_r := SIZE * 0.5 - EDGE_PAD
+	# points of interest (clamped to the edge)
+	for poi in _pois:
+		var m := _clamped(_to_view(MapMarkers.flat(poi["pos"]) - pp), clamp_r)
+		_view.draw_colored_polygon(MapMarkers.diamond(centre + m, MARKER_HALF * 0.8), MapMarkers.COL_POI)
+	# station (cyan, as the 2D exit marker)
+	_view.draw_colored_polygon(MapMarkers.diamond(centre + _clamped(_to_view(-pp), clamp_r), MARKER_HALF * 0.8),
+			MapMarkers.COL_STATION)
+	# blips in range
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if e is Node3D and not e.is_queued_for_deletion():
+			_blip(centre, _to_view(MapMarkers.flat(e.global_position) - pp), MapMarkers.COL_ENEMY)
+	for n in get_tree().get_nodes_in_group(&"interactable"):
+		if n is Node3D:
+			_blip(centre, _to_view(MapMarkers.flat(n.global_position) - pp), MapMarkers.COL_ALLY)
+	# quest objectives on top (clamped), gold = main story, green = side
+	for o in _objectives:
+		var m := _clamped(_to_view(MapMarkers.flat(o["pos"]) - pp), clamp_r)
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		_view.draw_colored_polygon(MapMarkers.diamond(centre + m, MARKER_HALF + 2.0), Color(0, 0, 0, 0.8))
+		_view.draw_colored_polygon(MapMarkers.diamond(centre + m, MARKER_HALF), col)
+	# player arrow
+	var heading := MapMarkers.heading(get_viewport())
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 10.0), Color(0, 0, 0, 0.8))
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 8.0), MapMarkers.COL_PLAYER)
+	# north tick
+	_view.draw_string(ThemeDB.fallback_font, Vector2(SIZE * 0.5 - 5.0, 16.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+			Color(1, 1, 1, 0.8))
+
+
+func _clamped(m: Vector2, r: float) -> Vector2:
+	# square panel: clamp to the inner square, not a circle
+	var k := maxf(absf(m.x), absf(m.y))
+	return m * (r / k) if k > r else m
+
+
+func _blip(centre: Vector2, m: Vector2, col: Color) -> void:
+	if absf(m.x) > SIZE * 0.5 or absf(m.y) > SIZE * 0.5:
+		return
+	_view.draw_rect(Rect2(centre + m - Vector2.ONE * BLIP_SIZE * 0.5, Vector2.ONE * BLIP_SIZE), col)

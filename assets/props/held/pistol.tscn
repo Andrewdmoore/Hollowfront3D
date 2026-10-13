@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/props/held/pistol_mesh.res" id="1_gfcp2"]
+
+[node name="Pistol" type="Node3D" unique_id=1264248923]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1782729561]
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, -0.0855488, -0.5678376, 1.4321046)
+mesh = ExtResource("1_gfcp2")

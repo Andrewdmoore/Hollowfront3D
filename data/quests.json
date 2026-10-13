@@ -1,0 +1,733 @@
+{
+	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). Schema: scripts/quests/quest_data.gd.",
+	"enemy_names": {
+		"sentry_drone": "Sentry Drone",
+		"gun_drone": "Gun Drone",
+		"heavy_drone": "Heavy Drone",
+		"first_skitter": "The First Skitter"
+	},
+	"quests": [
+		{
+			"id": "welcome_to_ashfall",
+			"title": "Welcome to Ashfall",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Destroy 5 Sentry Drones on the frontier perimeter.",
+			"prerequisite": "",
+			"objective": {
+				"type": "kill",
+				"target": "sentry_drone",
+				"count": 5
+			},
+			"rewards": {
+				"xp": 100.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're the response team? Good. The defense drones turned on us six days ago -- but they're not broken.",
+					"They're in some kind of lockdown, like they think the station itself is the threat.",
+					"Head out to the Reaches and put down 5 Sentry Drones before they breach the inner perimeter."
+				],
+				"in_progress": [
+					"The Sentry Drones are still active on the perimeter. Five confirmed kills -- that's the order."
+				],
+				"ready": [
+					"Five down. That's... something, at least. Diagnostics keep coming back clean, though. I don't like it.",
+					"Here's your pay. Stick around -- I've got more for you."
+				]
+			}
+		},
+		{
+			"id": "hold_the_line",
+			"title": "Hold the Line",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Destroy 4 Gun Drones holding the supply route.",
+			"prerequisite": "welcome_to_ashfall",
+			"poi": "supply_camp",
+			"objective": {
+				"type": "kill",
+				"target": "gun_drone",
+				"count": 4
+			},
+			"rewards": {
+				"xp": 150.0,
+				"credits": 75,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"I pulled their logs. They're doing two things at once -- firing outward into the dark AND attacking us.",
+					"They're containing something out there, but they've lost track of who's friendly.",
+					"Clear the Gun Drone camp on our supply route -- 4 of them."
+				],
+				"in_progress": [
+					"That Gun Drone camp still needs clearing. Four confirmed kills, then come find me."
+				],
+				"ready": [
+					"Camp's down. The supply route should be clear -- for now.",
+					"Here's your pay. There's... one more thing I need looked at."
+				]
+			}
+		},
+		{
+			"id": "ghosts_in_the_machine",
+			"title": "Ghosts in the Machine",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Destroy the Heavy Drone guarding the wreck, recover its Drone Memory Core, and return it to Mira.",
+			"prerequisite": "hold_the_line",
+			"poi": "foundry",
+			"objective": {
+				"type": "kill_collect",
+				"target": "heavy_drone",
+				"count": 1,
+				"item": {
+					"item_name": "Drone Memory Core",
+					"rarity": "uncommon",
+					"slot_type": "augment",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				},
+				"complete_text": "Drone Memory Core recovered -- return it to Tech-Adept Mira Sennit."
+			},
+			"rewards": {
+				"xp": 200.0,
+				"credits": 100,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"I need to know what triggered this.",
+					"There's a wrecked drone deep in the perimeter -- bring me its memory core.",
+					"A Heavy Drone's guarding the area, so be ready."
+				],
+				"in_progress": [
+					"Still need that memory core. The Heavy Drone guarding the wreck won't make it easy."
+				],
+				"ready": [
+					"That's it -- that's the memory core. Let me get this hooked up.",
+					"...Give me a moment to pull this data."
+				]
+			}
+		},
+		{
+			"id": "what_the_drones_saw",
+			"title": "What the Drones Saw",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Travel to the far edge of the perimeter, then report back to Mira.",
+			"prerequisite": "ghosts_in_the_machine",
+			"objective": {
+				"type": "location",
+				"id": "frontier_far_edge",
+				"label": "Reach the far edge of the perimeter (Perimeter's Edge, east of the Supply Camp).",
+				"complete_text": "Return to Tech-Adept Mira Sennit.",
+				"story_lines": [
+					"The drone camp here has been torn apart -- claw marks raked through the wreckage, metal eaten away by acid scoring.",
+					"Tracks, too large to be Skitters, lead away into the dark beyond the perimeter.",
+					"Whatever did this... it's still out there."
+				]
+			},
+			"rewards": {
+				"xp": 300.0,
+				"credits": 150,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The core confirms it -- the lockdown triggered on an unknown bio-signature breaching the perimeter.",
+					"The protocol's so old it can't tell us from a contaminant anymore. But I can't explain why the signal scrambled their IDs THIS completely... almost like it wanted them blind.",
+					"Go to the far edge and see what they died facing."
+				],
+				"in_progress": [
+					"Get out to the far edge of the perimeter. See what's out there."
+				],
+				"ready": [
+					"Torn apart -- that's not weapons fire.",
+					"Whatever the drones died fighting came up from below, and it got past them. It's still down there.",
+					"This isn't over."
+				]
+			}
+		},
+		{
+			"id": "lost_cargo",
+			"title": "Lost Cargo",
+			"giver": "Dock-hand Bex",
+			"description": "Recover Bex's three scattered supply crates from the frontier.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "supply_crate",
+				"count": 3,
+				"objective_label": "Supply Crates recovered"
+			},
+			"rewards": {
+				"xp": 80.0,
+				"credits": 120,
+				"item": {
+					"item_name": "Salvaged Trinket",
+					"rarity": "uncommon",
+					"slot_type": "augment",
+					"power": 2.0,
+					"precision": 2.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"You're heading to the perimeter? Do me a solid.",
+					"When the drones turned, they scattered my supply drop everywhere. Three crates, still out there with my name on 'em.",
+					"Bring 'em back?"
+				],
+				"in_progress": [
+					"Still out there, those crates. Three of 'em, my name stencilled right on the side."
+				],
+				"ready": [
+					"All three? I owe you, recruit. Take this — found it in the wreck, no use to me."
+				]
+			}
+		},
+		{
+			"id": "comfort_food",
+			"title": "Comfort Food",
+			"giver": "Station Cook Old Tamsin",
+			"description": "Collect five Sporeleaf bundles from the frontier for Tamsin's kitchen.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "sporeleaf",
+				"count": 5,
+				"objective_label": "Sporeleaf bundles gathered"
+			},
+			"rewards": {
+				"xp": 60.0,
+				"credits": 80,
+				"item": {
+					"item_name": "Tamsin's Stew",
+					"rarity": "common",
+					"slot_type": "augment",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 5.0,
+					"synapse": 2.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"Thirty years I've fed this station, now I'm down to ration paste.",
+					"My herb garden's out past the gate — or was, before the drones stomped through it.",
+					"Bring me five Sporeleaf bundles and I'll cook you something that isn't beige."
+				],
+				"in_progress": [
+					"Sporeleaf's got green fronds, grows in low patches. Should be easy to spot, if they haven't all been trampled."
+				],
+				"ready": [
+					"Bless you. Sit, eat. You ever need patching up, you come see Tamsin."
+				]
+			}
+		},
+		{
+			"id": "spare_parts",
+			"title": "Spare Parts",
+			"giver": "Engineer Pell",
+			"description": "Salvage eight Drone Cores by destroying drones in the frontier.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Drone Cores salvaged"
+			},
+			"rewards": {
+				"xp": 100.0,
+				"credits": 150,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"That crawler you ride out on? Held together with prayers and spit.",
+					"Every drone you put down has a power cell I can scavenge. Salvage me eight Drone Cores."
+				],
+				"in_progress": [
+					"Power cells don't pull themselves. Keep at those drones — eight cores, and I can keep us flying."
+				],
+				"ready": [
+					"Eight! That'll keep us flying another month. You're alright, recruit."
+				]
+			}
+		},
+		{
+			"id": "cold_feet",
+			"title": "Cold Feet",
+			"giver": "Nervous Recruit Jonas",
+			"description": "Destroy 4 Sentry Drones on the frontier to show Jonas it can be done.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "sentry_drone",
+				"count": 4
+			},
+			"rewards": {
+				"xp": 50.0,
+				"credits": 60,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're a real one, aren't you? Deployed and everything.",
+					"I ship out tomorrow and I've never seen a live drone go down. Could you clear a few near the gate?",
+					"Let me watch from the wall? I just need to know it's survivable."
+				],
+				"in_progress": [
+					"I'm watching from the wall. Show me what a real deployment looks like."
+				],
+				"ready": [
+					"You made it look easy. Maybe I can do this. First round's on me when I'm back."
+				]
+			}
+		},
+		{
+			"id": "greenhorn",
+			"title": "Greenhorn",
+			"giver": "Nervous Recruit Jonas",
+			"description": "Run a real drone drill alongside Jonas -- destroy 3 more Sentry Drones together.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "sentry_drone",
+				"count": 3
+			},
+			"rewards": {
+				"xp": 60.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Deployment got pushed. Typical -- 'unit reassignment,' whatever that means.",
+					"So I've got time. And I keep thinking about what you did out there.",
+					"I don't want to just watch this time. Run the drill with me -- same drones, same ground."
+				],
+				"in_progress": [
+					"Still with me? Three more Sentry Drones, same as before. I'm not stopping halfway."
+				],
+				"ready": [
+					"We did it. I did it. That's... that's not nothing.",
+					"Whenever I actually ship out now, I'll go out remembering this. Thank you."
+				]
+			}
+		},
+		{
+			"id": "salvage_run",
+			"title": "Salvage Run",
+			"giver": "Trader Sol",
+			"description": "Bring Sol 5 Drone Cores. Standing offer — repeatable.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"repeatable": true,
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 5,
+				"objective_label": "Drone Cores collected"
+			},
+			"rewards": {
+				"xp": 0.0,
+				"credits": 100,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Frontier's a graveyard of good scrap, friend. I pay Credits for drone salvage, no questions.",
+					"Bring me 5 Drone Cores, anytime. Standing offer."
+				],
+				"in_progress": [
+					"Five cores, friend. Anytime you're ready."
+				],
+				"ready": [
+					"Pleasure doing business. Come back when you've got more."
+				]
+			}
+		},
+		{
+			"id": "lost_dog_tags",
+			"title": "Lost Dog Tags",
+			"giver": "Recruit Talia Fenn",
+			"description": "Find the dog tags Talia lost somewhere in Ashfall Station.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "dog_tags",
+				"count": 1,
+				"objective_label": "Dog Tags found"
+			},
+			"rewards": {
+				"xp": 40.0,
+				"credits": 30,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Can I ask you something, before you head out?",
+					"My tags -- not mine, actually. My bunkmate's. He didn't come back from the first breach.",
+					"I lost them somewhere in the station, moving gear. Stupid. I know it's just metal.",
+					"If you ever see a set lying around... I'd like them back."
+				],
+				"in_progress": [
+					"Still looking, if you get the chance. No rush."
+				],
+				"ready": [
+					"...That's them. Thank you.",
+					"I'll write his family. Tell them somebody still looked."
+				]
+			}
+		},
+		{
+			"id": "perimeter_patrol",
+			"title": "Perimeter Patrol",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "Thin out drone numbers across the perimeter camps -- 10 drones, any type.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 10,
+				"objective_label": "Drones neutralized on patrol"
+			},
+			"rewards": {
+				"xp": 120.0,
+				"credits": 90,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're cleared for perimeter work? Good, we're stretched thin.",
+					"Four camps out past the gate -- Sentries, Gunners, that Heavy watching the wreck. All of them need thinning, regularly.",
+					"Put down ten, wherever you find them. Doesn't matter which camp -- just keep the count moving."
+				],
+				"in_progress": [
+					"Ten drones, any type, anywhere out on the perimeter. Keep at it."
+				],
+				"ready": [
+					"Numbers are down station-wide. That's good work, soldier.",
+					"Here. You earned it."
+				]
+			}
+		},
+		{
+			"id": "what_the_foreman_knew",
+			"title": "What the Foreman Knew",
+			"giver": "Foreman Desmond Hale",
+			"description": "Recover Foreman Hale's old logbook, left behind in his sealed sublevel office.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "foreman_logbook",
+				"count": 1,
+				"objective_label": "Foreman's old logbook found"
+			},
+			"rewards": {
+				"xp": 60.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're new. Good -- means you haven't heard the stories twice already.",
+					"I ran the foundry floor for eleven years, back before they walled off the lower shafts.",
+					"Left my old logbook down in the sublevel office when they sealed it. Half-retired now, don't exactly want to explain why I still think about it.",
+					"If you're already poking around the station, keep an eye out. I'd like it back."
+				],
+				"in_progress": [
+					"Still out there somewhere, that logbook. Sublevel office, if it's still standing."
+				],
+				"ready": [
+					"...There it is. Haven't seen that handwriting in years.",
+					"Some of what's in here, I never reported. The deep shafts weren't sealed for cave-ins. Whatever we hit down there, command wanted it forgotten, not fixed.",
+					"Anyway. Thank you. Keep this between us, eh?"
+				]
+			}
+		},
+		{
+			"id": "short_handed",
+			"title": "Short-Handed",
+			"giver": "Hangar Tech Milo Reyes",
+			"description": "Load 3 supply crates from the hangar floor onto the shuttle for Milo, whose back is out.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "hangar_crate",
+				"count": 3,
+				"objective_label": "Crates loaded"
+			},
+			"rewards": {
+				"xp": 30.0,
+				"credits": 40,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Careful lifting anything today. Thanks in advance.",
+					"Threw my back out hauling manifests. Can't lift so much as a ration crate right now.",
+					"Shuttle's behind on load-out. Three crates need to go from the hangar floor onto the rack. Think you can manage?"
+				],
+				"in_progress": [
+					"Crates are still sitting on the hangar floor. Whenever you've got a minute."
+				],
+				"ready": [
+					"That's the load done. My back thanks you, even if it won't admit it.",
+					"Here -- least I can do."
+				]
+			}
+		},
+		{
+			"id": "homesick",
+			"title": "Homesick",
+			"giver": "Recruit Bo Alvarez",
+			"description": "Find the music chip Bo lost on the Trade Deck.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "music_chip",
+				"count": 1,
+				"objective_label": "Music Chip found"
+			},
+			"rewards": {
+				"xp": 40.0,
+				"credits": 30,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You got a minute? Sorry -- you probably don't want to hear this.",
+					"I had a music chip. Family stuff, mostly -- nothing special to look at. Lost it moving crates on the Trade Deck.",
+					"Sounds dumb saying it out loud. But if you're already headed that way..."
+				],
+				"in_progress": [
+					"Still nothing? It's fine. It's just -- yeah. Let me know."
+				],
+				"ready": [
+					"...Oh. That's it. That's really it.",
+					"Thank you. I mean that."
+				]
+			}
+		},
+		{
+			"id": "rust_never_sleeps",
+			"title": "Rust Never Sleeps",
+			"giver": "Engineer Pell",
+			"description": "Gather 4 sealant canisters scattered around the Concourse and patch what you find.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "leak_sealant",
+				"count": 4,
+				"objective_label": "Sealant canisters recovered"
+			},
+			"rewards": {
+				"xp": 50.0,
+				"credits": 60,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Got a minute? Station's got more leaks than I've got hands.",
+					"Sealant canisters are scattered around the Concourse -- locker rooms, old ductwork, wherever it was easiest to drop them and forget.",
+					"Grab me four, patch what you find. Rust doesn't sleep, and neither do I, apparently."
+				],
+				"in_progress": [
+					"Still need those sealant canisters -- four, around the Concourse. Check the corners nobody looks at."
+				],
+				"ready": [
+					"Four canisters, four fewer leaks. This station might hold together another year yet.",
+					"Here -- hazard pay, more or less."
+				]
+			}
+		},
+		{
+			"id": "static",
+			"title": "Static",
+			"giver": "Recruit Dax Correia",
+			"description": "Stand where Dax's comm picks up the signal strongest, southwest past the second camp, and see what's really out there.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "static_ridge",
+				"label": "Find where the signal is strongest, out at the Sensor Array to the west.",
+				"complete_text": "Return to Dax -- tell him what you heard.",
+				"story_lines": [
+					"Your comm crackles here, unprompted -- a few bars of music, tinny and warped, gone before you can place the tune.",
+					"Underneath it, just once, something that might be a voice. Or might not be.",
+					"Then it's gone, and the frontier is exactly as quiet as it was a second ago."
+				]
+			},
+			"rewards": {
+				"xp": 80.0,
+				"credits": 60,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Hey -- you're headed out to the Reaches, right? Can I ask you something strange?",
+					"My comm's been picking up something at night. Not command traffic. Music, maybe, and something underneath it.",
+					"It's strongest southwest, past the second camp. Would you just... stand out there a minute? Tell me if you catch it too."
+				],
+				"in_progress": [
+					"Southwest of the second camp. That's where it's loudest. Let me know what you hear."
+				],
+				"ready": [
+					"You heard it. You actually heard it.",
+					"I don't know what it is. Or who. But I'm not imagining it. Thank you."
+				]
+			}
+		},
+		{
+			"id": "the_empty_bunk",
+			"title": "The Empty Bunk",
+			"giver": "Recruit Sana Okoye",
+			"description": "Find Sana's bunkmate, who didn't check in after last night's watch at the first camp.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "camp_one_lookout",
+				"label": "Find the missing lookout at the Worker Camp, southeast of the station.",
+				"complete_text": "Return to Sana -- he's shaken, but alive.",
+				"story_lines": [
+					"You find him crouched behind a supply crate, comm dead, staring at a patch of ground that looks like every other patch of ground.",
+					"\"It moved,\" he says, before you ask. \"The ground. Right under me. Then it didn't.\"",
+					"He won't meet your eyes. \"I know how that sounds. Just -- get me back. Please.\""
+				]
+			},
+			"rewards": {
+				"xp": 70.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Hey. Sorry -- I know you've got your own orders. This'll just take a second.",
+					"My bunkmate pulled watch out at the first camp last night. Didn't check in this morning.",
+					"Probably nothing. Comms drop out there all the time. But could you swing by, make sure he's upright?"
+				],
+				"in_progress": [
+					"He was posted near the first camp. Just -- find him. Please."
+				],
+				"ready": [
+					"...He's really okay? Thank god.",
+					"He won't stop talking about the ground moving. I don't know what to tell him. Thank you for finding him."
+				]
+			}
+		},
+		{
+			"id": "the_pool_filter",
+			"title": "The Pool Filter",
+			"giver": "Pip",
+			"description": "Find a replacement pump filter cartridge on the Trade Deck before Pip's fish start dying.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "pump_filter",
+				"count": 1,
+				"objective_label": "Pump Filter Cartridge found"
+			},
+			"rewards": {
+				"xp": 40.0,
+				"credits": 30,
+				"item": {
+					"item_name": "Pip's Spare Bobber",
+					"rarity": "common",
+					"slot_type": "augment",
+					"power": 0.0,
+					"precision": 1.0,
+					"vitality": 1.0,
+					"synapse": 0.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"Hey -- you're already down here, good. I need a hand.",
+					"Tank's old pump filter cracked last week. I patched it with tape and hope, but hope's not holding.",
+					"There's a parts crate over on the Trade Deck -- should still have a filter cartridge in it. Grab me one?"
+				],
+				"in_progress": [
+					"Still need that filter cartridge off the Trade Deck. Water's not getting any cleaner."
+				],
+				"ready": [
+					"That's the one. Good as new.",
+					"Water'll run clean again. Here -- something for your trouble."
+				]
+			}
+		},
+		{
+			"id": "the_tank_wraith",
+			"title": "The Tank Wraith",
+			"giver": "Pip",
+			"description": "Pip says the Wraith won't bite normal bait. Kill the brood scout in the Ashen Reaches for Writhing Bait, then catch the Tank Wraith.",
+			"prerequisite": "",
+			"quest_type": "side",
+			"objective": {
+				"type": "kill_collect",
+				"target": "first_skitter",
+				"count": 1,
+				"item": {
+					"item_name": "Writhing Bait",
+					"rarity": "epic",
+					"slot_type": "material",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				},
+				"complete_text": "Writhing Bait obtained -- return to Pip's pool and cast your line."
+			},
+			"rewards": {
+				"xp": 500.0,
+				"credits": 300,
+				"item": {
+					"item_name": "Pip's Lucky Fishing Lure",
+					"rarity": "legendary",
+					"slot_type": "tool",
+					"power": 0.0,
+					"precision": 3.0,
+					"vitality": 0.0,
+					"synapse": 2.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"You're ready. I can feel it.",
+					"There's something in the deep. Something old. I call her the Tank Wraith.",
+					"She won't bite normal bait. She needs something ALIVE. Something from the dark.",
+					"There's a thing out in the Reaches -- a brood scout. First of its kind to breach the perimeter. Kill it. Bring me what's inside."
+				],
+				"in_progress": [
+					"The brood scout is out in the Ashen Reaches. Southeast edge, past the gun drones. You'll know her -- she's red, she's angry, and she's alone."
+				],
+				"ready": [
+					"You have the bait? I can SMELL it from here. Now go. Cast at the pool. She'll come."
+				]
+			},
+			"requires_systems": [
+				"combat",
+				"fishing",
+				"fishing_level_20"
+			]
+		}
+	]
+}

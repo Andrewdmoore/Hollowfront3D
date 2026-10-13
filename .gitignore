@@ -1,0 +1,28 @@
+# Godot 4 cache / editor state
+.godot/
+.import/
+*.tmp
+
+# Godot exports / builds (keep *.import files: they hold import settings)
+export/
+exports/
+build/
+builds/
+*.pck
+*.exe
+*.apk
+*.aab
+*.x86_64
+*.zip
+export_credentials.cfg
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Python / OS junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

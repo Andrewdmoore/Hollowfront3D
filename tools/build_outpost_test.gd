@@ -1,0 +1,320 @@
+extends SceneTree
+## Builds res://scenes/test/outpost_test.tscn (environment, outpost + terrain, the Ashen Reaches zone around them, lamps,
+## player, NPCs, dialogue UI, atmosphere effects, quest HUD / journal, zone point-of-interest triggers and quest
+## pickups, navigation mesh, drone camps, combat HUD, minimap and zone map).
+## The player scene (test_player_3d.tscn) is maintained by hand and only instanced here; _build_player() is the
+## original capsule prototype and is no longer called.
+## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
+
+const GATE_SPAWN := Vector3(33.5, 0.05, 8.0)   # just outside the east gate (Blender 33.5, -8)
+## Zone points of interest: POI_<key> empty in ashen_reaches.glb -> [location_id, display name, aliases, box size].
+## Each becomes a QuestTrigger3D. Aliases are the 2D quests' own location ids: frontier_far_edge = Mira's "What the
+## Drones Saw", static_ridge = Dax's "Static" (the signal), camp_one_lookout = Sana's "The Empty Bunk" (the lookout).
+## Mira's kill quests point at their camps through their "poi" field in data/quests.json (supply_camp, foundry).
+const POIS := {
+	"SupplyCamp": ["supply_camp", "Supply Camp", [], Vector3(34, 40, 34)],
+	"WorkerCamp": ["worker_camp", "Worker Camp", ["camp_one_lookout"], Vector3(28, 40, 28)],
+	"Foundry": ["foundry", "Foundry Ruins", [], Vector3(40, 40, 40)],
+	"MiningRig": ["mining_rig", "Mining Rig", [], Vector3(36, 40, 36)],
+	"Hauler": ["hauler_wreck", "Hauler Wreck", [], Vector3(40, 40, 40)],
+	"SensorArray": ["sensor_array", "Sensor Array", ["static_ridge"], Vector3(36, 50, 36)],
+	"PerimeterEdge": ["perimeter_edge", "Perimeter's Edge", ["frontier_far_edge"], Vector3(30, 40, 40)],
+	"KassiusRig": ["kassius_rig", "Kassius' Rig", [], Vector3(30, 40, 30)],
+}
+## Drone camps at the zone's DroneSpawn_<area>_<n> empties: area -> one [enemy_type, count, scatter radius] per marker.
+## Supply Camp (Mira's "Hold the Line": 4 Gun Drones) and Mining Rig are Sentry / Gun mixes, the Foundry holds the
+## Heavy ("Ghosts in the Machine") with Gun Drones and Sentries, the Sensor Array is Gun Drones. Levels rise with
+## distance from the station (see _camp_level()).
+const ZONE_CAMPS := {
+	"SupplyCamp": [["gun_drone", 2, 3.0], ["sentry_drone", 2, 3.0], ["gun_drone", 2, 3.0], ["sentry_drone", 2, 3.0]],
+	"MiningRig": [["sentry_drone", 3, 4.0], ["gun_drone", 1, 0.0], ["sentry_drone", 2, 3.0]],
+	"Foundry": [["heavy_drone", 1, 0.0], ["gun_drone", 2, 3.0], ["sentry_drone", 2, 3.0], ["gun_drone", 1, 0.0]],
+	"SensorArray": [["gun_drone", 1, 0.0], ["gun_drone", 2, 3.0], ["gun_drone", 1, 0.0], ["gun_drone", 1, 0.0]],
+}
+## Camps further than LEVEL_START metres from the station centre gain a level per LEVEL_STEP metres (Supply Camp,
+## Foundry and Mining Rig +1, Sensor Array +2).
+const LEVEL_START := 40.0
+const LEVEL_STEP := 100.0
+## [collect_type, display name, position] for Collectible3D (dropped onto the floor / dunes below at startup).
+## pump_filter: Pip's "The Pool Filter", on the Trade Deck (as 2D). sporeleaf: Tamsin's "Comfort Food", in the
+## wastes past the gate (2D had them in the Ashen Reaches zone).
+## Starter drone camps around the wrecks east of the gate: [name, enemy_type, centre (placed high, dropped to the
+## ground), count, scatter radius]. Sentries only (Mira's "Welcome to Ashfall"); the Gun Drones and the Heavy that
+## used to sit here moved out to the zone camps their quests now point at.
+const DRONE_CAMPS := [
+	["Camp_NorthWreck_Sentries", "sentry_drone", Vector3(60, 30, 20.5), 3, 4.0],
+	["Camp_RoadWreck_Sentries", "sentry_drone", Vector3(71, 30, -6.5), 3, 4.0],
+	["Camp_EastWreck_Sentries", "sentry_drone", Vector3(84, 30, 15.5), 2, 3.0],
+]
+const QUEST_PICKUPS := [
+	["pump_filter", "Pump Filter Cartridge", Vector3(-10.42, 0.2, 9.05)],
+	["sporeleaf", "Sporeleaf", Vector3(39, 30, -3)], ["sporeleaf", "Sporeleaf", Vector3(45, 30, -9)],
+	["sporeleaf", "Sporeleaf", Vector3(53, 30, 3)], ["sporeleaf", "Sporeleaf", Vector3(60, 30, -5)],
+	["sporeleaf", "Sporeleaf", Vector3(56, 30, 24)],
+]
+
+
+func _init() -> void:
+	_save(_build_outpost(load("res://scenes/test/test_player_3d.tscn")), "res://scenes/test/outpost_test.tscn")
+	quit()
+
+
+func _save(root: Node, path: String) -> void:
+	var ps := PackedScene.new()
+	var err := ps.pack(root)
+	assert(err == OK)
+	err = ResourceSaver.save(ps, path)
+	print("saved ", path, " -> ", error_string(err))
+	root.free()
+
+
+func _own(node: Node, parent: Node, root: Node) -> Node:
+	parent.add_child(node, true)
+	node.owner = root
+	return node
+
+
+func _build_player() -> Node:
+	var body := CharacterBody3D.new()
+	body.name = "TestPlayer3D"
+	body.set_script(load("res://scenes/test/test_player_3d.gd"))
+
+	var col := CollisionShape3D.new()
+	col.name = "CollisionShape3D"
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.8
+	col.shape = cap
+	col.position.y = 0.9
+	_own(col, body, body)
+
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	_own(visual, body, body)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Body"
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.3
+	cm.height = 1.8
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.85, 0.45, 0.15)
+	cm.material = mat
+	mesh.mesh = cm
+	mesh.position.y = 0.9
+	_own(mesh, visual, body)
+	var visor := MeshInstance3D.new()
+	visor.name = "Visor"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.36, 0.12, 0.12)
+	var vmat := StandardMaterial3D.new()
+	vmat.albedo_color = Color(0.2, 0.9, 1.0)
+	vmat.emission_enabled = true
+	vmat.emission = Color(0.2, 0.9, 1.0)
+	bm.material = vmat
+	visor.mesh = bm
+	visor.position = Vector3(0, 1.55, -0.26)
+	_own(visor, visual, body)
+
+	var pivot := Node3D.new()
+	pivot.name = "CameraPivot"
+	pivot.position.y = 1.6
+	_own(pivot, body, body)
+	var arm := SpringArm3D.new()
+	arm.name = "SpringArm3D"
+	arm.spring_length = 4.0
+	arm.margin = 0.15
+	var sph := SphereShape3D.new()
+	sph.radius = 0.2
+	arm.shape = sph
+	arm.rotation.x = deg_to_rad(-15.0)
+	_own(arm, pivot, body)
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	cam.fov = 70.0
+	cam.near = 0.05
+	cam.far = 1500.0
+	_own(cam, arm, body)
+	return body
+
+
+func _build_outpost(player_scene: PackedScene) -> Node:
+	var root := Node3D.new()
+	root.name = "OutpostTest"
+
+	# --- environment
+	var shader := load("res://scenes/test/outpost_sky.gdshader") as Shader
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = shader
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.64, 0.68)
+	env.ambient_light_energy = 0.8
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 1.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_density = 0.0035
+	env.fog_light_color = Color(0.79, 0.73, 0.65)
+	env.fog_sky_affect = 0.25
+	env.fog_aerial_perspective = 0.25
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	we.environment = env
+	_own(we, root, root)
+
+	# --- sun / day-night cycle
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.set_script(load("res://scenes/test/DayNightCycle.gd"))
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 150.0
+	_own(sun, root, root)
+	sun.set("world_environment", we)
+
+	# --- models
+	var terrain := (load("res://assets/models/ashen_reaches_terrain.glb") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	terrain.name = "Terrain"
+	_own(terrain, root, root)
+	var outpost := (load("res://assets/models/hollowfront_outpost.glb") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	outpost.name = "Outpost"
+	_own(outpost, root, root)
+	# the Ashen Reaches ring around the local terrain, same origin (assets/models/zones/ashen_reaches.glb, imported
+	# with outpost_import.gd: trimesh terrain chunks, box / convex props, invisible boundary walls)
+	var zone := (load("res://assets/models/zones/ashen_reaches.glb") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	zone.name = "Zone"
+	_own(zone, root, root)
+
+	# --- lamps
+	var lamps := Node.new()
+	lamps.name = "OutpostLamps"
+	lamps.set_script(load("res://scenes/test/outpost_lamps.gd"))
+	_own(lamps, root, root)
+	lamps.set("day_night", sun)
+
+	# --- player at the gate, facing west into the outpost
+	var spawn := Marker3D.new()
+	spawn.name = "PlayerSpawn_Gate"
+	spawn.position = GATE_SPAWN
+	spawn.rotation.y = PI / 2.0
+	_own(spawn, root, root)
+	var player := player_scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	player.name = "TestPlayer3D"
+	player.position = GATE_SPAWN
+	player.rotation.y = PI / 2.0
+	_own(player, root, root)
+
+	# --- NPCs from data/npc_roster.cfg at the outpost's NPC_* empties, and the dialogue UI
+	var npcs := Node3D.new()
+	npcs.name = "Npcs"
+	npcs.set_script(load("res://scripts/npc/npc_spawner.gd"))
+	_own(npcs, root, root)
+	var dialogue := (load("res://scenes/ui/dialogue_box.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	dialogue.name = "DialogueBox"
+	_own(dialogue, root, root)
+
+	# --- ash, dust, smoke, fire, light pulses, ambient audio, dusk haze (built at runtime)
+	var atmo := Node3D.new()
+	atmo.name = "Atmosphere"
+	atmo.set_script(load("res://scripts/fx/atmosphere.gd"))
+	_own(atmo, root, root)
+	atmo.set("day_night", sun)
+	atmo.set("world_environment", we)
+
+	# --- quests: HUD (tracker, XP / Credits, messages) and journal (L)
+	var hud := CanvasLayer.new()
+	hud.name = "QuestHud"
+	hud.set_script(load("res://scripts/quests/quest_hud.gd"))
+	_own(hud, root, root)
+	var journal := CanvasLayer.new()
+	journal.name = "QuestLogPanel"
+	journal.set_script(load("res://scripts/quests/quest_log_panel.gd"))
+	_own(journal, root, root)
+	# reach-location triggers (QuestData "location" objectives) and quest pickups ("collect" objectives)
+	var quest_world := Node3D.new()
+	quest_world.name = "QuestWorld"
+	_own(quest_world, root, root)
+	for key in POIS:
+		var poi: Array = POIS[key]
+		var marker := zone.get_node("POI_" + key) as Node3D
+		var trig := Area3D.new()
+		trig.name = "Trigger_" + poi[0]
+		trig.set_script(load("res://scripts/quests/quest_trigger_3d.gd"))
+		trig.position = marker.position + Vector3.UP * (poi[3].y * 0.5 - 8.0)    # reaches 8 m below the marker
+		_own(trig, quest_world, root)
+		trig.set("location_id", poi[0])
+		trig.set("display_name", poi[1])
+		trig.set("aliases", PackedStringArray(poi[2]))
+		trig.set("size", poi[3])
+	for i in QUEST_PICKUPS.size():
+		var c: Array = QUEST_PICKUPS[i]
+		var pick := Area3D.new()
+		pick.name = "Pickup_%s_%02d" % [c[0], i + 1]
+		pick.set_script(load("res://scripts/quests/collectible_3d.gd"))
+		pick.position = c[2]
+		_own(pick, quest_world, root)
+		pick.set("collect_type", c[0])
+		pick.set("display_name", c[1])
+
+	# --- combat: navigation mesh (tools/bake_navmesh.gd), drone camps, combat HUD
+	var nav := NavigationRegion3D.new()
+	nav.name = "Navigation"
+	nav.navigation_mesh = load("res://assets/navigation/outpost_navmesh.res")
+	_own(nav, root, root)
+	var enemies := Node3D.new()
+	enemies.name = "Enemies"
+	_own(enemies, root, root)
+	for camp in DRONE_CAMPS:
+		var sp := Node3D.new()
+		sp.name = camp[0]
+		sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
+		sp.position = camp[2]
+		_own(sp, enemies, root)
+		sp.set("enemy_type", camp[1])
+		sp.set("count", camp[3])
+		sp.set("radius", camp[4])
+		sp.set("level_override", _camp_level(camp[1], camp[2]))
+	for area in ZONE_CAMPS:
+		var slots: Array = ZONE_CAMPS[area]
+		for i in slots.size():
+			var marker := zone.get_node("DroneSpawn_%s_%d" % [area, i + 1]) as Node3D
+			var slot: Array = slots[i]
+			var sp := Node3D.new()
+			sp.name = "Camp_%s_%d_%s" % [area, i + 1, String(slot[0]).trim_suffix("_drone").capitalize()]
+			sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
+			sp.position = marker.position + Vector3.UP * 1.5      # dropped onto the ground below at runtime
+			_own(sp, enemies, root)
+			sp.set("enemy_type", slot[0])
+			sp.set("count", slot[1])
+			sp.set("radius", slot[2])
+			sp.set("level_override", _camp_level(slot[0], marker.position))
+	var combat_hud := CanvasLayer.new()
+	combat_hud.name = "CombatHud"
+	combat_hud.set_script(load("res://scripts/combat/combat_hud.gd"))
+	_own(combat_hud, root, root)
+
+	# --- minimap (top right) and the full zone map (M)
+	var minimap := CanvasLayer.new()
+	minimap.name = "Minimap"
+	minimap.set_script(load("res://scripts/ui/minimap.gd"))
+	_own(minimap, root, root)
+	var zone_map := CanvasLayer.new()
+	zone_map.name = "ZoneMap"
+	zone_map.set_script(load("res://scripts/ui/zone_map.gd"))
+	_own(zone_map, root, root)
+	return root
+
+
+## The enemy type's level, plus one per LEVEL_STEP metres beyond LEVEL_START from the station centre.
+func _camp_level(enemy_type: String, pos: Vector3) -> int:
+	var base := int(EnemyTypes.get_enemy_data(enemy_type).get("level", 1))
+	return base + maxi(roundi((Vector2(pos.x, pos.z).length() - LEVEL_START) / LEVEL_STEP), 0)

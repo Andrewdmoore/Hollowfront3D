@@ -1,0 +1,131 @@
+class_name CombatFX
+extends RefCounted
+## Small one-off combat visuals: shot tracers with a muzzle flash, hit sparks, and the drone death burst
+## (sparks + smoke). Everything frees itself.
+
+static var _spark_tex: GradientTexture2D
+
+
+static func tracer(parent: Node, from: Vector3, to: Vector3, color: Color, width := 0.035, life := 0.09) -> void:
+	var len := from.distance_to(to)
+	if len < 0.05 or parent == null:
+		return
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(width, width, len)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 4.0
+	box.material = m
+	mi.mesh = box
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mi.global_position = (from + to) * 0.5
+	mi.look_at_from_position(mi.global_position, to, Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT)
+	var flash := OmniLight3D.new()
+	flash.light_color = color
+	flash.light_energy = 2.5
+	flash.omni_range = 2.5
+	parent.add_child(flash)
+	flash.global_position = from
+	var tw := mi.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, life).set_delay(life * 0.3)
+	tw.parallel().tween_property(flash, "light_energy", 0.0, life)
+	tw.tween_callback(func() -> void:
+		mi.queue_free()
+		flash.queue_free())
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+
+static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5) -> GPUParticles3D:
+	if parent == null:
+		return null
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = speed * 0.4
+	pm.initial_velocity_max = speed
+	pm.gravity = Vector3(0, -9.0, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.2
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 0.8, 1))
+	g.set_color(1, Color(color, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	p.draw_pass_1 = _quad(0.07, BaseMaterial3D.BLEND_MODE_ADD)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+	return p
+
+
+static func smoke(parent: Node, at: Vector3, amount := 10, life := 2.2) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 0.8
+	p.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.3
+	pm.direction = Vector3.UP
+	pm.spread = 30.0
+	pm.initial_velocity_min = 0.6
+	pm.initial_velocity_max = 1.4
+	pm.gravity = Vector3(0, 0.3, 0)
+	pm.scale_min = 0.8
+	pm.scale_max = 1.6
+	var g := Gradient.new()
+	g.set_color(0, Color(0.15, 0.13, 0.12, 0.7))
+	g.set_color(1, Color(0.3, 0.28, 0.26, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	p.draw_pass_1 = _quad(1.2, BaseMaterial3D.BLEND_MODE_MIX)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+	return p
+
+
+static func _quad(size: float, blend: BaseMaterial3D.BlendMode) -> QuadMesh:
+	if _spark_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_spark_tex = GradientTexture2D.new()
+		_spark_tex.gradient = g
+		_spark_tex.fill = GradientTexture2D.FILL_RADIAL
+		_spark_tex.fill_from = Vector2(0.5, 0.5)
+		_spark_tex.fill_to = Vector2(1.0, 0.5)
+		_spark_tex.width = 32
+		_spark_tex.height = 32
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = blend
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _spark_tex
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	q.material = m
+	return q

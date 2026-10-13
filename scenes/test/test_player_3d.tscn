@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/test/test_player_3d.gd" id="1_njtun"]
+[ext_resource type="PackedScene" path="res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Spacesuit.fbx" id="2_suit"]
+[ext_resource type="AnimationNodeBlendTree" path="res://scenes/test/player_anim_tree.tres" id="3_anim"]
+[ext_resource type="AnimationLibrary" path="res://assets/animations/humanoid_base.res" id="4_lib"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_wuadf"]
+radius = 0.28
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_cvd2h"]
+radius = 0.2
+
+[node name="TestPlayer3D" type="CharacterBody3D" unique_id=1383776825]
+script = ExtResource("1_njtun")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1249560149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_wuadf")
+
+[node name="Visual" type="Node3D" parent="." unique_id=413285601]
+
+[node name="Model" parent="Visual" instance=ExtResource("2_suit")]
+transform = Transform3D(-0.9543, 0, 0, 0, 0.9543, 0, 0, 0, -0.9543, 0, 0, 0)
+
+[node name="AnimationTree" type="AnimationTree" parent="Visual"]
+root_node = NodePath("../Model")
+libraries = {
+&"": ExtResource("4_lib")
+}
+tree_root = ExtResource("3_anim")
+advance_expression_base_node = NodePath("../..")
+active = false
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1767554694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1639396681]
+transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0)
+shape = SubResource("SphereShape3D_cvd2h")
+spring_length = 4.0
+margin = 0.15
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=1511731641]
+fov = 70.0
+far = 1500.0

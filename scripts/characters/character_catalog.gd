@@ -1,0 +1,136 @@
+class_name CharacterCatalog
+extends RefCounted
+## Character models by id, from data/npc_roster.cfg. Every model is a humanoid-retargeted import
+## (%GeneralSkeleton with SkeletonProfileHumanoid bone names), so all of them play ANIMATIONS.
+##
+##   var model := CharacterCatalog.instantiate_model("swat")   # scaled to height, facing -Z
+##   CharacterCatalog.model_for("NPC_Kael")                    # -> "swat"
+
+const CONFIG := "res://data/npc_roster.cfg"
+const ANIMATIONS := "res://assets/animations/humanoid_base.res"
+
+static var _cfg: ConfigFile
+static var _rest_height := {}       # scene path -> rest-pose height in the model's own space
+
+
+static func config() -> ConfigFile:
+	if _cfg == null:
+		_cfg = ConfigFile.new()
+		var err := _cfg.load(CONFIG)
+		if err != OK:
+			push_error("CharacterCatalog: can't read %s (%s)" % [CONFIG, error_string(err)])
+	return _cfg
+
+
+static func get_value(section: String, key: String, default: Variant = null) -> Variant:
+	var c := config()
+	if c.has_section_key(section, key):
+		return c.get_value(section, key)
+	return c.get_value("defaults", key, default)
+
+
+## Model id configured for a spawn / the player section ("" if none).
+static func model_for(section: String) -> String:
+	return String(get_value(section, "model", ""))
+
+
+static func scene_path(model_id: String) -> String:
+	return String(config().get_value("model." + model_id, "scene", ""))
+
+
+## Instantiates a model by id, scaled so its rest pose is `height` tall (default [defaults] height)
+## and turned to face -Z. Returns null (with an error) if the id or scene is unknown or not retargeted.
+static func instantiate_model(model_id: String, height: float = -1.0) -> Node3D:
+	var path := scene_path(model_id)
+	if path == "" or not ResourceLoader.exists(path):
+		push_error("CharacterCatalog: unknown model '%s' (scene '%s')" % [model_id, path])
+		return null
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	if model.get_node_or_null("%GeneralSkeleton") == null:
+		push_error("CharacterCatalog: %s has no %%GeneralSkeleton; import it with a humanoid BoneMap" % path)
+		model.free()
+		return null
+	if height <= 0.0:
+		height = float(get_value("defaults", "height", 1.8))
+	fit(model, path, height, String(config().get_value("model." + model_id, "forward", "+z")))
+	model.set_meta(&"model_id", model_id)
+	return model
+
+
+## Scales / turns an instantiated model in place.
+static func fit(model: Node3D, path: String, height: float, forward: String = "+z") -> void:
+	if not _rest_height.has(path):
+		_rest_height[path] = _measure_rest_height(model)
+	var s := height / maxf(_rest_height[path], 0.01)
+	model.basis = Basis(Vector3.UP, PI if forward == "+z" else 0.0).scaled(Vector3.ONE * s)
+
+
+## Puts held item `item_id` ([item.<id>] in the config) on a catalog model: a BoneAttachment3D on the item's bone
+## (default RightHand) of %GeneralSkeleton, with the item scene as its child. Returns the attachment, or null.
+static func attach_held_item(model: Node3D, item_id: String) -> BoneAttachment3D:
+	var section := "item." + item_id
+	var path := String(config().get_value(section, "scene", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		push_error("CharacterCatalog: unknown held item '%s' (scene '%s')" % [item_id, path])
+		return null
+	var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+	var bone := String(config().get_value(section, "bone", "RightHand"))
+	if sk.find_bone(bone) < 0:
+		push_error("CharacterCatalog: %s has no bone %s for '%s'" % [model.name, bone, item_id])
+		return null
+	var att := BoneAttachment3D.new()
+	att.name = "Held_" + item_id
+	att.bone_name = bone
+	sk.add_child(att)
+	var item := (load(path) as PackedScene).instantiate()
+	item.name = item_id.to_pascal_case()
+	att.add_child(item)
+	return att
+
+
+static func animation_library() -> AnimationLibrary:
+	return load(ANIMATIONS)
+
+
+## Height of the skinned rest pose (mesh AABBs of skinned imports aren't in skeleton units, e.g. FBX in cm).
+static func _measure_rest_height(model: Node3D) -> float:
+	var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+	var to_model := _xform_to(sk, model)
+	var lo := INF
+	var hi := -INF
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var skin := mi.skin
+		var bind_xf: Array[Transform3D] = []
+		for i in skin.get_bind_count():
+			var b := skin.get_bind_bone(i)
+			if b < 0:
+				b = sk.find_bone(skin.get_bind_name(i))
+			bind_xf.append(to_model * sk.get_bone_global_rest(b) * skin.get_bind_pose(i))
+		for surf in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(surf)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones = arr[Mesh.ARRAY_BONES]
+			var weights = arr[Mesh.ARRAY_WEIGHTS]
+			if bones == null or weights == null or verts.is_empty():
+				continue
+			var per := (bones as PackedInt32Array).size() / verts.size()
+			for v in verts.size():
+				var p := Vector3.ZERO
+				for k in per:
+					var w: float = weights[v * per + k]
+					if w > 0.0:
+						p += (bind_xf[bones[v * per + k]] * verts[v]) * w
+				lo = minf(lo, p.y)
+				hi = maxf(hi, p.y)
+	return hi - lo if hi > lo else 1.8
+
+
+static func _xform_to(n: Node3D, ancestor: Node3D) -> Transform3D:
+	var t := Transform3D()
+	var cur: Node = n
+	while cur != ancestor and cur is Node3D:
+		t = (cur as Node3D).transform * t
+		cur = cur.get_parent()
+	return t

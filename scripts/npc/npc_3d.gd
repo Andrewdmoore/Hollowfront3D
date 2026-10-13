@@ -1,0 +1,157 @@
+class_name Npc3D
+extends Node3D
+## A talking NPC: catalog model + shared humanoid animations, floating name, faces the player when close,
+## waves the first time the player walks up, F opens its dialogue (Interaction / DialogueBox).
+## Built by NpcSpawner from data/npc_roster.cfg; the node's own -Z is the NPC's resting facing.
+
+const FACE_RANGE := 3.0
+const TURN_SPEED := 6.0
+
+var npc_id := ""
+var display_name := ""
+var role := "npc"
+var idle_animation := "Idle"
+var interact_range := 3.0
+## Dialogue closes by itself beyond this distance.
+var conversation_range := 5.0
+
+var _visual: Node3D
+var _anim: AnimationPlayer
+var _name_label: Label3D
+var _hint_label: Label3D
+## "!" quest available / "?" ready to turn in (as the 2D nameplate icon).
+var _marker: Label3D
+var _waved := false
+var _rest_yaw := 0.0
+
+
+## Builds the NPC under this node. Returns false if the model can't be created.
+func setup(id: String) -> bool:
+	npc_id = id
+	name = id
+	display_name = String(CharacterCatalog.get_value(id, "display_name", id))
+	role = String(CharacterCatalog.get_value(id, "role", "npc"))
+	idle_animation = String(CharacterCatalog.get_value(id, "idle_animation", "Idle"))
+	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for(id))
+	if model == null:
+		return false
+
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	add_child(_visual)
+	model.name = "Model"
+	_visual.add_child(model)
+	var held := String(CharacterCatalog.get_value(id, "held_item", ""))
+	if held != "":
+		CharacterCatalog.attach_held_item(model, held)
+	_anim = AnimationPlayer.new()
+	_anim.name = "AnimationPlayer"
+	_visual.add_child(_anim)
+	_anim.root_node = _anim.get_path_to(model)
+	_anim.add_animation_library(&"", CharacterCatalog.animation_library())
+	if not _anim.has_animation(idle_animation):
+		push_warning("%s: no animation '%s', using Idle" % [id, idle_animation])
+		idle_animation = "Idle"
+	_anim.animation_finished.connect(_on_animation_finished)
+
+	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.28
+	capsule.height = height
+	shape.shape = capsule
+	shape.position.y = height * 0.5
+	body.add_child(shape)
+	add_child(body)
+
+	_name_label = _label("Name", display_name, height + 0.32, 44, Color(1, 0.85, 0.2))
+	_hint_label = _label("Hint", "[F] Talk", height + 0.12, 32, Color(0.85, 0.95, 1.0))
+	_hint_label.visible = false
+	_marker = _label("QuestMarker", "!", height + 0.62, 120, Color(1, 0.85, 0.2))
+	_marker.outline_size = 24
+	_marker.visible = false
+	add_to_group(&"interactable")
+	return true
+
+
+func _ready() -> void:
+	if _anim:
+		_anim.play(idle_animation)
+		_anim.seek(randf() * _anim.current_animation_length, true)    # don't idle in lockstep
+	Interaction.instance().dialogue_opened.connect(func(_id: String) -> void: _refresh_hint())
+	Interaction.instance().dialogue_closed.connect(func(_id: String) -> void: _refresh_hint())
+	QuestLog.instance().quest_state_changed.connect(func(_id: String) -> void: _refresh_marker())
+	_refresh_marker()
+
+
+func _process(delta: float) -> void:
+	var player := Interaction.instance().get_player()
+	if player == null or _visual == null:
+		return
+	var d := Interaction.flat_distance(self, player)
+	var talking := Interaction.instance().current == self
+	var target_yaw := _rest_yaw
+	if d <= FACE_RANGE or talking:
+		var local := global_basis.inverse() * (player.global_position - global_position)
+		target_yaw = atan2(-local.x, -local.z)
+		if not _waved:
+			_waved = true
+			_anim.play(&"Wave", 0.25)
+	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
+	_hint_label.visible = d <= interact_range and not Interaction.instance().dialogue_active
+
+
+func interact() -> void:
+	Interaction.instance().open(self)
+	Interaction.instance().npc_interacted.emit(self)
+
+
+## True once the player has triggered the greeting wave.
+func has_waved() -> bool:
+	return _waved
+
+
+func current_animation() -> String:
+	return _anim.current_animation if _anim else ""
+
+
+func _on_animation_finished(anim_name: StringName) -> void:
+	if anim_name != StringName(idle_animation):
+		_anim.play(idle_animation, 0.3)
+
+
+func _refresh_hint() -> void:
+	_name_label.visible = Interaction.instance().current != self
+	_refresh_marker()
+
+
+func _refresh_marker() -> void:
+	if _marker == null:
+		return
+	var kind := QuestLog.instance().get_giver_marker(display_name)
+	_marker.text = "?" if kind == "ready" else "!"
+	_marker.visible = kind != "none" and Interaction.instance().current != self
+
+
+## "available", "ready" or "none" as currently shown.
+func quest_marker() -> String:
+	if _marker == null or not _marker.visible:
+		return "none"
+	return "ready" if _marker.text == "?" else "available"
+
+
+func _label(node_name: String, text: String, y: float, font_size: int, color: Color) -> Label3D:
+	var l := Label3D.new()
+	l.name = node_name
+	l.text = text
+	l.position.y = y
+	l.font_size = font_size
+	l.outline_size = 12
+	l.pixel_size = 0.0045
+	l.modulate = color
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.fixed_size = false
+	add_child(l)
+	return l

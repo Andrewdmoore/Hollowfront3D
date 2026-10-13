@@ -1,0 +1,29 @@
+{
+	"_about": "Player classes (ported subset of the 2D project's classes.gd). Only the Operator exists in 3D so far (the pistol / ranged class). Stats as 2D: stat = stat_base + stat_growth * (level - 1); max_health = base_health + vitality * 5; auto-attack damage = weapon_damage +/-15% * (1 + scaling stat / 100); crit chance = precision / 500, crits x1.8. Ranges converted at 12 px per metre. Abilities: ability bar slots 1-9 (scripts/combat/ability.gd fields). Rail Shot is a placeholder: instant and free until the cast bar and Focus resource are ported (2D: 1 s cast, 25 Focus).",
+	"operator": {
+		"display_name": "Operator",
+		"base_health": 110.0,
+		"auto_attack_range": 37.5,
+		"auto_attack_scaling": "precision",
+		"stat_base": {"power": 7.0, "precision": 14.0, "vitality": 8.0, "synapse": 4.0},
+		"stat_growth": {"power": 0.8, "precision": 2.0, "vitality": 1.0, "synapse": 0.3},
+		"starter_weapon": {"item_name": "Scrap Pistol", "weapon_speed": 2.6, "weapon_damage": 7.0},
+		"abilities": [
+			{
+				"ability_name": "Rail Shot",
+				"icon_color": [1.0, 0.45, 0.25],
+				"type": "damage",
+				"target_type": "enemy",
+				"damage_scaling": "precision",
+				"amount": 30.0,
+				"amount_min": 18.0,
+				"amount_max": 42.0,
+				"cast_range": 41.7,
+				"cooldown": 4.0,
+				"cast_time": 0.0,
+				"cost": 0.0,
+				"description": "Charge and fire a high-velocity rail slug at extreme range. (Placeholder: instant, no Focus cost yet.)"
+			}
+		]
+	}
+}

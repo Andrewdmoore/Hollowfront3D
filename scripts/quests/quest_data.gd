@@ -1,0 +1,80 @@
+class_name QuestData
+extends RefCounted
+## Quest definitions from data/quests.json (ported from the 2D project's quest_data.gd).
+##
+##   id, title, giver (the NPC's display_name), description, prerequisite (quest id or ""),
+##   quest_type ("main" / "side"), repeatable, requires_systems (3D: not offered until those exist),
+##   rewards {xp, credits, item}, dialogue {available, in_progress, ready},
+##   objective — one of:
+##     {"type": "none"}                                         completes on accept
+##     {"type": "kill", "target": <enemy id or "any_drone">, "count": N, "objective_label"?}
+##     {"type": "kill_collect", "target", "count", "item": {item_name...}, "complete_text"}
+##                                                              kill N; the last kill drops `item` (quest item),
+##                                                              handed over on turn-in
+##     {"type": "collect", "target": <collectible type>, "count": N, "objective_label"?}
+##     {"type": "location", "id": <QuestTrigger3D location_id>, "label", "complete_text", "story_lines"}
+##     {"type": "talk", "npc": <display_name>, "label", "complete_text", "lines"?}         (new in 3D)
+##                                                              speak to that NPC
+##     {"type": "deliver", "item": <quest item name>, "count": N, "npc": <display_name>,
+##      "label", "complete_text"}                                 (new in 3D)
+##                                                              carry N of the item (from a collect / kill_collect
+##                                                              or given on accept via "give_on_accept") to the NPC
+
+const PATH := "res://data/quests.json"
+
+static var _quests: Dictionary = {}
+static var _order: Array[String] = []
+static var _enemy_names: Dictionary = {}
+static var _loaded := false
+
+
+static func _ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not parsed is Dictionary:
+		push_error("QuestData: can't parse " + PATH)
+		return
+	_enemy_names = parsed.get("enemy_names", {})
+	for q: Dictionary in parsed.get("quests", []):
+		register(q)
+
+
+## Adds (or replaces) a quest definition at runtime.
+static func register(data: Dictionary) -> void:
+	_ensure()
+	var id := String(data["id"])
+	if not _quests.has(id):
+		_order.append(id)
+	_quests[id] = data
+
+
+static func unregister(quest_id: String) -> void:
+	_quests.erase(quest_id)
+	_order.erase(quest_id)
+
+
+static func get_quest_data(quest_id: String) -> Dictionary:
+	_ensure()
+	return _quests.get(quest_id, {})
+
+
+static func get_quest_ids() -> Array[String]:
+	_ensure()
+	return _order
+
+
+## Quest ids offered / turned in by the NPC with this display name, in definition order.
+static func get_quests_for_giver(npc_name: String) -> Array[String]:
+	_ensure()
+	var out: Array[String] = []
+	for id in _order:
+		if String(_quests[id].get("giver", "")) == npc_name:
+			out.append(id)
+	return out
+
+
+static func enemy_display_name(enemy_id: String) -> String:
+	_ensure()
+	return String(_enemy_names.get(enemy_id, enemy_id.capitalize()))

@@ -1,0 +1,415 @@
+class_name QuestLog
+extends Node
+## Quest progress for the player (ported from the 2D project's quest_log.gd): not started / active / complete
+## (objective met, ready to turn in) / turned in, per-quest progress, plus what the 2D build kept elsewhere and the
+## 3D build doesn't have yet: XP and Credits counters (until the stat system is ported), a quest-item bag
+## (kill_collect drops, deliveries), item rewards held for the inventory port, and small dialogue flags.
+## Saved to SAVE_PATH as JSON after every change and loaded on first use.
+## Access: QuestLog.instance() (created under /root on first use, works in tool runs too).
+
+signal quest_state_changed(quest_id: String)
+signal stats_changed
+## Short on-screen messages ("Quest accepted: ...", story lines) for the HUD feed.
+signal notify(text: String, kind: String)
+
+const STATE_NOT_STARTED := 0
+const STATE_ACTIVE := 1
+const STATE_COMPLETE := 2
+const STATE_TURNED_IN := 3
+const SAVE_VERSION := 1
+## Systems the 3D build has; quests listing other requires_systems aren't offered.
+const PORTED_SYSTEMS: Array[String] = []
+
+## Override before first instance() (verify scripts use their own file).
+static var save_path := "user://hollowfront3d_save.json"
+static var _instance: QuestLog
+
+var xp := 0.0
+var credits := 0
+## quest_id -> {"state": int, "progress": int}
+var _quests: Dictionary = {}
+## quest item name -> count
+var quest_items: Dictionary = {}
+## item reward dictionaries waiting for the inventory port
+var pending_items: Array = []
+## free-form persistent flags (e.g. "met:NPC_Pip")
+var flags: Dictionary = {}
+var _save_queued := false
+
+
+static func instance() -> QuestLog:
+	if _instance == null or not is_instance_valid(_instance):
+		_instance = QuestLog.new()
+		_instance.name = "QuestLog"
+		_instance.load_game()
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_instance)
+	return _instance
+
+
+# ------------------------------------------------------------------ state queries (as 2D)
+
+func get_state(quest_id: String) -> int:
+	return int(_quests.get(quest_id, {}).get("state", STATE_NOT_STARTED))
+
+
+func get_progress(quest_id: String) -> int:
+	return int(_quests.get(quest_id, {}).get("progress", 0))
+
+
+## Not started, prerequisite (if any) turned in, and every system it needs exists in this build.
+func is_available(quest_id: String) -> bool:
+	if get_state(quest_id) != STATE_NOT_STARTED:
+		return false
+	var data := QuestData.get_quest_data(quest_id)
+	for system in data.get("requires_systems", []):
+		if not PORTED_SYSTEMS.has(String(system)):
+			return false
+	var prerequisite := String(data.get("prerequisite", ""))
+	return prerequisite.is_empty() or get_state(prerequisite) == STATE_TURNED_IN
+
+
+## "ready" (something to turn in), "available" (something to accept) or "none" for the NPC with this name.
+func get_giver_marker(npc_name: String) -> String:
+	var has_available := false
+	for quest_id in QuestData.get_quests_for_giver(npc_name):
+		if get_state(quest_id) == STATE_COMPLETE:
+			return "ready"
+		if is_available(quest_id):
+			has_available = true
+	return "available" if has_available else "none"
+
+
+func get_tracked_quest_ids() -> Array[String]:
+	var out: Array[String] = []
+	for quest_id in QuestData.get_quest_ids():
+		var s := get_state(quest_id)
+		if s == STATE_ACTIVE or s == STATE_COMPLETE:
+			out.append(quest_id)
+	return out
+
+
+func get_objective_text(quest_id: String) -> String:
+	var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+	var obj_type := String(objective.get("type", ""))
+	var progress := get_progress(quest_id)
+	match obj_type:
+		"kill", "kill_collect":
+			var required := int(objective.get("count", 1))
+			if progress >= required and obj_type == "kill_collect":
+				return String(objective.get("complete_text", "Return to the quest giver."))
+			var label := String(objective.get("objective_label", ""))
+			if label.is_empty():
+				label = "%ss destroyed" % QuestData.enemy_display_name(String(objective.get("target", "")))
+			return "%s: %d/%d" % [label, mini(progress, required), required]
+		"collect":
+			var required := int(objective.get("count", 1))
+			return "%s: %d/%d" % [objective.get("objective_label", "Items collected"), mini(progress, required), required]
+		"location", "talk":
+			if progress >= 1:
+				return String(objective.get("complete_text", "Return to the quest giver."))
+			return String(objective.get("label", "Reach the marked location." if obj_type == "location"
+					else "Speak to %s." % objective.get("npc", "them")))
+		"deliver":
+			if progress >= 1:
+				return String(objective.get("complete_text", "Return to the quest giver."))
+			var item := String(objective.get("item", "item"))
+			var need := int(objective.get("count", 1))
+			var have := int(quest_items.get(item, 0))
+			return "%s (%d/%d carried)" % [objective.get("label", "Deliver %s to %s." % [item, objective.get("npc", "them")]),
+					mini(have, need), need]
+		_:
+			return ""
+
+
+## Where the map should point for a tracked quest: {"location": <QuestTrigger3D id>} while the objective is out in the
+## world (a location objective's id, or the quest's "poi" -- the zone point of interest its kills / pickups are at),
+## {"npc": <giver display_name>} once it's ready to turn in, or {} when there's nothing to mark.
+func get_objective_target(quest_id: String) -> Dictionary:
+	var data := QuestData.get_quest_data(quest_id)
+	var objective: Dictionary = data.get("objective", {})
+	match get_state(quest_id):
+		STATE_ACTIVE:
+			if String(objective.get("type", "")) == "location":
+				return {"location": String(objective.get("id", ""))}
+			if not String(data.get("poi", "")).is_empty():
+				return {"location": String(data["poi"])}
+		STATE_COMPLETE:
+			if not String(data.get("giver", "")).is_empty():
+				return {"npc": String(data["giver"])}
+	return {}
+
+
+## Active quests whose objective is at zone point of interest `poi` (its "poi" field).
+func get_quests_at_poi(poi: String) -> Array[String]:
+	var out: Array[String] = []
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) == STATE_ACTIVE and String(QuestData.get_quest_data(quest_id).get("poi", "")) == poi:
+			out.append(quest_id)
+	return out
+
+
+# ------------------------------------------------------------------ actions
+
+## Accepts `quest_id`. Objective-less quests complete and turn in immediately (as 2D).
+func accept_quest(quest_id: String) -> void:
+	var data := QuestData.get_quest_data(quest_id)
+	var objective: Dictionary = data.get("objective", {})
+	notify.emit("Quest accepted: %s" % data.get("title", quest_id), "system")
+	var give: Dictionary = objective.get("give_on_accept", {})
+	if not give.is_empty():
+		_add_item(String(give.get("item", "")), int(give.get("count", 1)))
+	if String(objective.get("type", "none")) == "none":
+		_set_state(quest_id, STATE_COMPLETE, 0)
+		turn_in(quest_id)
+	else:
+		_set_state(quest_id, STATE_ACTIVE, 0)
+
+
+## Grants rewards and marks the quest turned in (no-op unless complete).
+func turn_in(quest_id: String) -> void:
+	if get_state(quest_id) != STATE_COMPLETE:
+		return
+	var data := QuestData.get_quest_data(quest_id)
+	var objective: Dictionary = data.get("objective", {})
+	if String(objective.get("type", "")) == "kill_collect":
+		_take_item(String(objective.get("item", {}).get("item_name", "")), 1)
+	var rewards: Dictionary = data.get("rewards", {})
+	var parts: Array[String] = []
+	var gained_xp := float(rewards.get("xp", 0.0))
+	if gained_xp > 0.0:
+		xp += gained_xp
+		parts.append("+%.0f XP" % gained_xp)
+	var gained_credits := int(rewards.get("credits", 0))
+	if gained_credits > 0:
+		credits += gained_credits
+		parts.append("+%d Credits" % gained_credits)
+	var item: Dictionary = rewards.get("item", {})
+	if not item.is_empty():
+		pending_items.append(item.duplicate(true))
+		parts.append("%s (kept for when inventory is ported)" % item.get("item_name", "item"))
+	if gained_xp > 0.0 or gained_credits > 0:
+		stats_changed.emit()
+	notify.emit("Quest complete: %s%s" % [data.get("title", quest_id), (" (" + ", ".join(parts) + ")") if parts else ""], "system")
+	if data.get("repeatable", false):
+		_set_state(quest_id, STATE_NOT_STARTED, 0)
+	else:
+		_set_state(quest_id, STATE_TURNED_IN, get_progress(quest_id))
+
+
+## XP / Credits from outside quests (kills). Counters until the stat system is ported.
+func grant(gained_xp: float, gained_credits: int) -> void:
+	xp += gained_xp
+	credits += gained_credits
+	stats_changed.emit()
+	_queue_save()
+
+
+## Drops an active quest (quest log ABANDON).
+func abandon(quest_id: String) -> void:
+	_quests.erase(quest_id)
+	quest_state_changed.emit(quest_id)
+	_queue_save()
+
+
+## An enemy of `enemy_type` died. "*_drone" kills also count for "any_drone" targets (2D enemy.gd did this).
+func record_kill(enemy_type: String) -> void:
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		var obj_type := String(objective.get("type", ""))
+		var target := String(objective.get("target", ""))
+		if obj_type != "kill" and obj_type != "kill_collect":
+			continue
+		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")):
+			continue
+		var required := int(objective.get("count", 1))
+		var progress := mini(get_progress(quest_id) + 1, required)
+		var done := progress >= required
+		_set_state(quest_id, STATE_COMPLETE if done else STATE_ACTIVE, progress)
+		if done:
+			if obj_type == "kill_collect":
+				var item_name := String(objective.get("item", {}).get("item_name", ""))
+				_add_item(item_name, 1)
+				notify.emit("You recover %s." % item_name, "loot")
+			_objective_done(quest_id)
+
+
+## The player entered a QuestTrigger3D tagged `location_id`.
+func record_location(location_id: String) -> void:
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) != "location" or String(objective.get("id", "")) != location_id:
+			continue
+		_set_state(quest_id, STATE_COMPLETE, 1)
+		for line in objective.get("story_lines", []):
+			notify.emit(String(line), "story")
+		_objective_done(quest_id)
+
+
+## The player picked up a Collectible3D of `collect_type`. Returns true if any quest wanted it.
+func record_collect(collect_type: String) -> bool:
+	var wanted := false
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		match String(objective.get("type", "")):
+			"collect":
+				if String(objective.get("target", "")) != collect_type:
+					continue
+				wanted = true
+				var required := int(objective.get("count", 1))
+				var progress := mini(get_progress(quest_id) + 1, required)
+				_set_state(quest_id, STATE_COMPLETE if progress >= required else STATE_ACTIVE, progress)
+				if progress >= required:
+					_objective_done(quest_id)
+			"deliver":
+				if String(objective.get("item", "")) == collect_type:
+					wanted = true
+					_add_item(collect_type, 1)
+					quest_state_changed.emit(quest_id)
+	return wanted
+
+
+## The player started talking to the NPC with this display name. Completes "talk" objectives aimed at them and
+## hands over "deliver" items they're owed. Returns lines for the dialogue to show first.
+func record_talk(npc_name: String) -> Array[String]:
+	var lines: Array[String] = []
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("npc", "")) != npc_name:
+			continue
+		match String(objective.get("type", "")):
+			"talk":
+				for l in objective.get("lines", []):
+					lines.append(String(l))
+				_set_state(quest_id, STATE_COMPLETE, 1)
+				_objective_done(quest_id)
+			"deliver":
+				var item := String(objective.get("item", ""))
+				var need := int(objective.get("count", 1))
+				if int(quest_items.get(item, 0)) >= need:
+					_take_item(item, need)
+					lines.append("(You hand over %s%s.)" % [item, " x%d" % need if need > 1 else ""])
+					_set_state(quest_id, STATE_COMPLETE, 1)
+					_objective_done(quest_id)
+	return lines
+
+
+# ------------------------------------------------------------------ save / load
+
+func to_save_dict() -> Dictionary:
+	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
+		"pending_items": pending_items.duplicate(true), "xp": xp, "credits": credits, "flags": flags.duplicate()}
+
+
+func apply_save_dict(data: Dictionary) -> void:
+	_quests = {}
+	for id in data.get("quests", {}):
+		var q: Dictionary = data["quests"][id]
+		_quests[String(id)] = {"state": int(q.get("state", 0)), "progress": int(q.get("progress", 0))}
+	quest_items = {}
+	for k in data.get("quest_items", {}):
+		quest_items[String(k)] = int(data["quest_items"][k])
+	pending_items = data.get("pending_items", []).duplicate(true)
+	xp = float(data.get("xp", 0.0))
+	credits = int(data.get("credits", 0))
+	flags = data.get("flags", {}).duplicate()
+	stats_changed.emit()
+
+
+func save_game() -> void:
+	_save_queued = false
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f == null:
+		push_error("QuestLog: can't write %s (%s)" % [save_path, error_string(FileAccess.get_open_error())])
+		return
+	f.store_string(JSON.stringify(to_save_dict(), "\t"))
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(save_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if parsed is Dictionary:
+		apply_save_dict(parsed)
+	else:
+		push_warning("QuestLog: ignoring unreadable save %s" % save_path)
+
+
+## Clears all progress (new game) and deletes the save file.
+func reset() -> void:
+	_quests.clear()
+	quest_items.clear()
+	pending_items.clear()
+	flags.clear()
+	xp = 0.0
+	credits = 0
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	stats_changed.emit()
+	quest_state_changed.emit("")
+
+
+func set_flag(key: String, value: Variant = true) -> void:
+	flags[key] = value
+	_queue_save()
+
+
+## Dev only (debug builds): F8 counts one kill for every active kill objective, to test kill quests until
+## combat is ported.
+func _unhandled_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F8:
+		for quest_id in get_tracked_quest_ids():
+			var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+			if get_state(quest_id) == STATE_ACTIVE and String(objective.get("type", "")) in ["kill", "kill_collect"]:
+				var target := String(objective.get("target", ""))
+				record_kill("sentry_drone" if target == "any_drone" else target)
+				notify.emit("[dev] counted a %s kill" % target, "story")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		if _save_queued:
+			save_game()
+
+
+# ------------------------------------------------------------------ internals
+
+func _set_state(quest_id: String, state: int, progress: int) -> void:
+	_quests[quest_id] = {"state": state, "progress": progress}
+	quest_state_changed.emit(quest_id)
+	_queue_save()
+
+
+func _objective_done(quest_id: String) -> void:
+	notify.emit("Objective complete: %s" % QuestData.get_quest_data(quest_id).get("title", quest_id), "system")
+
+
+func _add_item(item_name: String, count: int) -> void:
+	if item_name.is_empty():
+		return
+	quest_items[item_name] = int(quest_items.get(item_name, 0)) + count
+	_queue_save()
+
+
+func _take_item(item_name: String, count: int) -> void:
+	var left := int(quest_items.get(item_name, 0)) - count
+	if left > 0:
+		quest_items[item_name] = left
+	else:
+		quest_items.erase(item_name)
+	_queue_save()
+
+
+## Saves once at the end of the frame however many changes happened.
+func _queue_save() -> void:
+	if _save_queued:
+		return
+	_save_queued = true
+	save_game.call_deferred()
