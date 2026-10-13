@@ -1,21 +1,21 @@
 extends CanvasLayer
 ## Quest journal (ported from the 2D quest_log_panel.gd, sizes x1.5 for 1080p): grouped quest list on the left,
 ## details (giver, flavor line, description, live progress, rewards) on the right, ABANDON / TRACK / CLOSE below.
-## L toggles, Esc closes. The 2D Fishing Log tab is left out until fishing is ported.
+## L toggles, Esc closes. Frontier HUD style (UIKit frame, theme buttons). The 2D Fishing Log tab is left out until fishing is ported.
 
 const S := 1.5
-const COL_CYAN := Color(0.35, 0.75, 0.95, 1.0)
-const COL_GOLD := Color(1.0, 0.85, 0.2, 1.0)
+const COL_CYAN := UIKit.CYAN
+const COL_GOLD := UIKit.AMBER
 const COL_GREEN := Color(0.55, 0.9, 0.7, 1.0)
-const COL_AMBER := Color(1.0, 0.70, 0.2, 1.0)
-const COL_TEXT := Color(0.85, 0.85, 0.9, 1.0)
-const COL_SUBTEXT := Color(0.6, 0.6, 0.65, 1.0)
-const COL_DIM := Color(0.4, 0.4, 0.45, 1.0)
-const COL_SEP := Color(0.35, 0.75, 0.95, 0.18)
-const COL_HOVER_ROW := Color(0.15, 0.20, 0.30, 1.0)
-const COL_SEL_ROW := Color(0.18, 0.26, 0.40, 1.0)
-const COL_GRP_BG := Color(0.10, 0.12, 0.18, 1.0)
-const COL_GRP_HOVER := Color(0.14, 0.18, 0.26, 1.0)
+const COL_AMBER := Color(0.4, 0.88, 0.42, 1.0)     # ready to turn in
+const COL_TEXT := UIKit.TEXT
+const COL_SUBTEXT := UIKit.TEXT_DIM
+const COL_DIM := Color(0.42, 0.42, 0.42, 1.0)
+const COL_SEP := Color(0.34, 0.36, 0.38, 0.55)
+const COL_HOVER_ROW := Color(0.14, 0.135, 0.12, 0.9)
+const COL_SEL_ROW := Color(0.2, 0.16, 0.09, 0.95)
+const COL_GRP_BG := Color(0.05, 0.055, 0.06, 0.95)
+const COL_GRP_HOVER := Color(0.1, 0.11, 0.12, 0.95)
 const RARITY_COLORS := {"poor": Color(0.6, 0.6, 0.6), "common": Color(0.95, 0.95, 0.95), "uncommon": Color(0.3, 0.9, 0.3),
 	"rare": Color(0.3, 0.55, 1.0), "epic": Color(0.7, 0.35, 0.95), "legendary": Color(1.0, 0.55, 0.1)}
 const QUEST_GROUPS: Array = [
@@ -50,6 +50,7 @@ func _ready() -> void:
 	panel.offset_bottom = 380
 	panel.visible = false
 	add_child(panel)
+	UIKit.decorate(panel, UIKit.AMBER)
 	_build_ui_children()
 	_log = QuestLog.instance()
 	_log.quest_state_changed.connect(func(_id: String) -> void:
@@ -110,11 +111,13 @@ func _build_ui_children() -> void:
 	var title := Label.new()
 	title.text = "JOURNAL"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", int(15 * S))
+	title.add_theme_font_override("font", UIKit.font("head_bold"))
+	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", COL_GOLD)
 	header.add_child(title)
 	var hint := Label.new()
 	hint.text = "[L]"
+	hint.add_theme_font_override("font", UIKit.font("mono"))
 	hint.add_theme_font_size_override("font_size", int(11 * S))
 	hint.add_theme_color_override("font_color", COL_SUBTEXT)
 	header.add_child(hint)
@@ -204,12 +207,15 @@ func _refresh_quests_pane() -> void:
 func _build_group_header(glabel: String, count: int) -> void:
 	var collapsed: bool = _group_collapsed.get(glabel, false)
 	var btn := Button.new()
-	btn.text = "%s  %s  (%d)" % ["▶" if collapsed else "▼", glabel, count]
+	btn.text = "%s  %s  (%d)" % ["+" if collapsed else "-", glabel.to_upper(), count]
+	btn.add_theme_font_override("font", UIKit.font("head"))
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.add_theme_font_size_override("font_size", int(11 * S))
 	btn.add_theme_color_override("font_color", COL_CYAN)
 	var n := StyleBoxFlat.new()
 	n.bg_color = COL_GRP_BG
+	n.border_color = UIKit.CYAN_DIM
+	n.border_width_left = 3
 	n.set_content_margin_all(5 * S)
 	var h := n.duplicate() as StyleBoxFlat
 	h.bg_color = COL_GRP_HOVER
@@ -326,26 +332,16 @@ func _hsep() -> HSeparator:
 func _make_action_btn(text: String) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.add_theme_font_size_override("font_size", int(11 * S))
-	btn.add_theme_color_override("font_color", COL_TEXT)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color = Color(0.10, 0.13, 0.18, 1.0)
-	sty.border_color = Color(0.3, 0.5, 0.65, 0.5)
-	sty.set_border_width_all(1)
-	sty.set_corner_radius_all(3)
-	sty.set_content_margin_all(5 * S)
-	btn.add_theme_stylebox_override("normal", sty)
-	var h := sty.duplicate() as StyleBoxFlat
-	h.bg_color = Color(0.16, 0.20, 0.28, 1.0)
-	h.border_color = COL_CYAN
-	btn.add_theme_stylebox_override("hover", h)
-	btn.add_theme_stylebox_override("pressed", h)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size.y = 40
 	return btn
 
 
 func _apply_row_style(btn: Button, selected: bool) -> void:
 	var n := StyleBoxFlat.new()
 	n.bg_color = COL_SEL_ROW if selected else Color(0, 0, 0, 0)
+	n.border_color = UIKit.AMBER
+	n.border_width_left = 3 if selected else 0
 	n.set_content_margin_all(4 * S)
 	var h := n.duplicate() as StyleBoxFlat
 	h.bg_color = COL_SEL_ROW if selected else COL_HOVER_ROW

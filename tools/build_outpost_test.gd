@@ -240,7 +240,7 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	atmo.set("day_night", sun)
 	atmo.set("world_environment", we)
 
-	# --- quests: HUD (tracker, XP / Credits, messages) and journal (L)
+	# --- quests: HUD (tracker, messages) and journal (L)
 	var hud := CanvasLayer.new()
 	hud.name = "QuestHud"
 	hud.set_script(load("res://scripts/quests/quest_hud.gd"))
@@ -336,6 +336,11 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	zone_map.name = "ZoneMap"
 	zone_map.set_script(load("res://scripts/ui/zone_map.gd"))
 	_own(zone_map, root, root)
+	# --- character sheet (C): stats, XP, Credits, bags
+	var sheet := CanvasLayer.new()
+	sheet.name = "CharacterSheet"
+	sheet.set_script(load("res://scripts/ui/character_sheet.gd"))
+	_own(sheet, root, root)
 	return root
 
 

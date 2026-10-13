@@ -83,7 +83,7 @@ func _run() -> void:
 	var hud = _scene.get_node("CombatHud")
 	var frame_text: String = hud.target_frame_text()
 	_check(frame_text.begins_with("Sentry Drone [L1]"), "target frame: '%s'" % frame_text)
-	_check(hud._t_name.get_theme_color("font_color") == DifficultyColors.COLOR_EVEN, "level 1 vs level 1 shows the even (yellow) colour")
+	_check(hud._t_level.get_theme_color("font_color") == DifficultyColors.COLOR_EVEN, "level 1 vs level 1 shows the even (yellow) colour")
 
 	print("[combat] ---- right-click attack")
 	# a pinned camp drone in line of sight from the road (the wreck hides some of them)

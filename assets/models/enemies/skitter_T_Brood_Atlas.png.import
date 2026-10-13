@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tpuupi11b8v6"
-path="res://.godot/imported/skitter_T_Brood_Atlas.png-ec67302cbab3dac69746c778b8ad77cc.ctex"
+path.s3tc="res://.godot/imported/skitter_T_Brood_Atlas.png-ec67302cbab3dac69746c778b8ad77cc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "da3c69c4acb66ff6ecdb9fdc1f064f75"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/enemies/skitter_T_Brood_Atlas.png"
-dest_files=["res://.godot/imported/skitter_T_Brood_Atlas.png-ec67302cbab3dac69746c778b8ad77cc.ctex"]
+dest_files=["res://.godot/imported/skitter_T_Brood_Atlas.png-ec67302cbab3dac69746c778b8ad77cc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

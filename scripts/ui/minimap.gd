@@ -3,10 +3,12 @@ extends CanvasLayer
 ## Minimap, top right (ported from the 2D minimap.gd, 1.5x for 1080p): north-up square view of the zone map image
 ## centred on the player, with the player arrow (camera heading), enemy and NPC blips in range, point-of-interest
 ## diamonds and quest objective markers -- the last two clamp to the edge as direction pointers when out of range,
-## as 2D's static markers did. The zone / location name sits underneath.
+## as 2D's static markers did. The zone / location name sits on a plate underneath, in a chunky
+## beveled bezel with small map / quest log / character buttons down its left side.
 
 const SIZE := 240.0                ## panel is SIZE x SIZE pixels (2D: 160)
 const MARGIN := 24.0
+const BEZEL := 12.0
 ## World-space half-width shown, metres (2D: 800 px = 67 m). One value to zoom in or out.
 const MINIMAP_RANGE := 80.0
 const BLIP_SIZE := 6.0
@@ -35,46 +37,90 @@ func _ready() -> void:
 	root.theme = load("res://assets/ui/ui_theme.tres")
 	add_child(root)
 
-	var frame := Panel.new()
+	# chunky beveled bezel around the map view
+	var frame := Control.new()
 	frame.name = "Panel"
 	frame.anchor_left = 1.0
 	frame.anchor_right = 1.0
-	frame.offset_left = -SIZE - MARGIN - 8.0
+	frame.offset_left = -SIZE - MARGIN - BEZEL * 2.0
 	frame.offset_right = -MARGIN
 	frame.offset_top = MARGIN
-	frame.offset_bottom = MARGIN + SIZE + 8.0
+	frame.offset_bottom = MARGIN + SIZE + BEZEL * 2.0
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.09, 0.85)
-	sb.border_color = Color(0.35, 0.75, 0.95, 0.6)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	frame.add_theme_stylebox_override("panel", sb)
 	root.add_child(frame)
+	var hf := UIKit.decorate(frame, UIKit.CYAN)
+	hf.chamfer = 16.0
+	hf.scanlines = false
 	_view = Control.new()
 	_view.name = "MapView"
-	_view.position = Vector2(4, 4)
+	_view.position = Vector2(BEZEL, BEZEL)
 	_view.size = Vector2(SIZE, SIZE)
 	_view.clip_contents = true
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_draw_view)
 	frame.add_child(_view)
+	var rim := Control.new()          # inner bevel: dark top-left, light bottom-right (the glass sits recessed)
+	rim.position = Vector2(BEZEL, BEZEL)
+	rim.size = Vector2(SIZE, SIZE)
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.draw.connect(func() -> void:
+		var w := SIZE
+		rim.draw_polyline(PackedVector2Array([Vector2(0, w), Vector2(0, 0), Vector2(w, 0)]), Color(0, 0, 0, 0.85), 3.0)
+		rim.draw_polyline(PackedVector2Array([Vector2(w, 0), Vector2(w, w), Vector2(0, w)]), UIKit.METAL_LIGHT * Color(1, 1, 1, 0.7), 2.0)
+		rim.draw_rect(Rect2(-3, -3, w + 6, w + 6), UIKit.METAL_DARK, false, 2.0))
+	frame.add_child(rim)
 
-	_location = Label.new()
+	# zone name plate under the bezel
+	var plate := Control.new()
+	plate.name = "NamePlate"
+	plate.anchor_left = 1.0
+	plate.anchor_right = 1.0
+	plate.offset_left = -SIZE - MARGIN - BEZEL * 2.0 + 18.0
+	plate.offset_right = -MARGIN - 18.0
+	plate.offset_top = MARGIN + SIZE + BEZEL * 2.0 - 4.0
+	plate.offset_bottom = MARGIN + SIZE + BEZEL * 2.0 + 30.0
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(plate)
+	var pf := UIKit.decorate(plate, UIKit.AMBER, false)
+	pf.chamfer = 7.0
+	pf.accent_strip = false
+	pf.fill = UIKit.GUNMETAL_DARK
+	_location = UIKit.label("", 19, UIKit.AMBER, "head", HORIZONTAL_ALIGNMENT_CENTER)
 	_location.name = "Location"
-	_location.anchor_left = 1.0
-	_location.anchor_right = 1.0
-	_location.offset_left = -SIZE - MARGIN - 8.0
-	_location.offset_right = -MARGIN
-	_location.offset_top = MARGIN + SIZE + 12.0
-	_location.offset_bottom = MARGIN + SIZE + 42.0
-	_location.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_location.add_theme_font_size_override("font_size", 20)
-	_location.add_theme_color_override("font_color", MapMarkers.COL_POI)
-	_location.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_location.add_theme_constant_override("shadow_offset_x", 2)
-	_location.add_theme_constant_override("shadow_offset_y", 2)
-	root.add_child(_location)
+	_location.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_location.clip_text = true
+	plate.add_child(_location)
+
+	# small buttons down the bezel's left side: map, quest log, character
+	var y := MARGIN + 14.0
+	for b in [["MAP", "toggle_map", "Zone map (M)"], ["LOG", "toggle_quest_log", "Quest log (L)"],
+			["CHR", "toggle_character", "Character (C)"]]:
+		var btn := Button.new()
+		btn.name = "Btn" + b[0]
+		btn.text = b[0]
+		btn.tooltip_text = b[2]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_override("font", UIKit.font("mono"))
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.anchor_left = 1.0
+		btn.anchor_right = 1.0
+		btn.offset_right = -SIZE - MARGIN - BEZEL * 2.0 - 6.0
+		btn.offset_left = btn.offset_right - 48.0
+		btn.offset_top = y
+		btn.offset_bottom = y + 30.0
+		var action: String = b[1]
+		btn.pressed.connect(func() -> void: _send_action(action))
+		root.add_child(btn)
+		y += 36.0
+
+
+## Fires an input action as if its key was pressed, so the button and the key share one code path.
+func _send_action(action: String) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
 
 
 func _process(delta: float) -> void:
@@ -152,8 +198,8 @@ func _draw_view() -> void:
 	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 10.0), Color(0, 0, 0, 0.8))
 	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 8.0), MapMarkers.COL_PLAYER)
 	# north tick
-	_view.draw_string(ThemeDB.fallback_font, Vector2(SIZE * 0.5 - 5.0, 16.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
-			Color(1, 1, 1, 0.8))
+	_view.draw_string(UIKit.font("head_bold"), Vector2(SIZE * 0.5 - 5.0, 18.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15,
+			UIKit.AMBER)
 
 
 func _clamped(m: Vector2, r: float) -> Vector2:

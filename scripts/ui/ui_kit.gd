@@ -1,0 +1,148 @@
+class_name UIKit
+extends RefCounted
+## Hollowfront's HUD look in one place: weathered gunmetal panels with chamfered (cut, not rounded) corners, thin
+## metal borders with rivets, faint scanlines; amber for primary highlights, cyan for tech / info (the station lights).
+## Fonts (SIL OFL, assets/ui/fonts/): Rajdhani for labels, Chakra Petch for headings, Share Tech Mono for numbers.
+## ui_theme.tres (built by tools/build_ui_theme.gd) uses the same palette, so theme-driven panels match the
+## code-built HUD. decorate(panel) swaps a Panel's flat stylebox for a HudFrame (grunge, bevel, rivets, scanlines).
+
+const GUNMETAL := Color(0.085, 0.092, 0.1, 0.92)
+const GUNMETAL_DARK := Color(0.045, 0.05, 0.056, 0.95)
+const METAL := Color(0.34, 0.36, 0.38, 1.0)
+const METAL_LIGHT := Color(0.56, 0.58, 0.6, 1.0)
+const METAL_DARK := Color(0.16, 0.17, 0.18, 1.0)
+const AMBER := Color(1.0, 0.68, 0.22, 1.0)
+const AMBER_DIM := Color(0.62, 0.42, 0.15, 1.0)
+const CYAN := Color(0.36, 0.82, 0.95, 1.0)
+const CYAN_DIM := Color(0.2, 0.45, 0.55, 1.0)
+const TEXT := Color(0.88, 0.87, 0.84, 1.0)
+const TEXT_DIM := Color(0.58, 0.58, 0.56, 1.0)
+const HEALTH := Color(0.33, 0.72, 0.28, 1.0)
+const HEALTH_ENEMY := Color(0.78, 0.18, 0.14, 1.0)
+const BOSS_TRIM := Color(0.95, 0.72, 0.25, 1.0)
+const ELITE_TRIM := Color(0.75, 0.78, 0.82, 1.0)
+## Class resource bar colours (WoW-style).
+const RESOURCE_COLORS := {"focus": Color(0.95, 0.55, 0.15), "rage": Color(0.78, 0.14, 0.12), "energy": Color(0.95, 0.85, 0.22)}
+const CHAMFER := 8.0
+
+static var _fonts := {}
+static var _grunge: ImageTexture
+
+
+static func font(kind := "label") -> Font:
+	if not _fonts.has(kind):
+		var path: String = {"label": "Rajdhani-SemiBold.ttf", "bold": "Rajdhani-Bold.ttf", "medium": "Rajdhani-Medium.ttf",
+				"head": "ChakraPetch-SemiBold.ttf", "head_bold": "ChakraPetch-Bold.ttf", "mono": "ShareTechMono-Regular.ttf"}[kind]
+		var f := load("res://assets/ui/fonts/" + path) as FontFile
+		_fonts[kind] = f
+	return _fonts[kind]
+
+
+## A tileable worn-metal texture: low-frequency mottling, fine grain and a few long scratches (generated once).
+static func grunge() -> ImageTexture:
+	if _grunge:
+		return _grunge
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_LA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.02
+	var fine := FastNoiseLite.new()
+	fine.seed = 11
+	fine.frequency = 0.35
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var v := PackedFloat32Array()
+	v.resize(n * n)
+	for y in n:
+		for x in n:
+			# tileable: blend the noise with its wrapped copies
+			var fx := float(x) / n
+			var fy := float(y) / n
+			var a := noise.get_noise_2d(x, y) * (1 - fx) * (1 - fy) + noise.get_noise_2d(x - n, y) * fx * (1 - fy) \
+					+ noise.get_noise_2d(x, y - n) * (1 - fx) * fy + noise.get_noise_2d(x - n, y - n) * fx * fy
+			v[y * n + x] = 0.5 + 0.35 * a + 0.12 * fine.get_noise_2d(x, y)
+	for s in 22:                                        # scratches: thin bright lines with a dark edge
+		var p := Vector2(rng.randf() * n, rng.randf() * n)
+		var ang := rng.randf_range(-0.5, 0.5) + (PI if rng.randf() < 0.5 else 0.0)
+		var length := rng.randf_range(12.0, 70.0)
+		for t in int(length):
+			var q := p + Vector2(cos(ang), sin(ang)) * t
+			var xi := posmod(int(q.x), n)
+			var yi := posmod(int(q.y), n)
+			v[yi * n + xi] = minf(1.0, v[yi * n + xi] + 0.35)
+			var yd := posmod(yi + 1, n)
+			v[yd * n + xi] = maxf(0.0, v[yd * n + xi] - 0.15)
+	for y in n:
+		for x in n:
+			var g := clampf(v[y * n + x], 0.0, 1.0)
+			img.set_pixel(x, y, Color(g, g, g, 1.0))
+	_grunge = ImageTexture.create_from_image(img)
+	return _grunge
+
+
+## Theme-style chamfered stylebox (corner_detail 1 = a straight cut instead of a rounded corner).
+static func box(bg := GUNMETAL, border := METAL, border_width := 2, chamfer := CHAMFER, margin := 8.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(border_width)
+	s.set_corner_radius_all(int(chamfer))
+	s.corner_detail = 1
+	s.anti_aliasing = true
+	s.set_content_margin_all(margin)
+	return s
+
+
+## Swaps a Panel's stylebox for a HudFrame drawn underneath its children.
+static func decorate(panel: Control, accent := AMBER, rivets := true) -> HudFrame:
+	if panel is Panel:
+		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var f := HudFrame.new()
+	f.name = "HudFrame"
+	f.accent = accent
+	f.rivets = rivets
+	f.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(f)
+	panel.move_child(f, 0)
+	return f
+
+
+## A label in the HUD's style. kind: label / bold / head / mono.
+static func label(text: String, size: int, color := TEXT, kind := "label", align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", font(kind))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l
+
+
+## A flat chamfered bar (health / resource / XP): dark well, coloured fill with a lighter top edge.
+static func bar(color: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.02, 0.022, 0.025, 0.95)
+	bg.border_color = METAL_DARK
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(3)
+	bg.corner_detail = 1
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	fill.border_color = color.lightened(0.35)
+	fill.border_width_top = 2
+	fill.set_corner_radius_all(3)
+	fill.corner_detail = 1
+	fill.set_expand_margin_all(-1)
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fill)
+	return b

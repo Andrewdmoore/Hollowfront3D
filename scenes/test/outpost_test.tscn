@@ -1,27 +1,28 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://scenes/test/outpost_sky.gdshader" id="1_u2fix"]
-[ext_resource type="Script" path="res://scenes/test/DayNightCycle.gd" id="2_abdxi"]
-[ext_resource type="PackedScene" path="res://assets/models/ashen_reaches_terrain.glb" id="3_uu1d3"]
-[ext_resource type="PackedScene" path="res://assets/models/hollowfront_outpost.glb" id="4_q34r8"]
-[ext_resource type="PackedScene" path="res://assets/models/zones/ashen_reaches.glb" id="5_34qg7"]
-[ext_resource type="Script" path="res://scenes/test/outpost_lamps.gd" id="6_qq7tn"]
-[ext_resource type="PackedScene" path="res://scenes/test/test_player_3d.tscn" id="7_6yv4p"]
-[ext_resource type="Script" path="res://scripts/npc/npc_spawner.gd" id="8_bt45x"]
-[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="9_oad5t"]
-[ext_resource type="Script" path="res://scripts/fx/atmosphere.gd" id="10_0x0lv"]
-[ext_resource type="Script" path="res://scripts/quests/quest_hud.gd" id="11_42lvj"]
-[ext_resource type="Script" path="res://scripts/quests/quest_log_panel.gd" id="12_4pjvd"]
-[ext_resource type="Script" path="res://scripts/quests/quest_trigger_3d.gd" id="13_khy1j"]
-[ext_resource type="Script" path="res://scripts/quests/collectible_3d.gd" id="14_72nq7"]
-[ext_resource type="NavigationMesh" path="res://assets/navigation/outpost_navmesh.res" id="15_h01qk"]
-[ext_resource type="Script" path="res://scripts/combat/enemy_spawn_point.gd" id="16_ixkr1"]
-[ext_resource type="Script" path="res://scripts/combat/combat_hud.gd" id="17_kg7ic"]
-[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="18_w01h1"]
-[ext_resource type="Script" path="res://scripts/ui/zone_map.gd" id="19_50yiv"]
+[ext_resource type="Shader" path="res://scenes/test/outpost_sky.gdshader" id="1_abdxi"]
+[ext_resource type="Script" path="res://scenes/test/DayNightCycle.gd" id="2_uu1d3"]
+[ext_resource type="PackedScene" path="res://assets/models/ashen_reaches_terrain.glb" id="3_q34r8"]
+[ext_resource type="PackedScene" path="res://assets/models/hollowfront_outpost.glb" id="4_34qg7"]
+[ext_resource type="PackedScene" path="res://assets/models/zones/ashen_reaches.glb" id="5_qq7tn"]
+[ext_resource type="Script" path="res://scenes/test/outpost_lamps.gd" id="6_6yv4p"]
+[ext_resource type="PackedScene" path="res://scenes/test/test_player_3d.tscn" id="7_bt45x"]
+[ext_resource type="Script" path="res://scripts/npc/npc_spawner.gd" id="8_oad5t"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="9_0x0lv"]
+[ext_resource type="Script" path="res://scripts/fx/atmosphere.gd" id="10_42lvj"]
+[ext_resource type="Script" path="res://scripts/quests/quest_hud.gd" id="11_4pjvd"]
+[ext_resource type="Script" path="res://scripts/quests/quest_log_panel.gd" id="12_khy1j"]
+[ext_resource type="Script" path="res://scripts/quests/quest_trigger_3d.gd" id="13_72nq7"]
+[ext_resource type="Script" path="res://scripts/quests/collectible_3d.gd" id="14_h01qk"]
+[ext_resource type="NavigationMesh" path="res://assets/navigation/outpost_navmesh.res" id="15_ixkr1"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_spawn_point.gd" id="16_kg7ic"]
+[ext_resource type="Script" path="res://scripts/combat/combat_hud.gd" id="17_w01h1"]
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="18_50yiv"]
+[ext_resource type="Script" path="res://scripts/ui/zone_map.gd" id="19_tcfaq"]
+[ext_resource type="Script" path="res://scripts/ui/character_sheet.gd" id="20_d0xsd"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_tcfaq"]
-shader = ExtResource("1_u2fix")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nlg82"]
+shader = ExtResource("1_abdxi")
 shader_parameter/sky_top_color = null
 shader_parameter/sky_horizon_color = null
 shader_parameter/ground_color = null
@@ -45,12 +46,12 @@ shader_parameter/ring_tilt = null
 shader_parameter/ring_angle = null
 shader_parameter/planet_day_visibility = null
 
-[sub_resource type="Sky" id="Sky_d0xsd"]
-sky_material = SubResource("ShaderMaterial_tcfaq")
+[sub_resource type="Sky" id="Sky_4u4gp"]
+sky_material = SubResource("ShaderMaterial_nlg82")
 
-[sub_resource type="Environment" id="Environment_nlg82"]
+[sub_resource type="Environment" id="Environment_3fext"]
 background_mode = 2
-sky = SubResource("Sky_d0xsd")
+sky = SubResource("Sky_4u4gp")
 ambient_light_source = 2
 ambient_light_color = Color(0.62, 0.64, 0.68, 1)
 ambient_light_energy = 0.8
@@ -68,324 +69,327 @@ fog_density = 0.0035
 fog_aerial_perspective = 0.25
 fog_sky_affect = 0.25
 
-[node name="OutpostTest" type="Node3D" unique_id=506039129]
+[node name="OutpostTest" type="Node3D" unique_id=253237779]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2126068886]
-environment = SubResource("Environment_nlg82")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1698552889]
+environment = SubResource("Environment_3fext")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=654406338 node_paths=PackedStringArray("world_environment")]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1523618338 node_paths=PackedStringArray("world_environment")]
 shadow_enabled = true
 directional_shadow_max_distance = 150.0
-script = ExtResource("2_abdxi")
+script = ExtResource("2_uu1d3")
 world_environment = NodePath("../WorldEnvironment")
 
-[node name="Terrain" parent="." unique_id=886404538 instance=ExtResource("3_uu1d3")]
+[node name="Terrain" parent="." unique_id=886404538 instance=ExtResource("3_q34r8")]
 
-[node name="Outpost" parent="." unique_id=1723718112 instance=ExtResource("4_q34r8")]
+[node name="Outpost" parent="." unique_id=1723718112 instance=ExtResource("4_34qg7")]
 
-[node name="Zone" parent="." unique_id=564791634 instance=ExtResource("5_34qg7")]
+[node name="Zone" parent="." unique_id=564791634 instance=ExtResource("5_qq7tn")]
 
-[node name="OutpostLamps" type="Node" parent="." unique_id=1192269519 node_paths=PackedStringArray("day_night")]
-script = ExtResource("6_qq7tn")
+[node name="OutpostLamps" type="Node" parent="." unique_id=425154299 node_paths=PackedStringArray("day_night")]
+script = ExtResource("6_6yv4p")
 day_night = NodePath("../Sun")
 
-[node name="PlayerSpawn_Gate" type="Marker3D" parent="." unique_id=1761837681]
+[node name="PlayerSpawn_Gate" type="Marker3D" parent="." unique_id=209404788]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 33.5, 0.05, 8)
 
-[node name="TestPlayer3D" parent="." unique_id=1383776825 instance=ExtResource("7_6yv4p")]
+[node name="TestPlayer3D" parent="." unique_id=1383776825 instance=ExtResource("7_bt45x")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 33.5, 0.05, 8)
 
-[node name="Npcs" type="Node3D" parent="." unique_id=1034830566]
-script = ExtResource("8_bt45x")
+[node name="Npcs" type="Node3D" parent="." unique_id=585451418]
+script = ExtResource("8_oad5t")
 
-[node name="DialogueBox" parent="." unique_id=580775464 instance=ExtResource("9_oad5t")]
+[node name="DialogueBox" parent="." unique_id=1485307317 instance=ExtResource("9_0x0lv")]
 
-[node name="Atmosphere" type="Node3D" parent="." unique_id=505457692 node_paths=PackedStringArray("day_night", "world_environment")]
-script = ExtResource("10_0x0lv")
+[node name="Atmosphere" type="Node3D" parent="." unique_id=222862326 node_paths=PackedStringArray("day_night", "world_environment")]
+script = ExtResource("10_42lvj")
 day_night = NodePath("../Sun")
 world_environment = NodePath("../WorldEnvironment")
 
-[node name="QuestHud" type="CanvasLayer" parent="." unique_id=1455202706]
-script = ExtResource("11_42lvj")
+[node name="QuestHud" type="CanvasLayer" parent="." unique_id=1005975004]
+script = ExtResource("11_4pjvd")
 
-[node name="QuestLogPanel" type="CanvasLayer" parent="." unique_id=1704578284]
-script = ExtResource("12_4pjvd")
+[node name="QuestLogPanel" type="CanvasLayer" parent="." unique_id=2011901050]
+script = ExtResource("12_khy1j")
 
-[node name="QuestWorld" type="Node3D" parent="." unique_id=1723412598]
+[node name="QuestWorld" type="Node3D" parent="." unique_id=871416462]
 
-[node name="Trigger_supply_camp" type="Area3D" parent="QuestWorld" unique_id=463328164]
+[node name="Trigger_supply_camp" type="Area3D" parent="QuestWorld" unique_id=1950766179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 12.116119, 4)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "supply_camp"
 aliases = PackedStringArray()
 display_name = "Supply Camp"
 size = Vector3(34, 40, 34)
 
-[node name="Trigger_worker_camp" type="Area3D" parent="QuestWorld" unique_id=2137507291]
+[node name="Trigger_worker_camp" type="Area3D" parent="QuestWorld" unique_id=1229374792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 16.994781, 72)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "worker_camp"
 aliases = PackedStringArray("camp_one_lookout")
 display_name = "Worker Camp"
 size = Vector3(28, 40, 28)
 
-[node name="Trigger_foundry" type="Area3D" parent="QuestWorld" unique_id=1932108896]
+[node name="Trigger_foundry" type="Area3D" parent="QuestWorld" unique_id=1547804857]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.58931, 19.028545, -63.52969)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "foundry"
 aliases = PackedStringArray()
 display_name = "Foundry Ruins"
 size = Vector3(40, 40, 40)
 
-[node name="Trigger_mining_rig" type="Area3D" parent="QuestWorld" unique_id=810222111]
+[node name="Trigger_mining_rig" type="Area3D" parent="QuestWorld" unique_id=656015918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 18.637676, -165)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "mining_rig"
 aliases = PackedStringArray()
 display_name = "Mining Rig"
 size = Vector3(36, 40, 36)
 
-[node name="Trigger_hauler_wreck" type="Area3D" parent="QuestWorld" unique_id=111052114]
+[node name="Trigger_hauler_wreck" type="Area3D" parent="QuestWorld" unique_id=1832821863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 18.94453, 170)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "hauler_wreck"
 aliases = PackedStringArray()
 display_name = "Hauler Wreck"
 size = Vector3(40, 40, 40)
 
-[node name="Trigger_sensor_array" type="Area3D" parent="QuestWorld" unique_id=892545656]
+[node name="Trigger_sensor_array" type="Area3D" parent="QuestWorld" unique_id=1233688893]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -232, 27.5, -18)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "sensor_array"
 aliases = PackedStringArray("static_ridge")
 display_name = "Sensor Array"
 size = Vector3(36, 50, 36)
 
-[node name="Trigger_perimeter_edge" type="Area3D" parent="QuestWorld" unique_id=2108709654]
+[node name="Trigger_perimeter_edge" type="Area3D" parent="QuestWorld" unique_id=1519153969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 250, 13.277863, 7)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "perimeter_edge"
 aliases = PackedStringArray("frontier_far_edge")
 display_name = "Perimeter's Edge"
 size = Vector3(30, 40, 40)
 
-[node name="Trigger_kassius_rig" type="Area3D" parent="QuestWorld" unique_id=2005384288]
+[node name="Trigger_kassius_rig" type="Area3D" parent="QuestWorld" unique_id=1857750374]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213, 10.054629, 132)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "kassius_rig"
 aliases = PackedStringArray()
 display_name = "Kassius' Rig"
 size = Vector3(30, 40, 30)
 
-[node name="Trigger_brood_cavern" type="Area3D" parent="QuestWorld" unique_id=1539291288]
+[node name="Trigger_brood_cavern" type="Area3D" parent="QuestWorld" unique_id=2014853806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 242, -7.5, 70)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "brood_cavern"
 aliases = PackedStringArray()
 display_name = "Brood Cavern"
 size = Vector3(34, 11, 34)
 
-[node name="Trigger_underdeep_entrance" type="Area3D" parent="QuestWorld" unique_id=1619362759]
+[node name="Trigger_underdeep_entrance" type="Area3D" parent="QuestWorld" unique_id=247417025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 227.0259, -9.8, 79.356865)
-script = ExtResource("13_khy1j")
+script = ExtResource("13_72nq7")
 location_id = "underdeep_entrance"
 aliases = PackedStringArray()
 display_name = "Sealed Tunnel"
 size = Vector3(9, 7, 9)
 approach_message = "The way is sealed."
 
-[node name="Pickup_pump_filter_01" type="Area3D" parent="QuestWorld" unique_id=1739568829]
+[node name="Pickup_pump_filter_01" type="Area3D" parent="QuestWorld" unique_id=967382400]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.42, 0.2, 9.05)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "pump_filter"
 display_name = "Pump Filter Cartridge"
 
-[node name="Pickup_sporeleaf_02" type="Area3D" parent="QuestWorld" unique_id=1815262382]
+[node name="Pickup_sporeleaf_02" type="Area3D" parent="QuestWorld" unique_id=1452584369]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 30, -3)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "sporeleaf"
 display_name = "Sporeleaf"
 
-[node name="Pickup_sporeleaf_03" type="Area3D" parent="QuestWorld" unique_id=1996165512]
+[node name="Pickup_sporeleaf_03" type="Area3D" parent="QuestWorld" unique_id=1573110081]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 30, -9)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "sporeleaf"
 display_name = "Sporeleaf"
 
-[node name="Pickup_sporeleaf_04" type="Area3D" parent="QuestWorld" unique_id=1701084719]
+[node name="Pickup_sporeleaf_04" type="Area3D" parent="QuestWorld" unique_id=1444729958]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 30, 3)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "sporeleaf"
 display_name = "Sporeleaf"
 
-[node name="Pickup_sporeleaf_05" type="Area3D" parent="QuestWorld" unique_id=476116016]
+[node name="Pickup_sporeleaf_05" type="Area3D" parent="QuestWorld" unique_id=734427552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 30, -5)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "sporeleaf"
 display_name = "Sporeleaf"
 
-[node name="Pickup_sporeleaf_06" type="Area3D" parent="QuestWorld" unique_id=315036646]
+[node name="Pickup_sporeleaf_06" type="Area3D" parent="QuestWorld" unique_id=1372738468]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 30, 24)
-script = ExtResource("14_72nq7")
+script = ExtResource("14_h01qk")
 collect_type = "sporeleaf"
 display_name = "Sporeleaf"
 
-[node name="Navigation" type="NavigationRegion3D" parent="." unique_id=221466107]
-navigation_mesh = ExtResource("15_h01qk")
+[node name="Navigation" type="NavigationRegion3D" parent="." unique_id=364321082]
+navigation_mesh = ExtResource("15_ixkr1")
 
-[node name="Enemies" type="Node3D" parent="." unique_id=742808494]
+[node name="Enemies" type="Node3D" parent="." unique_id=2083020496]
 
-[node name="Camp_NorthWreck_Sentries" type="Node3D" parent="Enemies" unique_id=711015377]
+[node name="Camp_NorthWreck_Sentries" type="Node3D" parent="Enemies" unique_id=307913837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 30, 20.5)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 3
 radius = 4.0
 level_override = 1
 
-[node name="Camp_RoadWreck_Sentries" type="Node3D" parent="Enemies" unique_id=1788994020]
+[node name="Camp_RoadWreck_Sentries" type="Node3D" parent="Enemies" unique_id=1613923866]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 30, -6.5)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 3
 radius = 4.0
 level_override = 1
 
-[node name="Camp_EastWreck_Sentries" type="Node3D" parent="Enemies" unique_id=1317964491]
+[node name="Camp_EastWreck_Sentries" type="Node3D" parent="Enemies" unique_id=497018801]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 30, 15.5)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 2
 radius = 3.0
 level_override = 1
 
-[node name="Camp_SupplyCamp_1_Gun" type="Node3D" parent="Enemies" unique_id=806518961]
+[node name="Camp_SupplyCamp_1_Gun" type="Node3D" parent="Enemies" unique_id=737610563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 142, 1.540802, 6)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 count = 2
 radius = 3.0
 level_override = 3
 
-[node name="Camp_SupplyCamp_2_Sentry" type="Node3D" parent="Enemies" unique_id=1561741786]
+[node name="Camp_SupplyCamp_2_Sentry" type="Node3D" parent="Enemies" unique_id=1718763057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156, 2.327423, -2)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 2
 radius = 3.0
 level_override = 2
 
-[node name="Camp_SupplyCamp_3_Gun" type="Node3D" parent="Enemies" unique_id=978247037]
+[node name="Camp_SupplyCamp_3_Gun" type="Node3D" parent="Enemies" unique_id=557408356]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 1.8699951, 13)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 count = 2
 radius = 3.0
 level_override = 3
 
-[node name="Camp_SupplyCamp_4_Sentry" type="Node3D" parent="Enemies" unique_id=268021427]
+[node name="Camp_SupplyCamp_4_Sentry" type="Node3D" parent="Enemies" unique_id=2095506773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 147, 2.749817, -9)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 2
 radius = 3.0
 level_override = 2
 
-[node name="Camp_MiningRig_1_Sentry" type="Node3D" parent="Enemies" unique_id=1347721488]
+[node name="Camp_MiningRig_1_Sentry" type="Node3D" parent="Enemies" unique_id=525969786]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.90018, 8.116924, -171.4333)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 3
 radius = 4.0
 level_override = 2
 
-[node name="Camp_MiningRig_2_Gun" type="Node3D" parent="Enemies" unique_id=428801213]
+[node name="Camp_MiningRig_2_Gun" type="Node3D" parent="Enemies" unique_id=991912251]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.719679, 8.137676, -161.275)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 level_override = 3
 
-[node name="Camp_MiningRig_3_Sentry" type="Node3D" parent="Enemies" unique_id=1264316459]
+[node name="Camp_MiningRig_3_Sentry" type="Node3D" parent="Enemies" unique_id=499739329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.487686, 6.8876762, -157.51283)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 2
 radius = 3.0
 level_override = 2
 
-[node name="Camp_Foundry_1_Heavy" type="Node3D" parent="Enemies" unique_id=1427303146]
+[node name="Camp_Foundry_1_Heavy" type="Node3D" parent="Enemies" unique_id=1749593485]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144.16469, 8.528546, -64.614334)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "heavy_drone"
 level_override = 4
 
-[node name="Camp_Foundry_2_Gun" type="Node3D" parent="Enemies" unique_id=893785647]
+[node name="Camp_Foundry_2_Gun" type="Node3D" parent="Enemies" unique_id=1124203162]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 162.95287, 8.528546, -64.68028)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 count = 2
 radius = 3.0
 level_override = 3
 
-[node name="Camp_Foundry_3_Sentry" type="Node3D" parent="Enemies" unique_id=1940910298]
+[node name="Camp_Foundry_3_Sentry" type="Node3D" parent="Enemies" unique_id=2055226136]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146.82742, 7.5285454, -49.028767)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 count = 2
 radius = 3.0
 level_override = 2
 
-[node name="Camp_Foundry_4_Gun" type="Node3D" parent="Enemies" unique_id=7796094]
+[node name="Camp_Foundry_4_Gun" type="Node3D" parent="Enemies" unique_id=1638357064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 167.36714, 8.278545, -50.484715)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 level_override = 3
 
-[node name="Camp_SensorArray_1_Gun" type="Node3D" parent="Enemies" unique_id=1870651835]
+[node name="Camp_SensorArray_1_Gun" type="Node3D" parent="Enemies" unique_id=161350991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -228, 12, -24.928204)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 level_override = 4
 
-[node name="Camp_SensorArray_2_Gun" type="Node3D" parent="Enemies" unique_id=58202450]
+[node name="Camp_SensorArray_2_Gun" type="Node3D" parent="Enemies" unique_id=1327226815]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -238.9282, 12, -22)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 count = 2
 radius = 3.0
 level_override = 4
 
-[node name="Camp_SensorArray_3_Gun" type="Node3D" parent="Enemies" unique_id=1726536933]
+[node name="Camp_SensorArray_3_Gun" type="Node3D" parent="Enemies" unique_id=1332026369]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -236, 12, -11.071796)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 level_override = 4
 
-[node name="Camp_SensorArray_4_Gun" type="Node3D" parent="Enemies" unique_id=1913873652]
+[node name="Camp_SensorArray_4_Gun" type="Node3D" parent="Enemies" unique_id=126349658]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -225.0718, 12, -14)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "gun_drone"
 level_override = 4
 
-[node name="Brood_Cavern_1_Skitter" type="Node3D" parent="Enemies" unique_id=2091083418]
+[node name="Brood_Cavern_1_Skitter" type="Node3D" parent="Enemies" unique_id=209402492]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 250.50346, -10.5, 67.36957)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "skitter"
 count = 2
 radius = 1.5
 level_override = 5
 
-[node name="Brood_Cavern_3_Skitter" type="Node3D" parent="Enemies" unique_id=1265456326]
+[node name="Brood_Cavern_3_Skitter" type="Node3D" parent="Enemies" unique_id=244851541]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 237.62479, -10.5, 62.4359)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "skitter"
 count = 2
 radius = 1.5
 level_override = 5
 
-[node name="Brood_Cavern_6_Spitter" type="Node3D" parent="Enemies" unique_id=918206881]
+[node name="Brood_Cavern_6_Spitter" type="Node3D" parent="Enemies" unique_id=1336851203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 242.68753, -10.5, 79.07689)
-script = ExtResource("16_ixkr1")
+script = ExtResource("16_kg7ic")
 enemy_type = "spitter"
 level_override = 6
 
-[node name="CombatHud" type="CanvasLayer" parent="." unique_id=554436297]
-script = ExtResource("17_kg7ic")
+[node name="CombatHud" type="CanvasLayer" parent="." unique_id=1617728324]
+script = ExtResource("17_w01h1")
 
-[node name="Minimap" type="CanvasLayer" parent="." unique_id=291093947]
-script = ExtResource("18_w01h1")
+[node name="Minimap" type="CanvasLayer" parent="." unique_id=1998324725]
+script = ExtResource("18_50yiv")
 
-[node name="ZoneMap" type="CanvasLayer" parent="." unique_id=1230408852]
-script = ExtResource("19_50yiv")
+[node name="ZoneMap" type="CanvasLayer" parent="." unique_id=481443076]
+script = ExtResource("19_tcfaq")
+
+[node name="CharacterSheet" type="CanvasLayer" parent="." unique_id=975541000]
+script = ExtResource("20_d0xsd")

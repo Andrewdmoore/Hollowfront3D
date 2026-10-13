@@ -34,6 +34,7 @@ var _restore_capture := false
 func _ready() -> void:
 	_panel.visible = false
 	_board.visible = false
+	_apply_style()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if parsed is Dictionary:
 		_data = parsed
@@ -48,6 +49,33 @@ func _ready() -> void:
 	_decline_button.pressed.connect(_close)
 	_close_button.pressed.connect(_close)
 	_board_close.pressed.connect(_close)
+
+
+## Frontier HUD look (UIKit): framed gunmetal panels, Chakra Petch names / titles, Rajdhani body text, amber
+## primary buttons (Accept / Turn In).
+func _apply_style() -> void:
+	UIKit.decorate(_panel, UIKit.AMBER)
+	UIKit.decorate(_board, UIKit.HEALTH_ENEMY)
+	var frame := _portrait.get_parent() as Panel
+	frame.add_theme_stylebox_override("panel", UIKit.box(Color(0.02, 0.025, 0.03, 0.96), UIKit.METAL, 2, 8.0, 0.0))
+	_placeholder_label.add_theme_color_override("font_color", Color(UIKit.CYAN_DIM, 0.45))
+	_placeholder_label.add_theme_font_override("font", UIKit.font("head_bold"))
+	_name_label.add_theme_font_override("font", UIKit.font("head_bold"))
+	_name_label.add_theme_color_override("font_color", UIKit.AMBER)
+	_body_label.add_theme_font_override("font", UIKit.font("medium"))
+	_body_label.add_theme_font_size_override("font_size", 24)
+	_body_label.add_theme_color_override("font_color", UIKit.TEXT)
+	for b in [_accept_button, _turn_in_button]:
+		b.add_theme_color_override("font_color", UIKit.AMBER)
+	var box := _board.get_node("Box")
+	(box.get_node("Title") as Label).add_theme_font_override("font", UIKit.font("head_bold"))
+	(box.get_node("Title") as Label).add_theme_color_override("font_color", UIKit.AMBER)
+	(box.get_node("Subtitle") as Label).add_theme_font_override("font", UIKit.font("head"))
+	(box.get_node("Subtitle") as Label).add_theme_color_override("font_color", UIKit.CYAN)
+	(box.get_node("Body") as Label).add_theme_font_override("font", UIKit.font("medium"))
+	for b in [_continue_button, _accept_button, _decline_button, _close_button, _turn_in_button, _board_close]:
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 44.0)
 
 
 func is_open() -> bool:

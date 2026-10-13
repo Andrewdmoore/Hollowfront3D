@@ -6,8 +6,8 @@ extends CanvasLayer
 ## while open like the journal.
 
 const MAX_SIZE := 900.0
-const COL_TEXT := Color(0.9, 0.9, 0.95)
-const COL_TITLE := Color(1.0, 0.85, 0.2)
+const COL_TEXT := UIKit.TEXT
+const COL_TITLE := UIKit.AMBER
 
 var panel: Control
 var _view: Control
@@ -88,14 +88,13 @@ func world_to_screen(p: Vector3) -> Vector2:
 
 func _draw_view() -> void:
 	var r := map_rect()
-	var font := ThemeDB.fallback_font
-	_view.draw_rect(r.grow(6.0), Color(0.05, 0.06, 0.09, 0.95))
-	_view.draw_rect(r.grow(6.0), Color(0.35, 0.75, 0.95, 0.6), false, 2.0)
+	var font := UIKit.font("bold")
+	_draw_bezel(r.grow(14.0))
 	if _tex:
 		_view.draw_texture_rect(_tex, r, false, Color(0.85, 0.85, 0.85))
 	else:
 		_view.draw_rect(r, Color(0.3, 0.27, 0.22))
-	_text(font, Vector2(r.position.x, r.position.y - 22.0), MapMarkers.ZONE_NAME, 30, COL_TITLE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(font, Vector2(r.position.x, r.position.y - 34.0), MapMarkers.ZONE_NAME.to_upper(), 30, COL_TITLE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(font, r.position + Vector2(r.size.x * 0.5 - 6.0, 22.0), "N", 18, COL_TEXT)
 
 	# drone camps
@@ -143,6 +142,32 @@ func _draw_view() -> void:
 		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
 		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_text(font, Vector2(r.end.x - 200.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## Chunky gunmetal bezel (as the minimap's) with a recessed inner edge and rivets.
+func _draw_bezel(b: Rect2) -> void:
+	var c := 18.0
+	var p := b.position
+	var e := b.end
+	var outer := PackedVector2Array([Vector2(p.x + c, p.y), Vector2(e.x - c, p.y), Vector2(e.x, p.y + c), Vector2(e.x, e.y - c),
+			Vector2(e.x - c, e.y), Vector2(p.x + c, e.y), Vector2(p.x, e.y - c), Vector2(p.x, p.y + c)])
+	_view.draw_colored_polygon(outer, UIKit.GUNMETAL)
+	var tex := UIKit.grunge()
+	var uv := PackedVector2Array()
+	for q in outer:
+		uv.append(q / Vector2(tex.get_width(), tex.get_height()))
+	_view.draw_colored_polygon(outer, Color(0.55, 0.57, 0.6, 0.15), uv, tex)
+	outer.append(outer[0])
+	_view.draw_polyline(outer, UIKit.METAL_DARK, 4.0)
+	_view.draw_polyline(outer, UIKit.METAL, 1.5)
+	_view.draw_line(Vector2(p.x + c + 8.0, p.y + 1.0), Vector2(p.x + c + 160.0, p.y + 1.0), UIKit.AMBER, 2.0)
+	var inner := b.grow(-14.0)
+	_view.draw_rect(inner.grow(2.0), Color(0, 0, 0, 0.9), false, 3.0)
+	_view.draw_line(inner.position + Vector2(0, inner.size.y + 2.0), inner.end + Vector2(2.0, 2.0), UIKit.METAL_LIGHT * Color(1, 1, 1, 0.6), 1.0)
+	_view.draw_line(Vector2(inner.end.x + 2.0, inner.position.y), inner.end + Vector2(2.0, 2.0), UIKit.METAL_LIGHT * Color(1, 1, 1, 0.6), 1.0)
+	for q in [p + Vector2(9, 9), Vector2(e.x - 9, p.y + 9), e - Vector2(9, 9), Vector2(p.x + 9, e.y - 9)]:
+		_view.draw_circle(q, 3.2, Color(0, 0, 0, 0.55))
+		_view.draw_circle(q, 2.4, UIKit.METAL)
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, col: Color, width := -1.0,
