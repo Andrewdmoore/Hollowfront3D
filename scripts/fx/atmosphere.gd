@@ -18,6 +18,8 @@ extends Node3D
 ##  7. Dusk (and a little at dawn): thicker fog and more ash, driven by DayNightCycle.time_of_day.
 ##  8. The Last Light cantina: a faint volumetric haze under the dome (lit by the bar's own lamps), the hub's slow vent
 ##     fan, and old screens that stutter now and then.
+##  9. The Underdeep cave (Perimeter's Edge): underground the sky light fades (DayNightCycle.ambient_scale), the haze
+##     thins and no ash falls; the mine's dying work lamps stutter.
 
 const AUDIO_WIND := "res://assets/audio/ambient/wind_outside.ogg"
 const AUDIO_HUM := "res://assets/audio/ambient/station_hum.ogg"
@@ -49,6 +51,10 @@ const CANTINA_HAZE := [Vector2(12.8, 2.6), Vector2(6.8, 8.6)]
 const CANTINA_HAZE_HEIGHT := 2.4
 const CANTINA_HAZE_DENSITY := 0.07
 const CANTINA_FAN_SPEED := 0.6        # rad/s
+## The cave's rock shells; their bounds are the "underground" areas.
+const CAVE_SHELLS := ["Terrain_Cave_Tunnel", "Terrain_Cave_Cavern", "Terrain_Cave_SealedTunnel"]
+const CAVE_AMBIENT := 0.12          # ambient light scale underground
+const CAVE_FOG := 0.25              # fog density scale underground
 const CANTINA_SCREENS := ["LastLight_WallScreens_Screen_NoCol", "LastLight_Hub_Screens_NoCol"]
 
 @export var day_night: DayNightCycle
@@ -84,6 +90,9 @@ var _dust: Array[GPUParticles3D] = []
 var _dust_slot: PackedInt32Array = []   # anchor index per pooled emitter (-1 = unused)
 var _dust_timer := 0.0
 var _cantina_fan: Node3D
+var cave_blend := 0.0                # 0 above ground .. 1 underground (smoothed)
+var _cave_count := 0
+var _cave_lamps: Array = []          # [light, base energy, Callable]
 
 
 func _ready() -> void:
@@ -98,6 +107,7 @@ func _ready() -> void:
 	_build_campfire()
 	_build_pulses()
 	_build_cantina()
+	_build_cave()
 	_build_audio()
 	if day_night:
 		day_night.time_of_day.connect(_on_time_of_day)
@@ -126,8 +136,18 @@ func _process(delta: float) -> void:
 			_place_dust(_player.global_position)
 	for d in _dust:
 		d.speed_scale = gust
+	var cave_target := 1.0 if _cave_count > 0 else 0.0
+	if not is_equal_approx(cave_blend, cave_target):
+		cave_blend = move_toward(cave_blend, cave_target, delta / 1.2)
+		if day_night:
+			day_night.ambient_scale = lerpf(1.0, CAVE_AMBIENT, cave_blend)
+			if day_night.paused:
+				day_night.refresh()
+	ash.amount_ratio *= 1.0 - cave_blend
+	for c in _cave_lamps:
+		(c[0] as Light3D).light_energy = float(c[1]) * float((c[2] as Callable).call(_t))
 	if world_environment and world_environment.environment:
-		world_environment.environment.fog_density = _base_fog * lerpf(1.0, dusk_fog_multiplier, dusk)
+		world_environment.environment.fog_density = _base_fog * lerpf(1.0, dusk_fog_multiplier, dusk) * lerpf(1.0, CAVE_FOG, cave_blend)
 	if _cantina_fan:
 		_cantina_fan.rotate_object_local(Vector3.UP, delta * CANTINA_FAN_SPEED)
 	for p in _pulsing:
@@ -570,6 +590,53 @@ func _build_cantina() -> void:
 				return 0.3 if fmod((t + offset) * 17.0, 1.0) < 0.45 else 1.0
 			return 0.93 + 0.07 * sin(t * 47.0 + offset)
 		_pulse_mesh(CANTINA_SCREENS[i], screen)
+
+
+# ------------------------------------------------------------------ 9. the Underdeep cave
+
+func _build_cave() -> void:
+	for shell_name in CAVE_SHELLS:
+		var mi := _find_mesh(shell_name)
+		if mi == null:
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		var area := Area3D.new()
+		area.name = "Cave_" + shell_name.trim_prefix("Terrain_Cave_")
+		area.monitorable = false
+		area.collision_mask = 2  # the player's own layer (test_player_3d.gd PLAYER_LAYER)
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = box.size - Vector3(0.4, 0.2, 0.4)
+		cs.shape = shape
+		area.add_child(cs)
+		add_child(area)
+		area.global_position = box.get_center()
+		area.body_entered.connect(_on_cave_entered)
+		area.body_exited.connect(_on_cave_exited)
+	# dying work lamps: mostly on, with brownout dips and the odd dead second
+	var lamp_noise := FastNoiseLite.new()
+	lamp_noise.frequency = 1.3
+	for l in get_parent().find_children("Light_CaveInterior_WorkLamp_*", "Light3D", true, false):
+		var offset := 37.0 * _cave_lamps.size()
+		var dying := func(t: float) -> float:
+			var n := lamp_noise.get_noise_1d(t + offset)
+			if n > 0.55:
+				return 0.05
+			return clampf(0.75 + 0.35 * n + 0.1 * sin((t + offset) * 31.0), 0.3, 1.0)
+		_cave_lamps.append([l, (l as Light3D).light_energy, dying])
+		var bulbs := _find_mesh("Cave_WorkLamp_Bulbs_NoCol")
+		if bulbs and _cave_lamps.size() == 1:
+			_pulse_mesh("Cave_WorkLamp_Bulbs_NoCol", dying)
+
+
+func _on_cave_entered(body: Node3D) -> void:
+	if body == _player:
+		_cave_count += 1
+
+
+func _on_cave_exited(body: Node3D) -> void:
+	if body == _player:
+		_cave_count = maxi(_cave_count - 1, 0)
 
 
 # ------------------------------------------------------------------ 6. audio

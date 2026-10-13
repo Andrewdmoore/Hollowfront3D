@@ -13,6 +13,8 @@ extends EditorScenePostImport
 ##  - Emissive meshes get their emission energy capped by what they are (EMISSION_TIERS): bar bottles / holo table
 ##    and screens just glint, ceiling lights stay soft, exterior beacons and lamps stay bright enough to read at night.
 ##    Each tier shares one copy of the emissive material.
+##  - Terrain_Cave_* (the Underdeep cave's inward-facing rock shells) get trimesh collision like the terrain and
+##    double-sided shadows.
 ##  - Ashen Reaches zone only: small props get a visibility range (SMALL_PROP / MEDIUM_PROP) and tiny ones cast no
 ##    shadow, so the far side of the 600 m zone isn't drawn at full detail.
 
@@ -25,11 +27,11 @@ const NO_COLLISION := [
 ## [name patterns, emission energy multiplier]; first match wins, anything else gets EMISSION_DEFAULT.
 ## The WorldEnvironment glow only picks up pixels above its HDR threshold (1.4), so tiers below that don't bloom.
 const EMISSION_TIERS := [
-	[["Bottles", "HoloTable"], 0.9],
+	[["Bottles", "HoloTable", "Biolum"], 0.9],
 	[["Screen", "Display", "Dials", "Keys", "Alerts", "Icons", "Till", "Jukebox", "BackBar", "Darts_Score",
 		"Counter_Neon", "CoveStrip", "Booth", "Stage_Edge", "Cross", "MedBay_Sign", "WantedBoard", "FloorMarker",
 		"Burners", "Pool_Water", "AccentStrip", "Range_Target", "TradeDeck_Sign", "Scanner", "SightGlass"], 1.2],
-	[["CeilingLight", "Door_Light"], 1.5],
+	[["CeilingLight", "Door_Light", "WorkLamp"], 1.5],
 	[["Beacon", "PerimeterWall_Light", "LightHead", "StringLight", "StringBulbs", "WarningLight", "NavLights",
 		"Exhaust", "Embers", "Sign_Text", "Sign_Tube", "Facade_Strip", "WhipTip", "Lamp", "Lantern"], 3.0],
 ]
@@ -52,6 +54,9 @@ func _post_import(scene: Node) -> Object:
 	for node in _all_children(scene):
 		if node is MeshInstance3D:
 			_fix_materials(node, stats)
+			if String(node.name).begins_with("Terrain_Cave"):
+				# the cave's rock shells face inwards: shadow them from both sides so the sun can't reach in
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			_add_collision(node, scene, stats)
 			if scene.name == ZONE_ROOT:
 				_set_draw_range(node, stats)

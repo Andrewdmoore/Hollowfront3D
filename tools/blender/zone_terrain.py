@@ -2,6 +2,9 @@
 ## Heights reproduce the local terrain's height function exactly at the seam (same grid, same 2.5 m step), then fade
 ## in zone features: bigger dunes, mesas, canyons, a rise for the sensor array, the crevasse at Perimeter's Edge,
 ## roads flattened into the ground, and boundary cliffs. Re-runnable (replaces the chunks).
+## The crevasse's south arm is now the cave descent: a walkable trench from the plain down into the mesa, ending at
+## the cave mouth. Run cave_underdeep.py after this script: it cuts the mouth into the trench's end wall and builds
+## the mine tunnel and cavern underneath.
 import bpy, bmesh, math
 import numpy as np
 from mathutils import Vector
@@ -74,7 +77,34 @@ CANYONS = [  # [polyline, floor width, depth below the rim, rim height]
 ]
 RISE = ((-232.0, 18.0), 34.0, 7.5)              # sensor array rise: centre, radius, height
 RISE_BASE = 3.0                                 # ground level the rise's dome stands on
-CREVASSE = [(268, -46), (276, -18), (272, 4), (281, 26), (276, 52)]
+CREVASSE = [(275, -9), (272, 4), (281, 26), (276, 52)]          # north arm: still a dark slot
+## the cave descent: trench centreline, its floor height at the top (just under the plain) and at the bottom (the cave
+## mouth), floor width. The floor runs on ~3 m past the last point before the end wall rises.
+DESCENT = [(262, -6), (266, -16), (269, -28), (270, -37)]
+DESCENT_Z = (1.0, -8.0)
+DESCENT_W = 6.0
+
+
+def descent_info(x, y):
+    """(mask, t): 1 on the trench floor fading to 0 over 2.5 m of wall; t = 0 at the top .. 1 at the mouth."""
+    P = np.stack([x, y], -1)
+    best = np.full(x.shape, 1e9)
+    tb = np.zeros(x.shape)
+    segs = list(zip(DESCENT[:-1], DESCENT[1:]))
+    lens = [float(np.hypot(b[0] - a[0], b[1] - a[1])) for a, b in segs]
+    total, acc = sum(lens), 0.0
+    for i, ((a, b), L) in enumerate(zip(segs, lens)):
+        a, b = np.array(a, float), np.array(b, float)
+        ab = b - a
+        hi = 1.0 + (3.0 / L if i == len(segs) - 1 else 0.0)        # the floor runs on 3 m past the last point
+        t = np.clip(((P - a) @ ab) / (ab @ ab), 0, hi)
+        d = np.linalg.norm(P - (a + t[..., None] * ab), axis=-1)
+        closer = d < best
+        best = np.where(closer, d, best)
+        tb = np.where(closer, (acc + np.minimum(t, 1.0) * L) / total, tb)
+        acc += L
+    mask = 1 - smoothstep(DESCENT_W * 0.5, DESCENT_W * 0.5 + 2.5, best)
+    return mask, tb
 
 
 def zone_height(x, y):
@@ -110,6 +140,9 @@ def zone_height(x, y):
     h -= w * 15.0 * (1 - smoothstep(1.5, 4.5, cd + 1.2 * (vnoise(x, y, 7.0, 91) - 0.5)))
     edge = smoothstep(272.0, 292.0, np.maximum(np.abs(x), np.abs(y)) + 4.0 * (vnoise(x, y, 18.0, 55) - 0.5))
     h += edge * (34.0 + 8.0 * vnoise(x, y, 25.0, 56))
+    dm, dt = descent_info(x, y)
+    floor = DESCENT_Z[0] + (DESCENT_Z[1] - DESCENT_Z[0]) * dt
+    h -= dm * np.maximum(h - floor, 0.0)
     return h, w, road, cd
 
 
@@ -190,6 +223,9 @@ for key, (x0, x1, y0, y1) in CHUNKS.items():
     scorch = ((1 - smoothstep(10.0, 40.0, fcd)) * fw * 0.35)[:, None]
     col = col * (1 - scorch) + ROCK_D * scorch
     col = col * (1 - abyss) + ABYSS * abyss
+    fdm, fdt = descent_info(fx, fy)                                       # the descent darkens towards the mouth
+    dmk = (fdm * (0.35 + 0.5 * fdt))[:, None]
+    col = col * (1 - dmk) + (ROCK_D * 0.75) * dmk
     col = col * (0.97 + 0.06 * jit)[:, None]
     lin = srgb_to_lin(np.clip(col, 0, 1))
     attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")

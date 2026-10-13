@@ -56,6 +56,8 @@ var _keys: Array[Dictionary] = [
 		"fog": Color(0.06, 0.07, 0.11), "top": Color(0.010, 0.015, 0.045), "hor": Color(0.05, 0.05, 0.09), "night": 1.0, "dust": 0.0},
 ]
 
+## Multiplies the ambient light (Atmosphere drops it underground, where no sky light reaches).
+var ambient_scale: float = 1.0
 var hour: float = 0.0
 var phase: StringName = &""
 var sun_direction: Vector3 = Vector3.UP
@@ -81,6 +83,11 @@ func set_hour(h: float) -> void:
 	hour = fposmod(h, 24.0)
 	_apply()
 	_update_phase(false)
+
+
+## Re-applies the current look (after ambient_scale changes while the clock is paused).
+func refresh() -> void:
+	_apply()
 
 
 func is_night() -> bool:
@@ -129,7 +136,7 @@ func _apply() -> void:
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
 		env.ambient_light_color = k.amb
-		env.ambient_light_energy = k.amb_e
+		env.ambient_light_energy = k.amb_e * ambient_scale
 		env.fog_light_color = k.fog
 	if _sky_material:
 		_sky_material.set_shader_parameter(&"sky_top_color", k.top)

@@ -39,7 +39,8 @@ func _run() -> void:
 	print("[zone] ---- model + collision")
 	_check(zone != null and zone.position == Vector3.ZERO, "Zone instanced at the station origin")
 	var pois := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("POI_"))
-	_check(pois.size() == 8, "8 POI_ empties (%d)" % pois.size())
+	# 8 surface points of interest + the Underdeep cave's two (POI_Cavern, POI_UnderdeepEntrance; no quest triggers yet)
+	_check(pois.size() == 10, "10 POI_ empties (%d)" % pois.size())
 	var grounded := 0
 	for poi: Node3D in pois:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(poi.position + Vector3.UP * 2.0, poi.position + Vector3.DOWN * 10.0, 1))
@@ -47,7 +48,7 @@ func _run() -> void:
 			grounded += 1
 		else:
 			print("   nothing under ", poi.name, " ", hit)
-	_check(grounded == 8, "ground collision under every POI (%d/8)" % grounded)
+	_check(grounded == pois.size(), "ground collision under every POI (%d/%d)" % [grounded, pois.size()])
 	var walls := 0
 	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(d * 280.0 + Vector3.UP * 30.0, d * 330.0 + Vector3.UP * 30.0, 1))
