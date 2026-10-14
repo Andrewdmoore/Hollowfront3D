@@ -2,7 +2,8 @@ class_name Item
 extends Resource
 ## An inventory item (ported from the 2D project's item.gd): rarity with its colour / name / sell value, slot type,
 ## stat bonuses, weapon stats, stacking and consumable effects, and to_dict() / from_dict() for the save file.
-## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use.
+## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use;
+## gear_id names its 3D model in data/gear_catalog.json (GearCatalog), shown in its rarity's look when equipped.
 
 enum Rarity { POOR, COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 
@@ -89,6 +90,8 @@ const CONSUMABLES: Dictionary = {
 }
 
 @export var item_name: String = "Item"
+## data/gear_catalog.json entry for its model ("" = none: weapons fall back to the class's held prop).
+@export var gear_id: String = ""
 @export var rarity: Rarity = Rarity.COMMON
 
 @export var slot_type: String = "primary_weapon"
@@ -185,6 +188,8 @@ func to_dict() -> Dictionary:
 		data["weapon_damage"] = weapon_damage
 	if stack_count > 1:
 		data["stack_count"] = stack_count
+	if gear_id != "":
+		data["gear_id"] = gear_id
 	if effect_type != "":
 		data["effect_type"] = effect_type
 		data["effect_amount"] = effect_amount
@@ -206,6 +211,7 @@ static func from_dict(data: Dictionary) -> Item:
 	item.weapon_speed = float(data.get("weapon_speed", 0.0))
 	item.weapon_damage = float(data.get("weapon_damage", 0.0))
 	item.stack_count = int(data.get("stack_count", 1))
+	item.gear_id = String(data.get("gear_id", ""))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))
 	return item

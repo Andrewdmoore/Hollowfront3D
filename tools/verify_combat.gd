@@ -49,7 +49,7 @@ func _run() -> void:
 		"33 drones spawned (3 starter camps + 15 zone camps): %s" % counts)
 	var map := _scene.get_world_3d().navigation_map
 	_check(NavigationServer3D.map_get_iteration_id(map) > 0, "navigation map active (NavigationRegion3D)")
-	_check(_player.get_node("Visual/Model").find_child("Held_pistol", true, false) != null, "player holds the pistol (BoneAttachment3D)")
+	_check(_player.get_node("Visual/Model").find_child("Held_scrap_pistol", true, false) != null, "player holds the Scrap Pistol (gear catalog model on a BoneAttachment3D)")
 	var north := _camp("Camp_NorthWreck_Sentries")
 	var start := {}
 	for d in north:

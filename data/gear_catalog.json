@@ -1,0 +1,60 @@
+{
+	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). rarities: the five gear tiers, keyed by id, each mapped to the item rarity it shows for (Item.Rarity names: Poor and Common show as Standard-Issue); both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (type \"bone\": a BoneAttachment3D on bone, the model placed at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space so the item's origin -- its grip -- sits in the hand; type \"region\" (later: armour pieces replacing a body region of the modular character), rarities (the tiers it exists in). Items reference an entry with their gear_id.",
+	"rarities": {
+		"standard_issue": {
+			"display_name": "Standard-Issue",
+			"item_rarities": ["poor", "common"],
+			"ui_color": [0.85, 0.85, 0.85],
+			"look": "plain worn scrap: no colour, dead lights",
+			"body": {"tint": [1.0, 1.0, 1.0], "roughness_scale": 1.0, "metallic_scale": 1.0},
+			"trim": {"color": [0.3, 0.29, 0.27], "roughness": 0.85, "metallic": 0.4},
+			"glow": {"color": [0.12, 0.11, 0.1], "energy": 0.0}
+		},
+		"field_tested": {
+			"display_name": "Field-Tested",
+			"item_rarities": ["uncommon"],
+			"ui_color": [0.3, 0.85, 0.3],
+			"look": "green trim, a dim status light",
+			"body": {"tint": [1.0, 1.0, 1.0], "roughness_scale": 0.95, "metallic_scale": 1.0},
+			"trim": {"color": [0.24, 0.62, 0.26], "roughness": 0.55, "metallic": 0.3},
+			"glow": {"color": [0.35, 1.0, 0.4], "energy": 0.8}
+		},
+		"reclaimed": {
+			"display_name": "Reclaimed",
+			"item_rarities": ["rare"],
+			"ui_color": [0.3, 0.55, 0.95],
+			"look": "blue trim, cleaner brighter metal",
+			"body": {"tint": [1.18, 1.22, 1.3], "roughness_scale": 0.6, "metallic_scale": 1.35},
+			"trim": {"color": [0.2, 0.42, 0.9], "roughness": 0.3, "metallic": 0.6},
+			"glow": {"color": [0.35, 0.65, 1.0], "energy": 1.2}
+		},
+		"prototype": {
+			"display_name": "Prototype",
+			"item_rarities": ["epic"],
+			"ui_color": [0.7, 0.3, 0.9],
+			"look": "purple glowing tech accents",
+			"body": {"tint": [0.9, 0.88, 1.0], "roughness_scale": 0.55, "metallic_scale": 1.3},
+			"trim": {"color": [0.5, 0.24, 0.8], "roughness": 0.3, "metallic": 0.5, "emission": [0.6, 0.25, 1.0], "emission_energy": 0.6},
+			"glow": {"color": [0.78, 0.38, 1.0], "energy": 3.0}
+		},
+		"relic": {
+			"display_name": "Relic",
+			"item_rarities": ["legendary"],
+			"ui_color": [1.0, 0.6, 0.1],
+			"look": "ancient bronze tech, orange glow",
+			"body": {"tint": [1.0, 0.78, 0.52], "roughness_scale": 0.7, "metallic_scale": 1.4},
+			"trim": {"color": [0.85, 0.55, 0.2], "roughness": 0.3, "metallic": 0.9, "emission": [1.0, 0.5, 0.1], "emission_energy": 0.5},
+			"glow": {"color": [1.0, 0.55, 0.15], "energy": 3.5}
+		}
+	},
+	"items": {
+		"scrap_pistol": {
+			"display_name": "Scrap Pistol",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/scrap_pistol.glb",
+			"attach": {"type": "bone", "bone": "RightHand", "position": [-0.0317, 0.1383, 0.0208], "rotation_degrees": [90.0, 90.0, 0.0]},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		}
+	}
+}

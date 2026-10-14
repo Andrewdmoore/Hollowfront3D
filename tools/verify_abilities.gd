@@ -18,6 +18,8 @@ extends SceneTree
 ##    (+30% run speed), heal threat
 ##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
 ##  - each class keeps its own bar layout; back to the Operator restores the pistol and its bar
+## Then the gear library (data/gear_catalog.json): the catalog's model and tiers are valid, and equipping the Scrap
+## Pistol in each rarity puts that tier's look in the hand (GEAR_Trim / GEAR_Glow materials as the catalog says).
 
 const SAVE := "user://verify_abilities_save.json"
 const SPEED := 2.0
@@ -31,6 +33,7 @@ var _ql: QuestLog
 var _hud
 var _warnings: Array[String] = []
 var _interrupts: Array[String] = []
+var _last := ""         # the warning a _press() produced
 
 
 func _initialize() -> void:
@@ -149,15 +152,13 @@ func _run() -> void:
 
 	print("[abilities] ---- not enough Focus, out of range")
 	res.set_current(10.0)
-	_key(KEY_1)
-	await _wait(0.05)
-	_check(not _ab.is_casting() and _warnings.back() == "Not enough Focus", "10 Focus: '%s'" % _warnings.back())
+	_last = await _press(KEY_1)
+	_check(not _ab.is_casting() and _last == "Not enough Focus", "10 Focus: '%s'" % _last)
 	res.set_current(100.0)
 	_teleport(SPOT + Vector3(0, 0, 40))
 	await _wait(0.1)
-	_key(KEY_3)
-	await _wait(0.05)
-	_check(_ab.get_dots_on_target(drone).is_empty() and _warnings.back() == "Out of range", "Hotshot from 56 m: '%s'" % _warnings.back())
+	_last = await _press(KEY_3)
+	_check(_ab.get_dots_on_target(drone).is_empty() and _last == "Out of range", "Hotshot from 56 m: '%s'" % _last)
 	_teleport(SPOT)
 	await _wait(1.2)
 
@@ -168,9 +169,8 @@ func _run() -> void:
 	_key(KEY_3)
 	await _wait(0.02)
 	_ab.stop_auto_attack()
-	_key(KEY_5)
-	await _wait(0.02)
-	_check(_warnings.back() == "Not ready yet" and _ab.cooldown_left(_ab.find_ability("Rimeshot")) == 0.0, "Rimeshot right after Hotshot: GCD ('%s')" % _warnings.back())
+	_last = await _press(KEY_5)
+	_check(_last == "Not ready yet" and _ab.cooldown_left(_ab.find_ability("Rimeshot")) == 0.0, "Rimeshot right after Hotshot: GCD ('%s')" % _last)
 	var dots := _ab.get_dots_on_target(drone)
 	_check(dots.size() == 1 and res.current <= f0 - 17.0 and Array(_hud.aura_names(true)).has("Hotshot"),
 		"Hotshot on the drone: %d DoT, Focus %.1f -> %.1f, debuff icon on the target frame %s" % [dots.size(), f0, res.current, _hud.aura_names(true)])
@@ -298,8 +298,10 @@ func _run() -> void:
 	_key(KEY_F9)
 	await _wait(0.2)
 	_check(_player.stats.class_id == "operator" and _slot_names().slice(0, 5) == ["Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
-			and _ab.weapon() and _ab.weapon().item_name == "Scrap Pistol" and _held() == "Held_pistol",
+			and _ab.weapon() and _ab.weapon().item_name == "Scrap Pistol" and _held() == "Held_scrap_pistol",
 		"F9 again: Operator with its own bar %s, the pistol in hand" % [_slot_names().slice(0, 5)])
+
+	await _gear_library()
 
 	Engine.time_scale = 1.0
 	_ql.reset()
@@ -332,9 +334,8 @@ func _soldier() -> void:
 	var d := await _spawn_drone(SPOT + Vector3(0, 0, -12))
 	d.apply_freeze(120.0)
 	Targeting.instance().select_target(d)
-	_key(KEY_1)
-	await _wait(0.05)
-	_check(_warnings.back() == "Not enough Rage", "Crush with no Rage: '%s'" % _warnings.back())
+	_last = await _press(KEY_1)
+	_check(_last == "Not enough Rage", "Crush with no Rage: '%s'" % _last)
 	_teleport(d.global_position + Vector3(0, 0, 9))
 	_ab.start_auto_attack()
 	await _wait(3.2)
@@ -370,9 +371,8 @@ func _soldier() -> void:
 	_teleport(d.global_position + Vector3(0, 0, 8))
 	_ab.set_cooldown(_ab.find_ability("Crush"), 0.0)
 	await _wait(1.1)
-	_key(KEY_1)
-	await _wait(0.05)
-	_check(_warnings.back() == "Out of range", "Crush from 8 m: '%s'" % _warnings.back())
+	_last = await _press(KEY_1)
+	_check(_last == "Out of range", "Crush from 8 m: '%s'" % _last)
 
 	print("[abilities] ---- Shockwave (area damage)")
 	_hud._slots[2]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability("Shockwave")})
@@ -442,9 +442,8 @@ func _corpsman() -> void:
 	_teleport(npc.global_position + Vector3(40, 0, 0))
 	await _wait(0.3)
 	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)
-	_key(KEY_1)
-	await _wait(0.05)
-	_check(not _ab.is_casting() and _warnings.back() == "Out of range", "Nano Beam on Mira from 40 m: '%s'" % _warnings.back())
+	_last = await _press(KEY_1)
+	_check(not _ab.is_casting() and _last == "Out of range", "Nano Beam on Mira from 40 m: '%s'" % _last)
 	Targeting.instance().clear_target()
 	_player.health = 60.0
 	var d := await _spawn_drone(_player.global_position + Vector3(0, 0, -10))
@@ -545,6 +544,57 @@ func _corpsman() -> void:
 	d.queue_free()
 
 
+# ------------------------------------------------------------------ gear library
+
+func _gear_library() -> void:
+	print("[abilities] ---- gear library (data/gear_catalog.json)")
+	var info := GearCatalog.item("scrap_pistol")
+	var model := GearCatalog.instantiate("scrap_pistol", "standard_issue")
+	var slots := {}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			slots[mi.mesh.surface_get_material(i).resource_name] = true
+	model.free()
+	var tiers: Array = GearCatalog.data().rarities.keys()
+	_check(slots.has("GEAR_Body") and slots.has("GEAR_Trim") and slots.has("GEAR_Glow") and tiers.size() == 5
+			and Array(info.rarities) == ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+		"scrap_pistol.glb has the three gear slots %s; 5 tiers" % [slots.keys()])
+	var mapping := PackedStringArray()
+	for r in Item.Rarity.values():
+		mapping.append("%s->%s" % [Item.RARITY_NAMES[r], GearCatalog.tier_for_rarity(r)])
+	_check(GearCatalog.tier_for_rarity(Item.Rarity.POOR) == "standard_issue" and GearCatalog.tier_for_rarity(Item.Rarity.UNCOMMON) == "field_tested"
+			and GearCatalog.tier_for_rarity(Item.Rarity.RARE) == "reclaimed" and GearCatalog.tier_for_rarity(Item.Rarity.EPIC) == "prototype"
+			and GearCatalog.tier_for_rarity(Item.Rarity.LEGENDARY) == "relic", "item rarity -> tier: %s" % ", ".join(mapping))
+	var ok := true
+	var seen := PackedStringArray()
+	for r in [Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+		var gun := Item.from_dict({"item_name": "Scrap Pistol", "gear_id": "scrap_pistol", "slot_type": "primary_weapon",
+			"rarity": r, "weapon_speed": 2.6, "weapon_damage": 7.0})
+		_ql.bags.add_item(gun)
+		ItemSlot.activate(_ql.bags.slots.find(gun), _player)
+		await process_frame
+		var tier := GearCatalog.tier_for_rarity(r)
+		var td := GearCatalog.tier(tier)
+		var att := (_player.get_node("Visual/Model") as Node).find_child("Held_scrap_pistol", true, false)
+		var held: Node3D = att.get_child(0) if att else null
+		var trim: StandardMaterial3D = null
+		var glow: StandardMaterial3D = null
+		for mi: MeshInstance3D in held.find_children("*", "MeshInstance3D", true, false) if held else []:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i) as StandardMaterial3D
+				if m.resource_name.begins_with("GEAR_Trim"):
+					trim = m
+				elif m.resource_name.begins_with("GEAR_Glow"):
+					glow = m
+		var tc: Array = td.trim.color
+		var good: bool = held != null and held.get_meta(&"tier") == tier and trim != null and glow != null \
+				and trim.albedo_color.is_equal_approx(Color(tc[0], tc[1], tc[2])) and is_equal_approx(glow.emission_energy_multiplier, float(td.glow.energy)) \
+				and _ab.weapon() == gun and _held() == "Held_scrap_pistol"
+		ok = ok and good
+		seen.append("%s:%s%s" % [Item.RARITY_NAMES[r], GearCatalog.tier_name(tier), "" if good else "(WRONG)"])
+	_check(ok, "equipping each rarity shows its tier in hand: %s" % ", ".join(seen))
+
+
 # ------------------------------------------------------------------ helpers
 
 func _held() -> String:
@@ -586,6 +636,18 @@ func _teleport(p: Vector3) -> void:
 
 func _wait(seconds: float) -> void:
 	await create_timer(seconds).timeout     # scaled by Engine.time_scale
+
+
+## Presses `code` and waits (up to half a second) for the warning it causes; returns it ("" if none). Reading the
+## latest warning a fixed time after a key press is racy when frames run slow: an older warning can still be last.
+func _press(code: Key) -> String:
+	_warnings.clear()
+	_key(code)
+	for i in 30:
+		await physics_frame
+		if not _warnings.is_empty():
+			break
+	return _warnings.back() if not _warnings.is_empty() else ""
 
 
 func _key(code: Key) -> void:

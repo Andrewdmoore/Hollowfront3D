@@ -174,13 +174,7 @@ func cycle_class() -> void:
 
 ## Held item, combat stance clip and run speed for the class.
 func _apply_class_look() -> void:
-	var model := _visual.get_node_or_null(^"Model") as Node3D
-	if model:
-		for old in model.find_children("Held_*", "", true, false):
-			old.get_parent().remove_child(old)
-			old.queue_free()
-		_hand = null
-		_attach_held_item(model)
+	_refresh_held()
 	var loco := (_anim.tree_root as AnimationNodeBlendTree).get_node(&"loco") as AnimationNodeStateMachine
 	var idle := loco.get_node(&"Idle") as AnimationNodeBlendTree
 	(idle.get_node(&"armed") as AnimationNodeAnimation).animation = StringName(stats.class_data.get("idle_combat", "Idle_Gun"))
@@ -358,6 +352,7 @@ func _on_gear_changed() -> void:
 	health = clampf(max_health * frac, 1.0, max_health) if not _dead else health
 	resource.set_maximum(stats.resource_max)
 	health_changed.emit(health, max_health)
+	_refresh_held()              # a new weapon (or rarity) shows in the hand
 
 
 ## Replaces Visual/Model with a catalog model (no-op if it's already that scene, apart from re-fitting it).
@@ -386,7 +381,30 @@ func set_model(model_id: String) -> void:
 
 
 ## [player] held_item from the config (e.g. "pistol") on a BoneAttachment3D, once per model.
+## Re-attaches what the hand should hold now (the equipped weapon's catalog model, else the class prop).
+func _refresh_held() -> void:
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	if model == null:
+		return
+	for old in model.find_children("Held_*", "", true, false):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	_hand = null
+	_attach_held_item(model)
+
+
+## The equipped weapon's model from the gear catalog (in its rarity's look) if it has one, else the class's held prop
+## ([item.*] in data/npc_roster.cfg).
 func _attach_held_item(model: Node3D) -> void:
+	var w := QuestLog.instance().gear.get_item("primary_weapon") if stats else null
+	if w and GearCatalog.has(w.gear_id):
+		var tier := GearCatalog.tier_for_rarity(w.rarity)
+		var current := model.find_child("Held_" + w.gear_id, true, false)
+		if current and current.get_child_count() > 0 and current.get_child(0).get_meta(&"tier", "") == tier:
+			_hand = current
+			return
+		_hand = GearCatalog.attach(model, w.gear_id, tier)
+		return
 	var item := held_item_id()
 	if item == "":
 		return
