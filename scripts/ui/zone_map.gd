@@ -2,8 +2,7 @@ class_name ZoneMap
 extends CanvasLayer
 ## Full zone map, toggled with M ("toggle_map"; Esc closes): the whole Ashen Reaches map image with the station and
 ## every point of interest named, drone camps with their level, the player arrow and tracked quest objectives
-## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend. Frees the mouse
-## while open like the journal.
+## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend.
 
 const MAX_SIZE := 900.0
 const COL_TEXT := UIKit.TEXT
@@ -11,7 +10,6 @@ const COL_TITLE := UIKit.AMBER
 
 var panel: Control
 var _view: Control
-var _restore_capture := false
 var _tex: Texture2D
 
 
@@ -45,16 +43,10 @@ func toggle() -> void:
 		close()
 	else:
 		panel.visible = true
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_restore_capture = true
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func close() -> void:
 	panel.visible = false
-	if _restore_capture:
-		_restore_capture = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _input(event: InputEvent) -> void:

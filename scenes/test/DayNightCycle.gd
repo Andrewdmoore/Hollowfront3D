@@ -35,11 +35,14 @@ const PHASE_NIGHT: StringName = &"night"
 @export var debug_keys: bool = true
 
 ## Keyframes: hour -> look. Colours are sRGB-ish values, energies are Godot light energies.
+## Night is moonlit, not black: a cool blue moon (sun_e at night) and a blue ambient keep the ground, roads and
+## buildings readable; the sky stays dark with stars. Underground the Atmosphere scales the ambient down
+## (ambient_scale) and the rock shadows the moon, so the cave stays dark.
 var _keys: Array[Dictionary] = [
-	{"h": 0.0, "sun": Color(0.55, 0.65, 0.95), "sun_e": 0.18, "amb": Color(0.16, 0.19, 0.30), "amb_e": 0.55,
-		"fog": Color(0.06, 0.07, 0.11), "top": Color(0.010, 0.015, 0.045), "hor": Color(0.05, 0.05, 0.09), "night": 1.0, "dust": 0.0},
-	{"h": 4.5, "sun": Color(0.55, 0.65, 0.95), "sun_e": 0.15, "amb": Color(0.17, 0.19, 0.29), "amb_e": 0.55,
-		"fog": Color(0.08, 0.08, 0.12), "top": Color(0.02, 0.03, 0.07), "hor": Color(0.12, 0.09, 0.13), "night": 0.9, "dust": 0.15},
+	{"h": 0.0, "sun": Color(0.62, 0.74, 1.0), "sun_e": 0.5, "amb": Color(0.26, 0.32, 0.50), "amb_e": 0.8,
+		"fog": Color(0.10, 0.12, 0.19), "top": Color(0.010, 0.015, 0.045), "hor": Color(0.05, 0.05, 0.09), "night": 1.0, "dust": 0.0},
+	{"h": 4.5, "sun": Color(0.62, 0.74, 1.0), "sun_e": 0.45, "amb": Color(0.27, 0.31, 0.47), "amb_e": 0.78,
+		"fog": Color(0.12, 0.12, 0.18), "top": Color(0.02, 0.03, 0.07), "hor": Color(0.12, 0.09, 0.13), "night": 0.9, "dust": 0.15},
 	{"h": 6.0, "sun": Color(1.0, 0.56, 0.30), "sun_e": 0.7, "amb": Color(0.50, 0.40, 0.38), "amb_e": 0.6,
 		"fog": Color(0.58, 0.42, 0.33), "top": Color(0.20, 0.27, 0.45), "hor": Color(0.96, 0.56, 0.32), "night": 0.25, "dust": 1.0},
 	{"h": 7.5, "sun": Color(1.0, 0.86, 0.66), "sun_e": 1.3, "amb": Color(0.58, 0.57, 0.60), "amb_e": 0.75,
@@ -50,10 +53,10 @@ var _keys: Array[Dictionary] = [
 		"fog": Color(0.77, 0.66, 0.55), "top": Color(0.24, 0.40, 0.65), "hor": Color(0.85, 0.71, 0.56), "night": 0.0, "dust": 0.25},
 	{"h": 18.0, "sun": Color(1.0, 0.50, 0.25), "sun_e": 0.7, "amb": Color(0.48, 0.35, 0.33), "amb_e": 0.6,
 		"fog": Color(0.62, 0.41, 0.30), "top": Color(0.19, 0.21, 0.40), "hor": Color(0.98, 0.50, 0.24), "night": 0.2, "dust": 1.0},
-	{"h": 19.5, "sun": Color(0.55, 0.62, 0.92), "sun_e": 0.12, "amb": Color(0.18, 0.18, 0.28), "amb_e": 0.55,
-		"fog": Color(0.13, 0.10, 0.14), "top": Color(0.03, 0.04, 0.10), "hor": Color(0.30, 0.16, 0.18), "night": 0.85, "dust": 0.35},
-	{"h": 24.0, "sun": Color(0.55, 0.65, 0.95), "sun_e": 0.18, "amb": Color(0.16, 0.19, 0.30), "amb_e": 0.55,
-		"fog": Color(0.06, 0.07, 0.11), "top": Color(0.010, 0.015, 0.045), "hor": Color(0.05, 0.05, 0.09), "night": 1.0, "dust": 0.0},
+	{"h": 19.5, "sun": Color(0.6, 0.7, 0.98), "sun_e": 0.36, "amb": Color(0.26, 0.28, 0.43), "amb_e": 0.75,
+		"fog": Color(0.16, 0.13, 0.18), "top": Color(0.03, 0.04, 0.10), "hor": Color(0.30, 0.16, 0.18), "night": 0.85, "dust": 0.35},
+	{"h": 24.0, "sun": Color(0.62, 0.74, 1.0), "sun_e": 0.5, "amb": Color(0.26, 0.32, 0.50), "amb_e": 0.8,
+		"fog": Color(0.10, 0.12, 0.19), "top": Color(0.010, 0.015, 0.045), "hor": Color(0.05, 0.05, 0.09), "night": 1.0, "dust": 0.0},
 ]
 
 ## Multiplies the ambient light (Atmosphere drops it underground, where no sky light reaches).

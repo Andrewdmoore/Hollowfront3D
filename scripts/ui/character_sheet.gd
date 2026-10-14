@@ -1,14 +1,13 @@
 class_name CharacterSheet
 extends CanvasLayer
 ## Character sheet, toggled with C ("toggle_character"; Esc closes): class, level and stats on the left, XP progress
-## and Credits, and the bags grid on the right -- reward items waiting for the inventory port (QuestLog.pending_items,
-## rarity-coloured) and quest items with their counts. Frees the mouse while open like the journal.
+## and Credits, and the bags grid on the right -- the Inventory's slots (QuestLog.bags: loot and reward items, with
+## their tooltips; right-click uses a consumable) followed by quest items with their counts. B opens the bags alone
+## (BagsPanel).
 
 const BAG_COLUMNS := 5
 const BAG_SLOTS := 20
 const SLOT := 60.0
-const RARITY_COLORS := {"poor": Color(0.6, 0.6, 0.6), "common": Color(0.95, 0.95, 0.95), "uncommon": Color(0.3, 0.9, 0.3),
-	"rare": Color(0.3, 0.55, 1.0), "epic": Color(0.7, 0.35, 0.95), "legendary": Color(1.0, 0.55, 0.1)}
 
 var panel: Control
 var _title: Label
@@ -17,7 +16,6 @@ var _xp: Label
 var _xp_bar: ProgressBar
 var _credits: Label
 var _bags: GridContainer
-var _restore_capture := false
 
 
 func _ready() -> void:
@@ -99,6 +97,7 @@ func _ready() -> void:
 	var ql := QuestLog.instance()
 	ql.stats_changed.connect(_refresh)
 	ql.quest_state_changed.connect(func(_id: String) -> void: _refresh())
+	ql.inventory_changed.connect(_refresh)
 
 
 func is_open() -> bool:
@@ -111,16 +110,10 @@ func toggle() -> void:
 	else:
 		panel.visible = true
 		_refresh()
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_restore_capture = true
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func close() -> void:
 	panel.visible = false
-	if _restore_capture:
-		_restore_capture = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## The Credits figure as shown.
@@ -161,13 +154,17 @@ func _refresh() -> void:
 
 	for c in _bags.get_children():
 		c.queue_free()
-	var items: Array = []
-	for it in ql.pending_items:
-		items.append([String(it.get("item_name", "Item")), RARITY_COLORS.get(String(it.get("rarity", "common")), UIKit.TEXT), 1])
-	for item_name in ql.quest_items:
-		items.append([String(item_name), Color(1.0, 0.85, 0.4), int(ql.quest_items[item_name])])
-	for i in BAG_SLOTS:
-		_bags.add_child(_bag_slot(items[i] if i < items.size() else []))
+	var quest_names := ql.quest_items.keys()
+	var total := maxi(BAG_SLOTS, ceili(float(Inventory.BAG_SIZE + quest_names.size()) / BAG_COLUMNS) * BAG_COLUMNS)
+	for i in total:
+		var s := ItemSlot.new(SLOT)
+		if i < Inventory.BAG_SIZE:
+			s.set_item(ql.bags.get_item(i), i)
+			s.pressed.connect(_on_slot_pressed)
+		elif i - Inventory.BAG_SIZE < quest_names.size():
+			var item_name := String(quest_names[i - Inventory.BAG_SIZE])
+			s.set_quest_item(item_name, int(ql.quest_items[item_name]))
+		_bags.add_child(s)
 
 
 func _stat_row(stat_name: String, value: String) -> Control:
@@ -179,29 +176,6 @@ func _stat_row(stat_name: String, value: String) -> Control:
 	return h
 
 
-## One bag slot: dark well; an item shows as a rarity-rimmed plate with its initials, count and a tooltip.
-func _bag_slot(item: Array) -> Control:
-	var s := Panel.new()
-	s.custom_minimum_size = Vector2(SLOT, SLOT)
-	var col: Color = item[1] if item.size() > 0 else UIKit.METAL_DARK
-	var sb := UIKit.box(Color(0.03, 0.033, 0.036, 0.95), col if item.size() > 0 else UIKit.METAL_DARK, 2 if item.size() > 0 else 1, 5.0, 0.0)
-	if item.size() > 0:
-		sb.bg_color = col.darkened(0.78)
-	s.add_theme_stylebox_override("panel", sb)
-	if item.is_empty():
-		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return s
-	s.tooltip_text = String(item[0]) + ("  x%d" % item[2] if item[2] > 1 else "")
-	var initials := ""
-	for w in String(item[0]).split(" ", false):
-		initials += w.substr(0, 1)
-	var g := UIKit.label(initials.substr(0, 2).to_upper(), 22, col, "head_bold", HORIZONTAL_ALIGNMENT_CENTER)
-	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	s.add_child(g)
-	if item[2] > 1:
-		var n := UIKit.label(str(item[2]), 15, UIKit.TEXT, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
-		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		n.offset_right = -4
-		n.offset_top = 30
-		s.add_child(n)
-	return s
+func _on_slot_pressed(s: ItemSlot, button: MouseButton) -> void:
+	if button == MOUSE_BUTTON_RIGHT and s.index >= 0:
+		QuestLog.instance().bags.use_item(s.index, get_tree().get_first_node_in_group(&"player"))

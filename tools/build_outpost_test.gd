@@ -1,7 +1,7 @@
 extends SceneTree
 ## Builds res://scenes/test/outpost_test.tscn (environment, outpost + terrain, the Ashen Reaches zone around them, lamps,
 ## player, NPCs, dialogue UI, atmosphere effects, quest HUD / journal, zone point-of-interest triggers and quest
-## pickups, navigation mesh, drone camps, combat HUD, minimap and zone map).
+## pickups, navigation mesh, drone camps and wild mobs, combat HUD, minimap and zone map, bags and loot window).
 ## The player scene (test_player_3d.tscn) is maintained by hand and only instanced here; _build_player() is the
 ## original capsule prototype and is no longer called.
 ## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
@@ -44,14 +44,19 @@ const LEVEL_STEP := 100.0
 ## [collect_type, display name, position] for Collectible3D (dropped onto the floor / dunes below at startup).
 ## pump_filter: Pip's "The Pool Filter", on the Trade Deck (as 2D). sporeleaf: Tamsin's "Comfort Food", in the
 ## wastes past the gate (2D had them in the Ashen Reaches zone).
-## Starter drone camps around the wrecks east of the gate: [name, enemy_type, centre (placed high, dropped to the
-## ground), count, scatter radius]. Sentries only (Mira's "Welcome to Ashfall"); the Gun Drones and the Heavy that
-## used to sit here moved out to the zone camps their quests now point at.
+## Starter drone camps out past the gate: [name, enemy_type, centre (placed high, dropped to the ground), count,
+## scatter radius]. Sentries only (Mira's "Welcome to Ashfall"); the Gun Drones and the Heavy that used to sit here
+## moved out to the zone camps their quests now point at. MOB_SPAWNS "starter" moves the centres off the main road
+## and away from the gate campfire (tools/place_mobs.gd); these are the fallbacks.
 const DRONE_CAMPS := [
 	["Camp_NorthWreck_Sentries", "sentry_drone", Vector3(60, 30, 20.5), 3, 4.0],
 	["Camp_RoadWreck_Sentries", "sentry_drone", Vector3(71, 30, -6.5), 3, 4.0],
 	["Camp_EastWreck_Sentries", "sentry_drone", Vector3(84, 30, 15.5), 2, 3.0],
 ]
+## Wild mobs all over the Ashen Reaches and the starter camps' centres, from tools/place_mobs.gd (off the roads, away
+## from the campfire / worker camp, denser and tougher further from the station). Optional: without it only the quest
+## and starter camps spawn.
+const MOB_SPAWNS := "res://data/mob_spawns.json"
 const QUEST_PICKUPS := [
 	["pump_filter", "Pump Filter Cartridge", Vector3(-10.42, 0.2, 9.05)],
 	["sporeleaf", "Sporeleaf", Vector3(39, 30, -3)], ["sporeleaf", "Sporeleaf", Vector3(45, 30, -9)],
@@ -286,11 +291,18 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	var enemies := Node3D.new()
 	enemies.name = "Enemies"
 	_own(enemies, root, root)
+	var mobs: Dictionary = {}
+	if FileAccess.file_exists(MOB_SPAWNS):
+		mobs = JSON.parse_string(FileAccess.get_file_as_string(MOB_SPAWNS))
+	var starter: Dictionary = mobs.get("starter", {})
 	for camp in DRONE_CAMPS:
 		var sp := Node3D.new()
 		sp.name = camp[0]
 		sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
 		sp.position = camp[2]
+		if starter.has(camp[0]):
+			var c: Array = starter[camp[0]]
+			sp.position = Vector3(c[0], c[1] + 1.5, c[2])      # dropped onto the ground below at runtime
 		_own(sp, enemies, root)
 		sp.set("enemy_type", camp[1])
 		sp.set("count", camp[3])
@@ -322,6 +334,18 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		sp.set("count", slot[1])
 		sp.set("radius", slot[2])
 		sp.set("level_override", _camp_level(slot[0], marker.position))
+	for w: Dictionary in mobs.get("wild", []):
+		var c: Array = w["position"]
+		var sp := Node3D.new()
+		sp.name = String(w["name"])
+		sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
+		sp.position = Vector3(c[0], c[1] + 1.5, c[2])          # dropped onto the ground below at runtime
+		_own(sp, enemies, root)
+		sp.set("enemy_type", w["enemy_type"])
+		sp.set("count", int(w["count"]))
+		sp.set("radius", float(w["radius"]))
+		sp.set("wander_radius", float(w["wander_radius"]))
+		sp.set("level_override", _camp_level(String(w["enemy_type"]), sp.position))
 	var combat_hud := CanvasLayer.new()
 	combat_hud.name = "CombatHud"
 	combat_hud.set_script(load("res://scripts/combat/combat_hud.gd"))
@@ -341,6 +365,15 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	sheet.name = "CharacterSheet"
 	sheet.set_script(load("res://scripts/ui/character_sheet.gd"))
 	_own(sheet, root, root)
+	# --- bags (B) and the loot window (right-click a corpse)
+	var bags := CanvasLayer.new()
+	bags.name = "Bags"
+	bags.set_script(load("res://scripts/ui/bags_panel.gd"))
+	_own(bags, root, root)
+	var loot := CanvasLayer.new()
+	loot.name = "LootWindow"
+	loot.set_script(load("res://scripts/ui/loot_window.gd"))
+	_own(loot, root, root)
 	return root
 
 

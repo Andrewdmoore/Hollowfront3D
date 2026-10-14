@@ -6,7 +6,8 @@ extends CharacterBody3D
 ##   AGGRO     attack the highest-threat target: "melee" closes to attack_range, "ranged_kiter" shoots from range
 ##             and backs off inside preferred_range; leash (give up) when the target is leash_range from the spawn
 ##   RETURNING path home (re-aggro if someone comes close); on arrival: full heal, threat cleared, back to IDLE
-##   DEAD      sparks + smoke, the model drops as a tumbling wreck, kill credit (quests, XP, Credits)
+##   DEAD      sparks + smoke, the model drops as a tumbling wreck, kill credit (quests, XP); the wreck becomes a
+##             LootCorpse holding the Credits and items rolled for the kill (right-click to loot)
 ## 3D: moves on the navigation mesh (its own path queries + waypoint following, falls back to direct moves before the
 ## map is ready), hovers at hover_height over whatever is below, bobs, turns to face, aims its guns / cannon at the
 ## target. Path queries are on demand only (new destination, or the target moved REPATH_DISTANCE) and all drones
@@ -15,7 +16,7 @@ extends CharacterBody3D
 ## Collision: layer ENEMY_LAYER (picked by Targeting), mask = world only.
 ## Ground creatures (type locomotion "ground": the Brood and frontier wildlife) use the same AI but walk on the ground
 ## and play their model's clips: Idle / Walk / Run by speed, Attack (the blow lands STRIKE_AT through the clip), Hit
-## when damaged, Death leaves a corpse that sinks away after WRECK_SECONDS.
+## when damaged, Death leaves a corpse (a LootCorpse, like the drones' wrecks).
 
 signal died(drone: EnemyDrone)
 
@@ -30,7 +31,6 @@ const SEPARATION_FORCE := 1.2
 const TURN_SPEED := 5.0
 const FLASH_TIME := 0.12
 const INITIAL_AGGRO_THREAT := 1.0
-const WRECK_SECONDS := 12.0
 ## Idle drones further than this from the player stop thinking / animating (checked twice a second) and further than
 ## HIDE_DISTANCE aren't drawn: with camps all over the Ashen Reaches most of them are out of sight at any time.
 const DORMANT_DISTANCE := 110.0
@@ -74,6 +74,8 @@ var projectile_color := Color(1.0, 0.7, 0.2)
 
 var state := State.IDLE
 var spawn_position := Vector3.ZERO
+## Idle wandering around spawn_position (0 = enemy_types.json wander_radius); set before adding to the tree.
+var wander_radius := 0.0
 ## target instance id -> threat (single player today; ready for allies / party)
 var threat_table: Dictionary = {}
 
@@ -210,13 +212,18 @@ func _physics_process(delta: float) -> void:
 			_dormant_check = randf_range(0.4, 0.6)
 			var player := get_tree().get_first_node_in_group(&"player") as Node3D
 			var d := global_position.distance_to(player.global_position) if player else 0.0
+			var was_dormant := _dormant
 			_dormant = d > DORMANT_DISTANCE
 			visible = d < HIDE_DISTANCE
+			if _anim and _dormant != was_dormant:
+				_anim.active = not _dormant      # far-off creatures don't pose their skeletons either
 		if _dormant:
 			return
 	elif _dormant:
 		_dormant = false
 		visible = true
+		if _anim:
+			_anim.active = true
 	_t += delta
 	match state:
 		State.IDLE:
@@ -333,7 +340,7 @@ func _enter_idle() -> void:
 
 
 func _pick_new_wander_target() -> void:
-	var r := float(EnemyTypes.get_value("wander_radius", 5.0))
+	var r := wander_radius if wander_radius > 0.0 else float(EnemyTypes.get_value("wander_radius", 5.0))
 	_wander_target = spawn_position + Vector3(randf_range(-r, r), 0, randf_range(-r, r))
 	_wander_timer = randf_range(2.0, 5.0)
 
@@ -428,70 +435,75 @@ func _die() -> void:
 	_ring.visible = false
 	var scene := get_tree().current_scene
 	var centre := aim_point()
+	var by_player := _killer != null and is_instance_valid(_killer) and _killer.is_in_group(&"player")
+	var corpse := LootCorpse.new()
+	corpse.name = "Corpse_%s" % name
+	var loot := LootGenerator.roll(enemy_type, level) if by_player else {}
 	if ground:
 		CombatFX.sparks(scene, centre, 24, Color(0.65, 0.95, 0.25), 3.5, 0.7)      # ichor
-		_drop_corpse(scene)
+		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))
+		_drop_corpse(scene, corpse)
 	else:
 		CombatFX.sparks(scene, centre, 40, Color(1.0, 0.6, 0.2), 6.0, 0.9)
 		CombatFX.smoke(scene, centre)
-		_drop_wreck(scene)
-	if _killer and _killer.is_in_group(&"player"):
+		corpse.setup(_model, loot, enemy_name, 0.6, maxf(_body_radius() + 0.4, 1.0))
+		_drop_wreck(scene, corpse)
+	if by_player:
 		_award_kill_rewards()
 	died.emit(self)
 	queue_free()
 
 
-## As 2D _award_kill_rewards(): quest credit, XP, Credits. (Loot tables wait for the inventory port.)
+## As 2D _award_kill_rewards(): quest credit and XP. The Credits and items are rolled into the corpse instead
+## (LootGenerator.roll(), right-click to loot), as WoW does it.
 func _award_kill_rewards() -> void:
 	var ql := QuestLog.instance()
 	ql.record_kill(enemy_type)
-	var credits := randi_range(credit_reward_min, credit_reward_max)
-	ql.grant(xp_reward, credits)
+	ql.grant(xp_reward, 0)
 	ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp_reward], "loot")
-	ql.notify.emit("You loot %d Credits." % credits, "loot")
 
 
-## The model falls out of the air as a tumbling wreck, optic dark, then sinks away.
-func _drop_wreck(scene: Node) -> void:
+func _body_radius() -> float:
+	return float(EnemyTypes.get_enemy_data(enemy_type).get("body_radius", 0.5))
+
+
+## The model falls out of the air as a tumbling wreck, optic dark, and lies there as `corpse` (which fades it out).
+func _drop_wreck(scene: Node, corpse: LootCorpse) -> void:
 	var xf := _model.global_transform
+	var q := PhysicsRayQueryParameters3D.create(xf.origin + Vector3.UP * 3.0, xf.origin + Vector3.DOWN * 10.0, WORLD_LAYER)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var ground_y: float = hit.position.y if not hit.is_empty() else global_position.y
+	scene.add_child(corpse)
+	corpse.global_position = Vector3(xf.origin.x, ground_y, xf.origin.z)
 	remove_child(_model)
-	scene.add_child(_model)
+	corpse.add_child(_model)
 	_model.global_transform = xf
 	for mi in _meshes:
 		mi.material_overlay = null
 	if _optic:
 		_optic.visible = false
-	var q := PhysicsRayQueryParameters3D.create(xf.origin + Vector3.UP * 3.0, xf.origin + Vector3.DOWN * 10.0, WORLD_LAYER)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	var ground: float = hit.position.y if not hit.is_empty() else global_position.y
-	var drop := ground - (xf.origin.y + hover_height) + 0.35
+	var drop := ground_y - (xf.origin.y + hover_height) + 0.35
 	var landed := _model.global_position + Vector3.UP * (drop + hover_height * 0.5)
 	# the drone node is freed right after this: the tween lives on the model and must not call back into the drone
 	var tw := _model.create_tween()
 	tw.tween_property(_model, "global_position:y", _model.global_position.y + drop, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(_model, "rotation", _model.rotation + Vector3(randf_range(-0.9, 0.9), randf_range(-1.5, 1.5), randf_range(0.5, 1.2)), 0.7)
 	tw.tween_callback(CombatFX.sparks.bind(scene, landed, 16, Color(1, 0.5, 0.2), 3.0, 0.6))
-	tw.tween_interval(WRECK_SECONDS)
-	tw.tween_property(_model, "global_position:y", _model.global_position.y + drop - 1.2, 2.0)
-	tw.tween_callback(_model.queue_free)
 
 
-## Ground creatures: the model stays where it fell and plays Death, then sinks into the ground and is freed.
-func _drop_corpse(scene: Node) -> void:
+## Ground creatures: the model stays where it fell and plays Death, lying there as `corpse` (which fades it out).
+func _drop_corpse(scene: Node, corpse: LootCorpse) -> void:
 	var xf := _model.global_transform
+	scene.add_child(corpse)
+	corpse.global_position = xf.origin
 	remove_child(_model)
-	scene.add_child(_model)
+	corpse.add_child(_model)
 	_model.global_transform = xf
 	for mi in _meshes:
 		mi.material_overlay = null
 	if _anim and _anim.has_animation("Death"):
 		_anim.speed_scale = 1.0
 		_anim.play("Death", 0.1)
-	# the creature node is freed right after this: the tween lives on the model and must not call back into it
-	var tw := _model.create_tween()
-	tw.tween_interval(WRECK_SECONDS)
-	tw.tween_property(_model, "global_position:y", xf.origin.y - body_height * 2.0 - 0.5, 2.5)
-	tw.tween_callback(_model.queue_free)
 
 
 # ------------------------------------------------------------------ movement / visuals

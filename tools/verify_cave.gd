@@ -40,7 +40,9 @@ func _run() -> void:
 	var msgs: Array[String] = []
 	log.notify.connect(func(t: String, _k: String) -> void: msgs.append(t))
 	# the Brood at rest (before the player goes anywhere near the cave)
-	var brood: Array = scene.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is EnemyDrone and (n as EnemyDrone).ground)
+	# (the Brood category only: the surface wildlife walk on the ground too)
+	var brood: Array = scene.get_node("Enemies").get_children().filter(func(n: Node) -> bool: return n is EnemyDrone and (n as EnemyDrone).ground \
+			and String(EnemyTypes.get_enemy_data((n as EnemyDrone).enemy_type).get("category", "")) == "brood")
 	var rest_clips := brood.map(func(e: EnemyDrone) -> String: return e.current_clip())
 	print("[cave] Brood at rest play: %s" % [rest_clips])
 	_check(not brood.is_empty() and rest_clips.all(func(c: String) -> bool: return c in ["Idle", "Walk"]), "idle Brood play Idle / Walk")

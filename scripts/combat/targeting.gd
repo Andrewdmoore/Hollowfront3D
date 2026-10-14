@@ -2,13 +2,17 @@ class_name Targeting
 extends Node
 ## Current hostile target (ported from the 2D target_system.gd): select / clear / Tab-cycle (nearest first, then
 ## round-robin), dropped when invalid or further than MAX_TARGET_RANGE. 3D addition: pick() raycasts from the
-## camera through a screen point onto the "enemies" collision layer (left-click select, right-click attack).
+## camera through a screen point onto the "enemies" collision layer (left-click select, right-click attack), and
+## pick_any() also finds NPCs / terminals ("interactable") and lootable corpses ("loot") through their bodies / pick
+## areas on PICK_LAYER. A selected NPC is a friendly target: shown in the target frame, never attacked (is_hostile()).
 ## Access: Targeting.instance() (created on first use, works in tool runs too).
 
 signal target_changed(target: Node)
 
 ## Collision layer bit the enemies sit on (value 4 = layer 3); pick() rays only hit this.
 const ENEMY_LAYER := 4
+## Collision layer bit (value 8 = layer 4) of the click areas on NPCs, terminals and lootable corpses (Area3Ds, no mask).
+const PICK_LAYER := 8
 ## Sticky target is dropped beyond this distance from the player (a leash, not an ability range).
 const MAX_TARGET_RANGE := 80.0
 ## Tab only cycles through enemies within this distance.
@@ -66,6 +70,43 @@ func cycle_target(from_position: Vector3) -> void:
 		select_target(enemies[0])
 		return
 	select_target(enemies[(enemies.find(current_target) + 1) % enemies.size()])
+
+
+## True if `node` is something to fight (a live enemy), false for NPCs and nothing.
+static func is_hostile(node: Node) -> bool:
+	return node != null and is_instance_valid(node) and node.is_in_group(&"enemies")
+
+
+## The enemy, NPC / terminal or lootable corpse under `screen_point` (viewport pixels), nearest first, or null.
+## The world (layer 1) blocks the ray, so nothing is picked through walls or the ground.
+func pick_any(camera: Camera3D, screen_point: Vector2) -> Node:
+	if camera == null:
+		return null
+	var from := camera.project_ray_origin(screen_point)
+	var to := from + camera.project_ray_normal(screen_point) * 200.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | ENEMY_LAYER | PICK_LAYER)
+	q.collide_with_areas = true
+	var space := camera.get_world_3d().direct_space_state
+	var player := _player()
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	for i in 6:                       # step through areas that aren't pick areas (quest triggers, interiors...)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return null
+		var c := hit.collider as CollisionObject3D
+		if c == null:
+			return null
+		if c is Area3D and (c.collision_layer & PICK_LAYER) == 0:
+			q.exclude = q.exclude + [c.get_rid()]
+			continue
+		if not (c is Area3D) and (c.collision_layer & (ENEMY_LAYER | PICK_LAYER)) == 0:
+			return null           # the world (NPC bodies are on the world layer and PICK_LAYER)
+		var n: Node = c
+		while n and not (n.is_in_group(&"enemies") or n.is_in_group(&"interactable") or n.is_in_group(&"loot")):
+			n = n.get_parent()
+		return n
+	return null
 
 
 ## The enemy under `screen_point` (viewport pixels), or null.

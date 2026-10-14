@@ -3,7 +3,9 @@ extends SceneTree
 ## Run (windowed, for screenshots): godot --path . --resolution 1920x1080 -s res://tools/verify_npcs.gd [-- <shot_dir>]
 ## For each NPC: spawned at its empty with the configured model / idle, waves + turns to the player on approach,
 ## F opens its dialogue (name, first line, portrait), Space advances, walking away closes it.
-## Then the Wanted Board terminal: F opens the placeholder panel, walking away closes it.
+## Then the mouse (free cursor, WoW-style): left-click on the NPC selects it (friendly target frame), right-click
+## talks to it. Then the Wanted Board terminal: F opens the placeholder panel, walking away closes it, right-click
+## opens it too.
 
 const ORDER := ["NPC_Mira", "NPC_Pip", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Tamsin", "NPC_Vendor"]
 
@@ -99,13 +101,39 @@ func _run() -> void:
 		for i in 10:
 			await physics_frame
 		var closed: bool = not box.is_open() and hub.current == null and not hub.dialogue_active
+		# mouse: left-click selects, right-click talks (camera pointed at the NPC from 2.5 m, free cursor); stand where
+		# the NPC can be seen (Pip's shack wall hides him from the side the F test used)
+		var cam: Camera3D = player.get_node("CameraPivot/SpringArm3D/Camera3D")
+		var at := Vector3.INF
+		for a in [0.0, PI / 2, -PI / 2, PI]:
+			player.global_position = npc.global_position + fwd.rotated(Vector3.UP, a) * 2.5 + Vector3.UP * 0.05
+			player.velocity = Vector3.ZERO
+			await _look_at(player, npc.global_position + Vector3.UP * 1.1)
+			at = await _visible_point(player, cam, npc)
+			if at != Vector3.INF:
+				break
+		if at == Vector3.INF:
+			at = npc.global_position + Vector3.UP * 1.1
+		var free_cursor := Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+		Targeting.instance().clear_target()
+		await _click(MOUSE_BUTTON_LEFT, cam.unproject_position(at))
+		var selected := Targeting.instance().current_target == npc and not Targeting.is_hostile(npc)
+		var frame: String = scene.get_node("CombatHud").target_frame_text()
+		await _click(MOUSE_BUTTON_RIGHT, cam.unproject_position(at))
+		var talked: bool = box.is_open() and hub.current == npc
+		player.global_position = npc.global_position + fwd * 7.0 + Vector3.UP * 0.05
+		for i in 10:
+			await physics_frame
+		Targeting.instance().clear_target()
+		var mouse_ok: bool = free_cursor and selected and talked and not box.is_open() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 		var ok := placed and model_ok and idle_ok and held_ok and waved and absf(face_err) < 15.0 and opened and name_ok \
-				and adv != "STUCK" and closed
+				and adv != "STUCK" and closed and mouse_ok
 		_all_ok = _all_ok and ok
 		print("[npc] %-10s %s | model=%s idle=%s held=%s placed=%s | wave=%s face_err=%.0fdeg | open=%s name='%s' portrait=%s | %s | closed_on_walk_away=%s" % [
 			id, "OK" if ok else "FAIL", CharacterCatalog.model_for(id), npc.idle_animation, held_txt, placed, waved, face_err, opened,
 			npc.display_name, portrait_txt, adv, closed])
 		print("        first line: \"%s\"" % first_line.left(90))
+		print("        mouse: cursor free=%s | left-click selects=%s (frame '%s') | right-click talks=%s" % [free_cursor, selected, frame, talked])
 		# let the NPC settle back to idle before moving on
 		player.global_position = npc.global_position + fwd * 12.0 + Vector3.UP * 0.05
 		for i in 5:
@@ -134,8 +162,18 @@ func _run() -> void:
 		for i in 10:
 			await physics_frame
 		var closed := not panel.visible and hub.current == null
-		_all_ok = _all_ok and opened and closed
-		print("[board] NPC_WantedBoard %s | opened=%s closed_on_walk_away=%s" % ["OK" if opened and closed else "FAIL", opened, closed])
+		player.global_position = board.global_position + fwd * 2.0 + Vector3.UP * 0.05
+		await _look_at(player, board.global_position + Vector3.UP * 1.0)
+		var cam: Camera3D = player.get_node("CameraPivot/SpringArm3D/Camera3D")
+		await _click(MOUSE_BUTTON_RIGHT, cam.unproject_position(board.global_position + Vector3.UP * 1.0))
+		var clicked := panel.visible and hub.current == board
+		player.global_position = board.global_position + fwd * 6.0 + Vector3.UP * 0.05
+		for i in 10:
+			await physics_frame
+		Targeting.instance().clear_target()
+		var board_ok := opened and closed and clicked and not panel.visible
+		_all_ok = _all_ok and board_ok
+		print("[board] NPC_WantedBoard %s | opened=%s closed_on_walk_away=%s right-click opens=%s" % ["OK" if board_ok else "FAIL", opened, closed, clicked])
 	print("[npcs] all ok: ", _all_ok)
 	QuestLog.instance().reset()
 	quit()
@@ -209,6 +247,50 @@ func _shot(file_name: String) -> void:
 	var path := _shot_dir.path_join(file_name + ".png")
 	root.get_texture().get_image().save_png(path)
 	print("[shot] ", path)
+
+
+## Turns the player's camera to look at `point` (yaw on the pivot, pitch on the arm).
+func _look_at(player: Node3D, point: Vector3) -> void:
+	var pivot := player.get_node("CameraPivot") as Node3D
+	var to := point - pivot.global_position
+	pivot.global_rotation.y = atan2(-to.x, -to.z)
+	(player.get_node("CameraPivot/SpringArm3D") as Node3D).rotation.x = clampf(atan2(to.y, Vector2(to.x, to.z).length()) - 0.12, -1.2, 0.6)
+	for i in 6:
+		await physics_frame
+
+
+## A point on `npc` the mouse can see (chest, head, legs, sides), swinging the camera around the player if a wall is
+## in the way, as a player would before clicking. INF if none.
+func _visible_point(player: Node3D, cam: Camera3D, npc: Node3D) -> Vector3:
+	var pivot := player.get_node("CameraPivot") as Node3D
+	var yaw := pivot.global_rotation.y
+	for off in [0.0, 0.5, -0.5, 1.0, -1.0]:
+		pivot.global_rotation.y = yaw + off
+		for i in 4:
+			await physics_frame
+		var side := cam.global_basis.x
+		for p in [Vector3(0, 1.1, 0), Vector3(0, 1.6, 0), Vector3(0, 0.6, 0), side * 0.2 + Vector3(0, 1.1, 0), side * -0.2 + Vector3(0, 1.1, 0)]:
+			var at: Vector3 = npc.global_position + p
+			if not cam.is_position_behind(at) and Targeting.instance().pick_any(cam, cam.unproject_position(at)) == npc:
+				return at
+	pivot.global_rotation.y = yaw
+	return Vector3.INF
+
+
+## A mouse click (press + release, no drag) at viewport point `pos`.
+func _click(button: MouseButton, pos: Vector2) -> void:
+	var win := root.get_final_transform() * pos       # viewport -> window pixels (canvas_items stretch)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	ev.position = win
+	ev.global_position = win
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.pressed = false
+	Input.parse_input_event(up)
+	for i in 6:
+		await process_frame
 
 
 func _action(action: String, pressed: bool) -> InputEventAction:

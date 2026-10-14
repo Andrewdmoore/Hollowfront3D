@@ -189,7 +189,7 @@ func _process(_delta: float) -> void:
 	_p_res.value = _resource
 	_p_res_text.text = "%d / %d" % [int(_resource), int(RESOURCE_MAX)]
 	var t := Targeting.instance().current_target
-	var has_t := t != null and is_instance_valid(t)
+	var has_t := Targeting.is_hostile(t)          # (a selected NPC: friendly, fixed frame set in _on_target_changed)
 	if has_t:
 		_t_bar.max_value = t.max_health
 		_t_bar.value = t.health
@@ -211,7 +211,7 @@ func _process(_delta: float) -> void:
 					and (_player as Node3D).global_position.distance_to((t as Node3D).global_position) > ability.cast_range:
 				tint = "range"
 		_slots[i].set_state(frac, ("%.0f" % ceilf(cd)) if cd > 0.0 else "", tint)
-	_crosshair.visible = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	_crosshair.visible = false           # free cursor (WoW-style): the mouse is only captured while a button turns the camera
 
 
 func show_warning(text: String) -> void:
@@ -236,6 +236,22 @@ func _on_target_changed(target: Node) -> void:
 	_t_panel.visible = target != null
 	if target == null:
 		return
+	if not Targeting.is_hostile(target):           # an NPC / terminal selected with a left-click
+		_t_name.text = String(target.get("display_name"))
+		_t_level.text = "--"
+		_t_level.add_theme_color_override("font_color", UIKit.TEXT_DIM)
+		_t_kind.text = String(target.get("role") if target.get("role") else "terminal").to_upper()
+		_t_kind.add_theme_color_override("font_color", UIKit.HEALTH)
+		_t_frame.set_trim("")
+		(_t_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UIKit.HEALTH
+		_t_bar.max_value = 1.0
+		_t_bar.value = 1.0
+		_t_text.text = ""
+		_t_pct.text = ""
+		_t_portrait.tint = Color(0.3, 0.5, 0.28)
+		_t_portrait.queue_redraw()
+		return
+	(_t_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UIKit.HEALTH_ENEMY
 	_t_name.text = String(target.enemy_name)
 	_t_level.text = str(target.level)
 	var data := EnemyTypes.get_enemy_data(String(target.get("enemy_type")))

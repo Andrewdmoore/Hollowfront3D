@@ -106,6 +106,39 @@ static func smoke(parent: Node, at: Vector3, amount := 10, life := 2.2) -> GPUPa
 	return p
 
 
+## Looping gold glints rising over a lootable corpse (LootCorpse); the caller frees it.
+static func sparkle(parent: Node, at: Vector3, radius := 0.6) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "Sparkle"
+	p.amount = 16
+	p.lifetime = 1.4
+	p.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = radius
+	pm.direction = Vector3.UP
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.5
+	pm.gravity = Vector3(0, 0.2, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.95, 0.7, 0.0))
+	g.add_point(0.25, Color(1.0, 0.85, 0.4, 1.0))
+	g.set_color(g.get_point_count() - 1, Color(1.0, 0.6, 0.15, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	p.draw_pass_1 = _quad(0.11, BaseMaterial3D.BLEND_MODE_ADD)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	return p
+
+
 static func _quad(size: float, blend: BaseMaterial3D.BlendMode) -> QuadMesh:
 	if _spark_tex == null:
 		var g := Gradient.new()

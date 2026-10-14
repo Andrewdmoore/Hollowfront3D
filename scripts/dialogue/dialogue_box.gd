@@ -28,7 +28,6 @@ var _line_index := 0
 var _end_action := "none"
 ## The quest Accept / Decline / Turn In apply to.
 var _active_quest := ""
-var _restore_capture := false
 
 
 func _ready() -> void:
@@ -113,13 +112,11 @@ func _on_npc_interacted(npc: Node) -> void:
 	_line_index = 0
 	_body_label.text = String(_lines[0])
 	_panel.visible = true
-	_free_mouse()
 	_refresh_buttons()
 
 
 func _on_terminal_interacted(_terminal: Node) -> void:
 	_board.visible = true
-	_free_mouse()
 
 
 ## Picks the lines for this NPC: talk / deliver objectives aimed at them first, then their quests (ready to turn in,
@@ -219,15 +216,6 @@ func _close() -> void:
 func _hide_all() -> void:
 	_panel.visible = false
 	_board.visible = false
-	if _restore_capture:
-		_restore_capture = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _free_mouse() -> void:
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_restore_capture = true
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _show_portrait(path: String) -> void:

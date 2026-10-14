@@ -75,8 +75,8 @@ func _process_auto_attack(delta: float) -> void:
 	if not auto_attack_enabled:
 		return
 	var target := Targeting.instance().current_target
-	if target == null or not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
-		stop_auto_attack()
+	if not Targeting.is_hostile(target) or (target.has_method("is_dead") and target.is_dead()):
+		stop_auto_attack()         # (also a friendly target: an NPC selected with a left-click)
 		return
 	var speed := float(weapon.get("weapon_speed", 0.0))
 	if speed <= 0.0 or _auto_attack_timer < speed:
@@ -120,6 +120,9 @@ func try_use_ability(index: int) -> bool:
 	var target := Targeting.instance().current_target
 	if target == null or not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
 		combat_warning.emit("No target")
+		return false
+	if not Targeting.is_hostile(target):
+		combat_warning.emit("Invalid target")
 		return false
 	if caster.global_position.distance_to((target as Node3D).global_position) > ability.cast_range:
 		combat_warning.emit("Out of range")

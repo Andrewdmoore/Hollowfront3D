@@ -1,0 +1,237 @@
+class_name Item
+extends Resource
+## An inventory item (ported from the 2D project's item.gd): rarity with its colour / name / sell value, slot type,
+## stat bonuses, weapon stats, stacking and consumable effects, and to_dict() / from_dict() for the save file.
+## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use.
+
+enum Rarity { POOR, COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
+
+const RARITY_NAMES: Dictionary = {
+	Rarity.POOR: "Poor",
+	Rarity.COMMON: "Common",
+	Rarity.UNCOMMON: "Uncommon",
+	Rarity.RARE: "Rare",
+	Rarity.EPIC: "Epic",
+	Rarity.LEGENDARY: "Legendary",
+}
+
+## Rarity -> display color, used for icon tinting, tooltip titles, and loot chat lines.
+const RARITY_COLORS: Dictionary = {
+	Rarity.POOR: Color(0.6, 0.6, 0.6),
+	Rarity.COMMON: Color(1.0, 1.0, 1.0),
+	Rarity.UNCOMMON: Color(0.3, 0.85, 0.3),
+	Rarity.RARE: Color(0.3, 0.55, 0.95),
+	Rarity.EPIC: Color(0.7, 0.3, 0.9),
+	Rarity.LEGENDARY: Color(1.0, 0.6, 0.1),
+}
+
+const RARITY_SELL_VALUES: Dictionary = {
+	Rarity.POOR: 2,
+	Rarity.COMMON: 5,
+	Rarity.UNCOMMON: 15,
+	Rarity.RARE: 40,
+	Rarity.EPIC: 100,
+	Rarity.LEGENDARY: 250,
+}
+
+const BUY_MARKUP: int = 4
+
+const STACKABLE_SLOT_TYPES: Array[String] = ["material", "consumable", "fish", "junk"]
+
+const MAX_STACK_SIZE: int = 99
+
+const SLOT_TYPE_NAMES: Dictionary = {
+	"headgear": "Headgear",
+	"neural_link": "Neural Link",
+	"shoulders": "Shoulders",
+	"chestplate": "Chestplate",
+	"gloves": "Gloves",
+	"belt": "Belt",
+	"legs": "Legs",
+	"boots": "Boots",
+	"implant": "Implant",
+	"augment": "Augment",
+	"primary_weapon": "Primary Weapon",
+	"offhand": "Offhand",
+	"tool": "Tool",
+	"fish": "Fish",
+	"material": "Material",
+	"consumable": "Consumable",
+	"junk": "Junk",
+}
+
+const SLOT_MIGRATION: Dictionary = {
+	"weapon": "primary_weapon",
+	"helmet": "headgear",
+	"armor": "chestplate",
+	"trinket": "augment",
+	"implant_1": "implant",
+}
+
+## Predefined consumable items. Used by vendors and debug commands.
+const CONSUMABLES: Dictionary = {
+	"health_stim": {
+		"item_name": "Health Stim",
+		"slot_type": "consumable",
+		"rarity": Rarity.COMMON,
+		"effect_type": "heal",
+		"effect_amount": 50.0,
+		"sell_value": 5,
+	},
+	"shield_cell": {
+		"item_name": "Shield Cell",
+		"slot_type": "consumable",
+		"rarity": Rarity.UNCOMMON,
+		"effect_type": "heal",
+		"effect_amount": 120.0,
+		"sell_value": 15,
+	},
+}
+
+@export var item_name: String = "Item"
+@export var rarity: Rarity = Rarity.COMMON
+
+@export var slot_type: String = "primary_weapon"
+
+## Flat stat bonuses applied on top of base + level growth while equipped.
+@export var power: float = 0.0
+@export var precision: float = 0.0
+@export var vitality: float = 0.0
+@export var synapse: float = 0.0
+
+## Pricing: if 0, derived from rarity via RARITY_SELL_VALUES.
+@export var sell_value: int = 0
+
+## Stacking: only applies to stackable slot types (material, consumable, etc.).
+@export var stack_count: int = 1
+
+## Weapon stats: weapon_speed is the auto-attack interval in seconds,
+## weapon_damage is the base damage per swing. Both default to 0 for non-weapons.
+@export var weapon_speed: float = 0.0
+@export var weapon_damage: float = 0.0
+
+## Consumable effect: "" means not usable.
+@export var effect_type: String = ""
+@export var effect_amount: float = 0.0
+
+
+func get_rarity_color() -> Color:
+	return RARITY_COLORS.get(rarity, Color.WHITE)
+
+
+func get_rarity_name() -> String:
+	return RARITY_NAMES.get(rarity, "Common")
+
+
+func get_slot_type_name() -> String:
+	return SLOT_TYPE_NAMES.get(slot_type, slot_type.capitalize())
+
+
+func is_stackable() -> bool:
+	return slot_type in STACKABLE_SLOT_TYPES
+
+
+func get_max_stack() -> int:
+	return MAX_STACK_SIZE if is_stackable() else 1
+
+
+func get_sell_value() -> int:
+	if sell_value > 0:
+		return sell_value
+	return RARITY_SELL_VALUES.get(rarity, 5)
+
+
+func get_buy_price() -> int:
+	return get_sell_value() * BUY_MARKUP
+
+
+func is_consumable() -> bool:
+	return slot_type == "consumable" and effect_type != ""
+
+
+## Returns {display_stat_name -> bonus} for every non-zero stat bonus on this item.
+func get_stat_bonuses() -> Dictionary:
+	var bonuses: Dictionary = {}
+	if power != 0.0:
+		bonuses["Power"] = power
+	if precision != 0.0:
+		bonuses["Precision"] = precision
+	if vitality != 0.0:
+		bonuses["Vitality"] = vitality
+	if synapse != 0.0:
+		bonuses["Synapse"] = synapse
+	if weapon_damage > 0.0:
+		bonuses["Weapon Damage"] = weapon_damage
+	if weapon_speed > 0.0:
+		bonuses["Attack Speed"] = weapon_speed
+	return bonuses
+
+
+## Converts this item to a JSON-safe Dictionary for save files.
+func to_dict() -> Dictionary:
+	var data: Dictionary = {
+		"item_name": item_name,
+		"rarity": rarity,
+		"slot_type": slot_type,
+		"power": power,
+		"precision": precision,
+		"vitality": vitality,
+		"synapse": synapse,
+		"sell_value": sell_value,
+	}
+	if weapon_speed > 0.0:
+		data["weapon_speed"] = weapon_speed
+	if weapon_damage > 0.0:
+		data["weapon_damage"] = weapon_damage
+	if stack_count > 1:
+		data["stack_count"] = stack_count
+	if effect_type != "":
+		data["effect_type"] = effect_type
+		data["effect_amount"] = effect_amount
+	return data
+
+
+## Reconstructs an Item from a Dictionary produced by to_dict().
+static func from_dict(data: Dictionary) -> Item:
+	var item := Item.new()
+	item.item_name = data.get("item_name", "Item")
+	item.rarity = rarity_from(data.get("rarity", Rarity.COMMON))
+	var raw_slot: String = data.get("slot_type", "primary_weapon")
+	item.slot_type = SLOT_MIGRATION.get(raw_slot, raw_slot)
+	item.power = float(data.get("power", 0.0))
+	item.precision = float(data.get("precision", 0.0))
+	item.vitality = float(data.get("vitality", 0.0))
+	item.synapse = float(data.get("synapse", 0.0))
+	item.sell_value = int(data.get("sell_value", 0))
+	item.weapon_speed = float(data.get("weapon_speed", 0.0))
+	item.weapon_damage = float(data.get("weapon_damage", 0.0))
+	item.stack_count = int(data.get("stack_count", 1))
+	item.effect_type = data.get("effect_type", "")
+	item.effect_amount = float(data.get("effect_amount", 0.0))
+	return item
+
+
+## A Rarity from an enum value or a rarity name ("poor" .. "legendary", any case).
+static func rarity_from(value: Variant) -> Rarity:
+	if value is String or value is StringName:
+		for r in RARITY_NAMES:
+			if String(RARITY_NAMES[r]).to_lower() == String(value).to_lower():
+				return r
+		return Rarity.COMMON
+	return clampi(int(value), Rarity.POOR, Rarity.LEGENDARY) as Rarity
+
+
+## Creates a consumable item from a CONSUMABLES template key.
+static func create_consumable(consumable_id: String, count: int = 1) -> Item:
+	var template: Dictionary = CONSUMABLES.get(consumable_id, {})
+	if template.is_empty():
+		return null
+	var item := Item.new()
+	item.item_name = template.get("item_name", "Consumable")
+	item.slot_type = template.get("slot_type", "consumable")
+	item.rarity = template.get("rarity", Rarity.COMMON)
+	item.effect_type = template.get("effect_type", "")
+	item.effect_amount = template.get("effect_amount", 0.0)
+	item.sell_value = template.get("sell_value", 0)
+	item.stack_count = count
+	return item

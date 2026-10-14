@@ -1,7 +1,7 @@
 class_name Terminal3D
 extends Node3D
 ## An interactable terminal with no NPC (the Wanted Board). F opens its panel via Interaction.instance().terminal_interacted;
-## the panel closes when the player walks away, like dialogue.
+## the panel closes when the player walks away, like dialogue. Right-click (a pick area on Targeting.PICK_LAYER) opens it too.
 
 var npc_id := ""
 var display_name := ""
@@ -26,6 +26,18 @@ func setup(id: String) -> bool:
 	_hint_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_hint_label.visible = false
 	add_child(_hint_label)
+	var pick := Area3D.new()             # right-click target (Targeting.pick_any)
+	pick.name = "Pick"
+	pick.collision_layer = Targeting.PICK_LAYER
+	pick.collision_mask = 0
+	pick.monitoring = false
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.4, 1.8, 1.0)
+	cs.shape = box
+	cs.position.y = 0.9
+	pick.add_child(cs)
+	add_child(pick)
 	add_to_group(&"interactable")
 	return true
 

@@ -1,5 +1,5 @@
 {
-	"_about": "Enemy definitions, ported from the 2D project's enemy_types.gd (same ids, names, health, damage, attack intervals, rewards, levels, behaviors). 2D distances are pixels: converted at 12 px per metre (aggro_radius, leash_range, attack_range, preferred_range); 2D speeds are converted relative to the player's run (310 px/s Operator run = 5 m/s here), so drones keep the same speed ratio to the player as in 2D. Per-level scaling as 2D enemy.gd: health +15%, damage +10%, xp +20% per level above 1. 3D-only fields: scene (glb), hover_height (m above the ground origin), body_radius (collision sphere at hover height), parts (node names the AI animates). Brood / wildlife fields: locomotion \"ground\" (walks on the ground instead of hovering; plays the model's Idle / Walk / Run / Attack / Hit / Death clips), body_height (centre of the collision sphere / aim point above the feet), category (\"drone\", \"brood\", \"wildlife\"), role (design note), boss (true: never placed by camps; spawned by encounter scripts), projectile_color (ranged attacks: tracer colour, RGB 0..1). The Brood and wildlife stats are sized to the 3D models (player 1.8 m, run 5 m/s): small = fast and fragile, big = slow, tough and hard-hitting.",
+	"_about": "Enemy definitions, ported from the 2D project's enemy_types.gd (same ids, names, health, damage, attack intervals, rewards, levels, behaviors). 2D distances are pixels: converted at 12 px per metre (aggro_radius, leash_range, attack_range, preferred_range); 2D speeds are converted relative to the player's run (310 px/s Operator run = 5 m/s here), so drones keep the same speed ratio to the player as in 2D. Per-level scaling as 2D enemy.gd: health +15%, damage +10%, xp +20% per level above 1. 3D-only fields: scene (glb), hover_height (m above the ground origin), body_radius (collision sphere at hover height), parts (node names the AI animates). Brood / wildlife fields: locomotion \"ground\" (walks on the ground instead of hovering; plays the model's Idle / Walk / Run / Attack / Hit / Death clips), body_height (centre of the collision sphere / aim point above the feet), category (\"drone\", \"brood\", \"wildlife\"), role (design note), boss (true: never placed by camps; spawned by encounter scripts), projectile_color (ranged attacks: tracer colour, RGB 0..1). The Brood and wildlife stats are sized to the 3D models (player 1.8 m, run 5 m/s): small = fast and fragile, big = slow, tough and hard-hitting. loot_table (ported from the 2D enemy_types.gd): materials a kill can leave in its corpse, each rolled on its own [item_name, slot_type, rarity name, chance]; every kill also rolls LootGenerator's random gear drop.",
 	"level_scaling": {
 		"health": 0.15,
 		"damage": 0.1,
@@ -29,7 +29,21 @@
 				"optic": "Sentry_Optic",
 				"spin": "Sentry_Fins"
 			},
-			"category": "drone"
+			"category": "drone",
+			"loot_table": [
+				{
+					"item_name": "Scrap Metal",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.25
+				},
+				{
+					"item_name": "Frayed Wiring",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.15
+				}
+			]
 		},
 		"gun_drone": {
 			"display_name": "Gun Drone",
@@ -54,7 +68,27 @@
 				"aim": "Gun_Guns",
 				"aim_extra": "Gun_Muzzles"
 			},
-			"category": "drone"
+			"category": "drone",
+			"loot_table": [
+				{
+					"item_name": "Scrap Metal",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.2
+				},
+				{
+					"item_name": "Capacitor Cell",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.12
+				},
+				{
+					"item_name": "Targeting Lens",
+					"slot_type": "material",
+					"rarity": "rare",
+					"chance": 0.05
+				}
+			]
 		},
 		"heavy_drone": {
 			"display_name": "Heavy Drone",
@@ -78,7 +112,33 @@
 				"aim": "Heavy_CannonArm",
 				"aim_extra": "Heavy_CannonMuzzle"
 			},
-			"category": "drone"
+			"category": "drone",
+			"loot_table": [
+				{
+					"item_name": "Scrap Metal",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.3
+				},
+				{
+					"item_name": "Capacitor Cell",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.18
+				},
+				{
+					"item_name": "Armored Plating",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.12
+				},
+				{
+					"item_name": "Drone Data-Core",
+					"slot_type": "material",
+					"rarity": "rare",
+					"chance": 0.06
+				}
+			]
 		},
 		"mite_cluster": {
 			"display_name": "Mite Cluster",
@@ -120,7 +180,21 @@
 			"scene": "res://assets/models/enemies/skitter.glb",
 			"locomotion": "ground",
 			"body_radius": 0.45,
-			"body_height": 0.35
+			"body_height": 0.35,
+			"loot_table": [
+				{
+					"item_name": "Chitin Shard",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.25
+				},
+				{
+					"item_name": "Venom Sac",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.08
+				}
+			]
 		},
 		"spitter": {
 			"display_name": "Spitter",
@@ -147,6 +221,26 @@
 				0.65,
 				0.95,
 				0.25
+			],
+			"loot_table": [
+				{
+					"item_name": "Chitin Shard",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.2
+				},
+				{
+					"item_name": "Venom Sac",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.15
+				},
+				{
+					"item_name": "Bile Gland",
+					"slot_type": "material",
+					"rarity": "rare",
+					"chance": 0.05
+				}
 			]
 		},
 		"lurker": {
@@ -189,7 +283,27 @@
 			"scene": "res://assets/models/enemies/carapace.glb",
 			"locomotion": "ground",
 			"body_radius": 1.4,
-			"body_height": 1.1
+			"body_height": 1.1,
+			"loot_table": [
+				{
+					"item_name": "Chitin Shard",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.3
+				},
+				{
+					"item_name": "Dense Carapace Fragment",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.18
+				},
+				{
+					"item_name": "Hardite Plate",
+					"slot_type": "material",
+					"rarity": "rare",
+					"chance": 0.07
+				}
+			]
 		},
 		"ravager": {
 			"display_name": "Ravager",
@@ -210,7 +324,33 @@
 			"scene": "res://assets/models/enemies/ravager.glb",
 			"locomotion": "ground",
 			"body_radius": 1.0,
-			"body_height": 1.4
+			"body_height": 1.4,
+			"loot_table": [
+				{
+					"item_name": "Chitin Shard",
+					"slot_type": "material",
+					"rarity": "common",
+					"chance": 0.2
+				},
+				{
+					"item_name": "Venom Sac",
+					"slot_type": "material",
+					"rarity": "uncommon",
+					"chance": 0.12
+				},
+				{
+					"item_name": "Serrated Fang",
+					"slot_type": "material",
+					"rarity": "rare",
+					"chance": 0.08
+				},
+				{
+					"item_name": "Ravager Crest",
+					"slot_type": "material",
+					"rarity": "epic",
+					"chance": 0.03
+				}
+			]
 		},
 		"the_maw": {
 			"display_name": "The Maw",

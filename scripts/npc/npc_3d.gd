@@ -1,7 +1,7 @@
 class_name Npc3D
 extends Node3D
 ## A talking NPC: catalog model + shared humanoid animations, floating name, faces the player when close,
-## waves the first time the player walks up, F opens its dialogue (Interaction / DialogueBox).
+## waves the first time the player walks up, F or a right-click opens its dialogue (Interaction / DialogueBox).
 ## Built by NpcSpawner from data/npc_roster.cfg; the node's own -Z is the NPC's resting facing.
 ## Roster pose="sit": the NPC sits (SitPoseModifier; the spawn empty is on the seat) and keeps facing its table
 ## instead of turning to the player.
@@ -66,6 +66,7 @@ func setup(id: String) -> bool:
 	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	var body := StaticBody3D.new()
 	body.name = "Body"
+	body.collision_layer = 1 | Targeting.PICK_LAYER      # blocks like the world; clickable (Targeting.pick_any)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.28

@@ -3,7 +3,10 @@ extends SceneTree
 ## Runs at 3x game speed with its own save file (deleted afterwards). Covers: drone camps spawn / patrol on the
 ## navigation map, Tab targeting, right-click select + auto-attack, Rail Shot (key 1) + cooldown, aggro + social
 ## aggro, chase on a nav path, drone attacks + player damage, floating numbers, shoot animation, kills ->
-## Mira's "Welcome to Ashfall" credit + XP / Credits, drone respawn, leash + reset, player death -> respawn at gate.
+## Mira's "Welcome to Ashfall" credit + XP, lootable corpses (sparkle, right-click -> loot window, Loot all -> Credits
+## and items in the bags, the emptied corpse fades), the bags (B), drone respawn, leash + reset, player death ->
+## respawn at gate. Also the free cursor: right-button drag turns camera + character, left-button drag orbits the
+## camera alone, both buttons run forward, the cursor comes back.
 
 const SAVE := "user://verify_combat_save.json"
 const SPEED := 3.0
@@ -37,7 +40,8 @@ func _run() -> void:
 	Engine.time_scale = SPEED
 
 	print("[combat] ---- setup")
-	var drones := _drones().filter(func(d: EnemyDrone) -> bool: return not d.ground)    # the cavern's Brood: verify_cave.gd
+	# the quest + starter camps (the cavern's Brood: verify_cave.gd; the wild mobs: verify_zone.gd)
+	var drones := _drones().filter(func(d: EnemyDrone) -> bool: return not d.ground and not String(d.name).begins_with("Wild_"))
 	var counts := {}
 	for d in drones:
 		counts[d.enemy_type] = int(counts.get(d.enemy_type, 0)) + 1
@@ -55,6 +59,55 @@ func _run() -> void:
 	_check(north.all(func(d: EnemyDrone) -> bool: return d.state == EnemyDrone.State.IDLE) and moved >= 2,
 		"camp idles and patrols (%d/3 moved)" % moved)
 
+	print("[combat] ---- free cursor (WoW-style mouse)")
+	_check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the cursor is free by default")
+	var pivot: Node3D = _player.get_node("CameraPivot")
+	var visual: Node3D = _player.get_node("Visual")
+	var spot := Vector2(700, 400)
+	_tgt.clear_target()
+	var yaw0 := pivot.global_rotation.y
+	_button(MOUSE_BUTTON_RIGHT, true, spot)
+	for i in 4:
+		_motion(Vector2(60, 0))
+	await _wait(0.6)
+	var turning: bool = _player.is_mouse_turning()
+	var yaw1 := pivot.global_rotation.y
+	var face_err := rad_to_deg(absf(angle_difference(visual.global_rotation.y, yaw1)))
+	_button(MOUSE_BUTTON_RIGHT, false, spot)
+	await _wait(0.1)
+	_check(turning and absf(angle_difference(yaw0, yaw1)) > 0.3 and face_err < 12.0 and not _player.is_mouse_turning()
+			and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and _tgt.current_target == null,
+		"right-button drag turns the camera (%.0f deg) and the character with it (%.0f deg off), then frees the cursor; a drag is no click"
+			% [rad_to_deg(angle_difference(yaw0, yaw1)), face_err])
+	var heading := -visual.global_basis.z * Vector3(1, 0, 1)
+	_button(MOUSE_BUTTON_LEFT, true, spot)
+	for i in 6:
+		_motion(Vector2(60, 0))
+	await _wait(0.3)
+	var orbited := absf(angle_difference(yaw1, pivot.global_rotation.y))
+	var p0: Vector3 = _player.global_position
+	Input.action_press("move_up")
+	await _wait(0.8)
+	Input.action_release("move_up")
+	var walked: Vector3 = (_player.global_position - p0) * Vector3(1, 0, 1)
+	_button(MOUSE_BUTTON_LEFT, false, spot)
+	await _wait(0.3)
+	_check(orbited > 0.3 and walked.length() > 0.5 and walked.normalized().dot(heading.normalized()) > 0.9,
+		"left-button drag orbits the camera (%.0f deg) without turning the character: W still runs along its heading (dot %.2f)"
+			% [rad_to_deg(orbited), walked.normalized().dot(heading.normalized())])
+	var cam_fwd := -pivot.global_basis.z * Vector3(1, 0, 1)
+	p0 = _player.global_position
+	_button(MOUSE_BUTTON_RIGHT, true, spot)
+	_button(MOUSE_BUTTON_LEFT, true, spot)
+	await _wait(0.8)
+	walked = (_player.global_position - p0) * Vector3(1, 0, 1)
+	_button(MOUSE_BUTTON_LEFT, false, spot)
+	_button(MOUSE_BUTTON_RIGHT, false, spot)
+	await _wait(0.3)
+	_check(walked.length() > 0.5 and walked.normalized().dot(cam_fwd.normalized()) > 0.9 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+		"both buttons held run forward (%.1f m, dot %.2f)" % [walked.length(), walked.normalized().dot(cam_fwd.normalized())])
+	_teleport(Vector3(33.5, 0, 8))
+
 	_ql.accept_quest("welcome_to_ashfall")
 
 	print("[combat] ---- targeting")
@@ -64,9 +117,11 @@ func _run() -> void:
 		d.set("_wander_target", d.spawn_position)
 		d.set("_wander_timer", 1e6)
 	await _wait(3.0)
-	var stand := Vector3(60, 0, 6)
+	var camp_c := (_scene.get_node("Enemies/Camp_NorthWreck_Sentries") as Node3D).global_position * Vector3(1, 0, 1)
+	var away := (Vector3(camp_c.x, 0, 7.0) - camp_c).normalized()       # from the camp towards the main road
+	var stand := camp_c + away * 12.0
 	while north.any(func(d: EnemyDrone) -> bool: return MapMarkers.flat(d.global_position).distance_to(MapMarkers.flat(stand)) < d.aggro_radius + 1.5):
-		stand.z -= 0.5
+		stand += away * 0.5
 	_teleport(stand)
 	await _wait(0.5)
 	var nearest: EnemyDrone = null           # at the moment of the key press (camp drones keep wandering)
@@ -173,10 +228,79 @@ func _run() -> void:
 		if killed > before:
 			print("[combat]   kill %d/5" % killed)
 	_check(_ql.get_state("welcome_to_ashfall") == QuestLog.STATE_COMPLETE, "5 Sentry kills complete Welcome to Ashfall (%d/5)" % killed)
-	_check(_ql.xp > xp0 and _ql.credits > credits0, "kills grant XP (+%.0f) and Credits (+%d)" % [_ql.xp - xp0, _ql.credits - credits0])
+	_check(_ql.xp > xp0 and _ql.credits == credits0, "kills grant XP (+%.0f); the Credits wait in the corpses (+%d so far)" % [_ql.xp - xp0, _ql.credits - credits0])
 	_player.abilities.weapon["weapon_damage"] = 7.0
 	_player.abilities.stop_auto_attack()
 	_tgt.clear_target()
+
+	print("[combat] ---- looting")
+	var corpses := get_nodes_in_group(&"loot").filter(func(c: Node) -> bool: return c is LootCorpse and not c.is_fading())
+	var lootable := 0
+	for c: LootCorpse in corpses:
+		if c.credits > 0 and c.has_node("Sparkle") and (c.get_node("Sparkle") as GPUParticles3D).emitting and c.has_node("Pick"):
+			lootable += 1
+	_check(corpses.size() >= 5 and lootable == corpses.size(),
+		"every Sentry kill left a lootable corpse with Credits and a sparkle (%d/%d)" % [lootable, corpses.size()])
+	for d in _drones():
+		d.drop_aggro_on(_player)
+	var corpse: LootCorpse = corpses[0]
+	var window = _scene.get_node("LootWindow")
+	# from too far away: a message, no window
+	_teleport(corpse.global_position + Vector3(9, 0, 0))
+	await _aim_camera_at(corpse)
+	var cam2: Camera3D = _player.get_node("CameraPivot/SpringArm3D/Camera3D")
+	var msgs: Array[String] = []
+	var on_msg := func(t: String, _k: String) -> void: msgs.append(t)
+	_ql.notify.connect(on_msg)
+	_mouse(MOUSE_BUTTON_RIGHT, root.get_final_transform() * cam2.unproject_position(corpse.global_position + Vector3.UP * 0.6))
+	await _wait(0.1)
+	_check(not window.is_open() and msgs.any(func(t: String) -> bool: return t.contains("too far")), "right-click from 9 m: 'too far away' (%s)" % [msgs])
+	# in reach: the loot window opens with its rows
+	_teleport(corpse.global_position + Vector3(2.5, 0, 0))
+	await _aim_camera_at(corpse)
+	_mouse(MOUSE_BUTTON_RIGHT, root.get_final_transform() * cam2.unproject_position(corpse.global_position + Vector3.UP * 0.6))
+	await _wait(0.1)
+	var rows: PackedStringArray = window.row_texts()
+	var expect_credits := corpse.credits
+	var expect_items := corpse.items.size()
+	_check(window.is_open() and window.corpse == corpse and rows.size() == 1 + expect_items and rows[0] == "%d Credits" % expect_credits,
+		"right-click on the corpse opens the loot window: %s" % [rows])
+	var c0 := _ql.credits
+	var used0 := _ql.bags.used_slots()
+	(window.get_node("Panel").find_child("LootAll", true, false) as Button).pressed.emit()
+	await _wait(0.1)
+	_check(_ql.credits == c0 + expect_credits and _ql.bags.used_slots() >= used0 + mini(expect_items, 1) and not window.is_open() and corpse.is_fading(),
+		"Loot all: +%d Credits, %d item(s) into the bags, window closed, corpse fading" % [_ql.credits - c0, _ql.bags.used_slots() - used0])
+	await _wait(LootCorpse.FADE_TIME + 0.3)
+	_check(not is_instance_valid(corpse), "the emptied corpse fades away")
+	# a corpse with an item: take it from its row (seed one so the check doesn't depend on drop luck)
+	var other: LootCorpse = corpses[1]
+	var gear := LootGenerator.generate_item(3)
+	other.items.append(gear)
+	_teleport(other.global_position + Vector3(2.5, 0, 0))
+	await _wait(0.2)
+	window.open(other)
+	var row_btn: Button = window.get_node("Panel").find_child("Rows", true, false).get_child(window.row_texts().size() - 1)
+	row_btn.pressed.emit()
+	await _wait(0.1)
+	_check(_ql.bags.slots.has(gear) and not other.items.has(gear) and window.is_open() == other.has_loot(),
+		"clicking an item row moves %s (%s) into the bags" % [gear.item_name, gear.get_rarity_name()])
+	window.close()
+	_ql.notify.disconnect(on_msg)
+	# the bags show it, with the rarity colour and a tooltip
+	var bags = _scene.get_node("Bags")
+	_key(KEY_B)
+	await _wait(0.1)
+	var slot_i := _ql.bags.slots.find(gear)
+	var shown: ItemSlot = bags.slot(slot_i)
+	var tip: Control = shown._make_custom_tooltip("")
+	var tip_title: Label = tip.get_child(0)
+	_check(bags.is_open() and shown.item == gear and tip_title.text == gear.item_name
+			and tip_title.get_theme_color("font_color") == gear.get_rarity_color(),
+		"B opens the bags: %s in slot %d, tooltip title in its rarity colour" % [gear.item_name, slot_i + 1])
+	_key(KEY_B)
+	await _wait(0.1)
+	_check(not bags.is_open(), "B closes the bags")
 
 	print("[combat] ---- respawn of dead drones")
 	_teleport(Vector3(33.5, 0, 8))
@@ -185,11 +309,14 @@ func _run() -> void:
 	await _wait(6.0)
 	var alive := 0
 	var slots := 0
+	var quest_slots := 0
 	for sp in _scene.get_node("Enemies").get_children():
 		if sp is EnemySpawnPoint:
 			alive += sp.alive_count()
 			slots += sp.count
-	_check(alive == slots and slots == 38, "all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood)" % [alive, slots])
+			if not String(sp.name).begins_with("Wild_"):
+				quest_slots += sp.count
+	_check(alive == slots and quest_slots == 38, "all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood + %d wild)" % [alive, slots, slots - quest_slots])
 
 	print("[combat] ---- leash + reset")
 	var supply: Array = _camp("Camp_SupplyCamp_1_Gun")
@@ -304,6 +431,23 @@ func _mouse(button: MouseButton, pos: Vector2) -> void:
 	var up := ev.duplicate() as InputEventMouseButton
 	up.pressed = false
 	Input.parse_input_event(up)
+
+
+## One mouse button event at viewport point `pos` (press or release).
+func _button(button: MouseButton, pressed: bool, pos: Vector2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	ev.position = root.get_final_transform() * pos
+	ev.global_position = ev.position
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
+func _motion(relative: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.relative = relative
+	ev.screen_relative = relative
+	Input.parse_input_event(ev)
 
 
 func _check(cond: bool, what: String) -> void:

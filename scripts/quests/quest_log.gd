@@ -3,12 +3,15 @@ extends Node
 ## Quest progress for the player (ported from the 2D project's quest_log.gd): not started / active / complete
 ## (objective met, ready to turn in) / turned in, per-quest progress, plus what the 2D build kept elsewhere and the
 ## 3D build doesn't have yet: XP and Credits counters (until the stat system is ported), a quest-item bag
-## (kill_collect drops, deliveries), item rewards held for the inventory port, and small dialogue flags.
+## (kill_collect drops, deliveries) and small dialogue flags. It also owns the player's bags (`bags`, an Inventory:
+## loot and quest reward items) so they're saved with the rest of the progress.
 ## Saved to SAVE_PATH as JSON after every change and loaded on first use.
 ## Access: QuestLog.instance() (created under /root on first use, works in tool runs too).
 
 signal quest_state_changed(quest_id: String)
 signal stats_changed
+## The bags' contents changed (loot, rewards, used items).
+signal inventory_changed
 ## Short on-screen messages ("Quest accepted: ...", story lines) for the HUD feed.
 signal notify(text: String, kind: String)
 
@@ -30,8 +33,8 @@ var credits := 0
 var _quests: Dictionary = {}
 ## quest item name -> count
 var quest_items: Dictionary = {}
-## item reward dictionaries waiting for the inventory port
-var pending_items: Array = []
+## the player's bags
+var bags := Inventory.new()
 ## free-form persistent flags (e.g. "met:NPC_Pip")
 var flags: Dictionary = {}
 var _save_queued := false
@@ -41,6 +44,7 @@ static func instance() -> QuestLog:
 	if _instance == null or not is_instance_valid(_instance):
 		_instance = QuestLog.new()
 		_instance.name = "QuestLog"
+		_instance.bags.changed.connect(_instance._on_bags_changed)
 		_instance.load_game()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_instance)
 	return _instance
@@ -185,8 +189,11 @@ func turn_in(quest_id: String) -> void:
 		parts.append("+%d Credits" % gained_credits)
 	var item: Dictionary = rewards.get("item", {})
 	if not item.is_empty():
-		pending_items.append(item.duplicate(true))
-		parts.append("%s (kept for when inventory is ported)" % item.get("item_name", "item"))
+		var reward := Item.from_dict(item)
+		if bags.add_item(reward):
+			parts.append(reward.item_name)
+		else:
+			notify.emit("Your bags are full: %s is lost." % reward.item_name, "system")
 	if gained_xp > 0.0 or gained_credits > 0:
 		stats_changed.emit()
 	notify.emit("Quest complete: %s%s" % [data.get("title", quest_id), (" (" + ", ".join(parts) + ")") if parts else ""], "system")
@@ -196,7 +203,7 @@ func turn_in(quest_id: String) -> void:
 		_set_state(quest_id, STATE_TURNED_IN, get_progress(quest_id))
 
 
-## XP / Credits from outside quests (kills). Counters until the stat system is ported.
+## XP / Credits from outside quests (kills, looting). Counters until the stat system is ported.
 func grant(gained_xp: float, gained_credits: int) -> void:
 	xp += gained_xp
 	credits += gained_credits
@@ -305,7 +312,7 @@ func record_talk(npc_name: String) -> Array[String]:
 
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
-		"pending_items": pending_items.duplicate(true), "xp": xp, "credits": credits, "flags": flags.duplicate()}
+		"inventory": bags.to_list(), "xp": xp, "credits": credits, "flags": flags.duplicate()}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -316,7 +323,10 @@ func apply_save_dict(data: Dictionary) -> void:
 	quest_items = {}
 	for k in data.get("quest_items", {}):
 		quest_items[String(k)] = int(data["quest_items"][k])
-	pending_items = data.get("pending_items", []).duplicate(true)
+	bags.from_list(data.get("inventory", []))
+	for it in data.get("pending_items", []):        # saves from before the inventory port: rewards move into the bags
+		if it is Dictionary:
+			bags.add_item(Item.from_dict(it))
 	xp = float(data.get("xp", 0.0))
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
@@ -346,13 +356,14 @@ func load_game() -> void:
 func reset() -> void:
 	_quests.clear()
 	quest_items.clear()
-	pending_items.clear()
+	bags.slots.fill(null)            # (not bags.clear(): that queues a save of the file being deleted)
 	flags.clear()
 	xp = 0.0
 	credits = 0
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	stats_changed.emit()
+	inventory_changed.emit()
 	quest_state_changed.emit("")
 
 
@@ -404,6 +415,11 @@ func _take_item(item_name: String, count: int) -> void:
 		quest_items[item_name] = left
 	else:
 		quest_items.erase(item_name)
+	_queue_save()
+
+
+func _on_bags_changed() -> void:
+	inventory_changed.emit()
 	_queue_save()
 
 

@@ -104,7 +104,13 @@ func _run() -> void:
 	var xp_before := _ql.xp
 	await _talk(tamsin, "turn_in")
 	_check(_ql.get_state("comfort_food") == QuestLog.STATE_TURNED_IN and _ql.xp == xp_before + 60.0, "turned in to Tamsin (+60 XP)")
-	_check(_ql.pending_items.size() == 1 and _ql.pending_items[0].item_name == "Tamsin's Stew", "item reward kept for the inventory port")
+	var stew: Item = _ql.bags.get_item(_ql.bags.slots.find_custom(func(it: Variant) -> bool: return it != null and it.item_name == "Tamsin's Stew"))
+	_check(_ql.bags.used_slots() == 1 and stew != null and stew.slot_type == "augment" and stew.vitality == 5.0, "item reward goes into the bags (%s)" % [stew.to_dict() if stew else "missing"])
+	var saved: Dictionary = _ql.to_save_dict()
+	var reloaded := QuestLog.new()
+	reloaded.apply_save_dict(saved)
+	_check(reloaded.bags.count_of("Tamsin's Stew") == 1, "the bags are saved with the progress")
+	reloaded.free()
 
 	print("[quest] ---- talk-to and deliver (test-only quests)")
 	QuestData.register({"id": "verify_talk", "title": "Verify: Talk", "giver": "Tech-Adept Mira Sennit", "prerequisite": "",

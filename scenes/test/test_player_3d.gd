@@ -1,9 +1,12 @@
 extends CharacterBody3D
 ## Third-person controller for walking test scenes (AnimationTree locomotion on a swappable humanoid model).
-## WASD (move_* actions), Shift (sprint), Space jump, mouse look, wheel zoom.
-## Combat (ported from the 2D player.gd input): Tab cycles targets, left-click selects the enemy under the cursor
-## (screen centre while the mouse is captured), right-click selects + starts auto-attack, 1-9 use ability-bar slots.
-## Esc clears the target, or (with no target) releases the mouse; left click recaptures it.
+## WASD (move_* actions), Shift (sprint), Space jump, wheel zoom.
+## Mouse (WoW-style): the cursor is free. Hold the right button to turn the camera and the character with it, hold the
+## left button to orbit the camera alone (the character keeps its heading); the cursor hides while a button is held
+## and comes back where it was. Both buttons held = run forward. A click (press + release without dragging) acts on
+## what's under the cursor (Targeting.pick_any): left-click selects an enemy or NPC (empty ground clears the target);
+## right-click on an enemy selects it + starts auto-attack, on an NPC / terminal talks to it, on a lootable corpse
+## opens the loot window. Tab cycles targets, 1-9 use ability-bar slots, Esc clears the target.
 ## Stats come from the class in data/classes.json ([player] class in data/npc_roster.cfg); the AbilitySystem child
 ## ("Abilities") holds the bar, cooldowns and auto-attack. Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
@@ -22,6 +25,8 @@ extends CharacterBody3D
 @export var step_height: float = 0.35
 @export var min_zoom: float = 1.5
 @export var max_zoom: float = 9.0
+## A press that moves the mouse less than this (pixels, while held) is a click; more is a camera drag.
+@export var click_drag_px: float = 6.0
 @export_group("Animation")
 @export var walk_clip_speed: float = 1.31     # m/s the Walk clip covers at 1x
 @export var run_clip_speed: float = 2.85      # m/s the Run clip covers at 1x
@@ -56,6 +61,14 @@ var _dead := false
 var _since_combat := 99.0
 var _face_target_time := 0.0
 var _hand: Node3D
+# mouse buttons held for the camera (WoW-style), the cursor spot to restore, drag distance, whether both were down
+var _lmb := false
+var _rmb := false
+var _press_pos := Vector2.ZERO
+var _drag_px := 0.0
+var _chord := false
+## world yaw that movement is relative to while only the left button orbits the camera
+var _move_yaw := 0.0
 
 # Read by the AnimationTree's transition expressions.
 var anim_ground_speed := 0.0
@@ -72,7 +85,7 @@ func _ready() -> void:
 	_camera.current = true
 	_arm.add_excluded_object(get_rid())
 	floor_snap_length = step_height + 0.1
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if character_section != "":
 		set_model(CharacterCatalog.model_for(character_section))
 		_fit_capsule()
@@ -219,7 +232,8 @@ func _fit_capsule() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and (_lmb or _rmb):
+		_drag_px += event.relative.length()
 		_pivot.rotate_y(-event.relative.x * mouse_sensitivity)
 		_arm.rotation.x = clampf(_arm.rotation.x - event.relative.y * mouse_sensitivity, deg_to_rad(-70.0), deg_to_rad(35.0))
 	elif event is InputEventMouseButton and event.pressed:
@@ -228,18 +242,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_arm.spring_length = maxf(min_zoom, _arm.spring_length - 0.5)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_arm.spring_length = minf(max_zoom, _arm.spring_length + 0.5)
-			MOUSE_BUTTON_LEFT:
-				_click_select(event.position, false)
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			MOUSE_BUTTON_RIGHT:
-				_click_select(event.position, true)
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				_button_down(event.button_index, event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE:
 			if Targeting.instance().current_target:
 				Targeting.instance().clear_target()
 				abilities.stop_auto_attack()
-			else:
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.physical_keycode == KEY_TAB and not _dead:
 			Targeting.instance().cycle_target(global_position)
 			get_viewport().set_input_as_handled()
@@ -247,23 +256,103 @@ func _unhandled_input(event: InputEvent) -> void:
 			abilities.try_use_ability(event.physical_keycode - KEY_1)
 
 
-## Left click: select the enemy under the cursor (screen centre while captured); clicking empty ground with a free
-## cursor clears the target (as 2D). Right click: select + start auto-attack.
-func _click_select(mouse_pos: Vector2, attack: bool) -> void:
+## Releases come through _input: the press started over the world, so the release belongs to the camera even if the
+## (hidden) cursor is over a panel by then.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and not event.pressed:
+		if (event.button_index == MOUSE_BUTTON_LEFT and _lmb) or (event.button_index == MOUSE_BUTTON_RIGHT and _rmb):
+			_button_up(event.button_index)
+
+
+func _process(_delta: float) -> void:
+	# a release we never saw (focus lost mid-drag): let go of the camera
+	if _lmb and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_button_up(MOUSE_BUTTON_LEFT, false)
+	if _rmb and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_button_up(MOUSE_BUTTON_RIGHT, false)
+
+
+func _button_down(button: MouseButton, pos: Vector2) -> void:
+	if not (_lmb or _rmb):
+		_press_pos = pos
+		_drag_px = 0.0
+		_chord = false
+		_move_yaw = _pivot.global_rotation.y
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		_chord = true
+	if button == MOUSE_BUTTON_LEFT:
+		_lmb = true
+	else:
+		_rmb = true
+
+
+func _button_up(button: MouseButton, can_click := true) -> void:
+	if button == MOUSE_BUTTON_LEFT:
+		_lmb = false
+	else:
+		_rmb = false
+	if _rmb:
+		return
+	if _lmb:                                       # right let go, left still orbiting: keep the new heading
+		_move_yaw = _pivot.global_rotation.y
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_viewport().warp_mouse(_press_pos)
+	if can_click and not _chord and _drag_px < click_drag_px:
+		_click(button, _press_pos)
+
+
+## Is the camera being turned / orbited with a mouse button?
+func is_mouse_turning() -> bool:
+	return _lmb or _rmb
+
+
+## A click at `pos` (viewport pixels). Left: select the enemy / NPC under the cursor, or clear the target on empty
+## ground. Right: attack an enemy, talk to an NPC / terminal, loot a corpse.
+func _click(button: MouseButton, pos: Vector2) -> void:
 	if _dead:
 		return
-	var free_cursor := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
-	var point := mouse_pos if free_cursor else get_viewport().get_visible_rect().size * 0.5
-	var picked := Targeting.instance().pick(_camera, point)
-	if picked:
-		Targeting.instance().select_target(picked)
-		if attack:
-			abilities.start_auto_attack()
-	elif attack and Targeting.instance().current_target:
+	var tgt := Targeting.instance()
+	var picked := tgt.pick_any(_camera, pos)
+	if button == MOUSE_BUTTON_LEFT:
+		if picked and not picked.is_in_group(&"loot"):
+			tgt.select_target(picked)
+			if not Targeting.is_hostile(picked):
+				abilities.stop_auto_attack()
+		elif picked == null:
+			tgt.clear_target()
+			abilities.stop_auto_attack()
+		return
+	if picked == null:
+		return
+	if Targeting.is_hostile(picked):
+		tgt.select_target(picked)
 		abilities.start_auto_attack()
-	elif free_cursor and not attack:
-		Targeting.instance().clear_target()
-		abilities.stop_auto_attack()
+	elif picked is LootCorpse:
+		_loot(picked)
+	elif picked.is_in_group(&"interactable"):
+		_talk(picked)
+
+
+func _talk(npc: Node) -> void:
+	Targeting.instance().select_target(npc)
+	abilities.stop_auto_attack()
+	if Interaction.instance().dialogue_active:
+		return
+	if Interaction.flat_distance(self, npc) > float(npc.interact_range) + 1.5:
+		QuestLog.instance().notify.emit("You are too far away.", "system")
+		return
+	npc.interact()
+
+
+func _loot(corpse: LootCorpse) -> void:
+	if not corpse.in_reach(self):
+		QuestLog.instance().notify.emit("You are too far away to loot that.", "system")
+		return
+	var window := get_tree().get_first_node_in_group(&"loot_window")
+	if window:
+		window.open(corpse)
 
 
 func _physics_process(delta: float) -> void:
@@ -285,7 +374,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var dir := (_pivot.global_basis * Vector3(input.x, 0.0, input.y))
+	if _lmb and _rmb:
+		input.y = -1.0                                  # both mouse buttons: run forward
+		input = input.limit_length(1.0)
+	if _rmb or not _lmb:
+		_move_yaw = _pivot.global_rotation.y             # left-button orbit alone leaves the heading where it was
+	var dir := Basis(Vector3.UP, _move_yaw) * Vector3(input.x, 0.0, input.y)
 	dir.y = 0.0
 	dir = dir.normalized()
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
@@ -299,6 +393,8 @@ func _physics_process(delta: float) -> void:
 	var target := Targeting.instance().current_target as Node3D
 	if _face_target_time > 0.0 and target and is_instance_valid(target) and dir.length() < 0.1:
 		dir = (target.global_position - global_position) * Vector3(1, 0, 1)     # turn to shoot when standing still
+	elif _rmb and dir.length() < 0.1:
+		dir = -_pivot.global_basis.z * Vector3(1, 0, 1)                         # right-button turn: face the camera way
 	if dir.length() > 0.1:
 		var local_dir := global_basis.inverse() * dir     # Visual's yaw is relative to the body
 		var yaw := atan2(-local_dir.x, -local_dir.z)

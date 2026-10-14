@@ -3,7 +3,8 @@ extends SceneTree
 ## Uses its own save file (deleted afterwards). Covers: the zone model in the test scene with collision (ground under
 ## every point of interest, boundary walls), the whole-zone navmesh (paths from the gate to every camp / POI and
 ## across the zone), drone camps at every DroneSpawn_ marker (types, distance levels, spawned on their markers, no
-## overlap with the starter camps), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
+## overlap with the starter camps), the wild mobs (off the roads and away from the campfire / worker camp, denser and
+## tougher further out, camps and roamers), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
 ## zone map (M), and the zone-wide atmosphere (dust pool, smoke, beacon pulses).
 
 const SAVE := "user://verify_zone_save.json"
@@ -132,13 +133,72 @@ func _run() -> void:
 				on_marker += 1
 	_check(spawned > 0 and on_marker == spawned, "zone drones spawned on their markers at the camp level (%d/%d)" % [on_marker, spawned])
 	# (the cavern's Brood camps are checked by verify_cave.gd)
-	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n) 			and not String(n.name).begins_with("Brood_"))
+	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n) \
+			and not String(n.name).begins_with("Brood_") and not String(n.name).begins_with("Wild_"))
 	var clash := false
 	for s: EnemySpawnPoint in starters:
 		clash = clash or s.enemy_type != "sentry_drone"
 		for z: EnemySpawnPoint in zone_camps:
 			clash = clash or MapMarkers.flat(s.position).distance_to(MapMarkers.flat(z.position)) < 40.0
 	_check(starters.size() == 3 and not clash, "old wreck camps: 3 Sentry camps kept, Gun / Heavy camps moved out, none near a zone camp")
+
+	print("[zone] ---- wild mobs (tools/place_mobs.gd -> data/mob_spawns.json)")
+	var pm: GDScript = load("res://tools/place_mobs.gd")
+	var wild := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and String(n.name).begins_with("Wild_"))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/mob_spawns.json"))
+	var wild_mobs := 0
+	var wild_alive := 0
+	for sp: EnemySpawnPoint in wild:
+		wild_mobs += sp.count
+		wild_alive += sp.alive_count()
+	_check(wild.size() == data["wild"].size() and wild.size() >= 40 and wild_alive == wild_mobs,
+		"%d wild spawn points from mob_spawns.json, all %d mobs up" % [wild.size(), wild_mobs])
+	var bad := PackedStringArray()
+	var quest_camps := zone_camps + enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and String(n.name).begins_with("Brood_"))
+	for sp: EnemySpawnPoint in wild + starters:
+		var c := MapMarkers.flat(sp.position)
+		var aggro := float(EnemyTypes.get_enemy_data(sp.enemy_type).get("aggro_radius", 12.0))
+		var gap := sp.radius + (sp.wander_radius if sp.wander_radius > 0.0 else 5.0) + aggro
+		for line: Array in pm.ROADS:
+			for i in line.size() - 1:
+				if Geometry2D.get_closest_point_to_segment(c, line[i], line[i + 1]).distance_to(c) < gap:
+					bad.append("%s %.0f m from a road" % [sp.name, Geometry2D.get_closest_point_to_segment(c, line[i], line[i + 1]).distance_to(c)])
+		for s: Array in pm.SAFE_SPOTS:
+			if c.distance_to(s[0]) < float(s[1]):
+				bad.append("%s near the campfire / worker camp" % sp.name)
+		if wild.has(sp):
+			if c.length() < pm.WILD_MIN:
+				bad.append("%s %.0f m from the station" % [sp.name, c.length()])
+			for q: EnemySpawnPoint in quest_camps:
+				if c.distance_to(MapMarkers.flat(q.position)) < pm.CAMP_CLEARANCE:
+					bad.append("%s crowds %s" % [sp.name, q.name])
+	_check(bad.is_empty(), "no hostiles near the roads, the gate campfire or the worker camp; wild mobs clear of the station and the quest camps %s" % [bad])
+	# density (mobs per hectare) and difficulty rise with distance from the station
+	var n_near := 0
+	var n_far := 0
+	var lv_near := []
+	var lv_far := []
+	for sp: EnemySpawnPoint in wild:
+		var d := MapMarkers.flat(sp.position).length()
+		if d < 180.0:
+			n_near += sp.count
+			lv_near.append(sp.level_override)
+		elif d < 280.0:
+			n_far += sp.count
+			lv_far.append(sp.level_override)
+	var dens_near := n_near / (PI * (180.0 * 180.0 - 105.0 * 105.0) / 10000.0)
+	var dens_far := n_far / (PI * (280.0 * 280.0 - 180.0 * 180.0) / 10000.0)
+	var avg := func(a: Array) -> float: return a.reduce(func(s: float, v: int) -> float: return s + v, 0.0) / maxf(a.size(), 1)
+	_check(dens_far > dens_near * 1.3 and avg.call(lv_far) > avg.call(lv_near),
+		"denser and tougher further out: %.2f -> %.2f mobs/ha, level %.1f -> %.1f (105-180 m -> 180-280 m)"
+			% [dens_near, dens_far, avg.call(lv_near), avg.call(lv_far)])
+	var kinds := {}
+	var roamers := 0
+	for sp: EnemySpawnPoint in wild:
+		kinds[sp.enemy_type] = true
+		roamers += int(sp.count == 1 and sp.wander_radius >= 12.0)
+	_check(kinds.has("rust_widow") and kinds.has("ashback") and kinds.has("gun_drone") and roamers >= 10,
+		"camps and roaming solo mobs (%d roamers): %s" % [roamers, kinds.keys()])
 
 	print("[zone] ---- POI triggers + quests")
 	var triggers := get_nodes_in_group(&"quest_location").filter(func(t: Node) -> bool: return not String(t.get("display_name")).is_empty())

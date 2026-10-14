@@ -31,7 +31,6 @@ var _track_btn: Button
 var _selected_quest := ""
 var _group_collapsed := {}
 var _quest_btns := {}
-var _restore_capture := false
 var _log: QuestLog
 
 
@@ -68,16 +67,10 @@ func toggle() -> void:
 	else:
 		panel.visible = true
 		_refresh_quests_pane()
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_restore_capture = true
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func close() -> void:
 	panel.visible = false
-	if _restore_capture:
-		_restore_capture = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _input(event: InputEvent) -> void:

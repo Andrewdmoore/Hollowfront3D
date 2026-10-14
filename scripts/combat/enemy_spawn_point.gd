@@ -11,6 +11,9 @@ const WORLD_LAYER := 1
 @export var radius := 0.0
 @export var level_override := 0
 @export var respawn_time := 30.0
+## How far each enemy wanders from where it spawned (0 = the type default, enemy_types.json wander_radius). Roaming
+## solo mobs use a large one.
+@export var wander_radius := 0.0
 
 var drones: Array = []
 
@@ -28,6 +31,7 @@ func _spawn_slot(index: int) -> void:
 	drone.name = "%s_%s_%d" % [name, enemy_type, index + 1]
 	drone.enemy_type = enemy_type
 	drone.level = level_override
+	drone.wander_radius = wander_radius
 	var angle := TAU * (index + randf() * 0.6) / maxf(count, 1)
 	var offset := Vector3(cos(angle), 0, sin(angle)) * (radius * randf_range(0.4, 1.0) if radius > 0.0 else 0.0)
 	var p := global_position + offset
