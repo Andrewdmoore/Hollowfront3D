@@ -1,10 +1,10 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://bys3ko8ixbuga"]
 
-[ext_resource type="FontFile" path="res://assets/ui/fonts/Rajdhani-Bold.ttf" id="1_2t3ff"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/ChakraPetch-SemiBold.ttf" id="2_x27uq"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/Rajdhani-SemiBold.ttf" id="3_k4cr1"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/ShareTechMono-Regular.ttf" id="4_g2k3a"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/Rajdhani-Medium.ttf" id="5_jjarc"]
+[ext_resource type="FontFile" uid="uid://7wsr3plhbgst" path="res://assets/ui/fonts/Rajdhani-Bold.ttf" id="1_2t3ff"]
+[ext_resource type="FontFile" uid="uid://bv5ws7a51obid" path="res://assets/ui/fonts/ChakraPetch-SemiBold.ttf" id="2_x27uq"]
+[ext_resource type="FontFile" uid="uid://dbua53i5u6sl5" path="res://assets/ui/fonts/Rajdhani-SemiBold.ttf" id="3_k4cr1"]
+[ext_resource type="FontFile" uid="uid://dvri13moo7oot" path="res://assets/ui/fonts/ShareTechMono-Regular.ttf" id="4_g2k3a"]
+[ext_resource type="FontFile" uid="uid://6qn4m1atmdpb" path="res://assets/ui/fonts/Rajdhani-Medium.ttf" id="5_jjarc"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e1g2j"]
 content_margin_left = 14.0

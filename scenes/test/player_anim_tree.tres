@@ -1,4 +1,4 @@
-[gd_resource type="AnimationNodeBlendTree" format=3]
+[gd_resource type="AnimationNodeBlendTree" format=3 uid="uid://gib1pigluwsq"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_bae04"]
 animation = &"Death"
