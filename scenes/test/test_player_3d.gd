@@ -7,8 +7,10 @@ extends CharacterBody3D
 ## what's under the cursor (Targeting.pick_any): left-click selects an enemy or NPC (empty ground clears the target);
 ## right-click on an enemy selects it + starts auto-attack, on an NPC / terminal talks to it, on a lootable corpse
 ## opens the loot window. Tab cycles targets, 1-9 use ability-bar slots, Esc clears the target.
-## Stats come from the class in data/classes.json ([player] class in data/npc_roster.cfg); the AbilitySystem child
-## ("Abilities") holds the bar, cooldowns and auto-attack. Dying respawns you at PlayerSpawn_Gate.
+## Stats come from the class in data/classes.json ([player] class in data/npc_roster.cfg) plus equipped gear
+## (QuestLog.gear; the class's starter weapon is equipped when the weapon slot is empty); the class resource
+## (Focus / Rage / Energy) is a ResourcePool; the AbilitySystem child ("Abilities") holds the bar, casts, cooldowns,
+## buffs, DoTs and auto-attack. Taking damage or moving interrupts a cast. Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
 ## The character model is the single child Visual/Model. At startup it is (re)built from the [player] section of
 ## data/npc_roster.cfg via CharacterCatalog, so changing models is a config edit; any humanoid-retargeted model
@@ -55,6 +57,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 var stats: PlayerStats
 var abilities: AbilitySystem
+## The class resource (Focus / Rage / Energy).
+var resource: ResourcePool
 var health := 100.0
 var max_health := 100.0
 var _dead := false
@@ -92,15 +96,31 @@ func _ready() -> void:
 	_setup_air_clips()
 	_anim.active = true
 	stats = PlayerStats.new(String(CharacterCatalog.get_value(character_section, "class", "operator")) if character_section != "" else "operator")
-	stats.recompute(QuestLog.instance().xp)
+	var ql := QuestLog.instance()
+	_equip_starter_weapon()
+	stats.recompute(ql.xp, ql.gear)
 	max_health = stats.max_health
 	health = max_health
+	resource = ResourcePool.new(stats.resource_data(), stats.resource_max)
 	abilities = AbilitySystem.new()
 	abilities.name = "Abilities"
 	abilities.caster = self
 	add_child(abilities)
-	abilities.load_class(stats.class_data)
-	QuestLog.instance().stats_changed.connect(_on_progress_changed)
+	abilities.load_class(stats)
+	ql.stats_changed.connect(_on_progress_changed)
+	ql.equipment_changed.connect(_on_gear_changed)
+	ql.progress_reset.connect(_on_progress_reset)
+
+
+## The class's starter weapon (data/classes.json starter_weapon), if the weapon slot is empty (as 2D).
+func _equip_starter_weapon() -> void:
+	var sw: Dictionary = stats.class_data.get("starter_weapon", {})
+	if sw.is_empty() or QuestLog.instance().gear.get_item("primary_weapon") != null:
+		return
+	var d := sw.duplicate()
+	d["slot_type"] = "primary_weapon"
+	d["rarity"] = Item.Rarity.POOR
+	QuestLog.instance().gear.equip_new(Item.from_dict(d))
 
 
 func is_dead() -> bool:
@@ -119,16 +139,17 @@ func muzzle_position() -> Vector3:
 	return global_position + Vector3.UP * 1.35 + (-_visual.global_basis.z) * 0.4
 
 
-## AbilitySystem callback for every shot: animation, tracer, turn to face the target.
-func on_shot(target: Node, is_ability: bool) -> void:
+## AbilitySystem callback for every shot: animation, tracer (in the ability's colour), turn to face the target.
+func on_shot(target: Node, is_ability: bool, color := Color()) -> void:
 	_since_combat = 0.0
 	_face_target_time = 0.8
 	_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
 	_anim.set("parameters/shoot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else (target as Node3D).global_position
 	if is_ability:
-		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, Color(1.0, 0.45, 0.2), 0.07, 0.18)
-		CombatFX.sparks(get_tree().current_scene, to, 18, Color(1.0, 0.5, 0.2), 4.0, 0.45)
+		var c := color if color != Color() else Color(1.0, 0.45, 0.2)
+		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, c, 0.07, 0.18)
+		CombatFX.sparks(get_tree().current_scene, to, 18, c, 4.0, 0.45)
 	else:
 		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, Color(1.0, 0.92, 0.6), 0.025, 0.07)
 		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.8, 0.4), 2.5, 0.3)
@@ -138,6 +159,9 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null) 
 	if _dead:
 		return
 	_since_combat = 0.0
+	amount = roundf(amount * (1.0 - abilities.damage_reduction()))
+	abilities.interrupt_cast()
+	resource.on_damage_taken()
 	health = maxf(health - amount, 0.0)
 	FloatingText3D.spawn_player_hit(self, aim_point() + Vector3.UP * 0.8, amount)
 	health_changed.emit(health, max_health)
@@ -174,6 +198,7 @@ func respawn() -> void:
 		global_transform = spawn.global_transform
 	velocity = Vector3.ZERO
 	health = max_health
+	resource.set_current(resource.maximum * float(stats.resource_data().get("start_fraction", 1.0)))
 	_dead = false
 	anim_dead = false
 	_since_combat = 99.0
@@ -182,11 +207,35 @@ func respawn() -> void:
 
 func _on_progress_changed() -> void:
 	var old := stats.level
-	if stats.recompute(QuestLog.instance().xp) and stats.level > old:
+	if stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear) and stats.level > old:
 		max_health = stats.max_health
 		health = max_health
+		resource.set_maximum(stats.resource_max)
 		QuestLog.instance().notify.emit("You reached level %d!" % stats.level, "system")
+		for a in abilities.newly_unlocked(old, stats.level):
+			QuestLog.instance().notify.emit("New ability: %s. Drag it from your spellbook (P) onto your bar." % a.ability_name, "system")
 		health_changed.emit(health, max_health)
+
+
+## New game (QuestLog.reset()): back to level 1 with the starter weapon, the default bar and a fresh resource.
+func _on_progress_reset() -> void:
+	_equip_starter_weapon()
+	stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear)
+	max_health = stats.max_health
+	health = max_health
+	resource = ResourcePool.new(stats.resource_data(), stats.resource_max)
+	abilities.load_class(stats)
+	health_changed.emit(health, max_health)
+
+
+## Gear changed: attributes, max health and the resource max follow (health keeps its fraction).
+func _on_gear_changed() -> void:
+	var frac := health / maxf(max_health, 1.0)
+	stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear)
+	max_health = stats.max_health
+	health = clampf(max_health * frac, 1.0, max_health) if not _dead else health
+	resource.set_maximum(stats.resource_max)
+	health_changed.emit(health, max_health)
 
 
 ## Replaces Visual/Model with a catalog model (no-op if it's already that scene, apart from re-fitting it).
@@ -360,6 +409,8 @@ func _physics_process(delta: float) -> void:
 	_face_target_time = maxf(_face_target_time - delta, 0.0)
 	if not _dead and _since_combat > 6.0 and health < max_health:
 		heal(max_health * out_of_combat_regen * delta)
+	if not _dead:
+		resource.process(delta)
 	if _dead:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
@@ -372,6 +423,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	elif Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active:   # Space advances dialogue
 		velocity.y = jump_velocity
+		abilities.interrupt_cast()
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _lmb and _rmb:
@@ -382,7 +434,11 @@ func _physics_process(delta: float) -> void:
 	var dir := Basis(Vector3.UP, _move_yaw) * Vector3(input.x, 0.0, input.y)
 	dir.y = 0.0
 	dir = dir.normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	if dir.length() > 0.1:
+		abilities.interrupt_cast()                       # moving breaks a cast (WoW)
+	elif abilities.is_casting():
+		_face_target_time = maxf(_face_target_time, 0.2)  # face the target while charging
+	var speed := (sprint_speed if Input.is_action_pressed("sprint") else walk_speed) * abilities.speed_multiplier()
 	var move := dir * speed
 	velocity.x = move_toward(velocity.x, move.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, move.z, acceleration * delta)

@@ -2,16 +2,24 @@ class_name ActionSlot
 extends Control
 ## One action-bar button: dark chamfered well, the ability's colour plate with its initials, a clockwise cooldown
 ## sweep (WoW style) with the seconds left, the keybind top-left and the name along the bottom. Tints: "range" (red,
-## target out of reach) and "resource" (blue, not enough Focus / Rage / Energy).
+## target out of reach), "resource" (blue, not enough Focus / Rage / Energy), "locked" (grey, level too low); an
+## amber glow while its buff / DoT runs or it's being cast. As the 2D ability_slot.gd: left-click uses it, drag it to
+## another slot to swap, drag it off the bar to clear the slot, drop a spellbook ability on it to place it there.
+## Hover for the ability tooltip.
 
 const CHAMFER := 6.0
 
 var ability: Ability
+## Bar slot index and the AbilitySystem it shows (set by the HUD).
+var index := 0
+var system: AbilitySystem
 var key_text := "1"
 ## 0 = ready .. 1 = full cooldown left.
 var cd_frac := 0.0
 var cd_text := ""
 var tint := ""
+var glow := false
+var _dragging_self := false
 
 var _key: Label
 var _cd: Label
@@ -20,7 +28,7 @@ var _glyph: Label
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(64, 64)
 
 
@@ -46,7 +54,7 @@ func _ready() -> void:
 
 func set_ability(a: Ability) -> void:
 	ability = a
-	tooltip_text = ("%s\n%s" % [a.ability_name, a.description]) if a else ""
+	tooltip_text = a.ability_name if a else ""       # non-empty: Godot asks _make_custom_tooltip() for the panel
 	_name.text = a.ability_name if a else ""
 	var initials := ""
 	if a:
@@ -64,6 +72,62 @@ func set_state(frac: float, text: String, new_tint: String) -> void:
 	if _cd.text != text:
 		_cd.text = text
 		_glyph.modulate.a = 0.35 if text != "" else 1.0      # the seconds read over the initials
+
+
+func set_glow(on: bool) -> void:
+	if on != glow:
+		glow = on
+		queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and system and ability:
+		system.try_use_ability(index)
+		accept_event()
+
+
+func _make_custom_tooltip(_for_text: String) -> Object:
+	if ability == null:
+		return null
+	var caster = system.caster if system else null
+	return ability.tooltip(caster.stats if caster else null, caster.resource.display_name if caster else "Focus",
+			caster.stats.level if caster else 99)
+
+
+func _get_drag_data(_pos: Vector2) -> Variant:
+	if ability == null or system == null:
+		return null
+	set_drag_preview(ActionSlot.drag_preview(ability))
+	_dragging_self = true
+	return {"source": "bar", "index": index, "ability": ability}
+
+
+func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
+	return system != null and data is Dictionary and data.get("ability") is Ability
+
+
+func _drop_data(_pos: Vector2, data: Variant) -> void:
+	if data.source == "bar":
+		system.swap_slots(index, int(data.index))
+	else:
+		system.set_slot(index, data.ability)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _dragging_self:
+		_dragging_self = false
+		if not get_viewport().gui_is_drag_successful() and system:
+			system.clear_slot(index)          # dragged off the bar
+
+
+## The icon that follows the mouse while dragging an ability (spellbook or bar).
+static func drag_preview(a: Ability) -> Control:
+	var p := ActionSlot.new()
+	p.size = Vector2(56, 56)
+	p.modulate.a = 0.85
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.ready.connect(p.set_ability.bind(a))
+	return p
 
 
 func _chamfer(r: Rect2, c: float) -> PackedVector2Array:
@@ -97,10 +161,14 @@ func _draw() -> void:
 		draw_colored_polygon(inner, Color(0.85, 0.12, 0.08, 0.38))
 	elif tint == "resource":
 		draw_colored_polygon(inner, Color(0.15, 0.3, 0.9, 0.42))
+	elif tint == "locked":
+		draw_colored_polygon(inner, Color(0.1, 0.1, 0.1, 0.65))
 	var border := outer.duplicate()
 	border.append(outer[0])
 	draw_polyline(border, UIKit.METAL_DARK, 3.0)
 	draw_polyline(border, UIKit.METAL_LIGHT if ability else UIKit.METAL, 1.0)
+	if glow:
+		draw_polyline(border, Color(UIKit.AMBER, 0.9), 2.5)
 
 
 ## Dark pie covering the remaining fraction, clockwise from 12 o'clock, clipped to the slot square.

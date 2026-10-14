@@ -1,7 +1,7 @@
 extends SceneTree
 ## Builds res://scenes/test/outpost_test.tscn (environment, outpost + terrain, the Ashen Reaches zone around them, lamps,
 ## player, NPCs, dialogue UI, atmosphere effects, quest HUD / journal, zone point-of-interest triggers and quest
-## pickups, navigation mesh, drone camps and wild mobs, combat HUD, minimap and zone map, bags and loot window).
+## pickups, navigation mesh, drone camps and wild mobs, combat HUD, minimap and zone map, spellbook, bags and loot window).
 ## The player scene (test_player_3d.tscn) is maintained by hand and only instanced here; _build_player() is the
 ## original capsule prototype and is no longer called.
 ## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
@@ -365,6 +365,11 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	sheet.name = "CharacterSheet"
 	sheet.set_script(load("res://scripts/ui/character_sheet.gd"))
 	_own(sheet, root, root)
+	# --- spellbook (P): drag abilities onto the action bar
+	var book := CanvasLayer.new()
+	book.name = "Spellbook"
+	book.set_script(load("res://scripts/ui/spellbook.gd"))
+	_own(book, root, root)
 	# --- bags (B) and the loot window (right-click a corpse)
 	var bags := CanvasLayer.new()
 	bags.name = "Bags"

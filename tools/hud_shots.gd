@@ -64,7 +64,7 @@ func _run(dir: String, suffix: String) -> void:
 	_player.health = _player.max_health * 0.72
 	var hud := _scene.get_node("CombatHud")
 	await _frames(20)
-	_player.abilities.cooldowns[0] = _player.abilities.slots[0].cooldown * 0.6
+	_player.abilities.set_cooldown(_player.abilities.slots[0], _player.abilities.slots[0].cooldown * 0.6)
 	hud._xp_bar._set_hover(true)
 	await _frames(3)
 	await _shot(dir.path_join("hud_combat%s.png" % suffix))

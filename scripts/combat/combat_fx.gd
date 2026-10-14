@@ -106,6 +106,35 @@ static func smoke(parent: Node, at: Vector3, amount := 10, life := 2.2) -> GPUPa
 	return p
 
 
+## Holo-Decoy: a flickering translucent figure where the caster stood, fading over `life` seconds.
+static func hologram(parent: Node, at: Vector3, color: Color, life := 4.0) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HoloDecoy"
+	parent.add_child(root)
+	root.global_position = at
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(color, 0.35)
+	for part in [[CapsuleMesh.new(), Vector3(0, 0.95, 0), Vector3(0.62, 1.0, 0.62)], [SphereMesh.new(), Vector3(0, 1.72, 0), Vector3(0.22, 0.24, 0.22)]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = part[0]
+		mi.position = part[1]
+		mi.scale = part[2]
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	sparks(parent, at + Vector3.UP * 1.0, 24, color, 3.0, 0.6)
+	var tw := root.create_tween()
+	for i in int(life / 0.25):         # flicker
+		tw.tween_property(m, "albedo_color:a", 0.2 + 0.2 * float(i % 2), 0.25)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.4)
+	tw.tween_callback(root.queue_free)
+	return root
+
+
 ## Looping gold glints rising over a lootable corpse (LootCorpse); the caller frees it.
 static func sparkle(parent: Node, at: Vector3, radius := 0.6) -> GPUParticles3D:
 	var p := GPUParticles3D.new()

@@ -2,7 +2,7 @@ class_name BagsPanel
 extends CanvasLayer
 ## The bags (ported from the 2D bag.gd), toggled with B ("toggle_bags"; Esc closes): the Inventory's 20 slots in a
 ## 5 x 4 grid, quest items below, Credits at the bottom. Hover for the item tooltip, right-click a consumable to use
-## it. Bottom right, above the XP bar, like WoW's backpack.
+## it or gear to equip it, drag gear onto the character sheet's slots. Bottom right, above the XP bar, like WoW's backpack.
 
 const COLUMNS := 5
 const SLOT := 60.0
@@ -138,4 +138,4 @@ func _refresh() -> void:
 
 func _on_slot_pressed(s: ItemSlot, button: MouseButton) -> void:
 	if button == MOUSE_BUTTON_RIGHT and s.index >= 0:
-		QuestLog.instance().bags.use_item(s.index, get_tree().get_first_node_in_group(&"player"))
+		ItemSlot.activate(s.index, get_tree().get_first_node_in_group(&"player"))

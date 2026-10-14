@@ -14,6 +14,9 @@ extends CharacterBody3D
 ## share a budget of QUERIES_PER_FRAME: on the ~50k-polygon Ashen Reaches navmesh one query costs ~2 ms, and a
 ## NavigationAgent3D per drone did that work far more often.
 ## Collision: layer ENEMY_LAYER (picked by Targeting), mask = world only.
+## Control effects (ported from 2D enemy.gd): apply_slow() (the stronger slow wins, refreshes), apply_root() (can't
+## move, still attacks), apply_freeze() (can't move or attack); a blue chill tint shows while any is on. Holo-Decoy:
+## ignore_target() keeps the player off this drone's aggro list for a few seconds after drop_aggro_on().
 ## Ground creatures (type locomotion "ground": the Brood and frontier wildlife) use the same AI but walk on the ground
 ## and play their model's clips: Idle / Walk / Run by speed, Attack (the blow lands STRIKE_AT through the clip), Hit
 ## when damaged, Death leaves a corpse (a LootCorpse, like the drones' wrecks).
@@ -106,6 +109,14 @@ var _last_path_target := Vector3.INF
 var _killer: Node = null
 var _anim: AnimationPlayer
 var _anim_lock := 0.0
+# control effects (seconds left) and the active slow's strength
+var _slow_timer := 0.0
+var _slow_amount := 0.0
+var _root_timer := 0.0
+var _freeze_timer := 0.0
+var _chill_mat: StandardMaterial3D
+## instance id -> seconds this drone won't aggro on that node (Holo-Decoy)
+var _ignore: Dictionary = {}
 
 
 func _ready() -> void:
@@ -178,6 +189,8 @@ func _ready() -> void:
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flash_mat.albedo_color = Color(1, 1, 1, 0.55)
+	_chill_mat = _flash_mat.duplicate() as StandardMaterial3D
+	_chill_mat.albedo_color = Color(0.45, 0.75, 1.0, 0.35)
 
 	_query.path_search_max_polygons = PATH_SEARCH_MAX_POLYGONS
 	_query.path_search_max_distance = PATH_SEARCH_MAX_DISTANCE
@@ -206,6 +219,7 @@ func get_health_fraction() -> float:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	_tick_control(delta)
 	if state == State.IDLE:
 		_dormant_check -= delta
 		if _dormant_check <= 0.0:
@@ -244,7 +258,7 @@ func _process_idle(delta: float) -> void:
 	if _wander_timer <= 0.0 or _flat(global_position, _wander_target) < WANDER_ARRIVE:
 		_pick_new_wander_target()
 	if _flat(global_position, _wander_target) > WANDER_ARRIVE:
-		_move_toward(_wander_target, move_speed * WANDER_SPEED_FACTOR)
+		_move_toward(_wander_target, _speed() * WANDER_SPEED_FACTOR)
 	else:
 		_move_toward(global_position, 0.0)
 
@@ -257,20 +271,22 @@ func _process_aggro(delta: float) -> void:
 	var distance := _flat(global_position, target.global_position)
 	if behavior == "ranged_kiter":
 		if distance > attack_range:
-			_move_toward(target.global_position, move_speed)
+			_move_toward(target.global_position, _speed())
 			_attack_timer = 0.0
 			return
 		if distance < preferred_range:
 			var away := (global_position - target.global_position) * Vector3(1, 0, 1)
-			_move_toward(global_position + away.normalized() * 2.0, move_speed)
+			_move_toward(global_position + away.normalized() * 2.0, _speed())
 		else:
 			_move_toward(global_position, 0.0)
 	else:
 		if distance > attack_range:
-			_move_toward(target.global_position, move_speed)
+			_move_toward(target.global_position, _speed())
 			_attack_timer = 0.0
 			return
 		_move_toward(global_position, 0.0)
+	if _freeze_timer > 0.0:
+		return                          # frozen: no attacks either
 	_attack_timer += delta
 	if _attack_timer >= attack_interval:
 		_attack_timer = 0.0
@@ -286,14 +302,14 @@ func _process_returning(_delta: float) -> void:
 		_move_toward(global_position, 0.0)
 		_enter_idle()
 		return
-	_move_toward(spawn_position, move_speed * 1.25)
+	_move_toward(spawn_position, _speed() * 1.25)
 
 
 # ------------------------------------------------------------------ targets / threat (as 2D)
 
 func _find_aggro_target() -> Node3D:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null or (player.has_method("is_dead") and player.is_dead()):
+	if player == null or (player.has_method("is_dead") and player.is_dead()) or _ignore.has(player.get_instance_id()):
 		return null
 	if global_position.distance_to(player.global_position) <= aggro_radius:
 		return player
@@ -345,11 +361,97 @@ func _pick_new_wander_target() -> void:
 	_wander_timer = randf_range(2.0, 5.0)
 
 
-## Drops `node` from the threat table (e.g. the player died or respawned); returns home if nobody is left.
+## Drops `node` from the threat table (e.g. the player died or respawned, Holo-Decoy); returns home if nobody is left.
 func drop_aggro_on(node: Node) -> void:
 	threat_table.erase(node.get_instance_id())
 	if threat_table.is_empty() and state == State.AGGRO:
 		_enter_returning()
+
+
+func has_threat_on(node: Node) -> bool:
+	return threat_table.has(node.get_instance_id())
+
+
+## Extra threat (bonus_threat_multiplier abilities).
+func add_threat(node: Node, amount: float) -> void:
+	threat_table[node.get_instance_id()] = float(threat_table.get(node.get_instance_id(), 0.0)) + amount
+
+
+## Something hit us without damage yet (a DoT's first tick is still to come): fight it.
+func notice(node: Node3D) -> void:
+	if state == State.DEAD:
+		return
+	_ignore.erase(node.get_instance_id())
+	if not threat_table.has(node.get_instance_id()):
+		threat_table[node.get_instance_id()] = INITIAL_AGGRO_THREAT
+	if state != State.AGGRO:
+		_enter_aggro(node)
+
+
+## Won't aggro on `node` for `seconds` (Holo-Decoy: it chases the decoy instead). Hitting it again ends that.
+func ignore_target(node: Node, seconds: float) -> void:
+	_ignore[node.get_instance_id()] = seconds
+
+
+# ------------------------------------------------------------------ control effects (as 2D enemy.gd)
+
+## The stronger slow wins; the same or stronger refreshes the duration, a weaker one is ignored.
+func apply_slow(amount: float, duration: float) -> void:
+	if state == State.DEAD or (_slow_timer > 0.0 and amount < _slow_amount):
+		return
+	_slow_amount = amount
+	_slow_timer = duration
+	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Slowed", Color(0.55, 0.8, 1.0))
+
+
+## Can't move, can still attack.
+func apply_root(duration: float) -> void:
+	if state == State.DEAD:
+		return
+	_root_timer = maxf(_root_timer, duration)
+	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Rooted", Color(0.55, 0.8, 1.0))
+
+
+## Can't move or attack. Overrides slow / root while it lasts; they keep ticking underneath.
+func apply_freeze(duration: float) -> void:
+	if state == State.DEAD:
+		return
+	_freeze_timer = maxf(_freeze_timer, duration)
+	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Frozen", Color(0.55, 0.8, 1.0))
+
+
+func is_controlled() -> bool:
+	return _slow_timer > 0.0 or _root_timer > 0.0 or _freeze_timer > 0.0
+
+
+func is_hard_controlled() -> bool:
+	return _root_timer > 0.0 or _freeze_timer > 0.0
+
+
+## Seconds left: {"slow", "slow_amount", "root", "freeze"} (target frame debuffs, tests).
+func control_state() -> Dictionary:
+	return {"slow": _slow_timer, "slow_amount": _slow_amount, "root": _root_timer, "freeze": _freeze_timer}
+
+
+## Move speed now: 0 while rooted / frozen, slowed by the active slow.
+func _speed() -> float:
+	if _root_timer > 0.0 or _freeze_timer > 0.0:
+		return 0.0
+	return move_speed * (1.0 - _slow_amount if _slow_timer > 0.0 else 1.0)
+
+
+func _tick_control(delta: float) -> void:
+	_root_timer = maxf(_root_timer - delta, 0.0)
+	_freeze_timer = maxf(_freeze_timer - delta, 0.0)
+	if _slow_timer > 0.0:
+		_slow_timer -= delta
+		if _slow_timer <= 0.0:
+			_slow_timer = 0.0
+			_slow_amount = 0.0
+	for k in _ignore.keys():
+		_ignore[k] -= delta
+		if _ignore[k] <= 0.0:
+			_ignore.erase(k)
 
 
 func _attack(target: Node3D) -> void:
@@ -413,6 +515,7 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 	_flash_timer = FLASH_TIME
 	if source:
 		threat_table[source.get_instance_id()] = float(threat_table.get(source.get_instance_id(), 0.0)) + amount
+		_ignore.erase(source.get_instance_id())
 		_killer = source
 	_update_bar()
 	if ground and health > 0.0 and _anim and _anim.current_animation != "Attack":
@@ -450,6 +553,8 @@ func _die() -> void:
 		_drop_wreck(scene, corpse)
 	if by_player:
 		_award_kill_rewards()
+	for s in get_tree().get_nodes_in_group(&"ability_systems"):
+		s.notify_enemy_died(self)          # DoTs on us end (and spreading ones jump)
 	died.emit(self)
 	queue_free()
 
@@ -602,7 +707,7 @@ func _animate(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		_flash_mat.albedo_color.a = 0.55 * clampf(_flash_timer / FLASH_TIME, 0.0, 1.0)
-	var overlay := _flash_mat if _flash_timer > 0.0 else null
+	var overlay := _flash_mat if _flash_timer > 0.0 else (_chill_mat if is_controlled() else null)
 	if _meshes and _meshes[0].material_overlay != overlay:
 		for mi in _meshes:
 			mi.material_overlay = overlay

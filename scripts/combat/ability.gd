@@ -1,26 +1,80 @@
 class_name Ability
 extends Resource
-## One ability-bar entry (ported subset of the 2D ability.gd; same field names so 2D ability data drops in).
-## Built from data/classes.json via Ability.from_dict().
+## One ability (ported from the 2D ability.gd: the same field names, so 2D ability data drops in). Built from
+## data/classes.json via Ability.from_dict(). Distances are metres (2D pixels / 12). AbilitySystem implements the
+## types the Operator uses (damage, damage_over_time, buff, escape) with their slow / root / freeze riders; the rest
+## (aoe_damage, heal, heal_over_time, absorb_shield, trap, ...) warn "not implemented yet" until their class is ported.
 
 @export var ability_name := "Ability"
 @export var icon_color := Color.WHITE
 @export var icon_texture: Texture2D
+## Player level required to use it, or to drag it from the spellbook onto the bar.
 @export var unlock_level := 1
+## Trainer price (2D); unused until trainers are ported (abilities unlock by level alone).
+@export var train_cost := 0
 ## "power" / "precision" / "synapse" / "none": caster stat that scales amount.
 @export var damage_scaling := "none"
-## damage (implemented) / heal / buff / aoe_damage / heal_over_time / toggle / trap (later)
+## damage / damage_over_time / buff / escape (implemented); aoe_damage / heal / heal_over_time / absorb_shield /
+## chain_heal / dot_detonate / dot_pandemic / trap / toggle (later classes)
 @export var type := "damage"
 ## enemy / ally / self
 @export var target_type := "enemy"
+## Damage dealt, health restored, or (over-time types) per tick.
 @export var amount := 10.0
+## Explicit roll range for amount; -1 / -1 = amount +/- AbilitySystem.DEFAULT_SPREAD.
 @export var amount_min := -1.0
 @export var amount_max := -1.0
-## metres
+## metres; 0 = no range check (self abilities)
 @export var cast_range := 30.0
 @export var cooldown := 1.0
+@export var is_toggle := false
+## Seconds to channel before the effect lands (cast bar); 0 = instant. Taking damage, moving or pressing another
+## ability key interrupts it: no effect, no cost, no cooldown.
 @export var cast_time := 0.0
+## Class resource (Rage / Energy / Focus) spent when it lands.
 @export var cost := 0.0
+## aoe_damage
+@export var aoe_radius := 0.0
+@export var aoe_around_self := false
+## buff / over-time duration (s) and tick interval (s)
+@export var duration := 0.0
+@export var tick_interval := 1.0
+## buffs: fraction of incoming damage negated, move speed multiplier, flat crit chance added (0.25 = +25%)
+@export var damage_reduction := 0.0
+@export var speed_multiplier := 1.0
+@export var crit_bonus := 0.0
+## Taunt: radius around the caster that also gets taunted.
+@export var taunt_radius := 0.0
+## Holo-Decoy: every enemy fighting the caster drops it.
+@export var aggro_drop := false
+## Rimeshot-style slow: fraction of move speed removed for slow_duration seconds.
+@export var slow_amount := 0.0
+@export var slow_duration := 0.0
+## Root: can't move but still attacks. Freeze: can't move or attack.
+@export var root_duration := 0.0
+@export var freeze_duration := 0.0
+## trap arm delay (s)
+@export var arm_delay := 0.0
+## Bonus damage multiplier vs rooted / frozen targets.
+@export var hard_cc_bonus := 0.0
+## Extra threat as a multiple of the damage dealt.
+@export var bonus_threat_multiplier := 0.0
+@export var dash_to_target := false
+@export var guaranteed_crit := false
+## Bonus damage multiplier below 30% target health.
+@export var execute_bonus := 0.0
+@export var pull_to_caster := false
+## DoT subtype: "" / "ramp" (grows each tick by ramp_rate up to ramp_cap) / "drain" (heals the caster drain_fraction).
+@export var dot_subtype := ""
+@export var ramp_rate := 0.0
+@export var ramp_cap := 3.0
+@export var drain_fraction := 0.0
+## The DoT jumps to the nearest uninfected enemy within spread_radius when its target dies.
+@export var spreads_on_death := false
+@export var spread_radius := 0.0
+@export var detonate_radius := 0.0
+## Spec route it belongs to (spellbook tab); "" = the class's general abilities.
+@export var spec_id := ""
 @export_multiline var description := ""
 
 
@@ -30,6 +84,74 @@ static func from_dict(d: Dictionary) -> Ability:
 		if key == "icon_color" and d[key] is Array:
 			var c: Array = d[key]
 			a.icon_color = Color(c[0], c[1], c[2], c[3] if c.size() > 3 else 1.0)
+		elif key == "icon_texture" and d[key] is String:
+			a.icon_texture = load(d[key]) if ResourceLoader.exists(d[key]) else null
 		elif key in a:
 			a.set(key, d[key])
 	return a
+
+
+func is_unlocked(level: int) -> bool:
+	return level >= unlock_level
+
+
+## Tooltip lines ([text, colour]) in the 2D tooltip's order: cost / cooldown / range, cast time, what it does (with
+## the caster's scaling stat folded in, as 2D _effect_line()), the description, the level requirement.
+## `stats` may be null (no scaling shown); `resource_name` names the cost.
+func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) -> Array:
+	var lines: Array = []
+	var head := PackedStringArray()
+	if cost > 0.0:
+		head.append("%.0f %s" % [cost, resource_name])
+	if cooldown > 0.0:
+		head.append("%.0fs cooldown" % cooldown if cooldown >= 1.0 else "%.1fs cooldown" % cooldown)
+	if cast_range > 0.0:
+		head.append("%.0f m range" % cast_range)
+	if not head.is_empty():
+		lines.append(["  ·  ".join(head), UIKit.TEXT_DIM])
+	lines.append(["%.1f sec cast" % cast_time if cast_time > 0.0 else "Instant", UIKit.TEXT_DIM])
+	var sm := 1.0 + (stats.stat(damage_scaling) / 100.0 if stats else 0.0)
+	var hit := UIKit.HEALTH_ENEMY.lightened(0.35)
+	var cc := Color(0.5, 0.78, 0.95)
+	match type:
+		"damage":
+			var lo := (amount_min if amount_min >= 0.0 else amount * 0.85) * sm
+			var hi := (amount_max if amount_max >= 0.0 else amount * 1.15) * sm
+			lines.append(["Deals %.0f-%.0f damage" % [lo, hi], hit])
+		"damage_over_time":
+			var ticks := duration / maxf(tick_interval, 0.01)
+			lines.append(["%.0f damage every %.1fs for %.0fs (%.0f total)" % [amount * sm, tick_interval, duration, amount * sm * ticks], hit])
+		"buff", "escape":
+			if crit_bonus > 0.0:
+				lines.append(["+%.0f%% critical hit chance for %.0fs" % [crit_bonus * 100.0, duration], Color(1.0, 0.85, 0.45)])
+			if damage_reduction > 0.0:
+				lines.append(["-%.0f%% damage taken for %.0fs" % [damage_reduction * 100.0, duration], cc])
+			if speed_multiplier != 1.0:
+				lines.append(["%+.0f%% move speed for %.0fs" % [(speed_multiplier - 1.0) * 100.0, duration], Color(1.0, 0.85, 0.45)])
+			if aggro_drop:
+				lines.append(["Drops all enemy aggro", cc])
+	if slow_amount > 0.0:
+		lines.append(["Slows %.0f%% for %.0fs" % [slow_amount * 100.0, slow_duration], cc])
+	if root_duration > 0.0:
+		lines.append(["Roots for %.1fs" % root_duration, cc])
+	if freeze_duration > 0.0:
+		lines.append(["Freezes for %.1fs" % freeze_duration, cc])
+	if description != "":
+		lines.append([description, UIKit.TEXT])
+	if unlock_level > 1:
+		lines.append(["Requires level %d" % unlock_level, UIKit.HEALTH_ENEMY if level < unlock_level else UIKit.TEXT_DIM])
+	return lines
+
+
+## A tooltip panel body (title in the ability colour, then tooltip_lines()), sized for 1080p.
+func tooltip(stats: PlayerStats, resource_name := "Focus", level := 99) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	vb.custom_minimum_size.x = 320
+	vb.add_child(UIKit.label(ability_name, 21, icon_color.lightened(0.15), "head_bold"))
+	for l: Array in tooltip_lines(stats, resource_name, level):
+		var lab := UIKit.label(String(l[0]), 18, l[1], "medium")
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lab.custom_minimum_size.x = 320
+		vb.add_child(lab)
+	return vb

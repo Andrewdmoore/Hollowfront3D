@@ -185,9 +185,16 @@ func _run() -> void:
 		joined = joined and d.state == EnemyDrone.State.AGGRO
 	_check(joined, "camp mates within %.1f m join (social aggro): %s" % [social, ", ".join(report)])
 	_check(FloatingText3D.spawned_total > 0, "floating damage numbers spawn (%d so far)" % FloatingText3D.spawned_total)
+	# Rail Shot has a 1 s cast that damage interrupts: hold the camp still for it (casting: verify_abilities.gd)
+	for d: EnemyDrone in north:
+		if is_instance_valid(d):
+			d.apply_freeze(1.6)
+	await _wait(0.2)
 	_key(KEY_1)                                   # Rail Shot
-	await _wait(0.15)
-	_check(_player.abilities.cooldowns[0] > 0.0, "Rail Shot fired, %.1f s cooldown" % _player.abilities.cooldowns[0])
+	await _wait(0.1)
+	var casting: bool = _player.abilities.is_casting()
+	await _wait(1.05)
+	_check(casting and _player.abilities.cooldowns[0] > 0.0, "Rail Shot cast (1 s) and fired, %.1f s cooldown" % _player.abilities.cooldowns[0])
 	_check(bool(_player.get_node("Visual/AnimationTree").get("parameters/shoot/active")), "shoot animation playing (Gun_Shoot / Run_Shoot one-shot)")
 	var path_len := 0
 	for t in 40:
@@ -221,7 +228,7 @@ func _run() -> void:
 				continue
 			_player.abilities.start_auto_attack()
 		if killed >= 1:
-			_player.abilities.weapon["weapon_damage"] = 400.0    # first kill is legit; speed up the rest
+			_player.abilities.weapon().weapon_damage = 400.0    # first kill is legit; speed up the rest
 		var before := _ql.get_progress("welcome_to_ashfall")
 		await _wait(0.5)
 		killed = _ql.get_progress("welcome_to_ashfall")
@@ -229,7 +236,7 @@ func _run() -> void:
 			print("[combat]   kill %d/5" % killed)
 	_check(_ql.get_state("welcome_to_ashfall") == QuestLog.STATE_COMPLETE, "5 Sentry kills complete Welcome to Ashfall (%d/5)" % killed)
 	_check(_ql.xp > xp0 and _ql.credits == credits0, "kills grant XP (+%.0f); the Credits wait in the corpses (+%d so far)" % [_ql.xp - xp0, _ql.credits - credits0])
-	_player.abilities.weapon["weapon_damage"] = 7.0
+	_player.abilities.weapon().weapon_damage = 7.0
 	_player.abilities.stop_auto_attack()
 	_tgt.clear_target()
 

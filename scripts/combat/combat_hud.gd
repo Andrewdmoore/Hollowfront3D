@@ -1,19 +1,22 @@
 extends CanvasLayer
 ## Combat HUD (1080p base, scales with the window; Hollowfront frontier style, see UIKit):
-##   top left   player frame: portrait slot, level badge, name, health bar, class resource bar (Focus / Rage / Energy
-##              colours; the resource itself isn't ported yet, so it reads full)
+##   top left   player frame: portrait slot, level badge, name, health bar, class resource bar (Focus / Rage / Energy,
+##              in the class's resource colour); below it the active buffs (time left, tooltip)
 ##   next to it target frame: portrait slot, name, level badge in the difficulty colour, category, health with percent,
-##              gold / silver corner trim for bosses / elites
-##   bottom     the 9-slot action bar in a metal frame (keybinds, cooldown sweeps, out-of-range / no-resource tints),
-##              and below it the full-width XP bar (20 segments; hover for "Level X — current/needed (percent)")
+##              gold / silver corner trim for bosses / elites; below it the debuffs you put on it (DoTs, slow / root /
+##              freeze)
+##   bottom     the cast bar (ability colour; "Interrupted" in red), the 9-slot action bar in a metal frame (keybinds,
+##              cooldown + GCD sweeps, out-of-range / no-resource tints, a glow while its buff / DoT runs; click to use,
+##              drag to rearrange, drop spellbook abilities on it, drag off to clear), and below it the full-width XP bar
+##              (20 segments; hover for "Level X — current/needed (percent)")
 ## plus red combat warnings ("Out of range"...) and a small crosshair while the mouse is captured.
 
 const SLOT := 64.0
 const SLOT_GAP := 6.0
 const XP_HEIGHT := 16.0
 const FRAME_SIZE := Vector2(440, 112)
-## Display-only class resource until it's ported (abilities cost nothing yet, see data/classes.json).
-const RESOURCE_MAX := 100.0
+const CAST_W := 380.0
+const AURA := 40.0
 
 var _player: Node
 var _p_level: Label
@@ -36,7 +39,51 @@ var _slots: Array[ActionSlot] = []
 var _xp_bar: XpBar
 var _warning: Label
 var _crosshair: Control
-var _resource := RESOURCE_MAX
+var _cast: Control
+var _cast_bar: ProgressBar
+var _cast_name: Label
+var _cast_time: Label
+var _buff_row: HBoxContainer
+var _debuff_row: HBoxContainer
+
+
+## A buff / debuff icon: chamfered plate in the ability colour with its initials, seconds left below; tooltip.
+class AuraIcon extends Control:
+	var color := Color.WHITE
+	var _glyph: Label
+	var _time: Label
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(AURA, AURA + 16)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_glyph = UIKit.label("", 17, Color(1, 1, 1, 0.95), "head_bold", HORIZONTAL_ALIGNMENT_CENTER)
+		_glyph.position = Vector2.ZERO
+		_glyph.size = Vector2(AURA, AURA)
+		add_child(_glyph)
+		_time = UIKit.label("", 14, UIKit.TEXT, "mono", HORIZONTAL_ALIGNMENT_CENTER)
+		_time.position = Vector2(0, AURA)
+		_time.size = Vector2(AURA, 16)
+		add_child(_time)
+
+	func show_aura(aura_name: String, c: Color, seconds: float, tip: String) -> void:
+		if c != color:
+			color = c
+			queue_redraw()
+		var initials := ""
+		for w in aura_name.replace("-", " ").split(" ", false):
+			initials += w.substr(0, 1)
+		_glyph.text = initials.substr(0, 2).to_upper()
+		_time.text = "%d" % ceili(seconds) if seconds < 60.0 else "%dm" % ceili(seconds / 60.0)
+		tooltip_text = tip
+
+	func _draw() -> void:
+		var c := 5.0
+		var pts := PackedVector2Array([Vector2(c, 0), Vector2(AURA - c, 0), Vector2(AURA, c), Vector2(AURA, AURA - c),
+				Vector2(AURA - c, AURA), Vector2(c, AURA), Vector2(0, AURA - c), Vector2(0, c)])
+		draw_colored_polygon(pts, color.darkened(0.35))
+		pts.append(pts[0])
+		draw_polyline(pts, UIKit.METAL_DARK, 3.0)
+		draw_polyline(pts, color.lightened(0.3), 1.0)
 
 
 ## Portrait well: a texture when there is one, otherwise a head-and-shoulders silhouette in the frame's tint.
@@ -103,6 +150,16 @@ func _ready() -> void:
 	_t_text = _put(_t_bar, UIKit.label("", 18, Color(1, 1, 1), "mono", HORIZONTAL_ALIGNMENT_CENTER), Vector2.ZERO, Vector2(316, 28))
 	_t_pct = _put(_t_panel, UIKit.label("", 15, UIKit.TEXT_DIM, "mono", HORIZONTAL_ALIGNMENT_RIGHT), Vector2(14, 74), Vector2(316, 20))
 	_t_panel.visible = false
+	_buff_row = HBoxContainer.new()
+	_buff_row.name = "Buffs"
+	_buff_row.position = Vector2(24, 20 + FRAME_SIZE.y + 6)
+	_buff_row.add_theme_constant_override("separation", 6)
+	root.add_child(_buff_row)
+	_debuff_row = HBoxContainer.new()
+	_debuff_row.name = "Debuffs"
+	_debuff_row.position = Vector2(484, 20 + FRAME_SIZE.y + 6)
+	_debuff_row.add_theme_constant_override("separation", 6)
+	root.add_child(_debuff_row)
 
 	# ---- action bar (bottom centre) and the XP bar below it
 	var count := AbilitySystem.SLOT_COUNT
@@ -124,6 +181,7 @@ func _ready() -> void:
 	for i in count:
 		var s := ActionSlot.new()
 		s.name = "Slot%d" % (i + 1)
+		s.index = i
 		s.key_text = str(i + 1)
 		s.position = Vector2(16 + i * (SLOT + SLOT_GAP), 15)
 		s.size = Vector2(SLOT, SLOT)
@@ -137,6 +195,26 @@ func _ready() -> void:
 	_xp_bar.anchor_bottom = 1.0
 	_xp_bar.offset_top = -XP_HEIGHT
 	root.add_child(_xp_bar)
+
+	# ---- cast bar (above the action bar)
+	_cast = Control.new()
+	_cast.name = "CastBar"
+	_cast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast.anchor_left = 0.5
+	_cast.anchor_right = 0.5
+	_cast.anchor_top = 1.0
+	_cast.anchor_bottom = 1.0
+	_cast.offset_left = -CAST_W * 0.5
+	_cast.offset_right = CAST_W * 0.5
+	_cast.offset_top = -bar_h - XP_HEIGHT - 8.0 - 58.0
+	_cast.offset_bottom = -bar_h - XP_HEIGHT - 8.0 - 18.0
+	root.add_child(_cast)
+	var cf := UIKit.decorate(_cast, UIKit.AMBER, false)
+	cf.chamfer = 6.0
+	_cast_bar = _put(_cast, UIKit.bar(UIKit.AMBER), Vector2(8, 8), Vector2(CAST_W - 16, 24))
+	_cast_name = _put(_cast_bar, UIKit.label("", 17, Color(1, 1, 1), "bold"), Vector2(8, 0), Vector2(CAST_W - 100, 24))
+	_cast_time = _put(_cast_bar, UIKit.label("", 15, Color(1, 1, 1, 0.9), "mono", HORIZONTAL_ALIGNMENT_RIGHT), Vector2.ZERO, Vector2(CAST_W - 24, 24))
+	_cast.visible = false
 
 	# ---- warnings + crosshair
 	_warning = UIKit.label("", 28, Color(1.0, 0.32, 0.22), "head", HORIZONTAL_ALIGNMENT_CENTER)
@@ -167,7 +245,7 @@ func _ready() -> void:
 	_refresh_xp()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player")
 		if _player == null or _player.get("abilities") == null:
@@ -175,19 +253,22 @@ func _process(_delta: float) -> void:
 			return
 		_player.abilities.combat_warning.connect(show_warning)
 		_p_name.text = String(_player.stats.class_data.get("display_name", "Operator"))
-		var res := String(_player.stats.class_data.get("resource", "focus"))
-		_p_res_name.text = res.to_upper()
-		(_p_res.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UIKit.RESOURCE_COLORS.get(res, UIKit.RESOURCE_COLORS["focus"])
+		_p_res_name.text = _player.resource.display_name.to_upper()
+		(_p_res.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = _player.resource.color
+		for s in _slots:
+			s.system = _player.abilities
 		_refresh_slots()
-		_player.abilities.cooldowns_changed.connect(_refresh_slots)
+		_player.abilities.bar_changed.connect(_refresh_slots)
+		_player.abilities.cast_interrupted.connect(_on_cast_interrupted)
 		_refresh_xp()
 	_p_level.text = str(_player.stats.level)
 	_p_bar.max_value = _player.max_health
 	_p_bar.value = _player.health
 	_p_text.text = "%d / %d" % [ceili(_player.health), int(_player.max_health)]
-	_p_res.max_value = RESOURCE_MAX
-	_p_res.value = _resource
-	_p_res_text.text = "%d / %d" % [int(_resource), int(RESOURCE_MAX)]
+	var res: ResourcePool = _player.resource
+	_p_res.max_value = res.maximum
+	_p_res.value = res.current
+	_p_res_text.text = "%d / %d" % [int(res.current), int(res.maximum)]
 	var t := Targeting.instance().current_target
 	var has_t := Targeting.is_hostile(t)          # (a selected NPC: friendly, fixed frame set in _on_target_changed)
 	if has_t:
@@ -201,17 +282,91 @@ func _process(_delta: float) -> void:
 		var ability: Ability = ab.slots[i]
 		var cd := float(ab.cooldowns[i]) if ability else 0.0
 		var frac := clampf(cd / maxf(ability.cooldown, 0.01), 0.0, 1.0) if ability else 0.0
-		if ability and ab.gcd_remaining > 0.0 and cd <= 0.0:
+		if ability and ab.gcd_remaining > cd:
 			frac = ab.gcd_remaining / AbilitySystem.GCD_DURATION
 		var tint := ""
 		if ability:
-			if ability.cost > _resource:
+			if not ability.is_unlocked(_player.stats.level):
+				tint = "locked"
+			elif ability.cost > res.current:
 				tint = "resource"
 			elif ability.target_type == "enemy" and has_t \
 					and (_player as Node3D).global_position.distance_to((t as Node3D).global_position) > ability.cast_range:
 				tint = "range"
 		_slots[i].set_state(frac, ("%.0f" % ceilf(cd)) if cd > 0.0 else "", tint)
+		_slots[i].set_glow(ab.active_slot_buffs.has(i) or (ab.is_casting() and ab.active_cast.index == i))
+	# cast bar
+	if ab.is_casting():
+		var a: Ability = ab.active_cast.ability
+		_cast.modulate.a = 1.0
+		_cast.visible = true
+		(_cast_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = a.icon_color.lerp(UIKit.AMBER, 0.35)
+		_cast_bar.max_value = a.cast_time
+		_cast_bar.value = ab.active_cast.elapsed
+		_cast_name.text = a.ability_name
+		_cast_time.text = "%.1f / %.1f" % [minf(ab.active_cast.elapsed, a.cast_time), a.cast_time]
+	elif _cast.visible and _cast.get_meta(&"interrupted", 0.0) <= 0.0:
+		_cast.visible = false
+	if _cast.get_meta(&"interrupted", 0.0) > 0.0:
+		_cast.set_meta(&"interrupted", float(_cast.get_meta(&"interrupted")) - delta)
+		_cast.modulate.a = clampf(float(_cast.get_meta(&"interrupted")) / 0.4, 0.0, 1.0)
+	# buffs on you, debuffs you put on the target
+	var buffs: Array = []
+	for b in ab.buffs:
+		var ba: Ability = b.ability
+		buffs.append([ba.ability_name, ba.icon_color, b.remaining, "%s\n%s" % [ba.ability_name, ba.description]])
+	_sync_auras(_buff_row, buffs)
+	var debuffs: Array = []
+	if has_t:
+		for d in ab.get_dots_on_target(t):
+			debuffs.append([d.ability.ability_name, d.ability.icon_color, d.remaining, "%s\nBurning: damage every %.1fs" % [d.ability.ability_name, d.tick_interval]])
+		if t.has_method("control_state"):
+			var cs: Dictionary = t.control_state()
+			if cs.freeze > 0.0:
+				debuffs.append(["Frozen", Color(0.45, 0.7, 1.0), cs.freeze, "Frozen\nCan't move or attack"])
+			if cs.root > 0.0:
+				debuffs.append(["Rooted", Color(0.45, 0.75, 0.55), cs.root, "Rooted\nCan't move"])
+			if cs.slow > 0.0:
+				debuffs.append(["Slowed", Color(0.55, 0.8, 1.0), cs.slow, "Slowed\nMove speed -%.0f%%" % (cs.slow_amount * 100.0)])
+	_sync_auras(_debuff_row, debuffs)
 	_crosshair.visible = false           # free cursor (WoW-style): the mouse is only captured while a button turns the camera
+
+
+## The cast bar's text while it shows ("" when hidden).
+func cast_text() -> String:
+	return _cast_name.text if _cast.visible else ""
+
+
+## Names of the buff / debuff icons shown.
+func aura_names(debuffs := false) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c in (_debuff_row if debuffs else _buff_row).get_children():
+		if c.visible:
+			out.append(String(c.get_meta(&"aura")))
+	return out
+
+
+func _on_cast_interrupted(ability: Ability, reason: String) -> void:
+	_cast.visible = true
+	_cast.modulate.a = 1.0
+	_cast.set_meta(&"interrupted", 0.9)
+	(_cast_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UIKit.HEALTH_ENEMY
+	_cast_bar.value = _cast_bar.max_value
+	_cast_name.text = "%s: %s" % [ability.ability_name, reason.to_upper()]
+	_cast_time.text = ""
+
+
+## Shows `entries` ([name, colour, seconds left, tooltip]) in `row`, reusing its icons.
+func _sync_auras(row: HBoxContainer, entries: Array) -> void:
+	while row.get_child_count() < entries.size():
+		row.add_child(AuraIcon.new())
+	for i in row.get_child_count():
+		var icon: AuraIcon = row.get_child(i)
+		icon.visible = i < entries.size()
+		if icon.visible:
+			var e: Array = entries[i]
+			icon.show_aura(e[0], e[1], e[2], e[3])
+			icon.set_meta(&"aura", e[0])
 
 
 func show_warning(text: String) -> void:

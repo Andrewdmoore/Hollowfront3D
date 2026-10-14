@@ -153,9 +153,9 @@ func is_consumable() -> bool:
 func get_stat_bonuses() -> Dictionary:
 	var bonuses: Dictionary = {}
 	if power != 0.0:
-		bonuses["Power"] = power
+		bonuses["Might"] = power
 	if precision != 0.0:
-		bonuses["Precision"] = precision
+		bonuses["Reflex"] = precision
 	if vitality != 0.0:
 		bonuses["Vitality"] = vitality
 	if synapse != 0.0:

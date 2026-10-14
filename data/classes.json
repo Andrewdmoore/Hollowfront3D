@@ -1,16 +1,27 @@
 {
-	"_about": "Player classes (ported subset of the 2D project's classes.gd). Only the Operator exists in 3D so far (the pistol / ranged class). Stats as 2D: stat = stat_base + stat_growth * (level - 1); max_health = base_health + vitality * 5; auto-attack damage = weapon_damage +/-15% * (1 + scaling stat / 100); crit chance = precision / 500, crits x1.8. Ranges converted at 12 px per metre. Abilities: ability bar slots 1-9 (scripts/combat/ability.gd fields). Rail Shot is a placeholder: instant and free until the cast bar and Focus resource are ported (2D: 1 s cast, 25 Focus).",
+	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Soldier and Corpsman come next: their data drops in here, plus the ability types they use (aoe_damage, heal, heal_over_time, absorb_shield...) in scripts/combat/ability_system.gd.",
+	"attribute_names": {"power": "Might", "precision": "Reflex", "vitality": "Vitality", "synapse": "Synapse"},
 	"operator": {
 		"display_name": "Operator",
+		"color": [0.85, 0.75, 0.25],
 		"base_health": 110.0,
 		"auto_attack_range": 37.5,
 		"auto_attack_scaling": "precision",
+		"resource": {
+			"name": "Focus",
+			"color": [0.9, 0.8, 0.3],
+			"max": 100.0,
+			"start_fraction": 1.0,
+			"refill_type": "regen",
+			"regen_rate": 15.0
+		},
 		"stat_base": {"power": 7.0, "precision": 14.0, "vitality": 8.0, "synapse": 4.0},
 		"stat_growth": {"power": 0.8, "precision": 2.0, "vitality": 1.0, "synapse": 0.3},
-		"starter_weapon": {"item_name": "Scrap Pistol", "weapon_speed": 2.6, "weapon_damage": 7.0},
+		"starter_weapon": {"item_name": "Scrap Pistol", "weapon_speed": 2.6, "weapon_damage": 7.0, "precision": 1.0},
 		"abilities": [
 			{
 				"ability_name": "Rail Shot",
+				"unlock_level": 1,
 				"icon_color": [1.0, 0.45, 0.25],
 				"type": "damage",
 				"target_type": "enemy",
@@ -20,9 +31,66 @@
 				"amount_max": 42.0,
 				"cast_range": 41.7,
 				"cooldown": 4.0,
-				"cast_time": 0.0,
-				"cost": 0.0,
-				"description": "Charge and fire a high-velocity rail slug at extreme range. (Placeholder: instant, no Focus cost yet.)"
+				"cast_time": 1.0,
+				"cost": 25.0,
+				"description": "Charge and fire a high-velocity rail slug at extreme range."
+			},
+			{
+				"ability_name": "Holo-Decoy",
+				"unlock_level": 1,
+				"icon_color": [0.4, 0.7, 0.95],
+				"type": "escape",
+				"target_type": "self",
+				"aggro_drop": true,
+				"cast_range": 0.0,
+				"cooldown": 30.0,
+				"description": "Deploy a holographic decoy that draws enemy attention. All enemies targeting you immediately lose aggro."
+			},
+			{
+				"ability_name": "Hotshot",
+				"unlock_level": 3,
+				"train_cost": 100,
+				"icon_color": [0.95, 0.5, 0.15],
+				"type": "damage_over_time",
+				"target_type": "enemy",
+				"damage_scaling": "precision",
+				"amount": 6.0,
+				"tick_interval": 1.5,
+				"duration": 6.0,
+				"cast_range": 33.3,
+				"cooldown": 8.0,
+				"cost": 20.0,
+				"description": "Tag the target with a superheated tracer round that burns for 6 seconds."
+			},
+			{
+				"ability_name": "Target Acquired",
+				"unlock_level": 5,
+				"train_cost": 200,
+				"icon_color": [0.95, 0.3, 0.3],
+				"type": "buff",
+				"target_type": "self",
+				"crit_bonus": 0.25,
+				"duration": 8.0,
+				"cast_range": 0.0,
+				"cooldown": 20.0,
+				"cost": 15.0,
+				"description": "Lock your targeting system on the enemy. Gain +25% critical hit chance for 8 seconds."
+			},
+			{
+				"ability_name": "Rimeshot",
+				"unlock_level": 7,
+				"train_cost": 350,
+				"icon_color": [0.5, 0.85, 0.95],
+				"type": "damage",
+				"target_type": "enemy",
+				"damage_scaling": "precision",
+				"amount": 15.0,
+				"cast_range": 37.5,
+				"cooldown": 10.0,
+				"cost": 25.0,
+				"slow_amount": 0.5,
+				"slow_duration": 4.0,
+				"description": "Fire a cryogenic round that deals damage and slows the target by 50% for 4 seconds."
 			}
 		]
 	}

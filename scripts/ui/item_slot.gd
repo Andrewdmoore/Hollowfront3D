@@ -4,6 +4,8 @@ extends Panel
 ## plate with its initials and stack count. Hovering shows the item tooltip (2D tooltip.gd _describe_item(): name in
 ## its rarity colour, slot type and rarity, stat bonuses, use line, stack, sell value). Emits `pressed` with the mouse
 ## button. Quest items (QuestLog.quest_items, not Items) show with set_quest_item().
+## Bag slots (index >= 0) are drag sources for the gear slots (GearSlot) and take equipped gear dropped on them
+## (unequip); activate() is the bags' right-click: use a consumable, equip gear.
 
 signal pressed(slot: ItemSlot, button: MouseButton)
 
@@ -75,9 +77,48 @@ func _on_gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## Bag right-click (2D bag_slot.gd): uses a consumable, equips gear (swapping out what was there).
+static func activate(index: int, player: Node) -> void:
+	var ql := QuestLog.instance()
+	var it := ql.bags.get_item(index)
+	if it == null:
+		return
+	if it.is_consumable():
+		ql.bags.use_item(index, player)
+	elif Equipment.is_equippable(it):
+		ql.gear.equip_from(ql.bags, index)
+
+
+func _get_drag_data(_pos: Vector2) -> Variant:
+	if item == null or index < 0:
+		return null
+	set_drag_preview(ItemSlot.drag_preview(item))
+	return {"source": "bag", "index": index, "item": item}
+
+
+func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
+	return index >= 0 and data is Dictionary and data.get("source") == "gear"
+
+
+func _drop_data(_pos: Vector2, data: Variant) -> void:
+	var ql := QuestLog.instance()
+	if not ql.gear.unequip_to(ql.bags, String(data.slot_type)):
+		ql.notify.emit("Your bags are full.", "system")
+
+
+## The rarity-tinted icon that follows the mouse while dragging an item.
+static func drag_preview(it: Item) -> Control:
+	var p := ItemSlot.new(52.0)
+	p.set_item(it)
+	p.modulate.a = 0.85
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
 func _make_custom_tooltip(_for_text: String) -> Object:
 	if item:
-		return ItemSlot.tooltip_for(item)
+		var hint := "Right-click to equip" if Equipment.is_equippable(item) and index >= 0 else ""
+		return ItemSlot.tooltip_for(item, hint)
 	if _quest_name != "":
 		return ItemSlot.tooltip_lines(_quest_name, QUEST_COLOR, [["Quest Item", UIKit.TEXT_DIM],
 				["Count: %d" % _quest_count, UIKit.TEXT]])

@@ -4,7 +4,8 @@ extends Node
 ## (objective met, ready to turn in) / turned in, per-quest progress, plus what the 2D build kept elsewhere and the
 ## 3D build doesn't have yet: XP and Credits counters (until the stat system is ported), a quest-item bag
 ## (kill_collect drops, deliveries) and small dialogue flags. It also owns the player's bags (`bags`, an Inventory:
-## loot and quest reward items) so they're saved with the rest of the progress.
+## loot and quest reward items), equipped gear (`gear`, an Equipment) and ability bar layout (`bar_layout`) so they're
+## saved with the rest of the progress.
 ## Saved to SAVE_PATH as JSON after every change and loaded on first use.
 ## Access: QuestLog.instance() (created under /root on first use, works in tool runs too).
 
@@ -12,6 +13,10 @@ signal quest_state_changed(quest_id: String)
 signal stats_changed
 ## The bags' contents changed (loot, rewards, used items).
 signal inventory_changed
+## Gear was equipped / unequipped (stats change).
+signal equipment_changed
+## reset() wiped all progress (new game): the player re-equips its starter weapon and reloads its bar.
+signal progress_reset
 ## Short on-screen messages ("Quest accepted: ...", story lines) for the HUD feed.
 signal notify(text: String, kind: String)
 
@@ -35,6 +40,10 @@ var _quests: Dictionary = {}
 var quest_items: Dictionary = {}
 ## the player's bags
 var bags := Inventory.new()
+## the player's equipped gear
+var gear := Equipment.new()
+## ability names on bar slots 1-9 ("" = empty); empty array = the class's default bar
+var bar_layout: Array = []
 ## free-form persistent flags (e.g. "met:NPC_Pip")
 var flags: Dictionary = {}
 var _save_queued := false
@@ -45,6 +54,7 @@ static func instance() -> QuestLog:
 		_instance = QuestLog.new()
 		_instance.name = "QuestLog"
 		_instance.bags.changed.connect(_instance._on_bags_changed)
+		_instance.gear.changed.connect(_instance._on_gear_changed)
 		_instance.load_game()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_instance)
 	return _instance
@@ -312,7 +322,7 @@ func record_talk(npc_name: String) -> Array[String]:
 
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
-		"inventory": bags.to_list(), "xp": xp, "credits": credits, "flags": flags.duplicate()}
+		"inventory": bags.to_list(), "equipped": gear.to_dict(), "bar_layout": bar_layout.duplicate(), "xp": xp, "credits": credits, "flags": flags.duplicate()}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -324,6 +334,8 @@ func apply_save_dict(data: Dictionary) -> void:
 	for k in data.get("quest_items", {}):
 		quest_items[String(k)] = int(data["quest_items"][k])
 	bags.from_list(data.get("inventory", []))
+	gear.from_dict(data.get("equipped", {}))
+	bar_layout = data.get("bar_layout", []).duplicate()
 	for it in data.get("pending_items", []):        # saves from before the inventory port: rewards move into the bags
 		if it is Dictionary:
 			bags.add_item(Item.from_dict(it))
@@ -356,7 +368,10 @@ func load_game() -> void:
 func reset() -> void:
 	_quests.clear()
 	quest_items.clear()
-	bags.slots.fill(null)            # (not bags.clear(): that queues a save of the file being deleted)
+	bags.slots.fill(null)            # (not bags.clear() / gear.clear(): those queue a save of the file being deleted)
+	for slot in gear.slots:
+		gear.slots[slot] = null
+	bar_layout.clear()
 	flags.clear()
 	xp = 0.0
 	credits = 0
@@ -364,7 +379,9 @@ func reset() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	stats_changed.emit()
 	inventory_changed.emit()
+	equipment_changed.emit()
 	quest_state_changed.emit("")
+	progress_reset.emit()
 
 
 func set_flag(key: String, value: Variant = true) -> void:
@@ -415,6 +432,16 @@ func _take_item(item_name: String, count: int) -> void:
 		quest_items[item_name] = left
 	else:
 		quest_items.erase(item_name)
+	_queue_save()
+
+
+func set_bar_layout(names: Array) -> void:
+	bar_layout = names.duplicate()
+	_queue_save()
+
+
+func _on_gear_changed() -> void:
+	equipment_changed.emit()
 	_queue_save()
 
 
