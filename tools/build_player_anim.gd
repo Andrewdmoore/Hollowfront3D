@@ -2,9 +2,14 @@ extends SceneTree
 ## Builds the player's AnimationTree and saves it as a resource.
 ## Run: godot --headless --path . -s res://tools/build_player_anim.gd
 ##
-## Root: BlendTree  loco (state machine) -> shoot (OneShot, upper body only) -> output.
-##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every shot
+## Root: BlendTree  loco (state machine) -> shoot -> melee -> cast (OneShots, upper body only) -> output.
+##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every gun shot
 ##    (parameters/shoot/request); its filter keeps the legs on the locomotion.
+##  - melee plays Sword_Slash (baton / staff swings: Soldier, Corpsman auto-attacks and strikes), cast plays Interact
+##    (Corpsman heals, buffs, Pulse); same upper-body filter. The class picks which (data/classes.json
+##    attack_animation, an ability's animation).
+##  - Idle's combat stance clip (loco/Idle/armed) is swapped at runtime to the class's idle_combat (Idle_Gun,
+##    Idle_Sword).
 ## loco states: Idle, Walk, Run, Jump, Fall, Land, Dead.
 ##  - Idle blends to Idle_Gun while in combat (parameters/loco/Idle/combat/blend_amount).
 ##  - Dead plays Death (held on the last frame) while player.anim_dead, back to Idle on respawn.
@@ -22,7 +27,7 @@ const OUT := "res://scenes/test/player_anim_tree.tres"
 
 func _initialize() -> void:
 	var lib := load(LIBRARY) as AnimationLibrary
-	for clip in ["Idle", "Idle_Gun", "Walk", "Run", "Gun_Shoot", "Run_Shoot", "Death"]:
+	for clip in ["Idle", "Idle_Gun", "Idle_Sword", "Walk", "Run", "Gun_Shoot", "Run_Shoot", "Sword_Slash", "Interact", "Death"]:
 		assert(lib.has_animation(clip), "missing %s in %s" % [clip, LIBRARY])
 	var sm := AnimationNodeStateMachine.new()
 
@@ -94,7 +99,19 @@ func _initialize() -> void:
 	root.add_node(&"shoot", shoot, Vector2(500, 100))
 	root.connect_node(&"shoot", 0, &"loco")
 	root.connect_node(&"shoot", 1, &"shoot_pick")
-	root.connect_node(&"output", 0, &"shoot")
+	var prev := &"shoot"
+	var x := 750
+	for spec in [[&"melee", "Sword_Slash"], [&"cast", "Interact"]]:
+		var os := shoot.duplicate() as AnimationNodeOneShot
+		os.fadein_time = 0.06
+		os.fadeout_time = 0.2
+		root.add_node(spec[0], os, Vector2(x, 100))
+		root.add_node(StringName(String(spec[0]) + "_clip"), _clip(spec[1]), Vector2(x - 120, 300))
+		root.connect_node(spec[0], 0, prev)
+		root.connect_node(spec[0], 1, StringName(String(spec[0]) + "_clip"))
+		prev = spec[0]
+		x += 250
+	root.connect_node(&"output", 0, prev)
 
 	var err := ResourceSaver.save(root, OUT)
 	print("[anim] saved %s err=%d states=%s, shoot filter: %d upper-body bones" % [OUT, err,

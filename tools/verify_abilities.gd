@@ -10,6 +10,14 @@ extends SceneTree
 ##    Target Acquired's +25% crit buff and its expiry; Rimeshot's damage + 50% slow (drone speed, chill tint,
 ##    target debuff icons); root and freeze; Holo-Decoy's aggro drop
 ##  - gear from the bags changes stats (character sheet rows); a new weapon drives auto-attack
+## Then the dev class switcher (F9) and the other two classes, every ability:
+##  - Soldier: Rage (starts empty, +10 per hit dealt, +5 per hit taken, decays after 3 s out of combat), the Scrap
+##    Baton (held, melee range, Sword_Slash swings), Crush, Plasma Bash, Shockwave (area: every drone within 10 m)
+##  - Corpsman: Energy (100 + Synapse, regen), the Scrap MedStaff, Nano Beam (1.5 s cast heal on a selected NPC, or
+##    yourself without one; out of range), Pulse, Triage (self heal), Regen Field (HoT ticks on an NPC), Adrenal Boost
+##    (+30% run speed), heal threat
+##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
+##  - each class keeps its own bar layout; back to the Operator restores the pistol and its bar
 
 const SAVE := "user://verify_abilities_save.json"
 const SPEED := 2.0
@@ -84,7 +92,7 @@ func _run() -> void:
 		if slots[pair[0]]._can_drop_data(Vector2.ZERO, data):
 			slots[pair[0]]._drop_data(Vector2.ZERO, data)
 	_check(_slot_names().slice(0, 5) == ["Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
-			and _ql.bar_layout.slice(0, 5) == _slot_names().slice(0, 5), "dragged from the spellbook onto slots 3-5, layout saved %s" % [_ql.bar_layout])
+			and _ql.bar_layout_for("operator").slice(0, 5) == _slot_names().slice(0, 5), "dragged from the spellbook onto slots 3-5, layout saved %s" % [_ql.bar_layout_for("operator")])
 	slots[6]._drop_data(Vector2.ZERO, {"source": "bar", "index": 2, "ability": _ab.slots[2]})
 	var swapped: bool = _slot_names()[6] == "Hotshot" and _slot_names()[2] == ""
 	slots[2]._drop_data(Vector2.ZERO, {"source": "bar", "index": 6, "ability": _ab.slots[6]})
@@ -281,8 +289,17 @@ func _run() -> void:
 		"dropping a rifle on the weapon slot equips it (pistol back in the bags, Reflex %d); auto-attack uses it" % _player.stats.precision)
 	sheet.toggle()
 	var saved := _ql.to_save_dict()
-	_check(saved.equipped.has("primary_weapon") and saved.equipped.primary_weapon.item_name == "Test Rifle" and saved.bar_layout[4] == "Rimeshot",
+	_check(saved.equipped.has("primary_weapon") and saved.equipped.primary_weapon.item_name == "Test Rifle" and saved.bar_layouts.operator[4] == "Rimeshot",
 		"gear and bar layout are saved")
+
+	await _soldier()
+	await _corpsman()
+	print("[abilities] ---- back to the Operator")
+	_key(KEY_F9)
+	await _wait(0.2)
+	_check(_player.stats.class_id == "operator" and _slot_names().slice(0, 5) == ["Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
+			and _ab.weapon() and _ab.weapon().item_name == "Scrap Pistol" and _held() == "Held_pistol",
+		"F9 again: Operator with its own bar %s, the pistol in hand" % [_slot_names().slice(0, 5)])
 
 	Engine.time_scale = 1.0
 	_ql.reset()
@@ -292,7 +309,254 @@ func _run() -> void:
 	quit()
 
 
+# ------------------------------------------------------------------ Soldier
+
+func _soldier() -> void:
+	print("[abilities] ---- F9: Soldier")
+	_ql.gear.slots["primary_weapon"] = null           # (the test rifle from the gear checks: start from the starter)
+	_ql.gear.changed.emit()
+	await _wait(0.1)
+	_key(KEY_F9)
+	await _wait(0.2)
+	var st: PlayerStats = _player.stats
+	var rage: ResourcePool = _player.resource
+	var w := _ab.weapon()
+	_check(st.class_id == "soldier" and _hud._p_res_name.text == "RAGE" and rage.current == 0.0 and _hud._p_name.text == "Soldier",
+		"F9 switches to the Soldier: Rage starts empty, HUD follows")
+	_check(w != null and w.item_name == "Scrap Baton" and _held() == "Held_baton" and _idle_combat() == "Idle_Sword",
+		"Scrap Baton equipped and held (%s), %s stance" % [_held(), _idle_combat()])
+	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == 220.0 + (15.0 + 2.0 * 6) * 5.0
+			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L7 Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [st.power, _player.max_health, _player._speed_factor])
+	_check(_slot_names().slice(0, 3) == ["Crush", "Plasma Bash", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
+
+	var d := await _spawn_drone(SPOT + Vector3(0, 0, -12))
+	d.apply_freeze(120.0)
+	Targeting.instance().select_target(d)
+	_key(KEY_1)
+	await _wait(0.05)
+	_check(_warnings.back() == "Not enough Rage", "Crush with no Rage: '%s'" % _warnings.back())
+	_teleport(d.global_position + Vector3(0, 0, 9))
+	_ab.start_auto_attack()
+	await _wait(3.2)
+	_check(_warnings.back() == "Out of range" and rage.current == 0.0, "baton auto-attack from 9 m: '%s' (melee range %.0f m)" % [_warnings.back(), st.class_data.auto_attack_range])
+	_teleport(d.global_position + Vector3(0, 0, 2.5))
+	var hp0: float = d.health
+	var swung := false
+	for i in 120:                                   # one swing at 2.8 s
+		await physics_frame
+		swung = swung or bool(_player.get_node("Visual/AnimationTree").get("parameters/melee/active"))
+		if d.health < hp0:
+			break
+	for i in 3:                                     # (the one-shot shows as active once the tree has processed it)
+		await process_frame
+		swung = swung or bool(_player.get_node("Visual/AnimationTree").get("parameters/melee/active"))
+	await _wait(0.1)
+	_ab.stop_auto_attack()
+	_check(d.health < hp0 and is_equal_approx(rage.current, 10.0) and swung, "baton hit: %.0f damage, Sword_Slash swing, +10 Rage (%.0f)" % [hp0 - d.health, rage.current])
+	_player.take_damage(1.0, "Test")
+	_check(is_equal_approx(rage.current, 15.0), "taking a hit: +5 Rage (%.0f)" % rage.current)
+
+	for spec in [[KEY_1, "Crush", 15.0], [KEY_2, "Plasma Bash", 20.0]]:
+		await _wait(1.1)
+		rage.set_current(50.0)
+		hp0 = d.health
+		_ab._auto_attack_timer = 0.0               # (no baton swing right behind the strike: count only its own hit)
+		_key(spec[0])
+		await _wait(0.05)
+		_ab.stop_auto_attack()
+		var a := _ab.find_ability(spec[1])
+		_check(d.health < hp0 and is_equal_approx(rage.current, 50.0 - spec[2] + 10.0) and _ab.cooldown_left(a) > a.cooldown - 0.5,
+			"%s: %.0f damage, -%.0f Rage then +10 for the hit (%.0f), %.0fs cooldown" % [spec[1], hp0 - d.health, spec[2], rage.current, a.cooldown])
+	_teleport(d.global_position + Vector3(0, 0, 8))
+	_ab.set_cooldown(_ab.find_ability("Crush"), 0.0)
+	await _wait(1.1)
+	_key(KEY_1)
+	await _wait(0.05)
+	_check(_warnings.back() == "Out of range", "Crush from 8 m: '%s'" % _warnings.back())
+
+	print("[abilities] ---- Shockwave (area damage)")
+	_hud._slots[2]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability("Shockwave")})
+	var near := [d, await _spawn_drone(d.global_position + Vector3(4, 0, 0)), await _spawn_drone(d.global_position + Vector3(-3, 0, 5))]
+	var far := await _spawn_drone(d.global_position + Vector3(0, 0, -16))
+	for x in near + [far]:
+		x.apply_freeze(60.0)
+	_teleport(d.global_position + Vector3(0, 0, 3))
+	await _wait(0.3)
+	var before := near.map(func(x: EnemyDrone) -> float: return x.health)
+	var far_hp: float = far.health
+	rage.set_current(100.0)
+	await _wait(1.1)
+	_key(KEY_3)
+	await _wait(0.1)
+	var hit := 0
+	for i in near.size():
+		hit += int(near[i].health < before[i])
+	_check(hit == 3 and far.health == far_hp and _scene.find_child("Shockwave", true, false) != null and rage.current >= 100.0 - 40.0 + 10.0 * 3 - 1.0,
+		"Shockwave hits all 3 drones within 10 m, not the one at 16 m; -40 Rage, +10 per hit (%.0f)" % rage.current)
+	_ab.stop_auto_attack()
+	for x in near + [far]:
+		x.queue_free()
+
+	print("[abilities] ---- Rage decay")
+	rage.set_current(50.0)
+	rage._since_combat = 0.0
+	await _wait(2.5)
+	var mid := rage.current
+	await _wait(2.0)
+	_check(is_equal_approx(mid, 50.0) and rage.current < 50.0 and rage.current > 50.0 - 2.0 * 5.0 - 1.5,
+		"Rage holds for 3 s out of combat, then drains 5/s (%.0f -> %.1f)" % [mid, rage.current])
+
+
+# ------------------------------------------------------------------ Corpsman
+
+func _corpsman() -> void:
+	print("[abilities] ---- F9: Corpsman")
+	_key(KEY_F9)
+	await _wait(0.2)
+	var st: PlayerStats = _player.stats
+	var energy: ResourcePool = _player.resource
+	var w := _ab.weapon()
+	_check(st.class_id == "corpsman" and energy.display_name == "Energy" and energy.maximum == 100.0 + st.synapse and energy.current == energy.maximum
+			and w and w.item_name == "Scrap MedStaff" and _ql.bags.count_of("Scrap Baton") == 0 and _held() == "Held_medstaff",
+		"Corpsman: Energy %d / %d (100 + Synapse %d), Scrap MedStaff held" % [energy.current, energy.maximum, st.synapse])
+	_check(_slot_names().slice(0, 3) == ["Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
+	var book = _scene.get_node("Spellbook")
+	for pair in [[2, "Triage"], [3, "Regen Field"], [4, "Adrenal Boost"]]:
+		_hud._slots[pair[0]]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability(pair[1])})
+	_check(_slot_names().slice(0, 5) == ["Nano Beam", "Pulse", "Triage", "Regen Field", "Adrenal Boost"], "Triage, Regen Field, Adrenal Boost dragged on")
+	var syn := 1.0 + st.synapse / 100.0
+	var npc: Npc3D = _scene.get_node("Npcs").spawned.get("NPC_Mira")
+
+	print("[abilities] ---- Nano Beam (cast heal on an NPC, on yourself)")
+	npc.health = 20.0
+	Targeting.instance().select_target(npc)
+	_teleport(npc.global_position + Vector3(6, 0, 0))
+	await _wait(0.3)
+	var e0 := energy.current
+	_key(KEY_1)
+	await _wait(0.1)
+	var casting: bool = _ab.is_casting() and _hud.cast_text() == "Nano Beam"
+	await _wait(1.6)
+	_check(casting and npc.health > 20.0 and npc.health - 20.0 >= 25.0 * 0.85 * syn - 1.0 and energy.current < e0 - 17.0 and _hud.cast_text() == "",
+		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [npc.health - 20.0, 25.0 * 0.85 * syn, 25.0 * 1.15 * syn])
+	_teleport(npc.global_position + Vector3(40, 0, 0))
+	await _wait(0.3)
+	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)
+	_key(KEY_1)
+	await _wait(0.05)
+	_check(not _ab.is_casting() and _warnings.back() == "Out of range", "Nano Beam on Mira from 40 m: '%s'" % _warnings.back())
+	Targeting.instance().clear_target()
+	_player.health = 60.0
+	var d := await _spawn_drone(_player.global_position + Vector3(0, 0, -10))
+	d.apply_freeze(120.0)
+	d.notice(_player)                                # a drone fighting you: healing yourself makes it angrier
+	var threat0: float = d.threat_table.get(_player.get_instance_id(), 0.0)
+	await _wait(1.1)
+	_player._since_combat = 0.0                    # (no out-of-combat regen mixed into the heal)
+	var before: float = _player.health
+	_key(KEY_1)
+	await _wait(1.7)
+	var healed: float = _player.health - before
+	var threat1: float = d.threat_table.get(_player.get_instance_id(), 0.0)
+	_check(healed > 0.0 and is_equal_approx(threat1 - threat0, healed * 0.5), "no friendly target: heals yourself (+%.0f); the drone fighting you gains half as threat (+%.1f)" % [healed, threat1 - threat0])
+
+	print("[abilities] ---- Triage (self heal)")
+	_player.health = 50.0
+	await _wait(1.1)
+	_key(KEY_3)
+	await _wait(0.1)
+	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0, "Triage: +%.0f health, 8 s cooldown" % (_player.health - 50.0))
+
+	print("[abilities] ---- Pulse")
+	Targeting.instance().select_target(d)
+	var hp0: float = d.health
+	await _wait(1.1)
+	e0 = energy.current
+	_key(KEY_2)
+	await _wait(0.05)
+	_ab.stop_auto_attack()
+	_check(d.health < hp0 and energy.current < e0 - 12.0 and bool(_player.get_node("Visual/AnimationTree").get("parameters/cast/active")),
+		"Pulse: %.0f damage, -15 Energy, staff cast animation" % (hp0 - d.health))
+
+	print("[abilities] ---- Regen Field (HoT on an NPC)")
+	npc.health = 10.0
+	Targeting.instance().select_target(npc)
+	_teleport(npc.global_position + Vector3(6, 0, 0))
+	await _wait(1.1)
+	_key(KEY_4)
+	await _wait(0.05)
+	var aura_shown := Array(_hud.aura_names(true)).has("Regen Field")
+	var ticks := 0
+	var last := npc.health
+	for i in 120:                              # 8 s
+		await physics_frame
+		await physics_frame
+		if npc.health > last:
+			ticks += 1
+			last = npc.health
+		if _ab.get_hots_on_target(npc).is_empty() and i > 10:
+			break
+	_check(ticks == 6 and _ab.get_hots_on_target(npc).is_empty() and aura_shown, "6 heals over 6 s on Mira (+%.0f), shown on her target frame" % (npc.health - 10.0))
+
+	print("[abilities] ---- Adrenal Boost (buff)")
+	Targeting.instance().clear_target()
+	await _wait(1.1)
+	var sp0 := _ab.speed_multiplier()
+	_key(KEY_5)
+	await _wait(0.05)
+	_check(is_equal_approx(_ab.speed_multiplier(), sp0 * 1.3) and Array(_hud.aura_names()).has("Adrenal Boost"), "Adrenal Boost: run speed x1.3, buff icon")
+	_teleport(SPOT)                                # open ground
+	await _wait(0.2)
+	Input.action_press("move_up")
+	await _wait(0.6)
+	var boosted := Vector2(_player.velocity.x, _player.velocity.z).length()
+	Input.action_release("move_up")
+	await _wait(6.0)
+	_check(is_equal_approx(_ab.speed_multiplier(), sp0) and boosted > _player.walk_speed * _player._speed_factor * 1.25,
+		"moving at %.2f m/s while boosted (walk %.2f); wears off after 6 s" % [boosted, _player.walk_speed * _player._speed_factor])
+
+	print("[abilities] ---- absorb shield engine (2D Mending Pulse)")
+	var mending := Ability.from_dict({"ability_name": "Mending Pulse", "unlock_level": 1, "icon_color": [0.3, 0.75, 1.0],
+		"type": "absorb_shield", "target_type": "ally", "damage_scaling": "synapse", "amount": 60.0, "duration": 8.0,
+		"cast_range": 29.2, "cooldown": 15.0, "cost": 30.0})
+	_ab.set_slot(5, mending)
+	await _wait(1.1)
+	_key(KEY_6)
+	await _wait(0.05)
+	var sh: AbsorbShield = _player.shield
+	var amount := sh.amount
+	var bubble: Node3D = _player.get_node_or_null("ShieldBubble")
+	_check(sh.is_active() and amount >= 60.0 * 0.85 * syn - 1.0 and bubble and bubble.visible and Array(_hud.aura_names()).has("Shield"),
+		"shield on yourself: absorbs %.0f, bubble up, buff icon" % amount)
+	var hp: float = _player.health
+	_player.take_damage(20.0, "Test")
+	_check(_player.health == hp and is_equal_approx(sh.amount, amount - 20.0), "a 20 hit is absorbed (shield %.0f left), health untouched" % sh.amount)
+	_player.take_damage(amount, "Test")
+	_check(not sh.is_active() and is_equal_approx(_player.health, hp - 20.0) and not bubble.visible, "a bigger hit breaks it: the rest (20) reaches health, bubble gone")
+	_ab.set_cooldown(mending, 0.0)
+	Targeting.instance().select_target(npc)
+	_teleport(npc.global_position + Vector3(6, 0, 0))
+	await _wait(1.1)
+	_key(KEY_6)
+	await _wait(0.1)
+	_check(npc.shield != null and npc.shield.is_active() and Array(_hud.aura_names(true)).has("Shield"), "on Mira: her shield shows on the target frame")
+	_ab.clear_slot(5)
+	Targeting.instance().clear_target()
+	d.queue_free()
+
+
 # ------------------------------------------------------------------ helpers
+
+func _held() -> String:
+	var found := (_player.get_node("Visual/Model") as Node).find_children("Held_*", "", true, false)
+	return found[0].name if found.size() == 1 else "%d held items" % found.size()
+
+
+func _idle_combat() -> String:
+	var tree: AnimationTree = _player.get_node("Visual/AnimationTree")
+	var loco := (tree.tree_root as AnimationNodeBlendTree).get_node(&"loco") as AnimationNodeStateMachine
+	return String(((loco.get_node(&"Idle") as AnimationNodeBlendTree).get_node(&"armed") as AnimationNodeAnimation).animation)
+
 
 func _spawn_drone(at: Vector3) -> EnemyDrone:
 	var hit := _scene.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 30, at + Vector3.DOWN * 30, 1))

@@ -1,5 +1,5 @@
 {
-	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Soldier and Corpsman come next: their data drops in here, plus the ability types they use (aoe_damage, heal, heal_over_time, absorb_shield...) in scripts/combat/ability_system.gd.",
+	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Per class also: move_speed (2D px/s; the Operator's 310 is the 3D baseline run speed), held_item ([item.*] in data/npc_roster.cfg), idle_combat (combat stance clip) and attack_animation (shoot / melee: the auto-attack and default ability animation; an ability's own animation, e.g. cast, overrides it). The Soldier / Corpsman spec routes (Vanguard, Starblade, Biosmith, Plaguebringer) and their abilities come with the talent port.",
 	"attribute_names": {"power": "Might", "precision": "Reflex", "vitality": "Vitality", "synapse": "Synapse"},
 	"operator": {
 		"display_name": "Operator",
@@ -17,7 +17,12 @@
 		},
 		"stat_base": {"power": 7.0, "precision": 14.0, "vitality": 8.0, "synapse": 4.0},
 		"stat_growth": {"power": 0.8, "precision": 2.0, "vitality": 1.0, "synapse": 0.3},
-		"starter_weapon": {"item_name": "Scrap Pistol", "weapon_speed": 2.6, "weapon_damage": 7.0, "precision": 1.0},
+		"starter_weapon": {
+			"item_name": "Scrap Pistol",
+			"weapon_speed": 2.6,
+			"weapon_damage": 7.0,
+			"precision": 1.0
+		},
 		"abilities": [
 			{
 				"ability_name": "Rail Shot",
@@ -91,6 +96,188 @@
 				"slow_amount": 0.5,
 				"slow_duration": 4.0,
 				"description": "Fire a cryogenic round that deals damage and slows the target by 50% for 4 seconds."
+			}
+		],
+		"move_speed": 310.0,
+		"held_item": "pistol",
+		"idle_combat": "Idle_Gun",
+		"attack_animation": "shoot"
+	},
+	"soldier": {
+		"display_name": "Soldier",
+		"color": [0.85, 0.3, 0.25],
+		"base_health": 220.0,
+		"move_speed": 260.0,
+		"held_item": "baton",
+		"idle_combat": "Idle_Sword",
+		"attack_animation": "melee",
+		"auto_attack_range": 5.0,
+		"auto_attack_scaling": "power",
+		"resource": {
+			"name": "Rage",
+			"color": [0.9, 0.35, 0.15],
+			"max": 100.0,
+			"start_fraction": 0.0,
+			"refill_type": "build",
+			"build_on_damage_dealt": 10.0,
+			"build_on_damage_taken": 5.0,
+			"decay_delay": 3.0,
+			"decay_rate": 5.0
+		},
+		"stat_base": {"power": 12.0, "precision": 5.0, "vitality": 15.0, "synapse": 4.0},
+		"stat_growth": {"power": 2.0, "precision": 0.5, "vitality": 2.0, "synapse": 0.3},
+		"starter_weapon": {
+			"item_name": "Scrap Baton",
+			"weapon_speed": 2.8,
+			"weapon_damage": 5.0,
+			"power": 1.0
+		},
+		"abilities": [
+			{
+				"ability_name": "Crush",
+				"unlock_level": 1,
+				"icon_color": [0.8, 0.3, 0.3],
+				"type": "damage",
+				"target_type": "enemy",
+				"damage_scaling": "power",
+				"amount": 18.0,
+				"cast_range": 5.0,
+				"cooldown": 5.0,
+				"cost": 15.0,
+				"description": "Strike your target at point-blank range with crushing force."
+			},
+			{
+				"ability_name": "Plasma Bash",
+				"unlock_level": 1,
+				"icon_color": [0.85, 0.55, 0.2],
+				"type": "damage",
+				"target_type": "enemy",
+				"damage_scaling": "power",
+				"amount": 22.0,
+				"cast_range": 5.0,
+				"cooldown": 4.0,
+				"cost": 20.0,
+				"description": "Drive your weapon into the target with a burst of plasma energy."
+			},
+			{
+				"ability_name": "Shockwave",
+				"unlock_level": 7,
+				"train_cost": 350,
+				"icon_color": [0.9, 0.8, 0.3],
+				"type": "aoe_damage",
+				"target_type": "enemy",
+				"damage_scaling": "power",
+				"amount": 14.0,
+				"aoe_radius": 10.0,
+				"aoe_around_self": true,
+				"cast_range": 0.0,
+				"cooldown": 9.0,
+				"cost": 40.0,
+				"description": "Stomp and release a kinetic shockwave, damaging all enemies within 10 m."
+			}
+		]
+	},
+	"corpsman": {
+		"display_name": "Corpsman",
+		"color": [0.35, 0.85, 0.45],
+		"base_health": 140.0,
+		"move_speed": 300.0,
+		"held_item": "medstaff",
+		"idle_combat": "Idle_Sword",
+		"attack_animation": "melee",
+		"auto_attack_range": 6.7,
+		"auto_attack_scaling": "power",
+		"resource": {
+			"name": "Energy",
+			"color": [0.3, 0.55, 0.95],
+			"max": 100.0,
+			"scales_with_synapse": true,
+			"start_fraction": 1.0,
+			"refill_type": "regen",
+			"regen_rate": 12.0
+		},
+		"stat_base": {"power": 6.0, "precision": 6.0, "vitality": 9.0, "synapse": 14.0},
+		"stat_growth": {"power": 0.7, "precision": 0.7, "vitality": 1.0, "synapse": 2.0},
+		"starter_weapon": {
+			"item_name": "Scrap MedStaff",
+			"weapon_speed": 3.2,
+			"weapon_damage": 3.0,
+			"synapse": 1.0
+		},
+		"abilities": [
+			{
+				"ability_name": "Nano Beam",
+				"unlock_level": 1,
+				"icon_color": [0.4, 0.9, 0.5],
+				"type": "heal",
+				"target_type": "ally",
+				"damage_scaling": "synapse",
+				"amount": 25.0,
+				"cast_range": 29.2,
+				"cooldown": 1.5,
+				"cast_time": 1.5,
+				"cost": 20.0,
+				"animation": "cast",
+				"description": "Channel a focused stream of healing nanobots at an ally. Requires a 1.5 second channel."
+			},
+			{
+				"ability_name": "Triage",
+				"unlock_level": 3,
+				"train_cost": 100,
+				"icon_color": [0.5, 0.95, 0.7],
+				"type": "heal",
+				"target_type": "self",
+				"damage_scaling": "synapse",
+				"amount": 35.0,
+				"cast_range": 0.0,
+				"cooldown": 8.0,
+				"animation": "cast",
+				"description": "Rapidly apply emergency field medicine to yourself."
+			},
+			{
+				"ability_name": "Pulse",
+				"unlock_level": 1,
+				"icon_color": [0.8, 0.4, 0.4],
+				"type": "damage",
+				"target_type": "enemy",
+				"damage_scaling": "precision",
+				"amount": 10.0,
+				"cast_range": 25.0,
+				"cooldown": 2.0,
+				"cost": 15.0,
+				"animation": "cast",
+				"description": "Fire a concentrated energy pulse at an enemy."
+			},
+			{
+				"ability_name": "Regen Field",
+				"unlock_level": 5,
+				"train_cost": 200,
+				"icon_color": [0.4, 0.85, 0.85],
+				"type": "heal_over_time",
+				"target_type": "ally",
+				"damage_scaling": "synapse",
+				"amount": 8.0,
+				"tick_interval": 1.0,
+				"duration": 6.0,
+				"cast_range": 25.0,
+				"cooldown": 10.0,
+				"cost": 25.0,
+				"animation": "cast",
+				"description": "Bathe an ally in a regenerative nanofield, restoring health every second for 6 seconds."
+			},
+			{
+				"ability_name": "Adrenal Boost",
+				"unlock_level": 7,
+				"train_cost": 350,
+				"icon_color": [0.9, 0.9, 0.4],
+				"type": "buff",
+				"target_type": "ally",
+				"speed_multiplier": 1.3,
+				"duration": 6.0,
+				"cast_range": 29.2,
+				"cooldown": 15.0,
+				"animation": "cast",
+				"description": "Inject combat stimulants into an ally, boosting their movement speed by 30% for 6 seconds."
 			}
 		]
 	}

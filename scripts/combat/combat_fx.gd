@@ -135,6 +135,54 @@ static func hologram(parent: Node, at: Vector3, color: Color, life := 4.0) -> No
 	return root
 
 
+## Shockwave / area hit: a flat ring racing out to `radius` on the ground at `at`, fading as it goes.
+static func shockwave(parent: Node, at: Vector3, radius: float, color: Color) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Shockwave"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.85
+	torus.outer_radius = 1.0
+	torus.rings = 48
+	torus.ring_segments = 4
+	mi.mesh = torus
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(color, 0.8)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mi.global_position = at + Vector3.UP * 0.15
+	mi.scale = Vector3(0.5, 0.3, 0.5)
+	var tw := mi.create_tween().set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(radius, 0.3, radius), 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(mi.queue_free)
+	sparks(parent, at + Vector3.UP * 0.3, 30, color, 6.0, 0.5)
+
+
+## Absorb shield: a translucent bubble around `owner` (child of it, centred `height` m up). AbsorbShield shows / hides it.
+static func shield_bubble(owner: Node3D, height := 1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "ShieldBubble"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.95
+	sphere.height = 2.1
+	mi.mesh = sphere
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.35, 0.7, 1.0, 0.16)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3.UP * height
+	owner.add_child(mi)
+	return mi
+
+
 ## Looping gold glints rising over a lootable corpse (LootCorpse); the caller frees it.
 static func sparkle(parent: Node, at: Vector3, radius := 0.6) -> GPUParticles3D:
 	var p := GPUParticles3D.new()

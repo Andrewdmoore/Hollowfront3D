@@ -45,15 +45,29 @@ func _process(_delta: float) -> void:
 func select_target(enemy: Node) -> void:
 	if current_target == enemy:
 		return
+	_unwatch()
 	current_target = enemy
+	if enemy:
+		enemy.tree_exiting.connect(_on_target_gone, CONNECT_ONE_SHOT)     # never hold a freed node
 	target_changed.emit(current_target)
 
 
 func clear_target() -> void:
 	if current_target == null:
 		return
+	_unwatch()
 	current_target = null
 	target_changed.emit(null)
+
+
+func _on_target_gone() -> void:
+	current_target = null
+	target_changed.emit(null)
+
+
+func _unwatch() -> void:
+	if current_target and is_instance_valid(current_target) and current_target.tree_exiting.is_connected(_on_target_gone):
+		current_target.tree_exiting.disconnect(_on_target_gone)
 
 
 ## Nearest live enemy first; if the current target is in the list, the next one after it (as 2D).
@@ -73,8 +87,8 @@ func cycle_target(from_position: Vector3) -> void:
 
 
 ## True if `node` is something to fight (a live enemy), false for NPCs and nothing.
-static func is_hostile(node: Node) -> bool:
-	return node != null and is_instance_valid(node) and node.is_in_group(&"enemies")
+static func is_hostile(node: Variant) -> bool:
+	return node != null and is_instance_valid(node) and node is Node and (node as Node).is_in_group(&"enemies")
 
 
 ## The enemy, NPC / terminal or lootable corpse under `screen_point` (viewport pixels), nearest first, or null.

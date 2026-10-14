@@ -4,7 +4,8 @@ extends Node
 ## (objective met, ready to turn in) / turned in, per-quest progress, plus what the 2D build kept elsewhere and the
 ## 3D build doesn't have yet: XP and Credits counters (until the stat system is ported), a quest-item bag
 ## (kill_collect drops, deliveries) and small dialogue flags. It also owns the player's bags (`bags`, an Inventory:
-## loot and quest reward items), equipped gear (`gear`, an Equipment) and ability bar layout (`bar_layout`) so they're
+## loot and quest reward items), equipped gear (`gear`, an Equipment), the ability bar layout per class
+## (`bar_layouts`) and the player's class when it was changed in play (`player_class`, dev F9 switcher) so they're
 ## saved with the rest of the progress.
 ## Saved to SAVE_PATH as JSON after every change and loaded on first use.
 ## Access: QuestLog.instance() (created under /root on first use, works in tool runs too).
@@ -42,8 +43,10 @@ var quest_items: Dictionary = {}
 var bags := Inventory.new()
 ## the player's equipped gear
 var gear := Equipment.new()
-## ability names on bar slots 1-9 ("" = empty); empty array = the class's default bar
-var bar_layout: Array = []
+## class id -> ability names on bar slots 1-9 ("" = empty); no entry = the class's default bar
+var bar_layouts: Dictionary = {}
+## The player's class if it was switched in play (dev F9); "" = data/npc_roster.cfg [player] class.
+var player_class := ""
 ## free-form persistent flags (e.g. "met:NPC_Pip")
 var flags: Dictionary = {}
 var _save_queued := false
@@ -322,7 +325,7 @@ func record_talk(npc_name: String) -> Array[String]:
 
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
-		"inventory": bags.to_list(), "equipped": gear.to_dict(), "bar_layout": bar_layout.duplicate(), "xp": xp, "credits": credits, "flags": flags.duplicate()}
+		"inventory": bags.to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate()}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -335,7 +338,10 @@ func apply_save_dict(data: Dictionary) -> void:
 		quest_items[String(k)] = int(data["quest_items"][k])
 	bags.from_list(data.get("inventory", []))
 	gear.from_dict(data.get("equipped", {}))
-	bar_layout = data.get("bar_layout", []).duplicate()
+	player_class = String(data.get("player_class", ""))
+	bar_layouts = data.get("bar_layouts", {}).duplicate(true)
+	if data.get("bar_layout") is Array and bar_layouts.is_empty():     # saves from before per-class layouts
+		bar_layouts[player_class if player_class != "" else "operator"] = data["bar_layout"].duplicate()
 	for it in data.get("pending_items", []):        # saves from before the inventory port: rewards move into the bags
 		if it is Dictionary:
 			bags.add_item(Item.from_dict(it))
@@ -371,7 +377,8 @@ func reset() -> void:
 	bags.slots.fill(null)            # (not bags.clear() / gear.clear(): those queue a save of the file being deleted)
 	for slot in gear.slots:
 		gear.slots[slot] = null
-	bar_layout.clear()
+	bar_layouts.clear()
+	player_class = ""
 	flags.clear()
 	xp = 0.0
 	credits = 0
@@ -435,8 +442,17 @@ func _take_item(item_name: String, count: int) -> void:
 	_queue_save()
 
 
-func set_bar_layout(names: Array) -> void:
-	bar_layout = names.duplicate()
+func bar_layout_for(class_id: String) -> Array:
+	return bar_layouts.get(class_id, [])
+
+
+func set_bar_layout(class_id: String, names: Array) -> void:
+	bar_layouts[class_id] = names.duplicate()
+	_queue_save()
+
+
+func set_player_class(class_id: String) -> void:
+	player_class = class_id
 	_queue_save()
 
 

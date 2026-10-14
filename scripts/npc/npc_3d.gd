@@ -5,6 +5,9 @@ extends Node3D
 ## Built by NpcSpawner from data/npc_roster.cfg; the node's own -Z is the NPC's resting facing.
 ## Roster pose="sit": the NPC sits (SitPoseModifier; the spawn empty is on the seat) and keeps facing its table
 ## instead of turning to the player.
+## A friendly target for support abilities: it has health (it never takes damage today, but heals restore it, so a
+## Corpsman can practise on the station's people), takes absorb shields, and is in the "allies" group with the
+## party members to come.
 
 const FACE_RANGE := 3.0
 const TURN_SPEED := 6.0
@@ -17,6 +20,9 @@ var pose := "stand"
 var interact_range := 3.0
 ## Dialogue closes by itself beyond this distance.
 var conversation_range := 5.0
+var max_health := 100.0
+var health := 100.0
+var shield: AbsorbShield
 
 var _visual: Node3D
 var _anim: AnimationPlayer
@@ -87,6 +93,7 @@ func setup(id: String) -> bool:
 
 
 func _ready() -> void:
+	add_to_group(&"allies")
 	if _anim:
 		_anim.play(idle_animation)
 		_anim.seek(randf() * _anim.current_animation_length, true)    # don't idle in lockstep
@@ -97,6 +104,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if shield:
+		shield.process(delta)
 	var player := Interaction.instance().get_player()
 	if player == null or _visual == null:
 		return
@@ -112,6 +121,20 @@ func _process(delta: float) -> void:
 			_anim.play(&"Wave", 0.25)
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
 	_hint_label.visible = d <= interact_range and not Interaction.instance().dialogue_active
+
+
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * 1.25
+
+
+func heal(amount: float) -> void:
+	health = minf(health + amount, max_health)
+
+
+func apply_absorb_shield(amount: float, duration: float) -> void:
+	if shield == null:
+		shield = AbsorbShield.new(self)
+	shield.apply(amount, duration, 1.0)
 
 
 func interact() -> void:

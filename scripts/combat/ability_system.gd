@@ -3,7 +3,8 @@ extends Node
 ## Abilities + auto-attack for one caster (ported from the 2D ability_system.gd; in 2D an autoload for the local
 ## player, here a child of the caster):
 ##  - the class's abilities (PlayerStats.class_abilities()), level-gated by unlock_level; 9 bar slots (keys 1-9)
-##    holding any unlocked ability, arranged by dragging from the spellbook; the layout is saved (QuestLog.bar_layout)
+##    holding any unlocked ability, arranged by dragging from the spellbook; the layout is saved per class
+##    (QuestLog.bar_layout_for())
 ##  - cooldowns (per ability, so moving it on the bar doesn't reset them; `cooldowns` mirrors them per slot), a 1 s
 ##    global cooldown (GCD) after every ability, costs in the class resource
 ##  - cast times: a cast bar runs first; taking damage, moving or pressing another ability key interrupts it (no
@@ -12,11 +13,17 @@ extends Node
 ##    execute / hard-CC bonuses, bonus threat, and slow / root / freeze riders on the target (EnemyDrone)
 ##  - the DoT engine: ticking damage-over-time effects (refresh on recast, "ramp" and "drain" subtypes, spread to a
 ##    nearby enemy when the target dies)
-##  - self buffs (crit chance, move speed, damage reduction) with timers, and Holo-Decoy-style aggro drops
+##  - area damage (around the caster or the target, every enemy in aoe_radius, each with its own crit roll)
+##  - heals, the heal-over-time engine (HoTs tick on their target) and absorb shields (AbsorbShield on the target),
+##    on "ally" targets: the selected friendly target if it has health (NPCs, future party members), else the caster;
+##    healing makes every enemy fighting the healed target hate the healer for half the amount healed (2D heal threat)
+##  - buffs (crit chance, move speed, damage reduction) with timers, on the caster or an ally with its own
+##    AbilitySystem, and Holo-Decoy-style aggro drops
 ##  - auto-attack with the equipped weapon (QuestLog.gear primary_weapon: weapon_speed / weapon_damage)
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
-## on_shot(target, is_ability, color), get_rid(). Implemented ability types: damage, damage_over_time, buff, escape;
-## the rest (Soldier / Corpsman) warn "not implemented yet" until their classes are ported.
+## on_shot(target, is_ability, color, animation), on_support(target, color, animation), get_rid(). Implemented
+## ability types: damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff, escape; the spec-route
+## types (chain_heal, dot_detonate, dot_pandemic, trap) warn "not implemented yet" until talents are ported.
 
 signal combat_warning(text: String)
 signal cooldowns_changed
@@ -35,7 +42,10 @@ const CRIT_MULTIPLIER := 1.8
 const WORLD_LAYER := 1
 ## Enemies that lost the caster to a Holo-Decoy don't pick it back up for this long (they chase the decoy).
 const DECOY_IGNORE := 4.0
-const IMPLEMENTED_TYPES: Array[String] = ["damage", "damage_over_time", "buff", "escape"]
+## Healing makes enemies fighting the healed target add this fraction of the amount healed as threat on the healer.
+const HEAL_THREAT_RATIO := 0.5
+const IMPLEMENTED_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time", "heal", "heal_over_time",
+	"absorb_shield", "buff", "escape"]
 
 var caster  # the caster node (dynamic: stats, resource, muzzle_position(), on_shot())
 ## Every ability the class has (unlocked or not), data order.
@@ -54,6 +64,8 @@ var buffs: Array = []
 
 ## Active damage-over-time effects: {target, ability, tick_interval, tick_timer, remaining, ramp_multiplier}.
 var _dots: Array = []
+## Active heal-over-time effects: {target, ability, tick_timer, remaining}.
+var _hots: Array = []
 ## ability name -> seconds of cooldown left
 var _cd: Dictionary = {}
 var _auto_attack_timer := 0.0
@@ -79,10 +91,11 @@ func load_class(stats: PlayerStats) -> void:
 	active_slot_buffs.clear()
 	buffs.clear()
 	_dots.clear()
+	_hots.clear()
 	active_cast = {}
 	gcd_remaining = 0.0
 	auto_attack_enabled = false
-	var layout: Array = QuestLog.instance().bar_layout
+	var layout: Array = QuestLog.instance().bar_layout_for(stats.class_id)
 	if not layout.is_empty():
 		for i in mini(layout.size(), SLOT_COUNT):
 			var a := find_ability(String(layout[i]))
@@ -151,6 +164,7 @@ func _process(delta: float) -> void:
 		buffs_changed.emit()
 	_process_auto_attack(delta)
 	_process_dots(delta)
+	_process_hots(delta)
 	_process_cast(delta)
 
 
@@ -197,6 +211,20 @@ func set_cooldown(ability: Ability, seconds: float) -> void:
 	for i in SLOT_COUNT:
 		cooldowns[i] = cooldown_left(slots[i])
 	cooldowns_changed.emit()
+
+
+## The HoTs ticking on `target`.
+func get_hots_on_target(target: Node) -> Array:
+	return _hots.filter(func(h: Dictionary) -> bool: return is_instance_valid(h.target) and h.target == target)
+
+
+## A buff cast on us by someone (an ally's Adrenal Boost): same as our own.
+func add_buff(ability: Ability) -> void:
+	for i in range(buffs.size() - 1, -1, -1):        # recasting refreshes rather than stacks
+		if buffs[i].ability.ability_name == ability.ability_name:
+			buffs.remove_at(i)
+	buffs.append({"ability": ability, "remaining": ability.duration})
+	buffs_changed.emit()
 
 
 ## The DoTs ticking on `target`.
@@ -262,7 +290,7 @@ func _process_auto_attack(delta: float) -> void:
 	var is_crit := randf() < crit_chance()
 	if is_crit:
 		amount *= CRIT_MULTIPLIER
-	caster.on_shot(target, false, Color())
+	caster.on_shot(target, false, Color(), "")
 	_damage(target, roundf(amount), is_crit)
 
 
@@ -292,9 +320,15 @@ func try_use_ability(index: int) -> bool:
 		combat_warning.emit("Not enough %s" % caster.resource.display_name)
 		return false
 	var target: Node = null
-	if ability.target_type == "enemy":
+	if _needs_enemy(ability):
 		target = Targeting.instance().current_target
 		var problem := _target_problem(ability, target)
+		if problem != "":
+			combat_warning.emit(problem)
+			return false
+	elif ability.target_type == "ally":
+		target = friendly_target()
+		var problem := _ally_problem(ability, target)
 		if problem != "":
 			combat_warning.emit(problem)
 			return false
@@ -323,21 +357,46 @@ func _process_cast(delta: float) -> void:
 		return
 	active_cast.elapsed += delta
 	var ability: Ability = active_cast.ability
-	if ability.target_type == "enemy" and not Targeting.is_hostile(active_cast.target):
+	if _needs_enemy(ability) and not Targeting.is_hostile(active_cast.target):
 		interrupt_cast("Target lost")
 		return
 	if active_cast.elapsed < ability.cast_time:
 		return
 	var cast := active_cast
 	active_cast = {}
-	if ability.target_type == "enemy":
-		var problem := _target_problem(ability, cast.target)
-		if problem != "":
-			combat_warning.emit(problem)
-			cast_interrupted.emit(ability, problem)
-			return
+	var problem := ""
+	if _needs_enemy(ability):
+		problem = _target_problem(ability, cast.target)
+	elif ability.target_type == "ally":
+		if not is_instance_valid(cast.target):
+			cast.target = caster
+		problem = _ally_problem(ability, cast.target)
+	if problem != "":
+		combat_warning.emit(problem)
+		cast_interrupted.emit(ability, problem)
+		return
 	_dispatch(ability, cast.index, cast.target)
 	cast_finished.emit(ability)
+
+
+## Does `ability` need a hostile target? (Area damage around the caster doesn't.)
+func _needs_enemy(ability: Ability) -> bool:
+	return ability.target_type == "enemy" and not (ability.type == "aoe_damage" and ability.aoe_around_self)
+
+
+## The "ally" target: the selected friendly target if it has health (an NPC, a party member), else the caster (2D
+## _resolve_friendly_target()).
+func friendly_target() -> Node3D:
+	var t := Targeting.instance().current_target
+	if t and is_instance_valid(t) and not Targeting.is_hostile(t) and "health" in t and t.has_method("heal"):
+		return t as Node3D
+	return caster
+
+
+func _ally_problem(ability: Ability, target: Node3D) -> String:
+	if target != caster and ability.cast_range > 0.0 and caster.global_position.distance_to(target.global_position) > ability.cast_range:
+		return "Out of range"
+	return ""
 
 
 ## Why `target` can't take `ability` now ("" if it can).
@@ -359,10 +418,18 @@ func _dispatch(ability: Ability, index: int, target: Node) -> void:
 	match ability.type:
 		"damage":
 			_use_damage(ability, target)
+		"aoe_damage":
+			_use_aoe(ability, target)
 		"damage_over_time":
 			_use_dot(ability, index, target)
+		"heal":
+			_use_heal(ability, target if target else caster)
+		"heal_over_time":
+			_use_hot(ability, index, target if target else caster)
+		"absorb_shield":
+			_use_shield(ability, target if target else caster)
 		"buff":
-			_use_buff(ability, index)
+			_use_buff(ability, index, target if target else caster)
 		"escape":
 			_use_escape(ability)
 	cooldowns_changed.emit()
@@ -375,7 +442,7 @@ func _use_damage(ability: Ability, target: Node) -> void:
 		amount *= 1.0 + ability.execute_bonus
 	if ability.hard_cc_bonus > 0.0 and target.has_method("is_hard_controlled") and target.is_hard_controlled():
 		amount *= 1.0 + ability.hard_cc_bonus      # checked before this hit's own CC lands, as 2D
-	caster.on_shot(target, true, ability.icon_color)
+	caster.on_shot(target, true, ability.icon_color, ability.animation)
 	_damage(target, roundf(amount), r.is_crit)
 	if ability.bonus_threat_multiplier > 0.0 and target.has_method("add_threat"):
 		target.add_threat(caster, amount * ability.bonus_threat_multiplier)
@@ -393,14 +460,86 @@ func _apply_control(ability: Ability, target: Node) -> void:
 		target.apply_freeze(ability.freeze_duration)
 
 
-func _use_buff(ability: Ability, index: int) -> void:
-	for i in range(buffs.size() - 1, -1, -1):        # recasting refreshes rather than stacks
-		if buffs[i].ability.ability_name == ability.ability_name:
-			buffs.remove_at(i)
-	buffs.append({"ability": ability, "remaining": ability.duration})
+## Shockwave / Frag Grenade: every enemy within aoe_radius of the caster (aoe_around_self) or of the target takes
+## its own damage roll; each hit builds Rage and applies the ability's control riders (2D _use_aoe_damage()).
+func _use_aoe(ability: Ability, target: Node) -> void:
+	var centre: Vector3 = caster.global_position if ability.aoe_around_self else (target as Node3D).global_position
+	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation)
+	CombatFX.shockwave(get_tree().current_scene, centre, ability.aoe_radius, ability.icon_color)
+	var hits := 0
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not is_instance_valid(e) or (e.has_method("is_dead") and e.is_dead()):
+			continue
+		if centre.distance_to((e as Node3D).global_position) <= ability.aoe_radius:
+			var r := _scale_amount(ability)
+			var amount: float = r.amount
+			if ability.hard_cc_bonus > 0.0 and e.has_method("is_hard_controlled") and e.is_hard_controlled():
+				amount *= 1.0 + ability.hard_cc_bonus
+			_damage(e, roundf(amount), r.is_crit)
+			_apply_control(ability, e)
+			hits += 1
+	if hits == 0:
+		combat_warning.emit("%s: no enemies in range" % ability.ability_name)
+
+
+## A direct heal on `target` (self, NPC, party member).
+func _use_heal(ability: Ability, target: Node3D) -> void:
+	var r := _scale_amount(ability)
+	caster.on_support(target, ability.icon_color, ability.animation)
+	_heal(target, roundf(r.amount), r.is_crit)
+
+
+## Regen Field: heals `target` every tick_interval for duration (2D _use_hot()); recasting refreshes it.
+func _use_hot(ability: Ability, index: int, target: Node3D) -> void:
+	for i in range(_hots.size() - 1, -1, -1):
+		if _hots[i].target == target and _hots[i].ability.ability_name == ability.ability_name:
+			_hots.remove_at(i)
+	_hots.append({"target": target, "ability": ability, "tick_timer": 0.0, "remaining": ability.duration})
 	active_slot_buffs[index] = ability.duration
+	caster.on_support(target, ability.icon_color, ability.animation)
 	buffs_changed.emit()
-	CombatFX.sparks(get_tree().current_scene, caster.global_position + Vector3.UP * 1.2, 20, ability.icon_color, 2.5, 0.5)
+
+
+func _process_hots(delta: float) -> void:
+	for i in range(_hots.size() - 1, -1, -1):
+		var hot: Dictionary = _hots[i]
+		var target: Node = hot.target
+		if not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
+			_hots.remove_at(i)
+			continue
+		hot.remaining -= delta
+		hot.tick_timer += delta
+		if hot.tick_timer >= hot.ability.tick_interval - 0.0001:
+			hot.tick_timer -= hot.ability.tick_interval
+			var r := _scale_amount(hot.ability)
+			_heal(target, roundf(r.amount), r.is_crit)
+		if hot.remaining <= 0.0001:
+			_hots.remove_at(i)
+			buffs_changed.emit()
+
+
+## Mending Pulse-style shield: `target` absorbs the scaled amount of damage for duration (2D _use_absorb_shield()).
+func _use_shield(ability: Ability, target: Node3D) -> void:
+	var r := _scale_amount(ability)
+	caster.on_support(target, ability.icon_color, ability.animation)
+	if target.has_method("apply_absorb_shield"):
+		target.apply_absorb_shield(roundf(r.amount), ability.duration)
+
+
+## Buffs land on `target` if it has its own AbilitySystem (a party member), else on the caster (2D: ally buffs fall
+## back to yourself without a friendly target).
+func _use_buff(ability: Ability, index: int, target: Node3D) -> void:
+	var on: AbilitySystem = self
+	if target != caster and target.get("abilities") is AbilitySystem:
+		on = target.abilities
+		caster.on_support(target, ability.icon_color, ability.animation)
+	elif ability.target_type == "ally":
+		caster.on_support(caster, ability.icon_color, ability.animation)
+	on.add_buff(ability)
+	if on == self:
+		active_slot_buffs[index] = ability.duration
+	var at: Vector3 = (on.caster as Node3D).global_position
+	CombatFX.sparks(get_tree().current_scene, at + Vector3.UP * 1.2, 20, ability.icon_color, 2.5, 0.5)
 
 
 ## Holo-Decoy: every enemy fighting the caster drops it (and leaves it alone for DECOY_IGNORE seconds); a hologram
@@ -428,7 +567,7 @@ func _use_dot(ability: Ability, index: int, target: Node) -> void:
 			_dots.remove_at(i)
 	_add_dot(ability, target)
 	active_slot_buffs[index] = ability.duration
-	caster.on_shot(target, true, ability.icon_color)
+	caster.on_shot(target, true, ability.icon_color, ability.animation)
 	if target.has_method("notice"):
 		target.notice(caster)      # the tracer hit lands no damage yet, but the target knows who fired it
 	start_auto_attack()
@@ -508,6 +647,21 @@ func _scale_amount(ability: Ability) -> Dictionary:
 	return {"amount": amount, "is_crit": is_crit}
 
 
+## Heals `target` by up to `amount`; shows the amount actually healed and makes the enemies fighting the target hate
+## the caster for half of it (2D _generate_heal_threat()). Returns the amount healed.
+func _heal(target: Node, amount: float, is_crit: bool) -> float:
+	var before: float = target.health
+	target.heal(amount)
+	var healed: float = float(target.health) - before
+	if healed > 0.0:
+		var at: Vector3 = target.call("aim_point") if target.has_method("aim_point") else (target as Node3D).global_position + Vector3.UP * 1.3
+		FloatingText3D.spawn_heal(target, at + Vector3.UP * 0.8, healed, is_crit)
+		for e in get_tree().get_nodes_in_group(&"enemies"):
+			if e.has_method("has_threat_on") and e.has_threat_on(target):
+				e.add_threat(caster, healed * HEAL_THREAT_RATIO)
+	return healed
+
+
 func _damage(target: Node, amount: float, is_crit: bool) -> void:
 	if target.has_method("take_damage"):
 		target.take_damage(amount, is_crit, caster)
@@ -521,6 +675,6 @@ func _level() -> int:
 func _bar_edited() -> void:
 	for i in SLOT_COUNT:
 		cooldowns[i] = cooldown_left(slots[i])
-	QuestLog.instance().set_bar_layout(slots.map(func(a: Variant) -> String: return (a as Ability).ability_name if a else ""))
+	QuestLog.instance().set_bar_layout(String(caster.stats.class_id), slots.map(func(a: Variant) -> String: return (a as Ability).ability_name if a else ""))
 	bar_changed.emit()
 	cooldowns_changed.emit()

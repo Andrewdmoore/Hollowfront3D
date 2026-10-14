@@ -2,8 +2,9 @@ class_name Ability
 extends Resource
 ## One ability (ported from the 2D ability.gd: the same field names, so 2D ability data drops in). Built from
 ## data/classes.json via Ability.from_dict(). Distances are metres (2D pixels / 12). AbilitySystem implements the
-## types the Operator uses (damage, damage_over_time, buff, escape) with their slow / root / freeze riders; the rest
-## (aoe_damage, heal, heal_over_time, absorb_shield, trap, ...) warn "not implemented yet" until their class is ported.
+## types the three base classes use (damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff,
+## escape) with their slow / root / freeze riders; the spec-route types (chain_heal, dot_detonate, dot_pandemic, trap,
+## toggle) warn "not implemented yet" until talents are ported.
 
 @export var ability_name := "Ability"
 @export var icon_color := Color.WHITE
@@ -14,11 +15,13 @@ extends Resource
 @export var train_cost := 0
 ## "power" / "precision" / "synapse" / "none": caster stat that scales amount.
 @export var damage_scaling := "none"
-## damage / damage_over_time / buff / escape (implemented); aoe_damage / heal / heal_over_time / absorb_shield /
-## chain_heal / dot_detonate / dot_pandemic / trap / toggle (later classes)
+## damage / aoe_damage / damage_over_time / heal / heal_over_time / absorb_shield / buff / escape (implemented);
+## chain_heal / dot_detonate / dot_pandemic / trap / toggle (spec routes, later)
 @export var type := "damage"
-## enemy / ally / self
+## enemy / ally (a selected friendly target that has health -- NPC, party member -- else yourself) / self
 @export var target_type := "enemy"
+## Player animation: shoot / melee / cast; "" = the class's attack_animation (data/classes.json).
+@export var animation := ""
 ## Damage dealt, health restored, or (over-time types) per tick.
 @export var amount := 10.0
 ## Explicit roll range for amount; -1 / -1 = amount +/- AbilitySystem.DEFAULT_SPREAD.
@@ -118,9 +121,18 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 			var lo := (amount_min if amount_min >= 0.0 else amount * 0.85) * sm
 			var hi := (amount_max if amount_max >= 0.0 else amount * 1.15) * sm
 			lines.append(["Deals %.0f-%.0f damage" % [lo, hi], hit])
+		"aoe_damage":
+			lines.append(["Deals %.0f damage to every enemy within %.0f m" % [amount * sm, aoe_radius], hit])
 		"damage_over_time":
 			var ticks := duration / maxf(tick_interval, 0.01)
 			lines.append(["%.0f damage every %.1fs for %.0fs (%.0f total)" % [amount * sm, tick_interval, duration, amount * sm * ticks], hit])
+		"heal":
+			lines.append(["Restores %.0f health" % (amount * sm), UIKit.HEALTH.lightened(0.25)])
+		"heal_over_time":
+			var hticks := duration / maxf(tick_interval, 0.01)
+			lines.append(["Restores %.0f health every %.1fs for %.0fs (%.0f total)" % [amount * sm, tick_interval, duration, amount * sm * hticks], UIKit.HEALTH.lightened(0.25)])
+		"absorb_shield":
+			lines.append(["Absorbs %.0f damage for %.0fs" % [amount * sm, duration], Color(0.45, 0.8, 1.0)])
 		"buff", "escape":
 			if crit_bonus > 0.0:
 				lines.append(["+%.0f%% critical hit chance for %.0fs" % [crit_bonus * 100.0, duration], Color(1.0, 0.85, 0.45)])

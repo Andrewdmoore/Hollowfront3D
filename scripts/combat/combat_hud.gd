@@ -1,10 +1,11 @@
 extends CanvasLayer
 ## Combat HUD (1080p base, scales with the window; Hollowfront frontier style, see UIKit):
 ##   top left   player frame: portrait slot, level badge, name, health bar, class resource bar (Focus / Rage / Energy,
-##              in the class's resource colour); below it the active buffs (time left, tooltip)
+##              in the class's resource colour; follows a class switch); below it the active buffs, HoTs and shield
+##              (time left, tooltip)
 ##   next to it target frame: portrait slot, name, level badge in the difficulty colour, category, health with percent,
 ##              gold / silver corner trim for bosses / elites; below it the debuffs you put on it (DoTs, slow / root /
-##              freeze)
+##              freeze), or on a friendly target your HoTs and its shield
 ##   bottom     the cast bar (ability colour; "Interrupted" in red), the 9-slot action bar in a metal frame (keybinds,
 ##              cooldown + GCD sweeps, out-of-range / no-resource tints, a glow while its buff / DoT runs; click to use,
 ##              drag to rearrange, drop spellbook abilities on it, drag off to clear), and below it the full-width XP bar
@@ -252,12 +253,10 @@ func _process(delta: float) -> void:
 			_player = null
 			return
 		_player.abilities.combat_warning.connect(show_warning)
-		_p_name.text = String(_player.stats.class_data.get("display_name", "Operator"))
-		_p_res_name.text = _player.resource.display_name.to_upper()
-		(_p_res.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = _player.resource.color
+		_player.class_changed.connect(_on_class_changed)
 		for s in _slots:
 			s.system = _player.abilities
-		_refresh_slots()
+		_on_class_changed()
 		_player.abilities.bar_changed.connect(_refresh_slots)
 		_player.abilities.cast_interrupted.connect(_on_cast_interrupted)
 		_refresh_xp()
@@ -315,8 +314,11 @@ func _process(delta: float) -> void:
 	for b in ab.buffs:
 		var ba: Ability = b.ability
 		buffs.append([ba.ability_name, ba.icon_color, b.remaining, "%s\n%s" % [ba.ability_name, ba.description]])
+	buffs.append_array(_support_auras(_player))
 	_sync_auras(_buff_row, buffs)
 	var debuffs: Array = []
+	if t and is_instance_valid(t) and not has_t:
+		debuffs = _support_auras(t)
 	if has_t:
 		for d in ab.get_dots_on_target(t):
 			debuffs.append([d.ability.ability_name, d.ability.icon_color, d.remaining, "%s\nBurning: damage every %.1fs" % [d.ability.ability_name, d.tick_interval]])
@@ -330,6 +332,25 @@ func _process(delta: float) -> void:
 				debuffs.append(["Slowed", Color(0.55, 0.8, 1.0), cs.slow, "Slowed\nMove speed -%.0f%%" % (cs.slow_amount * 100.0)])
 	_sync_auras(_debuff_row, debuffs)
 	_crosshair.visible = false           # free cursor (WoW-style): the mouse is only captured while a button turns the camera
+
+
+## HoTs (from the player's AbilitySystem) and the absorb shield on `who`, as aura entries.
+func _support_auras(who: Node) -> Array:
+	var out: Array = []
+	for h in _player.abilities.get_hots_on_target(who):
+		var ha: Ability = h.ability
+		out.append([ha.ability_name, ha.icon_color, h.remaining, "%s\n%s" % [ha.ability_name, ha.description]])
+	var sh = who.get("shield")
+	if sh is AbsorbShield and sh.is_active():
+		out.append(["Shield", Color(0.45, 0.75, 1.0), sh.remaining, "Absorb shield\nAbsorbs %d more damage" % roundi(sh.amount)])
+	return out
+
+
+func _on_class_changed() -> void:
+	_p_name.text = String(_player.stats.class_data.get("display_name", "Operator"))
+	_p_res_name.text = _player.resource.display_name.to_upper()
+	(_p_res.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = _player.resource.color
+	_refresh_slots()
 
 
 ## The cast bar's text while it shows ("" when hidden).
