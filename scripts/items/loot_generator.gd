@@ -6,7 +6,9 @@ extends RefCounted
 ## _award_kill_rewards() did.
 ##
 ## A generated item (data/gear_catalog.json stat_budget, weapon_rules, relic_effects):
-##  - rarity: one of the five tiers by weight; Relics only drop at max level (data/classes.json max_level)
+##  - rarity: one of the five tiers by weight, up to the kill's cap (an enemy's max_loot_rarity, else stat_budget.drop_cap:
+##    Reclaimed in the starter zone; Prototype is for dungeon bosses); Relics only drop at max level (data/classes.json
+##    max_level)
 ##  - a stat budget = item level x per_level x the tier's mult: the primary attribute gets all of it, each secondary
 ##    secondary_share of it. Standard-Issue: the primary only; Field-Tested: +1 secondary; Reclaimed: +2; Prototype: +2
 ##    on a bigger budget; Relic: like Prototype, plus a special effect (and "of <effect>" in its name)
@@ -63,13 +65,13 @@ const RARITY_PREFIXES: Dictionary = {
 }
 
 
-## A tier by its stat_budget weight; Relic only when `level` is the max level.
-static func _roll_rarity(level: int) -> Item.Rarity:
+## A tier by its stat_budget weight, never above `max_rarity`; Relic only when `level` is the max level.
+static func _roll_rarity(level: int, max_rarity: int = Item.Rarity.RELIC) -> Item.Rarity:
 	var tiers: Dictionary = GearCatalog.stat_budget().get("tiers", {})
 	var pool: Array = []
 	var total := 0.0
 	for r in Item.RARITY_IDS:
-		if r == Item.Rarity.RELIC and level < PlayerStats.max_level():
+		if r > max_rarity or (r == Item.Rarity.RELIC and level < PlayerStats.max_level()):
 			continue
 		var w := float(tiers.get(Item.RARITY_IDS[r], {}).get("weight", 0.0))
 		pool.append([r, w])
@@ -82,13 +84,13 @@ static func _roll_rarity(level: int) -> Item.Rarity:
 	return Item.Rarity.STANDARD_ISSUE
 
 
-## Builds a random item for an enemy of `enemy_level` (`rarity` forces the tier, tests; -1 = roll; a Relic is only
-## ever made at max level), optionally in `slot` with base name `base`.
-static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "") -> Item:
+## Builds a random item for an enemy of `enemy_level` (`rarity` forces the tier, tests; -1 = roll, up to `max_rarity`;
+## a Relic is only ever made at max level), optionally in `slot` with base name `base`.
+static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "", max_rarity: int = Item.Rarity.RELIC) -> Item:
 	var level := maxi(enemy_level, 1)
 	var item := Item.new()
 	item.slot_type = slot if slot != "" else SLOT_TYPES[randi() % SLOT_TYPES.size()]
-	var r: Item.Rarity = _roll_rarity(level) if rarity < 0 else rarity as Item.Rarity
+	var r: Item.Rarity = _roll_rarity(level, max_rarity) if rarity < 0 else rarity as Item.Rarity
 	if r == Item.Rarity.RELIC and level < PlayerStats.max_level():
 		r = Item.Rarity.PROTOTYPE
 	item.rarity = r
@@ -168,6 +170,15 @@ static func _profile_kind(slot: String, base: String) -> String:
 	return "trinket"
 
 
+## The best tier a kill of `enemy_type` can drop: its max_loot_rarity, else stat_budget.drop_cap.
+static func max_rarity_for(enemy_type: String) -> Item.Rarity:
+	return max_rarity_from(EnemyTypes.get_enemy_data(enemy_type))
+
+
+static func max_rarity_from(enemy_data: Dictionary) -> Item.Rarity:
+	return Item.rarity_from(enemy_data.get("max_loot_rarity", GearCatalog.stat_budget().get("drop_cap", "reclaimed")))
+
+
 ## What one kill of `enemy_type` at `level` leaves behind: {"credits": int, "items": Array[Item]}.
 static func roll(enemy_type: String, level: int) -> Dictionary:
 	var data := EnemyTypes.get_enemy_data(enemy_type)
@@ -176,5 +187,5 @@ static func roll(enemy_type: String, level: int) -> Dictionary:
 		if randf() < float(entry.get("chance", 0.0)):
 			items.append(Item.from_dict(entry))
 	if randf() < DROP_CHANCE:
-		items.append(generate_item(level))
+		items.append(generate_item(level, -1, "", "", max_rarity_from(data)))
 	return {"credits": randi_range(int(data.get("credit_reward_min", 0)), int(data.get("credit_reward_max", 0))), "items": items}

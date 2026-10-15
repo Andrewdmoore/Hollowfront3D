@@ -4,9 +4,10 @@
 		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
 	"stat_budget": {
-		"_about": "LootGenerator's stat budget for generated gear (every slot): budget = item level x per_level x the tier's mult. The primary attribute gets the whole budget, each secondary secondary_share of it. Tiers: secondaries = how many secondary stats it rolls (Standard-Issue: the primary only). Profiles say which stats a kind of gear rolls (by slot / weapon type): primary (one of), secondaries (the pool); caster gear first rolls a healing or a potency profile (hybrid_chance: both, at hybrid_scale of the value), named for it (healing: Lifeline, potency: Blight, hybrid: Lifeblight). armor: armour pieces also carry Armor = item level x armor_per_level x the slot's weight x the tier's mult. Relics drop only at max_level (data/classes.json) and always roll one relic_effects entry.",
+		"_about": "LootGenerator's stat budget for generated gear (every slot): budget = item level x per_level x the tier's mult. The primary attribute gets the whole budget, each secondary secondary_share of it. Tiers: secondaries = how many secondary stats it rolls (Standard-Issue: the primary only). Profiles say which stats a kind of gear rolls (by slot / weapon type): primary (one of), secondaries (the pool); caster gear first rolls a healing or a potency profile (hybrid_chance: both, at hybrid_scale of the value), named for it (healing: Lifeline, potency: Blight, hybrid: Lifeblight). armor: armour pieces also carry Armor = item level x armor_per_level x the slot's weight x the tier's mult. drop_cap: the best tier an ordinary kill can drop (data/enemy_types.json max_loot_rarity raises it per enemy: Prototype is for dungeon bosses); Relics drop only at max_level (data/classes.json) and always roll one relic_effects entry; a generated Relic below max_level (made before the cap moved) loads as Prototype.",
 		"per_level": 1.0,
 		"secondary_share": 0.7,
+		"drop_cap": "reclaimed",
 		"tiers": {
 			"standard_issue": {"mult": 1.0, "secondaries": 0, "weight": 55},
 			"field_tested": {"mult": 1.3, "secondaries": 1, "weight": 30},

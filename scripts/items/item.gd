@@ -310,9 +310,26 @@ static func from_dict(data: Dictionary) -> Item:
 	item.apply_catalog_stats()
 	if item.slot_type == "primary_weapon" and item.weapon_speed <= 0.0:
 		item._fill_weapon_stats()
+	if item.rarity == Rarity.RELIC and item.rolled_stats and item.item_level < PlayerStats.max_level():
+		item._demote_relic()
 	if item.rarity == Rarity.RELIC and item.relic_effect == "" and item.is_gear():
 		item.relic_effect = GearCatalog.relic_effect_for(item.item_name)      # every Relic carries one
 	return item
+
+
+## A generated Relic from below max level (made while the cap was lower): it becomes a Prototype -- no relic effect,
+## its "of <effect>" suffix gone and a Relic prefix swapped for "Prototype"; its stats stay.
+func _demote_relic() -> void:
+	rarity = Rarity.PROTOTYPE
+	var fx := GearCatalog.relic_effect(relic_effect)
+	var suffix := " " + String(fx.get("suffix", ""))
+	if fx.has("suffix") and item_name.ends_with(suffix):
+		item_name = item_name.trim_suffix(suffix)
+	relic_effect = ""
+	for p: String in LootGenerator.RARITY_PREFIXES[Rarity.RELIC]:
+		if item_name.begins_with(p + " "):
+			item_name = "Prototype " + item_name.trim_prefix(p + " ")
+			break
 
 
 ## Equippable (not a material, consumable, fish or junk).

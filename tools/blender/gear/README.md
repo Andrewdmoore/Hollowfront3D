@@ -106,8 +106,11 @@ Reclaimed, Epic to Prototype and Legendary to Relic (QuestLog save version 3).
 - `profiles` decide what a slot or weapon rolls. Guns roll Reflex with Crit / Haste, melee weapons Might with Crit /
   Armor, armour pieces carry Armor by slot. Injectors, Focus Orbs, neural links and implants roll Synapse plus a
   Lifeline (Healing Power) or Blight (Potency) profile, or occasionally Lifeblight (both, at 60%).
-- `relic_effects`: Relics drop only at max level (`data/classes.json` → `max_level`) and always carry one effect:
-  Echo Strike, Nanite Siphon, Bulwark Matrix, Overclock or Aegis Plating.
+- `drop_cap`: ordinary kills drop at most Reclaimed (the starter zone). An enemy's `max_loot_rarity` in
+  `data/enemy_types.json` raises its own cap: Prototype is for dungeon bosses.
+- `relic_effects`: Relics drop only at max level (60, `data/classes.json` → `max_level`) and always carry one effect:
+  Echo Strike, Nanite Siphon, Bulwark Matrix, Overclock or Aegis Plating. A generated Relic from below max level (made
+  while the cap was 10) loads as a Prototype without its effect.
 
 ## Weapon stats
 

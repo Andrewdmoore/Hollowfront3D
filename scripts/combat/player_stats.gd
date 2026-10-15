@@ -8,6 +8,7 @@ extends RefCounted
 ## and Healing Power are flat; Haste, Critical Strike and Recovery ratings become percentages and Armor a physical damage
 ## reduction, all worth less per point as the level rises; Relic effects come from the equipped Relics. Levels stop at
 ## max_level.
+## Levels follow data/classes.json xp_curve up to max_level.
 ## Internal stat ids are 2D's (power / precision / vitality / synapse); players see the 2D names (Might / Reflex /
 ## Vitality / Synapse, data/classes.json attribute_names). Class data from data/classes.json.
 
@@ -51,7 +52,7 @@ static func class_table() -> Dictionary:
 
 ## The level cap (data/classes.json max_level).
 static func max_level() -> int:
-	return int(class_table().get("max_level", 10))
+	return int(class_table().get("max_level", 60))
 
 
 ## data/classes.json secondary_stats (conversions).
@@ -85,12 +86,21 @@ func _init(id := "operator") -> void:
 	recompute(0.0)
 
 
-## Level for a total XP amount (2D: xp_to_next_level = 100 * level).
+## XP to go from `lvl` to `lvl` + 1 (data/classes.json xp_curve): per_level x lvl early on, as 2D, steepening towards
+## max_level.
+static func xp_to_next(lvl: int) -> float:
+	var c: Dictionary = class_table().get("xp_curve", {})
+	var per := float(c.get("per_level", 100.0))
+	var steep := maxf(float(c.get("steepness", 600.0)), 1.0)
+	return roundf(per * lvl * (1.0 + pow(lvl - 1, 2.0) / steep))
+
+
+## Level for a total XP amount (capped at max_level).
 static func level_for_xp(total_xp: float) -> int:
 	var lvl := 1
 	var rest := total_xp
-	while rest >= 100.0 * lvl and lvl < max_level():
-		rest -= 100.0 * lvl
+	while lvl < max_level() and rest >= xp_to_next(lvl):
+		rest -= xp_to_next(lvl)
 		lvl += 1
 	return lvl
 
@@ -99,14 +109,14 @@ static func level_for_xp(total_xp: float) -> int:
 static func xp_for_level(lvl: int) -> float:
 	var total := 0.0
 	for l in range(1, lvl):
-		total += 100.0 * l
+		total += xp_to_next(l)
 	return total
 
 
 ## XP into the current level and the amount needed for the next one.
 static func xp_progress(total_xp: float) -> Vector2:
 	var lvl := level_for_xp(total_xp)
-	return Vector2(total_xp - xp_for_level(lvl), 100.0 * lvl)
+	return Vector2(total_xp - xp_for_level(lvl), xp_to_next(lvl))
 
 
 ## Recomputes level and stats from total XP and the equipped gear (an Equipment, or null). True if the level changed.

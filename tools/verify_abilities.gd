@@ -1213,29 +1213,70 @@ func _rarity_and_loot() -> void:
 	# Relics: max level only, always with an effect
 	var relics_low := 0
 	for i in 1500:
-		relics_low += int(LootGenerator.generate_item(9).rarity == Item.Rarity.RELIC)
+		relics_low += int(LootGenerator.generate_item(PlayerStats.max_level() - 1).rarity == Item.Rarity.RELIC)
 	var relics: Array[Item] = []
 	for i in 1500:
 		var it := LootGenerator.generate_item(PlayerStats.max_level())
 		if it.rarity == Item.Rarity.RELIC:
 			relics.append(it)
-	var forced := LootGenerator.generate_item(9, Item.Rarity.RELIC, "augment")
+	var forced := LootGenerator.generate_item(PlayerStats.max_level() - 1, Item.Rarity.RELIC, "augment")
 	var fx_ok := relics.all(func(it: Item) -> bool: return it.relic_effect != "" and it.item_name.ends_with(String(GearCatalog.relic_effect(it.relic_effect).suffix)))
 	_check(relics_low == 0 and relics.size() > 0 and fx_ok and forced.rarity == Item.Rarity.PROTOTYPE,
-		"Relics drop only at max level %d (%d of 1500 at level 10, none at 9), each with a special effect (e.g. %s)" % [
-			PlayerStats.max_level(), relics.size(), relics[0].item_name if not relics.is_empty() else "-"])
+		"Relics drop only at max level %d (%d of 1500 at level %d, none at %d), each with a special effect (e.g. %s)" % [
+			PlayerStats.max_level(), relics.size(), PlayerStats.max_level(), PlayerStats.max_level() - 1, relics[0].item_name if not relics.is_empty() else "-"])
+
+	# level cap 60, XP curve, drop caps, Relics generated under the old cap
+	var steps: Array[float] = []
+	for l in range(1, PlayerStats.max_level()):
+		steps.append(PlayerStats.xp_to_next(l))
+	var rising := true
+	var steeper := true
+	for i in range(1, steps.size()):
+		rising = rising and steps[i] > steps[i - 1]
+		if i >= 2:
+			steeper = steeper and steps[i] - steps[i - 1] >= steps[i - 1] - steps[i - 2] - 0.5     # (rounding)
+	var capped := PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) * 10.0)
+	_check(PlayerStats.max_level() == 60 and int(PlayerStats.class_table().max_level) == 60 and steps[0] == 100.0 and steps[1] == 200.0
+			and rising and steeper and capped == 60 and PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) - 1.0) == 59
+			and steps[58] / steps[9] > 20.0 and steps[58] / steps[9] < 45.0,
+		"level cap 60 (data max_level); XP per level 100, 200 ... L10 %.0f, L30 %.0f, L59 %.0f: rising ever faster (L59 / L10 = %.0fx), %.0f XP to 60, capped there" % [
+			steps[9], steps[29], steps[58], steps[58] / steps[9], PlayerStats.xp_for_level(60)])
+	var caps := PackedStringArray()
+	var cap_ok := true
+	var best := Item.Rarity.STANDARD_ISSUE
+	for t in _enemy_ids():
+		var cap := LootGenerator.max_rarity_for(t)
+		cap_ok = cap_ok and cap == Item.Rarity.RECLAIMED
+		for i in 150:
+			for it: Item in LootGenerator.roll(t, int(EnemyTypes.get_enemy_data(t).get("level", 1))).items:
+				if it.rolled_stats:
+					best = maxi(best, it.rarity) as Item.Rarity
+	var boss_cap := LootGenerator.max_rarity_from({"max_loot_rarity": "prototype"})
+	var boss_best := Item.Rarity.STANDARD_ISSUE
+	for i in 600:
+		boss_best = maxi(boss_best, LootGenerator.generate_item(12, -1, "", "", boss_cap).rarity) as Item.Rarity
+	_check(cap_ok and best <= Item.Rarity.RECLAIMED and boss_cap == Item.Rarity.PROTOTYPE and boss_best == Item.Rarity.PROTOTYPE,
+		"drops: every current enemy tops out at Reclaimed (best seen: %s); an enemy with max_loot_rarity prototype (dungeon bosses) can drop Prototype, still no Relic below 60" % Item.RARITY_NAMES[best])
+	var old_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",
+		"rolled_stats": true, "item_level": 10, "crit": 5.0, "armor": 12.0})
+	var cap_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",
+		"rolled_stats": true, "item_level": 60})
+	var lure := Item.from_dict({"item_name": "Pip's Lucky Fishing Lure", "slot_type": "tool", "rarity": "relic", "relic_effect": "siphon"})
+	_check(old_relic.rarity == Item.Rarity.PROTOTYPE and old_relic.relic_effect == "" and old_relic.item_name == "Prototype Girdle"
+			and old_relic.crit == 5.0 and old_relic.armor == 12.0 and cap_relic.rarity == Item.Rarity.RELIC and lure.rarity == Item.Rarity.RELIC,
+		"a Relic generated below 60 loads as '%s' (Prototype, no effect, stats kept); a level-60 drop and the quest's Relic lure stay Relics" % old_relic.item_name)
 
 	# stat budgets by tier (an augment: primary + pool secondaries)
 	var counts := PackedStringArray()
 	var budget_ok := true
 	var sums := {}
 	for r in Item.Rarity.values():
-		var it := LootGenerator.generate_item(10, r, "augment")
+		var it := LootGenerator.generate_item(PlayerStats.max_level(), r, "augment")
 		var secs := ["potency", "healing_power", "haste", "crit", "recovery", "armor"].filter(func(x: String) -> bool: return float(it.get(x)) > 0.0)
 		var prim := ["power", "precision", "vitality", "synapse"].filter(func(x: String) -> bool: return float(it.get(x)) > 0.0)
 		sums[r] = secs.reduce(func(a: float, x: String) -> float: return a + float(it.get(x)), 0.0)
 		var want: int = [0, 1, 2, 2, 2][r]
-		budget_ok = budget_ok and secs.size() == want and prim.size() == 1 and it.item_level == 10 and (r == Item.Rarity.RELIC) == (it.relic_effect != "")
+		budget_ok = budget_ok and secs.size() == want and prim.size() == 1 and it.item_level == PlayerStats.max_level() and (r == Item.Rarity.RELIC) == (it.relic_effect != "")
 		counts.append("%s %d+%d" % [Item.RARITY_NAMES[r], prim.size(), secs.size()])
 	_check(budget_ok and sums[Item.Rarity.PROTOTYPE] > sums[Item.Rarity.RECLAIMED], "stat budget: %s (primary + secondaries); Prototype's are bigger than Reclaimed's (%.0f vs %.0f)" % [
 		", ".join(counts), sums[Item.Rarity.PROTOTYPE], sums[Item.Rarity.RECLAIMED]])
@@ -1314,6 +1355,12 @@ func _rarity_and_loot() -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+## Every enemy type id in data/enemy_types.json.
+func _enemy_ids() -> Array:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/enemy_types.json"))
+	return ((d as Dictionary).get("types", {}) as Dictionary).keys()
+
 
 func _frames(n: int) -> void:
 	for i in n:
