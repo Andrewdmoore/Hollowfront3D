@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/test/test_player_3d.gd" id="1_njtun"]
-[ext_resource type="PackedScene" path="res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Spacesuit.fbx" id="2_suit"]
+[ext_resource type="PackedScene" path="res://assets/characters/models/spacesuit.scn" id="2_suit"]
 [ext_resource type="AnimationNodeBlendTree" path="res://scenes/test/player_anim_tree.tres" id="3_anim"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/humanoid_base.res" id="4_lib"]
 

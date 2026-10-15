@@ -26,3 +26,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Raw third-party asset packs (FBX / glTF / .blend as downloaded): kept locally, never committed. The game loads only
+# the converted copies committed elsewhere in assets/ (e.g. assets/characters/models/, made by
+# tools/convert_character_models.gd); authoring tools that read the packs need them on disk.
+assets/packs/
+assets/Packs/
