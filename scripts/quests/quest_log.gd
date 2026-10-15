@@ -28,7 +28,9 @@ const STATE_TURNED_IN := 3
 ## 2: the general "Attack" ability joined every class's bar (slot 1; older bars shift right, see migrate_bar()).
 ## 3: Hollowfront's five rarity tiers replaced the six WoW rarities: items saved before store the old enum value
 ## (migrate_item_rarities()).
-const SAVE_VERSION := 3
+## 4: the XP table became Classic WoW's (data/classes.json xp_table): a save keeps its level and its progress into it,
+## re-expressed in the new table (migrate_xp()).
+const SAVE_VERSION := 4
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -354,6 +356,8 @@ func apply_save_dict(data: Dictionary) -> void:
 		if it is Dictionary:
 			bags.add_item(Item.from_dict(it))
 	xp = float(data.get("xp", 0.0))
+	if int(data.get("version", 1)) < 4:
+		xp = migrate_xp(xp)
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
 	stats_changed.emit()
@@ -448,6 +452,18 @@ func _take_item(item_name: String, count: int) -> void:
 	else:
 		quest_items.erase(item_name)
 	_queue_save()
+
+
+## Total XP from a save before version 4 (the 100 x L x (1 + (L-1)^2 / 600) curve) re-expressed in the new XP table:
+## the same level, the same fraction of the way to the next.
+static func migrate_xp(old_xp: float) -> float:
+	var lvl := 1
+	var rest := old_xp
+	while lvl < PlayerStats.max_level() and rest >= PlayerStats.legacy_xp_to_next(lvl):
+		rest -= PlayerStats.legacy_xp_to_next(lvl)
+		lvl += 1
+	var frac := rest / PlayerStats.legacy_xp_to_next(lvl) if lvl < PlayerStats.max_level() else 0.0
+	return PlayerStats.xp_for_level(lvl) + floorf(frac * PlayerStats.xp_to_next(lvl))
 
 
 ## A save from before the five tiers (version < 3) with every item's rarity rewritten: the old enum value (Poor 0 ..

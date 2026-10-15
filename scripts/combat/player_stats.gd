@@ -8,7 +8,7 @@ extends RefCounted
 ## and Healing Power are flat; Haste, Critical Strike and Recovery ratings become percentages and Armor a physical damage
 ## reduction, all worth less per point as the level rises; Relic effects come from the equipped Relics. Levels stop at
 ## max_level.
-## Levels follow data/classes.json xp_curve up to max_level.
+## Levels follow data/classes.json xp_table up to max_level.
 ## Internal stat ids are 2D's (power / precision / vitality / synapse); players see the 2D names (Might / Reflex /
 ## Vitality / Synapse, data/classes.json attribute_names). Class data from data/classes.json.
 
@@ -86,13 +86,15 @@ func _init(id := "operator") -> void:
 	recompute(0.0)
 
 
-## XP to go from `lvl` to `lvl` + 1 (data/classes.json xp_curve): per_level x lvl early on, as 2D, steepening towards
-## max_level.
+## XP to go from `lvl` to `lvl` + 1 (data/classes.json xp_table: Classic WoW's, 400 at level 1 ... 209,800 at 59).
 static func xp_to_next(lvl: int) -> float:
-	var c: Dictionary = class_table().get("xp_curve", {})
-	var per := float(c.get("per_level", 100.0))
-	var steep := maxf(float(c.get("steepness", 600.0)), 1.0)
-	return roundf(per * lvl * (1.0 + pow(lvl - 1, 2.0) / steep))
+	var t: Array = class_table().get("xp_table", [400])
+	return float(t[clampi(lvl - 1, 0, t.size() - 1)])
+
+
+## The XP curve saves before version 4 used (100 x L x (1 + (L - 1)^2 / 600)), to find their level when migrating.
+static func legacy_xp_to_next(lvl: int) -> float:
+	return roundf(100.0 * lvl * (1.0 + pow(lvl - 1, 2.0) / 600.0))
 
 
 ## Level for a total XP amount (capped at max_level).

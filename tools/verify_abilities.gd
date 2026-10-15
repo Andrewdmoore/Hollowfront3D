@@ -103,7 +103,7 @@ func _run() -> void:
 	var new_save := QuestLog.new()
 	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
 	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
-			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == 3,
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 4,
 		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
 	old_save.free()
 	new_save.free()
@@ -334,9 +334,10 @@ func _run() -> void:
 	_check(not drone.has_threat_on(_player) and drone.state != EnemyDrone.State.AGGRO and decoy != null, "Holo-Decoy: aggro dropped, hologram left behind")
 	await _wait(2.0)
 	_check(drone.state != EnemyDrone.State.AGGRO and drone.global_position.distance_to(_player.global_position) < drone.aggro_radius,
-		"it ignores the player for a few seconds although in aggro range (%.1f m)" % drone.global_position.distance_to(_player.global_position))
-	await _wait(3.0)
-	_check(drone.state == EnemyDrone.State.AGGRO, "then picks the player up again")
+		"it ignores the player for the decoy's duration although in aggro range (%.1f m)" % drone.global_position.distance_to(_player.global_position))
+	var hold: float = _ab.find_ability("Holo-Decoy").duration
+	await _wait(hold - 2.0 + 1.0)
+	_check(drone.state == EnemyDrone.State.AGGRO, "then picks the player up again (after %.0f s)" % hold)
 
 	print("[abilities] ---- DoT ends with its target")
 	_teleport(drone.global_position + Vector3(0, 0, 10))
@@ -417,7 +418,7 @@ func _soldier() -> void:
 		"F9 switches to the Soldier: Rage starts empty, HUD follows")
 	_check(w != null and w.item_name == "Scrap Baton" and _held() == "Held_baton" and _idle_combat() == "Idle_Sword",
 		"Scrap Baton equipped and held (%s), %s stance" % [_held(), _idle_combat()])
-	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == 220.0 + (15.0 + 2.0 * 6) * 5.0
+	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == float(st.class_data.base_health) + (15.0 + 2.0 * 6) * 5.0
 			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L7 Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [st.power, _player.max_health, _player._speed_factor])
 	_check(_slot_names().slice(0, 4) == ["Attack", "Crush", "Plasma Bash", ""], "its own default bar %s" % [_slot_names().slice(0, 4)])
 	_check(w.gear_id == "scrap_baton" and w.weapon_damage_min == 4.0 and w.weapon_damage_max == 6.0 and w.weapon_speed == 2.8 and w.power == 1.0 and w.weapon_type() == "melee",
@@ -450,7 +451,7 @@ func _soldier() -> void:
 	_player.take_damage(1.0, "Test")
 	_check(is_equal_approx(rage.current, 15.0), "taking a hit: +5 Rage (%.0f)" % rage.current)
 
-	for spec in [[KEY_2, "Crush", 15.0], [KEY_3, "Plasma Bash", 20.0]]:
+	for spec in [[KEY_2, "Crush", _ab.find_ability("Crush").cost], [KEY_3, "Plasma Bash", _ab.find_ability("Plasma Bash").cost]]:
 		await _wait(1.1)
 		rage.set_current(50.0)
 		hp0 = d.health
@@ -709,8 +710,9 @@ func _corpsman() -> void:
 	_key(KEY_4)
 	await _wait(0.1)
 	var self_stream := not _scene.find_children("*NaniteStream*", "Node3D", true, false).is_empty()
-	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0 and self_stream,
-		"Triage: +%.0f health, 8 s cooldown, nanite stream from the bracer" % (_player.health - 50.0))
+	var tri := _ab.find_ability("Triage")
+	_check(_player.health - 50.0 >= tri.amount * 0.85 * syn - 1.0 and _ab.cooldown_left(tri) > tri.cooldown - 1.0 and self_stream,
+		"Triage: +%.0f health, %.0f s cooldown, nanite stream from the bracer" % [_player.health - 50.0, tri.cooldown])
 	var starter := _ab.weapon()
 	var rare := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": Item.Rarity.RECLAIMED})
 	_ql.gear.slots["primary_weapon"] = rare
@@ -724,8 +726,9 @@ func _corpsman() -> void:
 		if not r.is_crit:
 			lo = minf(lo, r.amount)
 	var syn_r := 1.0 + st.synapse / 100.0
-	_check(is_equal_approx(st.healing_power, 9.0) and lo >= 35.0 * 0.85 * syn_r + 9.0 - 0.01 and lo <= 35.0 * 1.15 * syn_r + 9.0,
-		"Rare injector: +9 Healing Power added to every heal (Triage rolls from %.1f = 35 x 0.85 x %.2f + 9)" % [lo, syn_r])
+	var ta: float = triage.amount
+	_check(is_equal_approx(st.healing_power, 9.0) and lo >= ta * 0.85 * syn_r + 9.0 - 0.01 and lo <= ta * 1.15 * syn_r + 9.0,
+		"Rare injector: +9 Healing Power added to every heal (Triage rolls from %.1f = %.0f x 0.85 x %.2f + 9)" % [lo, ta, syn_r])
 	_ql.gear.slots["primary_weapon"] = starter
 	_ql.gear.changed.emit()
 	_ql.equipment_changed.emit()
@@ -1230,16 +1233,13 @@ func _rarity_and_loot() -> void:
 	for l in range(1, PlayerStats.max_level()):
 		steps.append(PlayerStats.xp_to_next(l))
 	var rising := true
-	var steeper := true
 	for i in range(1, steps.size()):
 		rising = rising and steps[i] > steps[i - 1]
-		if i >= 2:
-			steeper = steeper and steps[i] - steps[i - 1] >= steps[i - 1] - steps[i - 2] - 0.5     # (rounding)
 	var capped := PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) * 10.0)
-	_check(PlayerStats.max_level() == 60 and int(PlayerStats.class_table().max_level) == 60 and steps[0] == 100.0 and steps[1] == 200.0
-			and rising and steeper and capped == 60 and PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) - 1.0) == 59
+	_check(PlayerStats.max_level() == 60 and int(PlayerStats.class_table().max_level) == 60 and steps[0] == 400.0 and steps[1] == 900.0
+			and rising and capped == 60 and PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) - 1.0) == 59
 			and steps[58] / steps[9] > 20.0 and steps[58] / steps[9] < 45.0,
-		"level cap 60 (data max_level); XP per level 100, 200 ... L10 %.0f, L30 %.0f, L59 %.0f: rising ever faster (L59 / L10 = %.0fx), %.0f XP to 60, capped there" % [
+		"level cap 60 (data max_level); XP per level 400, 900 ... L10 %.0f, L30 %.0f, L59 %.0f: always rising (L59 / L10 = %.0fx), %.0f XP to 60, capped there" % [
 			steps[9], steps[29], steps[58], steps[58] / steps[9], PlayerStats.xp_for_level(60)])
 	var caps := PackedStringArray()
 	var cap_ok := true

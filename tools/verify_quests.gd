@@ -68,15 +68,16 @@ func _run() -> void:
 	_check(seen[0] == data.dialogue.ready[0], "turn-in talk uses the 2D 'ready' lines")
 	await _settle()
 	_check(_ql.get_state(q) == QuestLog.STATE_TURNED_IN, "quest turned in")
-	_check(int(_ql.xp) == 100 and _ql.credits == 50, "rewards granted: XP %d, Credits %d" % [int(_ql.xp), _ql.credits])
+	var reward_xp := int(data.rewards.xp)
+	_check(int(_ql.xp) == reward_xp and _ql.credits == 50, "rewards granted: XP %d (quest data %d), Credits %d" % [int(_ql.xp), reward_xp, _ql.credits])
 	print("[quest] HUD readout: '%s'" % _hud.readout_text())
-	_check(_hud.readout_text().contains("100") and _hud.readout_text().contains("50"), "HUD shows XP / Credits")
+	_check(_hud.readout_text().contains(str(reward_xp)) and _hud.readout_text().contains("50"), "HUD shows XP / Credits")
 	_check(mira.quest_marker() == "available", "Mira offers the next quest ('!' for Hold the Line)")
 
 	_ql.save_game()
 	var restarted := QuestLog.new()
 	restarted.load_game()
-	_check(restarted.get_state(q) == QuestLog.STATE_TURNED_IN and int(restarted.xp) == 100 and restarted.credits == 50
+	_check(restarted.get_state(q) == QuestLog.STATE_TURNED_IN and int(restarted.xp) == reward_xp and restarted.credits == 50
 			and restarted.is_available("hold_the_line"), "progress survives a restart (fresh load of %s)" % SAVE)
 	print("[quest] save file: %s" % ProjectSettings.globalize_path(SAVE))
 	restarted.free()
@@ -103,7 +104,8 @@ func _run() -> void:
 	_check(_ql.get_state("comfort_food") == QuestLog.STATE_COMPLETE, "5 sporeleaf pickups complete it")
 	var xp_before := _ql.xp
 	await _talk(tamsin, "turn_in")
-	_check(_ql.get_state("comfort_food") == QuestLog.STATE_TURNED_IN and _ql.xp == xp_before + 60.0, "turned in to Tamsin (+60 XP)")
+	var food_xp := float(QuestData.get_quest_data("comfort_food").rewards.xp)
+	_check(_ql.get_state("comfort_food") == QuestLog.STATE_TURNED_IN and _ql.xp == xp_before + food_xp, "turned in to Tamsin (+%.0f XP)" % food_xp)
 	var stew: Item = _ql.bags.get_item(_ql.bags.slots.find_custom(func(it: Variant) -> bool: return it != null and it.item_name == "Tamsin's Stew"))
 	_check(_ql.bags.used_slots() == 1 and stew != null and stew.slot_type == "augment" and stew.vitality == 5.0, "item reward goes into the bags (%s)" % [stew.to_dict() if stew else "missing"])
 	var saved: Dictionary = _ql.to_save_dict()

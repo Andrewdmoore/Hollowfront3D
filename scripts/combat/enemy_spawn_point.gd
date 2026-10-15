@@ -32,6 +32,7 @@ func _spawn_slot(index: int) -> void:
 	drone.enemy_type = enemy_type
 	drone.level = level_override
 	drone.wander_radius = wander_radius
+	drone.camp = self
 	var angle := TAU * (index + randf() * 0.6) / maxf(count, 1)
 	var offset := Vector3(cos(angle), 0, sin(angle)) * (radius * randf_range(0.4, 1.0) if radius > 0.0 else 0.0)
 	var p := global_position + offset

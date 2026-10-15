@@ -51,8 +51,9 @@ const EYE_HEIGHT := 1.6
 @onready var _visual: Node3D = $Visual
 @onready var _anim: AnimationTree = $Visual/AnimationTree
 
-## Health regenerates out of combat (placeholder until the stat system brings real regen rules).
-@export var out_of_combat_regen := 0.03
+## Out-of-combat health regeneration multiplier from food / drink (set_rest_bonus(); 1 = none) and seconds it lasts.
+var _rest_bonus := 1.0
+var _rest_bonus_left := 0.0
 @export var respawn_delay := 2.5
 
 signal health_changed(health: float, max_health: float)
@@ -399,6 +400,7 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 	if _dead:
 		return
 	_since_combat = 0.0
+	_rest_bonus_left = 0.0               # combat ends eating / drinking
 	if damage_type == "physical":
 		amount *= 1.0 - stats.armor_reduction()
 		var aegis: Dictionary = stats.relic_effects.get("aegis", {})
@@ -414,6 +416,20 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		_die(source_name)
+
+
+## Out-of-combat health regeneration, fraction of max health per second (data/classes.json health_regen, times a
+## food / drink rest bonus while one lasts).
+func health_regen_rate() -> float:
+	var base := float(PlayerStats.class_table().get("health_regen", {}).get("out_of_combat_per_second", 0.006))
+	return base * (_rest_bonus if _rest_bonus_left > 0.0 else 1.0)
+
+
+## Hook for food / drink consumables (not in yet): out-of-combat regeneration x `multiplier` for `seconds`, ended by
+## combat like eating in WoW.
+func set_rest_bonus(multiplier: float, seconds: float) -> void:
+	_rest_bonus = multiplier
+	_rest_bonus_left = seconds
 
 
 func heal(amount: float) -> void:
@@ -693,8 +709,10 @@ func _loot(corpse: LootCorpse) -> void:
 func _physics_process(delta: float) -> void:
 	_since_combat += delta
 	_face_target_time = maxf(_face_target_time - delta, 0.0)
-	if not _dead and _since_combat > 6.0 and health < max_health:
-		heal(max_health * out_of_combat_regen * delta)
+	var regen: Dictionary = PlayerStats.class_table().get("health_regen", {})
+	_rest_bonus_left = maxf(_rest_bonus_left - delta, 0.0)
+	if not _dead and _since_combat > float(regen.get("delay", 6.0)) and health < max_health:
+		heal(max_health * health_regen_rate() * delta)
 	if not _dead:
 		resource.regen_multiplier = 1.0 + stats.recovery_pct() / 100.0     # Recovery
 		resource.process(delta)

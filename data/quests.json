@@ -1,5 +1,5 @@
 {
-	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). Schema: scripts/quests/quest_data.gd.",
+	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). level (the quest's level) and xp_kills: its XP reward is xp_kills same-level kills (data/classes.json kill_xp: 45 + 5 x level each), rounded to 5 -- 8 to 12 for ordinary quests, more for chain finales; the repeatable salvage run gives credits only. Schema: scripts/quests/quest_data.gd.",
 	"enemy_names": {
 		"sentry_drone": "Sentry Drone",
 		"gun_drone": "Gun Drone",
@@ -13,13 +13,15 @@
 			"giver": "Tech-Adept Mira Sennit",
 			"description": "Destroy 5 Sentry Drones on the frontier perimeter.",
 			"prerequisite": "",
+			"level": 1,
+			"xp_kills": 10,
 			"objective": {
 				"type": "kill",
 				"target": "sentry_drone",
 				"count": 5
 			},
 			"rewards": {
-				"xp": 100.0,
+				"xp": 500.0,
 				"credits": 50,
 				"item": {}
 			},
@@ -44,6 +46,8 @@
 			"giver": "Tech-Adept Mira Sennit",
 			"description": "Destroy 4 Gun Drones holding the supply route.",
 			"prerequisite": "welcome_to_ashfall",
+			"level": 2,
+			"xp_kills": 10,
 			"poi": "supply_camp",
 			"objective": {
 				"type": "kill",
@@ -51,7 +55,7 @@
 				"count": 4
 			},
 			"rewards": {
-				"xp": 150.0,
+				"xp": 550.0,
 				"credits": 75,
 				"item": {}
 			},
@@ -76,6 +80,8 @@
 			"giver": "Tech-Adept Mira Sennit",
 			"description": "Destroy the Heavy Drone guarding the wreck, recover its Drone Memory Core, and return it to Mira.",
 			"prerequisite": "hold_the_line",
+			"level": 3,
+			"xp_kills": 11,
 			"poi": "foundry",
 			"objective": {
 				"type": "kill_collect",
@@ -93,7 +99,7 @@
 				"complete_text": "Drone Memory Core recovered -- return it to Tech-Adept Mira Sennit."
 			},
 			"rewards": {
-				"xp": 200.0,
+				"xp": 660.0,
 				"credits": 100,
 				"item": {}
 			},
@@ -118,6 +124,8 @@
 			"giver": "Tech-Adept Mira Sennit",
 			"description": "Travel to the far edge of the perimeter, then report back to Mira.",
 			"prerequisite": "ghosts_in_the_machine",
+			"level": 4,
+			"xp_kills": 16,
 			"objective": {
 				"type": "location",
 				"id": "frontier_far_edge",
@@ -130,7 +138,7 @@
 				]
 			},
 			"rewards": {
-				"xp": 300.0,
+				"xp": 1040.0,
 				"credits": 150,
 				"item": {}
 			},
@@ -156,6 +164,8 @@
 			"giver": "Dock-hand Bex",
 			"description": "Recover Bex's three scattered supply crates from the frontier.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 9,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -164,7 +174,7 @@
 				"objective_label": "Supply Crates recovered"
 			},
 			"rewards": {
-				"xp": 80.0,
+				"xp": 495.0,
 				"credits": 120,
 				"item": {
 					"item_name": "Salvaged Trinket",
@@ -196,6 +206,8 @@
 			"giver": "Station Cook Old Tamsin",
 			"description": "Collect five Sporeleaf bundles from the frontier for Tamsin's kitchen.",
 			"prerequisite": "",
+			"level": 1,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -204,7 +216,7 @@
 				"objective_label": "Sporeleaf bundles gathered"
 			},
 			"rewards": {
-				"xp": 60.0,
+				"xp": 400.0,
 				"credits": 80,
 				"item": {
 					"item_name": "Tamsin's Stew",
@@ -236,6 +248,8 @@
 			"giver": "Engineer Pell",
 			"description": "Salvage eight Drone Cores by destroying drones in the frontier.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 10,
 			"quest_type": "side",
 			"objective": {
 				"type": "kill",
@@ -244,7 +258,7 @@
 				"objective_label": "Drone Cores salvaged"
 			},
 			"rewards": {
-				"xp": 100.0,
+				"xp": 550.0,
 				"credits": 150,
 				"item": {}
 			},
@@ -267,6 +281,8 @@
 			"giver": "Nervous Recruit Jonas",
 			"description": "Destroy 4 Sentry Drones on the frontier to show Jonas it can be done.",
 			"prerequisite": "",
+			"level": 1,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "kill",
@@ -274,7 +290,7 @@
 				"count": 4
 			},
 			"rewards": {
-				"xp": 50.0,
+				"xp": 400.0,
 				"credits": 60,
 				"item": {}
 			},
@@ -298,6 +314,8 @@
 			"giver": "Nervous Recruit Jonas",
 			"description": "Run a real drone drill alongside Jonas -- destroy 3 more Sentry Drones together.",
 			"prerequisite": "",
+			"level": 1,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "kill",
@@ -305,7 +323,7 @@
 				"count": 3
 			},
 			"rewards": {
-				"xp": 60.0,
+				"xp": 400.0,
 				"credits": 50,
 				"item": {}
 			},
@@ -330,6 +348,8 @@
 			"giver": "Trader Sol",
 			"description": "Bring Sol 5 Drone Cores. Standing offer — repeatable.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 0,
 			"quest_type": "side",
 			"repeatable": true,
 			"objective": {
@@ -362,6 +382,8 @@
 			"giver": "Recruit Talia Fenn",
 			"description": "Find the dog tags Talia lost somewhere in Ashfall Station.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -370,7 +392,7 @@
 				"objective_label": "Dog Tags found"
 			},
 			"rewards": {
-				"xp": 40.0,
+				"xp": 440.0,
 				"credits": 30,
 				"item": {}
 			},
@@ -396,6 +418,8 @@
 			"giver": "Watch Captain Priya Aldric",
 			"description": "Thin out drone numbers across the perimeter camps -- 10 drones, any type.",
 			"prerequisite": "",
+			"level": 3,
+			"xp_kills": 12,
 			"quest_type": "side",
 			"objective": {
 				"type": "kill",
@@ -404,7 +428,7 @@
 				"objective_label": "Drones neutralized on patrol"
 			},
 			"rewards": {
-				"xp": 120.0,
+				"xp": 720.0,
 				"credits": 90,
 				"item": {}
 			},
@@ -429,6 +453,8 @@
 			"giver": "Foreman Desmond Hale",
 			"description": "Recover Foreman Hale's old logbook, left behind in his sealed sublevel office.",
 			"prerequisite": "",
+			"level": 3,
+			"xp_kills": 9,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -437,7 +463,7 @@
 				"objective_label": "Foreman's old logbook found"
 			},
 			"rewards": {
-				"xp": 60.0,
+				"xp": 540.0,
 				"credits": 50,
 				"item": {}
 			},
@@ -464,6 +490,8 @@
 			"giver": "Hangar Tech Milo Reyes",
 			"description": "Load 3 supply crates from the hangar floor onto the shuttle for Milo, whose back is out.",
 			"prerequisite": "",
+			"level": 1,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -472,7 +500,7 @@
 				"objective_label": "Crates loaded"
 			},
 			"rewards": {
-				"xp": 30.0,
+				"xp": 400.0,
 				"credits": 40,
 				"item": {}
 			},
@@ -497,6 +525,8 @@
 			"giver": "Recruit Bo Alvarez",
 			"description": "Find the music chip Bo lost on the Trade Deck.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -505,7 +535,7 @@
 				"objective_label": "Music Chip found"
 			},
 			"rewards": {
-				"xp": 40.0,
+				"xp": 440.0,
 				"credits": 30,
 				"item": {}
 			},
@@ -530,6 +560,8 @@
 			"giver": "Engineer Pell",
 			"description": "Gather 4 sealant canisters scattered around the Concourse and patch what you find.",
 			"prerequisite": "",
+			"level": 3,
+			"xp_kills": 9,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -538,7 +570,7 @@
 				"objective_label": "Sealant canisters recovered"
 			},
 			"rewards": {
-				"xp": 50.0,
+				"xp": 540.0,
 				"credits": 60,
 				"item": {}
 			},
@@ -563,6 +595,8 @@
 			"giver": "Recruit Dax Correia",
 			"description": "Stand where Dax's comm picks up the signal strongest, southwest past the second camp, and see what's really out there.",
 			"prerequisite": "",
+			"level": 3,
+			"xp_kills": 10,
 			"quest_type": "side",
 			"objective": {
 				"type": "location",
@@ -576,7 +610,7 @@
 				]
 			},
 			"rewards": {
-				"xp": 80.0,
+				"xp": 600.0,
 				"credits": 60,
 				"item": {}
 			},
@@ -601,6 +635,8 @@
 			"giver": "Recruit Sana Okoye",
 			"description": "Find Sana's bunkmate, who didn't check in after last night's watch at the first camp.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 10,
 			"quest_type": "side",
 			"objective": {
 				"type": "location",
@@ -614,7 +650,7 @@
 				]
 			},
 			"rewards": {
-				"xp": 70.0,
+				"xp": 550.0,
 				"credits": 50,
 				"item": {}
 			},
@@ -639,6 +675,8 @@
 			"giver": "Pip",
 			"description": "Find a replacement pump filter cartridge on the Trade Deck before Pip's fish start dying.",
 			"prerequisite": "",
+			"level": 2,
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
 				"type": "collect",
@@ -647,7 +685,7 @@
 				"objective_label": "Pump Filter Cartridge found"
 			},
 			"rewards": {
-				"xp": 40.0,
+				"xp": 440.0,
 				"credits": 30,
 				"item": {
 					"item_name": "Pip's Spare Bobber",
@@ -680,6 +718,8 @@
 			"giver": "Pip",
 			"description": "Pip says the Wraith won't bite normal bait. Kill the brood scout in the Ashen Reaches for Writhing Bait, then catch the Tank Wraith.",
 			"prerequisite": "",
+			"level": 6,
+			"xp_kills": 12,
 			"quest_type": "side",
 			"objective": {
 				"type": "kill_collect",
@@ -697,7 +737,7 @@
 				"complete_text": "Writhing Bait obtained -- return to Pip's pool and cast your line."
 			},
 			"rewards": {
-				"xp": 500.0,
+				"xp": 900.0,
 				"credits": 300,
 				"item": {
 					"item_name": "Pip's Lucky Fishing Lure",

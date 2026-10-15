@@ -32,7 +32,7 @@ func _run(dir: String, suffix: String) -> void:
 		ql.accept_quest(q)
 	for i in 2:
 		ql.record_kill("sentry_drone")
-	ql.xp = 160.0                 # level 2, 60 / 200
+	ql.xp = 560.0                 # level 2, 160 / 900
 	ql.credits = 50
 	ql.stats_changed.emit()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

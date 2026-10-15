@@ -612,7 +612,7 @@ func _use_hot(ability: Ability, index: int, target: Node3D) -> void:
 func _process_hots(delta: float) -> void:
 	for i in range(_hots.size() - 1, -1, -1):
 		var hot: Dictionary = _hots[i]
-		var target: Node = hot.target
+		var target: Variant = hot.target          # (Variant: the target may have been freed)
 		if not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
 			_hots.remove_at(i)
 			continue
@@ -651,9 +651,11 @@ func _use_buff(ability: Ability, index: int, target: Node3D) -> void:
 	CombatFX.sparks(get_tree().current_scene, at + Vector3.UP * 1.2, 20, ability.icon_color, 2.5, 0.5)
 
 
-## Holo-Decoy: every enemy fighting the caster drops it (and leaves it alone for DECOY_IGNORE seconds); a hologram
+## Holo-Decoy: every enemy fighting the caster drops it (and leaves it alone for the ability's duration, else
+## DECOY_IGNORE seconds, unless the caster hits it); a hologram
 ## of the caster lingers where it stood.
 func _use_escape(ability: Ability) -> void:
+	var hold := ability.duration if ability.duration > 0.0 else DECOY_IGNORE
 	var dropped := 0
 	if ability.aggro_drop:
 		for e in get_tree().get_nodes_in_group(&"enemies"):
@@ -661,8 +663,8 @@ func _use_escape(ability: Ability) -> void:
 				e.drop_aggro_on(caster)
 				dropped += 1
 			if e.has_method("ignore_target"):
-				e.ignore_target(caster, DECOY_IGNORE)
-	CombatFX.hologram(get_tree().current_scene, caster.global_position, ability.icon_color, DECOY_IGNORE)
+				e.ignore_target(caster, hold)
+	CombatFX.hologram(get_tree().current_scene, caster.global_position, ability.icon_color, hold)
 	if Targeting.instance().current_target and Targeting.is_hostile(Targeting.instance().current_target):
 		stop_auto_attack()
 	QuestLog.instance().notify.emit("%s deployed: %d %s lost interest." % [ability.ability_name, dropped, "enemy" if dropped == 1 else "enemies"], "story")
@@ -694,7 +696,7 @@ func _process_dots(delta: float) -> void:
 			i -= 1
 			continue
 		var dot: Dictionary = _dots[i]
-		var target: Node = dot.target
+		var target: Variant = dot.target          # (Variant: the target may have been freed)
 		if not is_instance_valid(target) or target.is_queued_for_deletion() or (target.has_method("is_dead") and target.is_dead()):
 			_dots.remove_at(i)
 			i -= 1

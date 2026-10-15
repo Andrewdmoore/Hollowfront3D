@@ -68,7 +68,10 @@ var preferred_range := 0.0
 var aggro_radius := 10.0
 var leash_range := 30.0
 var behavior := "melee"
-var xp_reward := 10.0
+## Tougher than its level (data elite): x2 kill XP.
+var elite := false
+## The EnemySpawnPoint that keeps it (its camp: pulling one pulls the idle camp mates within camp_pull_radius).
+var camp: Node
 var credit_reward_min := 1
 var credit_reward_max := 3
 var hover_height := 1.5
@@ -135,7 +138,7 @@ func _ready() -> void:
 	leash_range = float(data.get("leash_range", 30.0))
 	behavior = String(data.get("behavior", "melee"))
 	damage_type = String(data.get("damage_type", "physical" if behavior == "melee" else "energy"))
-	xp_reward = float(data.get("xp_reward", 10.0))
+	elite = bool(data.get("elite", false)) or bool(data.get("boss", false))
 	credit_reward_min = int(data.get("credit_reward_min", 1))
 	credit_reward_max = int(data.get("credit_reward_max", 3))
 	hover_height = float(data.get("hover_height", 1.5))
@@ -150,7 +153,6 @@ func _ready() -> void:
 		level = int(data.get("level", 1))
 	max_health *= 1.0 + (level - 1) * float(scaling.get("health", 0.15))
 	attack_damage *= 1.0 + (level - 1) * float(scaling.get("damage", 0.1))
-	xp_reward *= 1.0 + (level - 1) * float(scaling.get("xp", 0.2))
 	health = max_health
 	spawn_position = global_position
 	_wander_target = spawn_position
@@ -339,9 +341,15 @@ func _enter_aggro(trigger: Node3D, alert_neighbors := true) -> void:
 		threat_table[trigger.get_instance_id()] = INITIAL_AGGRO_THREAT
 	if alert_neighbors:
 		var social := float(EnemyTypes.get_value("social_aggro_radius", 8.3))
+		var camp_r := float(EnemyTypes.get_value("camp_pull_radius", 22.0))
 		for other in get_tree().get_nodes_in_group(&"enemies"):
-			if other != self and other is EnemyDrone and (other as EnemyDrone).state == State.IDLE \
-					and global_position.distance_to(other.global_position) <= social:
+			if other == self or not other is EnemyDrone or (other as EnemyDrone).state != State.IDLE:
+				continue
+			if trigger and (other as EnemyDrone)._ignore.has(trigger.get_instance_id()):
+				continue                      # still fooled by a Holo-Decoy: a camp mate's call doesn't undo it
+			var dist := global_position.distance_to(other.global_position)
+			var mate: bool = camp != null and is_instance_valid(camp) and (other as EnemyDrone).camp == camp
+			if dist <= social or (mate and dist <= camp_r):
 				(other as EnemyDrone)._enter_aggro(trigger, false)
 
 
@@ -567,8 +575,12 @@ func _die() -> void:
 func _award_kill_rewards() -> void:
 	var ql := QuestLog.instance()
 	ql.record_kill(enemy_type)
-	ql.grant(xp_reward, 0)
-	ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp_reward], "loot")
+	var xp := KillXP.for_kill(PlayerStats.level_for_xp(ql.xp), level, elite)
+	if xp > 0.0:
+		ql.grant(xp, 0)
+		ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp], "loot")
+	else:
+		ql.notify.emit("%s was defeated!" % enemy_name, "loot")      # gray: no XP
 
 
 func _body_radius() -> float:

@@ -243,13 +243,17 @@ func _run() -> void:
 				continue
 			_player.abilities.start_auto_attack()
 		if killed >= 1:
-			_player.abilities.weapon().weapon_damage = 400.0    # first kill is legit; speed up the rest
+			var w: Item = _player.abilities.weapon()             # first kill is legit; speed up the rest
+			w.weapon_damage = 400.0
+			w.weapon_damage_min = 400.0
+			w.weapon_damage_max = 400.0
 		var before := _ql.get_progress("welcome_to_ashfall")
 		await _wait(0.5)
 		killed = _ql.get_progress("welcome_to_ashfall")
 		if killed > before:
 			print("[combat]   kill %d/5" % killed)
 	_check(_ql.get_state("welcome_to_ashfall") == QuestLog.STATE_COMPLETE, "5 Sentry kills complete Welcome to Ashfall (%d/5)" % killed)
+	_player.abilities.weapon().apply_catalog_stats()      # (undo the speed-up: back to the pistol's own damage)
 	_check(_ql.xp > xp0 and _ql.credits == credits0, "kills grant XP (+%.0f); the Credits wait in the corpses (+%d so far)" % [_ql.xp - xp0, _ql.credits - credits0])
 	_player.abilities.weapon().weapon_damage = 7.0
 	_player.abilities.stop_auto_attack()

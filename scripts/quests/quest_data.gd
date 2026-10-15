@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ##   id, title, giver (the NPC's display_name), description, prerequisite (quest id or ""),
 ##   quest_type ("main" / "side"), repeatable, requires_systems (3D: not offered until those exist),
+##   level, xp_kills (rewards.xp = xp_kills same-level kills: KillXP.same_level(level), rounded to 5),
 ##   rewards {xp, credits, item}, dialogue {available, in_progress, ready},
 ##   objective — one of:
 ##     {"type": "none"}                                         completes on accept
