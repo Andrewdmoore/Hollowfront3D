@@ -6,6 +6,9 @@
 ##    copies of them (GEAR_Body.relic ...) built from the catalog's rarity table, for Blender previews
 ##  - GearBuilder: primitives (boxes, cylinders, wedges) into ONE mesh with a material slot per part, atlas UVs
 ##    from a palette tone per part
+##  - sockets: the standard empties every weapon carries -- Socket_Grip (where the palm wraps the handle; +Y along the
+##    barrel / blade, +Z up) and Socket_Muzzle (the barrel tip, where shots and muzzle effects start). Godot aligns
+##    Socket_Grip to the hand bone (GearCatalog.attach), so the mesh origin itself doesn't matter
 ##  - assets: mark an object as an asset in its category's Asset Browser catalog, with tags and a rendered preview
 ##  - export: the item alone to <category>/<id>.glb (+Y up; the three slot materials, NO images: Godot's GearCatalog
 ##    puts the shared atlas on GEAR_Body, so the atlas isn't copied into every item)
@@ -227,6 +230,33 @@ class GearBuilder:
         return ob
 
 
+# ---------------------------------------------------------------- sockets
+
+SOCKET_GRIP = "Socket_Grip"
+SOCKET_MUZZLE = "Socket_Muzzle"
+
+
+def add_socket(ob, name, location, rotation=(0.0, 0.0, 0.0)):
+    """An empty `name` parented to `ob` at `location` (item space, metres), `rotation` (XYZ Euler degrees) from the
+    item's axes. Exported to the GLB as a plain node of that name."""
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    e.empty_display_type = "ARROWS"
+    e.empty_display_size = 0.04
+    e.parent = ob
+    e.matrix_parent_inverse.identity()
+    e.location = location
+    e.rotation_euler = tuple(math.radians(a) for a in rotation)
+    return e
+
+
+def add_weapon_sockets(ob, grip, muzzle, grip_rotation=(0.0, 0.0, 0.0)):
+    """Every weapon's two sockets. grip: the centre of the handle where the palm wraps it, oriented +Y along the
+    barrel / blade and +Z up (the default when the item is modelled that way; `grip_rotation` otherwise).
+    muzzle: the barrel tip (same orientation: +Y = the shot direction)."""
+    return add_socket(ob, SOCKET_GRIP, grip, grip_rotation), add_socket(ob, SOCKET_MUZZLE, muzzle, grip_rotation)
+
+
 # ---------------------------------------------------------------- assets / export
 
 def write_asset_catalogs():
@@ -301,9 +331,12 @@ def render_preview(ob, path, size=256):
 
 
 def export_glb(ob, path):
-    """`ob` alone (+Y up, its materials without images: the atlas stays shared) to `path`."""
+    """`ob` and its sockets (+Y up, its materials without images: the atlas stays shared) to `path`."""
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
+    for c in ob.children:
+        if c.type == "EMPTY":
+            c.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
                               export_apply=True, export_materials="EXPORT", export_image_format="NONE",

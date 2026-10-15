@@ -19,7 +19,9 @@ extends SceneTree
 ##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
 ##  - each class keeps its own bar layout; back to the Operator restores the pistol and its bar
 ## Then the gear library (data/gear_catalog.json): the catalog's model and tiers are valid, and equipping the Scrap
-## Pistol in each rarity puts that tier's look in the hand (GEAR_Trim / GEAR_Glow materials as the catalog says).
+## Pistol in each rarity puts that tier's look in the hand (GEAR_Trim / GEAR_Glow materials as the catalog says); its
+## Socket_Grip sits on the shared weapon offset in the RightHand, a HandGrip closes the fingers, and shots leave from
+## its Socket_Muzzle.
 
 const SAVE := "user://verify_abilities_save.json"
 const SPEED := 2.0
@@ -593,6 +595,42 @@ func _gear_library() -> void:
 		ok = ok and good
 		seen.append("%s:%s%s" % [Item.RARITY_NAMES[r], GearCatalog.tier_name(tier), "" if good else "(WRONG)"])
 	_check(ok, "equipping each rarity shows its tier in hand: %s" % ", ".join(seen))
+	await _weapon_sockets()
+
+
+## Socket rule: every weapon GLB has Socket_Grip / Socket_Muzzle; attach() aligns Socket_Grip to the bone at the
+## catalog's shared offset (per-item keys override the rule), closes the hand, and shots leave from Socket_Muzzle.
+func _weapon_sockets() -> void:
+	var m := GearCatalog.instantiate("scrap_pistol", "standard_issue")
+	var grip_t := GearCatalog.socket_transform(m, GearCatalog.SOCKET_GRIP)
+	var muzzle_t := GearCatalog.socket_transform(m, GearCatalog.SOCKET_MUZZLE)
+	var ahead := (muzzle_t.origin - grip_t.origin).dot(-grip_t.basis.z)
+	_check(m.find_child(GearCatalog.SOCKET_GRIP, true, false) != null and m.find_child(GearCatalog.SOCKET_MUZZLE, true, false) != null
+			and ahead > 0.15 and grip_t.basis.y.dot(Vector3.UP) > 0.99,
+		"scrap_pistol.glb has Socket_Grip (+Y up) and Socket_Muzzle %.2f m ahead along the barrel (-Z)" % ahead)
+	m.free()
+	var rule: Dictionary = GearCatalog.data().attach.weapon
+	var items: Dictionary = GearCatalog.data().items
+	items["_override_test"] = {"attach": {"rule": "weapon", "position": [0, 0.1, 0]}}
+	var merged := GearCatalog.attach_settings("_override_test")
+	items.erase("_override_test")
+	_check(GearCatalog.attach_settings("scrap_pistol").position == rule.position and merged.position == [0, 0.1, 0]
+			and merged.bone == rule.bone and merged.rotation_degrees == rule.rotation_degrees and merged.has("grip_pose"),
+		"weapons share the catalog's attach.weapon offset; an item's own attach keys override it (rest kept)")
+	var model := _player.get_node("Visual/Model") as Node3D
+	var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+	var att := model.find_child("Held_scrap_pistol", true, false) as BoneAttachment3D
+	await process_frame
+	var grip := att.find_child(GearCatalog.SOCKET_GRIP, true, false) as Node3D if att else null
+	var want := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))) * GearCatalog.attach_offset(rule)
+	var err := grip.global_position.distance_to(want.origin) if grip else INF
+	var turn := rad_to_deg(Quaternion(grip.global_basis.orthonormalized()).angle_to(Quaternion(want.basis.orthonormalized()))) if grip else INF
+	var hand_grip := sk.get_node_or_null(^"HandGrip_scrap_pistol") as HandGrip
+	_check(err < 0.002 and turn < 0.5 and hand_grip != null and _held() == "Held_scrap_pistol",
+		"Socket_Grip sits on the RightHand offset (%.1f mm, %.2f deg off), HandGrip closes the fingers" % [err * 1000.0, turn])
+	var muzzle := GearCatalog.muzzle(att)
+	_check(muzzle != null and _player.muzzle_position().is_equal_approx(muzzle.global_position),
+		"shots and muzzle effects leave from Socket_Muzzle")
 
 
 # ------------------------------------------------------------------ helpers

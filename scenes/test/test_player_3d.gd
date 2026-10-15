@@ -207,8 +207,12 @@ func aim_point() -> Vector3:
 	return global_position + Vector3.UP * 1.25
 
 
-## Where shots leave from: the held weapon if there is one, else the right hand area.
+## Where shots and muzzle effects leave from: the held weapon's Socket_Muzzle, else near the held prop, else the right
+## hand area.
 func muzzle_position() -> Vector3:
+	var muzzle := GearCatalog.muzzle(_hand) if _hand and is_instance_valid(_hand) else null
+	if muzzle:
+		return muzzle.global_position
 	if _hand and is_instance_valid(_hand):
 		return _hand.global_position + (-_visual.global_basis.z) * 0.22 + Vector3.UP * 0.06
 	return global_position + Vector3.UP * 1.35 + (-_visual.global_basis.z) * 0.4

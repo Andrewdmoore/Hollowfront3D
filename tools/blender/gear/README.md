@@ -13,8 +13,10 @@ assets/gear/
     <id>.blend              the source: the item + one asset per rarity
     <id>.glb                what Godot loads (the item alone, base materials)
 data/gear_catalog.json      item id -> model, slot, attach rule, rarities; the rarity look table
-scripts/items/gear_catalog.gd   GearCatalog: loads a model, applies a rarity, attaches it to a bone
+scripts/items/gear_catalog.gd   GearCatalog: loads a model, applies a rarity, attaches it to a bone by its grip socket
+scripts/items/hand_grip.gd      HandGrip: closes the hand's fingers into a fist while an item is held
 tools/gear_contact_sheet.gd     renders an item in every rarity, alone and in hand
+tools/gear_grip_calibration.gd  calibrates the shared hand offset: poses, fist / barrel numbers, a suggested offset
 assets/renders/gear/        contact sheets (<category>_<short name>_rarities.png)
 ```
 
@@ -36,8 +38,8 @@ assets/renders/gear/        contact sheets (<category>_<short name>_rarities.png
 
 ## Modelling rules
 
-- **Origin = the attach point.** A held item's origin is the grip, where the fist closes. Model it in Blender with
-  **+Y forward** (the barrel or blade) and **+Z up**. The glTF export turns that into Godot's -Z forward, +Y up.
+- Model every item with **+Y forward** (the barrel or blade) and **+Z up**. The glTF export turns that into Godot's
+  -Z forward, +Y up. Held items attach by their **sockets** (below), so the mesh origin itself doesn't matter.
 - Metres, real proportions, the flat-shaded scrap style of the station props: boxes, prisms and low-segment
   cylinders built through `GearBuilder` (`box`, `cyl`).
 - **GEAR_Body** is worn metal on the shared palette atlas (`assets/textures/T_Outpost_Atlas.png` + `_MR`). Pick a
@@ -48,6 +50,25 @@ assets/renders/gear/        contact sheets (<category>_<short name>_rarities.png
   item a few clearly visible trim parts.
 - **GEAR_Glow** is for lights, cells and sights. It is dark on Standard-Issue and glowing on the higher tiers.
 - Keep a few hundred vertices per held item (the Scrap Pistol has 260).
+
+## Socket rule (weapons)
+
+Every weapon carries two empties, added by `G.add_weapon_sockets(item, grip=..., muzzle=...)` and exported in the GLB
+as plain nodes:
+
+| Empty | Where | Orientation |
+|---|---|---|
+| `Socket_Grip` | the middle of the handle, where the palm wraps it: centred in the handle's thickness, halfway up the part the fingers close on | **+Y along the barrel / blade, +Z up** (the item's own axes when it's modelled as above; `grip_rotation` otherwise) |
+| `Socket_Muzzle` | the barrel tip (the muzzle face or emitter), where shots and muzzle effects start | same as the grip: +Y = the shot direction |
+
+- In game `GearCatalog.attach()` puts `Socket_Grip` on the hand bone at **one calibrated offset shared by every
+  weapon** (`data/gear_catalog.json` → `attach.weapon`); the item mesh hangs off its grip socket. A new weapon only
+  has to place its grip socket right. It never gets its own offset unless it is held differently (see overrides).
+- Shots, tracers and muzzle effects leave from `Socket_Muzzle` (`GearCatalog.muzzle()`; the player's
+  `muzzle_position()`).
+- A two-handed or long item (staff, rifle, the Corpsman's injector) uses the same rule: Socket_Grip where the right
+  hand holds it, Socket_Muzzle at its business end.
+- Names are exact (Godot finds them by name). Only the exported item has them; the rarity preview duplicates don't.
 
 ## Rarity look rules
 
@@ -67,40 +88,72 @@ Blender and the game can't drift apart.
 - `trim`: `color`, `roughness`, `metallic`, optional `emission` + `emission_energy`.
 - `glow`: `color` + emission `energy` (0 = dark).
 
-## Catalog entry (data/gear_catalog.json → items)
+## Catalog entry (data/gear_catalog.json → attach, items)
 
 ```json
-"scrap_pistol": {
-  "display_name": "Scrap Pistol",
-  "slot": "primary_weapon",
-  "category": "weapons",
-  "model": "res://assets/gear/weapons/scrap_pistol.glb",
-  "attach": {"type": "bone", "bone": "RightHand", "position": [-0.0317, 0.1383, 0.0208], "rotation_degrees": [90, 90, 0]},
-  "rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+"attach": {
+  "weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip",
+             "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1],
+             "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
+},
+"items": {
+  "scrap_pistol": {
+    "display_name": "Scrap Pistol",
+    "slot": "primary_weapon",
+    "category": "weapons",
+    "model": "res://assets/gear/weapons/scrap_pistol.glb",
+    "attach": {"rule": "weapon"},
+    "rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+  }
 }
 ```
 
-- `attach.type`:
-  - `"bone"`: a BoneAttachment3D on `bone` of the humanoid `%GeneralSkeleton`, with the model at `position` /
-    `rotation_degrees` (Godot Euler) in that bone's space. Weapons are attached this way.
+- `attach` (top level) holds the shared rules. An item's `attach.rule` picks one (default `"weapon"`). Any other key
+  in the item's `attach` overrides the rule's value for that item only, e.g. `{"rule": "weapon", "position": [...]}`
+  for a weapon held deeper in the fist. Use overrides sparingly. The shared offset is the point.
+- `type`:
+  - `"bone"`: a BoneAttachment3D `Held_<id>` on `bone` of the humanoid `%GeneralSkeleton`. The model is placed so
+    its `socket` sits at `position` / `rotation_degrees` (Godot Euler YXZ) in that bone's space.
   - `"region"`: armour that replaces a body region of the modular character. Reserved, not implemented yet.
-- **Calibrating a hand offset.** RightHand's +Y runs along the fingers. The Scrap Pistol's offset was measured from
-  the original pack pistol prop (`assets/props/held/pistol.tscn`, which is validated against the original animated
-  rig): its slide gives the barrel axis, its grip side gives "down", and its grip centre is the item origin.
-  Re-check new held items with `tools/gear_contact_sheet.gd` (bottom row: in hand, Idle_Gun).
+- `grip_pose`: while the item is held, a `HandGrip` (SkeletonModifier3D `HandGrip_<id>`, freed with the item)
+  overrides the hand's finger bones with that animation's fingers at `time`. Run_Shoot is the one gun clip with a
+  closed fist. Idle_Gun, Gun_Shoot, Idle and Walk leave the hand open, so without this the fingers never close.
+
+### Calibrating the shared offset
+
+Because the fist is fixed in the hand's space, the offset is calibrated once, against that fist:
+
+- **Position**: the grip socket at the centre of the curled fingers (proximal / intermediate / distal joints).
+- **Rotation**: barrel along the character's forward and the grip's up along world up in the aim frames:
+  Gun_Shoot's first frame and Run_Shoot. Not Gun_Shoot ~0.1 s in, which is the recoil kick: the barrel rises
+  about 35° there by design. With this offset Idle_Gun, Idle and Walk hold the pistol pointing down along the leg,
+  the way the clips carry it.
+
+```
+godot --path . --resolution 1920x1080 -s res://tools/gear_grip_calibration.gd -- <gear_id> <out.png> [px py pz rx ry rz]
+```
+
+This renders Idle_Gun, Gun_Shoot, Run_Shoot, Idle and Walk: from the right, and close on the palm. Per pose it prints
+how far the grip is from the finger centre, each finger joint's distance from the handle axis, and where the barrel
+points (forward / up / right). It ends with a `solve args:` line, the suggested offset. Pass six numbers to try an
+offset without editing the catalog. Re-check a new weapon here and on its contact sheet (bottom row: aiming,
+Gun_Shoot). If it looks wrong, move its `Socket_Grip` in Blender. Don't add an offset.
 
 ## Adding an item
 
 1. Copy `build_scrap_pistol.py` to `build_<id>.py`; set `ID` and `CATEGORY`, then build the parts with
-   `GearBuilder` (origin and axes as above, the three slots).
-2. Add the item to `data/gear_catalog.json` → `items` (model path, slot, attach, rarities).
+   `GearBuilder` (axes as above, the three slots). For a weapon, add the sockets: `G.add_weapon_sockets(item,
+   grip=..., muzzle=...)`.
+2. Add the item to `data/gear_catalog.json` → `items` (model path, slot, `"attach": {"rule": "weapon"}`, rarities).
 3. Build it headless, which writes `assets/gear/<category>/<id>.blend` and `<id>.glb`:
    `"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup --python tools/blender/gear/build_<id>.py`
 4. Import it in Godot (`godot --headless --path . --import`).
 5. Give the Item a `gear_id` (loot, rewards, a class's `starter_weapon` in data/classes.json).
 6. Render the contact sheet:
    `godot --path . --resolution 1920x1080 -s res://tools/gear_contact_sheet.gd -- <id> res://assets/renders/gear/<category>_<name>_rarities.png`
-7. Run the verify scripts (`tools/verify_abilities.gd` checks the gear library).
+7. Check the hold: `tools/gear_grip_calibration.gd -- <id> <out.png>` (fist centre a couple of cm away, barrel
+   forward in Gun_Shoot / Run_Shoot).
+8. Run the verify scripts (`tools/verify_abilities.gd` checks the gear library and the socket rule).
 
 ## Blender Asset Browser
 
@@ -115,7 +168,8 @@ machine, add the library once: Preferences → File Paths → Asset Libraries �
 
 - `tier_for_rarity(item.rarity)` picks the tier.
 - `instantiate(id, tier)` loads the GLB and swaps the three slot materials (the variants are cached per tier).
-- `attach(character, id, tier)` adds the `Held_<id>` BoneAttachment3D.
+- `attach(character, id, tier)` adds the `Held_<id>` BoneAttachment3D (grip socket on the shared offset) and the
+  `HandGrip_<id>` fist. `muzzle(held)` returns its `Socket_Muzzle`.
 
 The player shows the equipped weapon's catalog model in the right rarity, and re-attaches it whenever the gear
 changes. Weapons without a `gear_id` fall back to the class's held prop (the Soldier's baton and the Corpsman's

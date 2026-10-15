@@ -1,7 +1,7 @@
 extends SceneTree
 ## Gear contact sheet: one item in every rarity it has, as the game shows it (GearCatalog material swaps on the one
-## model): a studio close-up of the item alone on top, the player model holding it (Idle_Gun, GearCatalog.attach on
-## the catalog bone / offset) below, the tier name in its colour and its look rule.
+## model): a studio close-up of the item alone on top, the player model holding it below (aiming: Gun_Shoot's first
+## frame; GearCatalog.attach: Socket_Grip on the catalog's hand offset, the fingers closed by its HandGrip), the tier name in its colour and its look rule.
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/gear_contact_sheet.gd -- <gear_id> <out.png>
 ## e.g. -- scrap_pistol res://assets/renders/gear/weapons_pistol_rarities.png
 
@@ -53,13 +53,14 @@ func _run(gear_id: String, out: String) -> void:
 		ui.add_child(rar)
 	for i in 10:
 		await process_frame
-	for h in _hands:                 # close on the hand: in front of the character, out to its right-hand side
+	for h in _hands:                 # close on the hand: out to the character's right, a little in front and above
 		var cam: Camera3D = h[0]
 		var holder: Node3D = h[2]
-		var facing := holder.global_basis * Vector3(0, 0, 1)        # player models face +Z
-		var right := -(holder.global_basis * Vector3(1, 0, 0))
-		var at: Vector3 = (h[1] as Node3D).get_child(0).global_position + Vector3(0, 0.03, 0)
-		cam.global_position = at + facing * 0.5 + right * 0.42 + Vector3.UP * 0.14
+		var facing := holder.global_basis * Vector3(0, 0, -1)       # instantiated player models face -Z
+		var right := holder.global_basis * Vector3(1, 0, 0)
+		var at: Vector3 = (h[1] as Node3D).find_child(GearCatalog.SOCKET_GRIP, true, false).global_position
+		at += facing * 0.04 - right * 0.02
+		cam.global_position = at + right * 0.6 + facing * 0.5 + Vector3.UP * 0.12
 		cam.look_at(at)
 	for i in 60:
 		await process_frame
@@ -136,20 +137,19 @@ func _studio(gear_id: String, tier: String) -> Node3D:
 	return r
 
 
-## The player model in Idle_Gun holding the item, framed on the upper body.
+## The player model aiming the item (Gun_Shoot at its first frame, before the recoil), framed on the hand.
 func _in_hand(gear_id: String, tier: String) -> Node3D:
 	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for("player"))
 	var holder := Node3D.new()
 	holder.add_child(model)
-	holder.rotation_degrees.y = 180.0 - 35.0
 	var att := GearCatalog.attach(model, gear_id, tier)
 	var ap := AnimationPlayer.new()
 	holder.add_child(ap)
 	ap.root_node = ap.get_path_to(model)
 	ap.add_animation_library(&"", CharacterCatalog.animation_library())
 	ap.ready.connect(func() -> void:
-		ap.play(&"Idle_Gun")
-		ap.seek(0.5, true)
+		ap.play(&"Gun_Shoot")
+		ap.seek(0.0, true)
 		ap.pause())
 	var r := _stage(Vector3(0.15, 1.45, 1.55), Vector3(-0.05, 1.12, 0.0), 30.0)
 	r.add_child(holder)

@@ -5,12 +5,18 @@ extends RefCounted
 ## Standard-Issue, Uncommon -> Field-Tested, Rare -> Reclaimed, Epic -> Prototype, Legendary -> Relic).
 ## One model per item: instantiate() loads it and swaps the materials on its three named slots for the tier's
 ## (GEAR_Body: atlas tint + roughness / metallic scale; GEAR_Trim: colour, roughness, metallic, emission; GEAR_Glow:
-## colour + emission energy). attach() puts it on a character's bone ("Held_<id>") at the catalog's offset.
+## colour + emission energy). attach() puts it on a character's bone ("Held_<id>"): the model's Socket_Grip is aligned
+## to the bone at the catalog's attach rule offset (one calibrated offset shared by every weapon, overridable per item),
+## so each weapon only has to place its grip socket; muzzle() finds its Socket_Muzzle for shots and muzzle effects.
 
 const PATH := "res://data/gear_catalog.json"
 ## GEAR_Body's textures: the shared palette atlas (the GLBs carry no images, so it isn't duplicated per item).
 const ATLAS := "res://assets/textures/T_Outpost_Atlas.png"
 const ATLAS_MR := "res://assets/textures/T_Outpost_Atlas_MR.png"
+## The standard weapon sockets (empties in every weapon's GLB, tools/blender/gear/gear_lib.py add_weapon_sockets):
+## the grip (palm centre on the handle; -Z = barrel / blade, +Y = up in Godot) and the barrel tip.
+const SOCKET_GRIP := "Socket_Grip"
+const SOCKET_MUZZLE := "Socket_Muzzle"
 
 static var _data: Dictionary = {}
 ## "<material instance id>|<tier>" -> the tier's copy of that material (shared by every model showing it)
@@ -74,10 +80,30 @@ static func apply_tier(model: Node3D, tier_id: String) -> void:
 				mi.set_surface_override_material(s, _variant(base, tier_id))
 
 
-## A BoneAttachment3D "Held_<gear_id>" on the catalog's bone of `character` (a humanoid model with %GeneralSkeleton),
-## holding the item's model in `tier_id` at the catalog offset. Null if it can't be attached.
-static func attach(character: Node3D, gear_id: String, tier_id: String) -> BoneAttachment3D:
-	var att_data: Dictionary = item(gear_id).get("attach", {})
+## The item's resolved attach settings: the catalog's attach rule (item attach.rule, default "weapon") with the
+## item's own keys (bone, socket, position, rotation_degrees, ...) on top.
+static func attach_settings(gear_id: String) -> Dictionary:
+	var own: Dictionary = item(gear_id).get("attach", {})
+	var rules: Dictionary = data().get("attach", {})
+	var out: Dictionary = (rules.get(String(own.get("rule", "weapon")), {}) as Dictionary).duplicate()
+	out.merge(own, true)
+	return out
+
+
+## The hand offset as a transform: where the item's grip socket sits in the bone's space.
+static func attach_offset(settings: Dictionary) -> Transform3D:
+	var p: Array = settings.get("position", [0, 0, 0])
+	var r: Array = settings.get("rotation_degrees", [0, 0, 0])
+	var b := Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2])))
+	return Transform3D(b, Vector3(p[0], p[1], p[2]))
+
+
+## A BoneAttachment3D "Held_<gear_id>" on the attach bone of `character` (a humanoid model with %GeneralSkeleton),
+## holding the item's model in `tier_id` with its grip socket at the attach offset, and a HandGrip ("HandGrip_<id>",
+## freed with the attachment) closing the fingers round it when the rule has a grip_pose. Null if it can't be attached.
+## `offset_override` (tools/gear_grip_calibration.gd) replaces the catalog offset.
+static func attach(character: Node3D, gear_id: String, tier_id: String, offset_override = null) -> BoneAttachment3D:
+	var att_data := attach_settings(gear_id)
 	if String(att_data.get("type", "bone")) != "bone":
 		push_error("GearCatalog: '%s' attach type %s isn't supported yet" % [gear_id, att_data.get("type")])
 		return null
@@ -93,12 +119,35 @@ static func attach(character: Node3D, gear_id: String, tier_id: String) -> BoneA
 	att.name = "Held_" + gear_id
 	att.bone_name = bone
 	sk.add_child(att)
-	var p: Array = att_data.get("position", [0, 0, 0])
-	var r: Array = att_data.get("rotation_degrees", [0, 0, 0])
-	model.position = Vector3(p[0], p[1], p[2])
-	model.rotation_degrees = Vector3(r[0], r[1], r[2])
+	var offset: Transform3D = offset_override if offset_override is Transform3D else attach_offset(att_data)
+	model.transform = offset * socket_transform(model, String(att_data.get("socket", SOCKET_GRIP))).affine_inverse()
 	att.add_child(model)
+	var gp: Dictionary = att_data.get("grip_pose", {})
+	if not gp.is_empty():
+		var grip := HandGrip.create(sk, bone, String(gp.get("animation", "")), float(gp.get("time", 0.0)))
+		if grip:
+			grip.name = "HandGrip_" + gear_id
+			sk.add_child(grip)
+			att.tree_exiting.connect(grip.queue_free)
 	return att
+
+
+## `socket`'s transform in `model`'s own space (identity, i.e. the model origin, if the model has no such node).
+static func socket_transform(model: Node3D, socket: String) -> Transform3D:
+	var n := model.find_child(socket, true, false) as Node3D
+	if n == null:
+		push_warning("GearCatalog: %s has no %s, using its origin" % [model.name, socket])
+		return Transform3D.IDENTITY
+	var t := Transform3D.IDENTITY
+	while n != model:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return t
+
+
+## The muzzle socket of an attached item (attach()'s result or anything holding the model), or null.
+static func muzzle(holder: Node) -> Node3D:
+	return holder.find_child(SOCKET_MUZZLE, true, false) as Node3D if holder else null
 
 
 static func _variant(base: StandardMaterial3D, tier_id: String) -> StandardMaterial3D:

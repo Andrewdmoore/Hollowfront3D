@@ -1,7 +1,8 @@
 ## Scrap Pistol (gear id scrap_pistol, category weapons): the Operator's starter sidearm, remade for the gear library.
 ## A chunky salvaged pistol: raked grip with wire wraps, boxy receiver and slide, welded side plate, a power cell
-## clamped on the right, heat fins over the barrel, a muzzle ring. Origin = the grip (where the fist closes),
-## +Y = barrel direction, +Z = up (data/gear_catalog.json attach offset puts that origin in the right hand).
+## clamped on the right, heat fins over the barrel, a muzzle ring. +Y = barrel direction, +Z = up; origin near the
+## grip. Socket_Grip sits in the middle of the handle, Socket_Muzzle at the muzzle core (GearCatalog aligns
+## Socket_Grip to the right hand with the catalog's shared weapon offset).
 ## Slots: GEAR_Body (dark / worn metal, rust, olive wraps on the atlas), GEAR_Trim (slide strips, fins, muzzle ring,
 ## cell clamps, trigger), GEAR_Glow (power cell, muzzle core, front sight dot).
 ## Run: blender -b --factory-startup --python tools/blender/gear/build_scrap_pistol.py
@@ -56,6 +57,8 @@ b.box((0, 0.055, 0.038), (0.008, 0.006, 0.028), tone="dark_metal")
 b.box((0, 0.020, 0.036), (0.006, 0.006, 0.020), slot=G.TRIM, rot=("X", -10))
 
 item = b.finish(ID, G.base_materials())
+# sockets: the handle's middle (between the wire wraps, on the raked grip's centre line), the muzzle core's face
+G.add_weapon_sockets(item, grip=(0.0, -0.011, 0.0), muzzle=(0.0, 0.1835, 0.082))
 blend_path = os.path.join(OUT_DIR, ID + ".blend")
 glb_path = os.path.join(OUT_DIR, ID + ".glb")
 G.export_glb(item, glb_path)
@@ -68,7 +71,7 @@ for i, r in enumerate(info["rarities"]):
     if r == "standard_issue":
         ob = item
     else:
-        ob = item.copy()
+        ob = item.copy()      # no sockets on the preview duplicates: only the exported item carries them
         ob.name = "%s.%s" % (ID, r)
         G.bpy.context.scene.collection.objects.link(ob)
         for slot, m in zip(ob.material_slots, G.rarity_materials(r)):
