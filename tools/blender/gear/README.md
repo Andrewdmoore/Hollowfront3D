@@ -106,6 +106,13 @@ speed and damage per second; the character sheet shows the scaled range and DPS.
 
 - `weapon_type`: `melee` or `ranged` (the default). A ranged weapon's swing timer pauses while a cast bar runs; a
   melee one keeps running and only the swing waits.
+- `weapon_rules` (top level) covers weapons that aren't catalog items: LootGenerator drops (Blade, Battle Axe, Pulse
+  Pistol, Rifle, Cannon). Each type is matched by the end of the item name, and unknown names use `default`. A type
+  sets `weapon_type`, `weapon_speed`, level-1 `damage_min` / `damage_max` plus `damage_per_level`, and `stat` (the
+  bonus every weapon of the type carries). Rarity scales damage (`rarity_damage`) and the stat (level x
+  `rarity_stat`). `GearCatalog.apply_weapon_rule()` applies it, and the item keeps its `weapon_kind`. Old saves'
+  statless drops get the same treatment on load: type from the name, level estimated from their biggest stat bonus.
+  So no equippable weapon ever lacks damage or speed.
 - `held_prop`: a weapon catalogued for its stats before it has a model (`"model": ""`). The hand shows that
   `[item.*]` prop from data/npc_roster.cfg instead, e.g. the Scrap Baton.
 

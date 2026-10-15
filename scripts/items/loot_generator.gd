@@ -1,7 +1,9 @@
 class_name LootGenerator
 extends RefCounted
 ## Random loot (ported from the 2D project's loot_generator.gd): a DROP_CHANCE roll for a random piece of gear
-## scaled to the enemy's level, with weighted rarities, rarity name prefixes and stat bonuses. 3D addition: roll() puts
+## scaled to the enemy's level, with weighted rarities, rarity name prefixes and stat bonuses. Primary weapons also get
+## damage range, attack speed and their type's stat bonus from data/gear_catalog.json weapon_rules (by the base name and
+## rarity), so every equippable weapon can auto-attack. 3D addition: roll() puts
 ## together everything one kill leaves in its corpse -- Credits, the enemy type's loot_table materials
 ## (data/enemy_types.json, ported from the 2D enemy_types.gd) and the gear roll -- as 2D _award_kill_rewards() did.
 
@@ -94,6 +96,9 @@ static func generate_item(enemy_level: int) -> Item:
 	for i in min(stat_count, available_stats.size()):
 		var bonus: float = round(max(1.0, enemy_level * BASE_STAT_PER_LEVEL * multiplier * randf_range(0.8, 1.2)))
 		item.set(available_stats[i], bonus)
+
+	if item.slot_type == "primary_weapon":
+		GearCatalog.apply_weapon_rule(item, GearCatalog.weapon_kind_for(item.item_name), enemy_level)
 
 	return item
 

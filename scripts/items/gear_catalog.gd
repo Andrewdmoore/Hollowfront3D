@@ -66,6 +66,44 @@ static func weapon_stats(gear_id: String, rarity: int) -> Dictionary:
 	return rows.get(String(Item.RARITY_NAMES.get(rarity, "Common")).to_lower(), {})
 
 
+## The weapon_rules type for a weapon's base name ("Hardened Rifle" -> "Rifle": the longest type its name ends with),
+## "default" if none matches.
+static func weapon_kind_for(item_name: String) -> String:
+	var best := "default"
+	for kind: String in data().get("weapon_rules", {}).get("types", {}):
+		if kind != "default" and item_name.ends_with(kind) and kind.length() > (best.length() if best != "default" else 0):
+			best = kind
+	return best
+
+
+## The weapon_rules entry for `kind` (default when unknown).
+static func weapon_rule(kind: String) -> Dictionary:
+	var types: Dictionary = data().get("weapon_rules", {}).get("types", {})
+	return types.get(kind, types.get("default", {}))
+
+
+## Gives `it` a weapon of type `kind` at `level`: damage range (scaled by level and rarity), attack speed, weapon_kind,
+## and the type's stat bonus (level x rarity_stat, at least 1; kept if the item already has more).
+static func apply_weapon_rule(it: Item, kind: String, level: int) -> void:
+	var rules: Dictionary = data().get("weapon_rules", {})
+	var rule := weapon_rule(kind)
+	var rname := String(Item.RARITY_NAMES.get(it.rarity, "Common")).to_lower()
+	var dmul := float(rules.get("rarity_damage", {}).get(rname, 1.0))
+	var grow := float(rule.get("damage_per_level", 0.5)) * maxi(level - 1, 0)
+	it.weapon_kind = kind if types_has(kind) else "default"
+	it.weapon_damage_min = maxf(1.0, roundf((float(rule.get("damage_min", 5)) + grow) * dmul))
+	it.weapon_damage_max = maxf(it.weapon_damage_min + 1.0, roundf((float(rule.get("damage_max", 7)) + grow) * dmul))
+	it.weapon_damage = (it.weapon_damage_min + it.weapon_damage_max) * 0.5
+	it.weapon_speed = float(rule.get("weapon_speed", 2.6))
+	var stat := String(rule.get("stat", "precision"))
+	var bonus := maxf(1.0, roundf(level * float(rules.get("rarity_stat", {}).get(rname, 1.0))))
+	it.set(stat, maxf(float(it.get(stat)), bonus))
+
+
+static func types_has(kind: String) -> bool:
+	return data().get("weapon_rules", {}).get("types", {}).has(kind)
+
+
 ## "Field-Tested" etc.
 static func tier_name(tier_id: String) -> String:
 	return String(tier(tier_id).get("display_name", tier_id.capitalize()))

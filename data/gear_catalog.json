@@ -3,6 +3,19 @@
 	"attach": {
 		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
+	"weapon_rules": {
+		"_about": "Stats for weapons that aren't catalog items (LootGenerator drops: Blade, Rifle, ...; Item.from_dict fills old statless drops the same way). By weapon type (the base name, the last words of the item name; unknown names use default): weapon_type (melee / ranged), weapon_speed (s), damage_min / damage_max at level 1 plus damage_per_level for each level above, and stat, the bonus every weapon of the type carries (power = +Might melee, precision = +Reflex guns, synapse = injectors). Rarity scales the damage (rarity_damage) and the stat bonus (level x rarity_stat, at least 1).",
+		"rarity_damage": {"poor": 0.8, "common": 1.0, "uncommon": 1.2, "rare": 1.45, "epic": 1.75, "legendary": 2.2},
+		"rarity_stat": {"poor": 0.5, "common": 1.0, "uncommon": 1.5, "rare": 2.0, "epic": 3.0, "legendary": 4.5},
+		"types": {
+			"Blade": {"weapon_type": "melee", "weapon_speed": 2.4, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "power"},
+			"Battle Axe": {"weapon_type": "melee", "weapon_speed": 3.4, "damage_min": 7, "damage_max": 11, "damage_per_level": 0.8, "stat": "power"},
+			"Pulse Pistol": {"weapon_type": "ranged", "weapon_speed": 2.2, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "precision"},
+			"Rifle": {"weapon_type": "ranged", "weapon_speed": 3.0, "damage_min": 8, "damage_max": 11, "damage_per_level": 0.75, "stat": "precision"},
+			"Cannon": {"weapon_type": "ranged", "weapon_speed": 3.6, "damage_min": 10, "damage_max": 15, "damage_per_level": 0.9, "stat": "precision"},
+			"default": {"weapon_type": "ranged", "weapon_speed": 2.6, "damage_min": 5, "damage_max": 7, "damage_per_level": 0.55, "stat": "precision"}
+		}
+	},
 	"rarities": {
 		"standard_issue": {
 			"display_name": "Standard-Issue",

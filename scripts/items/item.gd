@@ -129,6 +129,8 @@ const CONSUMABLES: Dictionary = {
 ## Explicit auto-attack damage range (rolled uniformly); 0 / 0 = weapon_damage +/- AbilitySystem.DEFAULT_SPREAD.
 @export var weapon_damage_min: float = 0.0
 @export var weapon_damage_max: float = 0.0
+## Weapon type from the gear catalog's weapon_rules (generated weapons: "Rifle", "Blade", ...); "" for catalog items.
+@export var weapon_kind: String = ""
 ## Flat amount added to every heal the wearer casts (direct heals and each heal-over-time tick), before crits.
 @export var healing_power: float = 0.0
 
@@ -212,6 +214,8 @@ func to_dict() -> Dictionary:
 		data["weapon_damage_max"] = weapon_damage_max
 	if healing_power != 0.0:
 		data["healing_power"] = healing_power
+	if weapon_kind != "":
+		data["weapon_kind"] = weapon_kind
 	if stack_count > 1:
 		data["stack_count"] = stack_count
 	if gear_id != "":
@@ -247,10 +251,24 @@ static func from_dict(data: Dictionary) -> Item:
 	item.weapon_damage_min = float(data.get("weapon_damage_min", 0.0))
 	item.weapon_damage_max = float(data.get("weapon_damage_max", 0.0))
 	item.healing_power = float(data.get("healing_power", 0.0))
+	item.weapon_kind = String(data.get("weapon_kind", ""))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))
 	item.apply_catalog_stats()
+	if item.slot_type == "primary_weapon" and item.weapon_speed <= 0.0:
+		item._fill_weapon_stats()
 	return item
+
+
+## An old drop saved before generated weapons had weapon stats: its type from its name, its level estimated from its
+## biggest stat bonus (LootGenerator gave level x rarity multiplier), then the catalog's weapon_rules.
+func _fill_weapon_stats() -> void:
+	var kind := weapon_kind if weapon_kind != "" else GearCatalog.weapon_kind_for(item_name)
+	var top := 0.0
+	for s in ["power", "precision", "vitality", "synapse"]:
+		top = maxf(top, float(get(s)))
+	var mult := float(LootGenerator.RARITY_STAT_MULTIPLIERS.get(rarity, 1.0))
+	GearCatalog.apply_weapon_rule(self, kind, maxi(1, roundi(top / maxf(mult, 0.01))))
 
 
 ## Weapon stats from the gear catalog's weapon_stats row for this item's rarity (no-op without one): damage range,
@@ -280,9 +298,13 @@ func dps() -> float:
 	return (r.x + r.y) * 0.5 / weapon_speed if weapon_speed > 0.0 else 0.0
 
 
-## "melee" / "ranged" from the gear catalog (weapon_type), "" when the catalog doesn't say.
+## "melee" / "ranged" from the gear catalog (the item's weapon_type, or its weapon_rules type), "" when it doesn't say.
 func weapon_type() -> String:
-	return String(GearCatalog.item(gear_id).get("weapon_type", "ranged")) if GearCatalog.has(gear_id) else ""
+	if GearCatalog.has(gear_id):
+		return String(GearCatalog.item(gear_id).get("weapon_type", "ranged"))
+	if weapon_kind != "":
+		return String(GearCatalog.weapon_rule(weapon_kind).get("weapon_type", "ranged"))
+	return ""
 
 
 ## A Rarity from an enum value or a rarity name ("poor" .. "legendary", any case).

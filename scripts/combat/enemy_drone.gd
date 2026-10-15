@@ -811,7 +811,7 @@ func _on_target_changed(_target: Node) -> void:
 
 
 func _refresh_ring() -> void:
-	if _ring:
+	if _ring and is_inside_tree():          # (the target can go while the scene is torn down: drones already out)
 		_ring.visible = Targeting.instance().current_target == self and state != State.DEAD
 		var player := get_tree().get_first_node_in_group(&"player")
 		if player and "stats" in player:

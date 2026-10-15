@@ -853,6 +853,7 @@ func _gear_library() -> void:
 		seen.append("%s:%s%s" % [Item.RARITY_NAMES[r], GearCatalog.tier_name(tier), "" if good else "(WRONG)"])
 	_check(ok, "equipping each rarity shows its tier in hand: %s" % ", ".join(seen))
 	await _weapon_sockets()
+	await _loot_weapons()
 
 
 ## Socket rule: every weapon GLB has Socket_Grip / Socket_Muzzle; attach() aligns Socket_Grip to the bone at the
@@ -903,6 +904,76 @@ func _weapon_sockets() -> void:
 	var muzzle := GearCatalog.muzzle(att)
 	_check(muzzle != null and _player.muzzle_position().is_equal_approx(muzzle.global_position),
 		"shots and muzzle effects leave from Socket_Muzzle")
+
+
+## Generated weapons (LootGenerator) and old statless drops get damage range, attack speed and their type's stat from
+## data/gear_catalog.json weapon_rules, so no equippable weapon can switch auto-attack off.
+func _loot_weapons() -> void:
+	print("[abilities] ---- generated weapons: catalog weapon_rules")
+	var kinds := {}
+	var bad := PackedStringArray()
+	var weapons := 0
+	for i in 400:
+		var it := LootGenerator.generate_item(1 + i % 12)
+		if it.slot_type != "primary_weapon":
+			continue
+		weapons += 1
+		var rule := GearCatalog.weapon_rule(it.weapon_kind)
+		var stat := String(rule.get("stat", ""))
+		if (it.weapon_speed <= 0.0 or it.weapon_damage_min <= 0.0 or it.weapon_damage_max <= it.weapon_damage_min or it.weapon_kind == ""
+				or float(it.get(stat)) < 1.0 or it.weapon_type() != String(rule.get("weapon_type", ""))):
+			bad.append(it.item_name)
+		kinds[it.weapon_kind] = int(kinds.get(it.weapon_kind, 0)) + 1
+	_check(weapons > 0 and bad.is_empty() and kinds.size() == 5 and not kinds.has("default"),
+		"%d generated weapons all have damage range, speed and their type's stat (%s)%s" % [weapons, kinds, (" BAD: %s" % bad) if not bad.is_empty() else ""])
+	var rows := PackedStringArray()
+	var scales := true
+	var prev: Item = null
+	for r in [Item.Rarity.POOR, Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+		var rifle := Item.new()
+		rifle.item_name = "Test Rifle"
+		rifle.slot_type = "primary_weapon"
+		rifle.rarity = r
+		GearCatalog.apply_weapon_rule(rifle, "Rifle", 6)
+		if prev:
+			scales = scales and rifle.weapon_damage_max > prev.weapon_damage_max and rifle.precision >= prev.precision
+		prev = rifle
+		rows.append("%s %.0f-%.0f +%.0f" % [Item.RARITY_NAMES[r], rifle.weapon_damage_min, rifle.weapon_damage_max, rifle.precision])
+	var low := Item.new()
+	low.slot_type = "primary_weapon"
+	var high := Item.new()
+	high.slot_type = "primary_weapon"
+	GearCatalog.apply_weapon_rule(low, "Blade", 1)
+	GearCatalog.apply_weapon_rule(high, "Blade", 10)
+	_check(scales and high.weapon_damage_max > low.weapon_damage_max and low.weapon_speed == 2.4 and low.weapon_type() == "melee",
+		"weapon rules scale with rarity (L6 Rifle: %s) and level (Blade L1 %.0f-%.0f, L10 %.0f-%.0f; 2.4 s, melee)" % [
+			"; ".join(rows), low.weapon_damage_min, low.weapon_damage_max, high.weapon_damage_min, high.weapon_damage_max])
+	var old := Item.from_dict({"item_name": "Hardened Battle Axe", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE, "power": 10.0, "vitality": 7.0})
+	var again := Item.from_dict(old.to_dict())
+	var unknown := Item.from_dict({"item_name": "Odd Thing", "slot_type": "primary_weapon", "rarity": Item.Rarity.COMMON, "precision": 2.0})
+	_check(old.weapon_kind == "Battle Axe" and old.weapon_speed == 3.4 and old.weapon_damage_max > old.weapon_damage_min and old.power == 10.0
+			and old.vitality == 7.0 and old.weapon_type() == "melee" and again.weapon_kind == "Battle Axe" and again.weapon_damage_max == old.weapon_damage_max
+			and unknown.weapon_speed > 0.0 and unknown.weapon_kind == "default",
+		"an old statless drop loads as a weapon: Hardened Battle Axe %.0f-%.0f / %.1f s, its +10 Might kept (level estimated 5); an unknown name uses the default rule" % [
+			old.weapon_damage_min, old.weapon_damage_max, old.weapon_speed])
+	var keep := _ql.gear.get_item("primary_weapon")
+	var axe := LootGenerator.generate_item(4)
+	while axe.slot_type != "primary_weapon":
+		axe = LootGenerator.generate_item(4)
+	_ql.gear.slots["primary_weapon"] = axe
+	_ql.gear.changed.emit()
+	await process_frame
+	var d := await _spawn_drone(SPOT + Vector3(0, 0, -6))
+	d.apply_freeze(10.0)
+	Targeting.instance().select_target(d)
+	var started := _ab.toggle_auto_attack()
+	_ab.stop_auto_attack()
+	_check(started and _ab.weapon() == axe, "equipping a generated %s (%s): Attack switches auto-attack on" % [axe.item_name, axe.weapon_type()])
+	d.queue_free()
+	Targeting.instance().clear_target()
+	_ql.gear.slots["primary_weapon"] = keep
+	_ql.gear.changed.emit()
+	await process_frame
 
 
 # ------------------------------------------------------------------ helpers
