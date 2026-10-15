@@ -54,6 +54,13 @@ static func tier_for_rarity(rarity: int) -> String:
 	return "standard_issue"
 
 
+## The item's weapon stats for an Item.Rarity (data/gear_catalog.json items.<id>.weapon_stats, keyed by rarity name:
+## damage_min, damage_max, weapon_speed, synapse, healing_power), or {} if it has none.
+static func weapon_stats(gear_id: String, rarity: int) -> Dictionary:
+	var rows: Dictionary = item(gear_id).get("weapon_stats", {}) if has(gear_id) else {}
+	return rows.get(String(Item.RARITY_NAMES.get(rarity, "Common")).to_lower(), {})
+
+
 ## "Field-Tested" etc.
 static func tier_name(tier_id: String) -> String:
 	return String(tier(tier_id).get("display_name", tier_id.capitalize()))
@@ -110,29 +117,55 @@ static func attach(character: Node3D, gear_id: String, tier_id: String, offset_o
 	if String(att_data.get("type", "bone")) != "bone":
 		push_error("GearCatalog: '%s' attach type %s isn't supported yet" % [gear_id, att_data.get("type")])
 		return null
-	var sk := character.get_node_or_null("%GeneralSkeleton") as Skeleton3D
-	var bone := String(att_data.get("bone", "RightHand"))
-	if sk == null or sk.find_bone(bone) < 0:
-		push_error("GearCatalog: %s has no bone %s for '%s'" % [character.name, bone, gear_id])
-		return null
 	var model := instantiate(gear_id, tier_id)
 	if model == null:
 		return null
-	var att := BoneAttachment3D.new()
-	att.name = "Held_" + gear_id
-	att.bone_name = bone
-	sk.add_child(att)
-	var offset: Transform3D = offset_override if offset_override is Transform3D else attach_offset(att_data)
-	model.transform = offset * socket_transform(model, String(att_data.get("socket", SOCKET_GRIP))).affine_inverse()
-	att.add_child(model)
+	var att := attach_model(character, model, att_data, "Held_" + gear_id, offset_override)
+	if att == null:
+		return null
 	var gp: Dictionary = att_data.get("grip_pose", {})
 	if not gp.is_empty():
-		var grip := HandGrip.create(sk, bone, String(gp.get("animation", "")), float(gp.get("time", 0.0)))
+		var sk := att.get_parent() as Skeleton3D
+		var grip := HandGrip.create(sk, att.bone_name, String(gp.get("animation", "")), float(gp.get("time", 0.0)))
 		if grip:
 			grip.name = "HandGrip_" + gear_id
 			sk.add_child(grip)
 			att.tree_exiting.connect(grip.queue_free)
 	return att
+
+
+## A BoneAttachment3D `node_name` on settings.bone of `character`'s %GeneralSkeleton holding `model`, placed so its
+## settings.socket node (default Socket_Grip) sits at the settings' position / rotation_degrees in the bone's space
+## (`offset_override` replaces that offset). Weapons (attach()) and class props (the Corpsman's nanite bracer,
+## attach_prop()) both go through here. Frees `model` and returns null if the bone is missing.
+static func attach_model(character: Node3D, model: Node3D, settings: Dictionary, node_name: String, offset_override = null) -> BoneAttachment3D:
+	var sk := character.get_node_or_null("%GeneralSkeleton") as Skeleton3D
+	var bone := String(settings.get("bone", "RightHand"))
+	if sk == null or sk.find_bone(bone) < 0:
+		push_error("GearCatalog: %s has no bone %s for %s" % [character.name, bone, node_name])
+		model.free()
+		return null
+	var att := BoneAttachment3D.new()
+	att.name = node_name
+	att.bone_name = bone
+	sk.add_child(att)
+	var offset: Transform3D = offset_override if offset_override is Transform3D else attach_offset(settings)
+	model.transform = offset * socket_transform(model, String(settings.get("socket", SOCKET_GRIP))).affine_inverse()
+	att.add_child(model)
+	return att
+
+
+## A class prop that isn't an item (data/classes.json cast_emitter: model, bone, socket, offset), built with the gear
+## library's materials (Standard-Issue look, the shared atlas on GEAR_Body), as BoneAttachment3D `node_name`.
+static func attach_prop(character: Node3D, settings: Dictionary, node_name: String, offset_override = null) -> BoneAttachment3D:
+	var path := String(settings.get("model", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		push_error("GearCatalog: no prop model %s" % path)
+		return null
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	model.name = path.get_file().get_basename().to_pascal_case()
+	apply_tier(model, "standard_issue")
+	return attach_model(character, model, settings, node_name, offset_override)
 
 
 ## `socket`'s transform in `model`'s own space (identity, i.e. the model origin, if the model has no such node).

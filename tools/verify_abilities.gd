@@ -14,8 +14,10 @@ extends SceneTree
 ##  - Soldier: Rage (starts empty, +10 per hit dealt, +5 per hit taken, decays after 3 s out of combat), the Scrap
 ##    Baton (held, melee range, Sword_Slash swings), Crush, Plasma Bash, Shockwave (area: every drone within 10 m)
 ##  - Corpsman: Energy (100 + Synapse, regen), the Scrap Injector (gun stance, Synapse-scaling 25 m auto-attack firing
-##    green darts from its Socket_Muzzle; an old save's Scrap MedStaff loads as the injector), Nano Beam (1.5 s cast
-##    heal on a selected NPC with a green beam from the muzzle, or
+##    green darts from its Socket_Muzzle; per-rarity catalog stats incl. Healing Power, added to heals; an old save's
+##    Scrap MedStaff loads as the injector), the left-wrist nanite bracer (spells leave from it, brighter while
+##    casting, channel pose through the cast bar), every ability's effect_source, Nano Beam (1.5 s cast heal on a
+##    selected NPC with a nanite stream from the bracer, or
 ##    yourself without one; out of range), Pulse, Triage (self heal), Regen Field (HoT ticks on an NPC), Adrenal Boost
 ##    (+30% run speed), heal threat
 ##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
@@ -422,16 +424,46 @@ func _corpsman() -> void:
 	var w := _ab.weapon()
 	_check(st.class_id == "corpsman" and energy.display_name == "Energy" and energy.maximum == 100.0 + st.synapse and energy.current == energy.maximum
 			and w and w.item_name == "Scrap Injector" and w.gear_id == "scrap_injector" and _ql.bags.count_of("Scrap Baton") == 0
-			and _held() == "Held_scrap_injector" and _idle_combat() == "Idle_Gun",
-		"Corpsman: Energy %d / %d (100 + Synapse %d), Scrap Injector held (%s), %s stance" % [energy.current, energy.maximum, st.synapse, _held(), _idle_combat()])
+			and _held() == "Held_scrap_injector" and _idle_combat() == "Idle_Gun"
+			and w.rarity == Item.Rarity.POOR and w.weapon_damage_min == 3.0 and w.weapon_damage_max == 5.0 and w.weapon_speed == 3.0 and w.synapse == 1.0,
+		"Corpsman: Energy %d / %d (100 + Synapse %d), Poor Scrap Injector held (%s: %.0f-%.0f dmg / %.1fs, +%.0f Synapse), %s stance" % [
+			energy.current, energy.maximum, st.synapse, _held(), w.weapon_damage_min, w.weapon_damage_max, w.weapon_speed, w.synapse, _idle_combat()])
+	var sources := {}
+	for c in ["operator", "soldier", "corpsman"]:
+		for a: Dictionary in PlayerStats.class_table()[c].abilities:
+			sources[a.ability_name] = "%s/%s" % [c, a.get("effect_source", "-")]
+	var src_ok := true
+	for n in sources:
+		var cs := String(sources[n]).split("/")
+		src_ok = src_ok and (cs[1] == "cast_hand" if cs[0] == "corpsman" else cs[1] in ["weapon_muzzle", "self"])
+	_check(src_ok, "effect_source: Corpsman spells cast_hand, Operator / Soldier weapon_muzzle or self (%s)" % ", ".join(sources.values()))
+	var bracer := (_player.get_node("Visual/Model") as Node).find_child("CastEmitter", true, false) as BoneAttachment3D
+	var emitter := bracer.find_child("Socket_Emitter", true, false) as Node3D if bracer else null
+	var sk := (_player.get_node("Visual/Model") as Node).get_node("%GeneralSkeleton") as Skeleton3D
+	var lhand := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin
+	var idle_glow: float = _player.emitter_glow()
+	_check(bracer != null and bracer.bone_name == "LeftLowerArm" and emitter != null and emitter.global_position.distance_to(lhand) < 0.15
+			and _player.cast_hand_position().is_equal_approx(emitter.global_position) and is_equal_approx(idle_glow, 0.6),
+		"nanite bracer on LeftLowerArm, Socket_Emitter %.2f m from the left hand, idle glow %.1f" % [emitter.global_position.distance_to(lhand) if emitter else -1.0, idle_glow])
 	var old_staff := Item.from_dict({"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE,
 		"weapon_speed": 3.2, "weapon_damage": 3.0, "synapse": 1.0})
 	var old_gear := Equipment.new()
 	old_gear.from_dict({"primary_weapon": {"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "weapon_speed": 3.2, "weapon_damage": 3.0}})
 	var moved := old_gear.get_item("primary_weapon")
 	_check(old_staff.item_name == "Scrap Injector" and old_staff.gear_id == "scrap_injector" and old_staff.rarity == Item.Rarity.RARE
-			and is_equal_approx(old_staff.weapon_damage, 4.0) and moved and moved.item_name == "Scrap Injector" and moved.gear_id == "scrap_injector",
-		"a save's Scrap MedStaff (equipped or in the bags) loads as the Scrap Injector, rarity kept")
+			and old_staff.weapon_damage_min == 7.0 and old_staff.weapon_damage_max == 10.0 and old_staff.healing_power == 9.0 and old_staff.synapse == 7.0
+			and moved and moved.item_name == "Scrap Injector" and moved.gear_id == "scrap_injector" and moved.rarity == Item.Rarity.COMMON,
+		"a save's Scrap MedStaff (equipped or in the bags) loads as the Scrap Injector, rarity kept, with that rarity's catalog stats")
+	var rows := PackedStringArray()
+	var scales := true
+	var prev := {}
+	for r in [Item.Rarity.POOR, Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+		var inj := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": r})
+		if not prev.is_empty():
+			scales = scales and inj.weapon_damage_max > prev.dmax and inj.weapon_speed < prev.speed and inj.synapse > prev.syn and inj.healing_power > prev.hp
+		prev = {"dmax": inj.weapon_damage_max, "speed": inj.weapon_speed, "syn": inj.synapse, "hp": inj.healing_power}
+		rows.append("%s %.0f-%.0f/%.1fs +%.0f syn +%.0f heal" % [Item.RARITY_NAMES[r], inj.weapon_damage_min, inj.weapon_damage_max, inj.weapon_speed, inj.synapse, inj.healing_power])
+	_check(scales, "injector stats scale up by rarity: %s" % "; ".join(rows))
 	_check(_slot_names().slice(0, 3) == ["Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
 	var book = _scene.get_node("Spellbook")
 	for pair in [[2, "Triage"], [3, "Regen Field"], [4, "Adrenal Boost"]]:
@@ -464,8 +496,8 @@ func _corpsman() -> void:
 	var to_target: Vector3 = dd.aim_point() - dart_muzzle
 	var off_line := (dart_at - dart_muzzle - to_target.normalized() * (dart_at - dart_muzzle).dot(to_target.normalized())).length() if dart_at != Vector3.INF else INF
 	_check(st.class_data.auto_attack_range == 25.0 and st.class_data.auto_attack_scaling == "synapse" and dealt > 0.0
-			and dealt >= roundf(4.0 * 0.85 * syn_aa) - 1.0 and dealt <= roundf(4.0 * 1.15 * syn_aa * 1.8) + 1.0
-			and dart_muzzle.distance_to(dart_at) < 1.2 and off_line < 0.15,
+			and dealt >= roundf(3.0 * syn_aa) - 1.0 and dealt <= roundf(5.0 * syn_aa * 1.8) + 1.0
+			and dart_muzzle.distance_to(dart_at) < 2.0 and off_line < 0.15,          # (a 32 m/s dart: up to a couple of frames out)
 		"auto-attack at 20 m (range 25): %.0f damage (Synapse scaling), a dart %.2f m out of Socket_Muzzle, on the line to the drone (%.3f m off)" % [dealt, dart_muzzle.distance_to(dart_at), off_line])
 	dd.queue_free()
 	Targeting.instance().clear_target()
@@ -479,26 +511,40 @@ func _corpsman() -> void:
 	_key(KEY_1)
 	await _wait(0.1)
 	var casting: bool = _ab.is_casting() and _hud.cast_text() == "Nano Beam"
-	var beam: MeshInstance3D = null
-	var beam_muzzle := Vector3.ZERO
-	var beam_socket := Vector3.INF
-	for i in 400:                                  # the beam appears when the 1.5 s channel completes
+	await _wait(0.5)
+	var cast_glow: float = _player.emitter_glow()
+	var channel: float = _player.get_node("Visual/AnimationTree").get("parameters/channel/blend_amount")
+	var stream: Node3D = null
+	var stream_from := Vector3.INF
+	var hand_at := Vector3.ZERO
+	for i in 400:                                  # the stream appears when the 1.5 s channel completes
 		await physics_frame
-		var found := _scene.find_children("*Tracer*", "MeshInstance3D", true, false)
+		var found := _scene.find_children("*NaniteStream*", "Node3D", true, false)
 		if not found.is_empty():
-			beam = found[0]
-			beam_muzzle = _player.muzzle_position()
-			beam_socket = GearCatalog.muzzle(_player._hand).global_position
+			stream = found[0]
+			stream_from = stream.global_position
+			hand_at = _player.cast_hand_position()
 			break
-	await _wait(0.05)
-	var beam_mid := (beam_muzzle + npc.aim_point()) * 0.5
-	var beam_col: Color = ((beam.mesh as BoxMesh).material as StandardMaterial3D).emission if beam else Color.BLACK
-	_check(beam != null and beam.global_position.distance_to(beam_mid) < 0.15 and beam_col.g > 0.9 and beam_col.r < 0.5
-			and beam_muzzle.is_equal_approx(beam_socket),
-		"Nano Beam plays a green beam from the injector's Socket_Muzzle to Mira (beam %s, %.2f m from mid, colour %s)" % [
-			beam != null, beam.global_position.distance_to(beam_mid) if beam else -1.0, beam_col])
-	_check(casting and npc.health > 20.0 and npc.health - 20.0 >= 25.0 * 0.85 * syn - 1.0 and energy.current < e0 - 17.0 and _hud.cast_text() == "",
-		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [npc.health - 20.0, 25.0 * 0.85 * syn, 25.0 * 1.15 * syn])
+	var e_after := energy.current
+	var hp_after: float = npc.health
+	var bar_after: String = _hud.cast_text()
+	var released := false
+	for i in 4:                                    # the release one-shot turns active on the tree's next update
+		released = released or bool(_player.get_node("Visual/AnimationTree").get("parameters/cast/active"))
+		await process_frame
+	var beam_mesh := stream.get_node_or_null(^"Beam") as MeshInstance3D if stream else null
+	var beam_col: Color = ((beam_mesh.mesh as BoxMesh).material as StandardMaterial3D).emission if beam_mesh else Color.BLACK
+	var to_npc := npc.aim_point() - stream_from
+	var aimed := (-stream.global_basis.z).normalized().dot(to_npc.normalized()) if stream else 0.0
+	_check(casting and cast_glow > idle_glow * 3.0 and channel > 0.9 and stream != null and stream_from.distance_to(hand_at) < 0.2
+			and aimed > 0.99 and beam_col.g > 0.9 and beam_col.r < 0.5 and released,
+		"Nano Beam: channel pose (%.2f) and bracer glow %.1f -> %.1f through the cast bar, then a green nanite stream from the bracer (%.2f m) to Mira (aim %.3f), cast release %s" % [
+			channel, idle_glow, cast_glow, stream_from.distance_to(hand_at), aimed, released])
+	await _wait(1.0)
+	_check(is_equal_approx(_player.emitter_glow(), idle_glow) and float(_player.get_node("Visual/AnimationTree").get("parameters/channel/blend_amount")) < 0.05,
+		"after the cast: bracer back to idle glow, channel pose released")
+	_check(casting and hp_after > 20.0 and hp_after - 20.0 >= 25.0 * 0.85 * syn - 1.0 and e_after < e0 - 17.0 and bar_after == "",
+		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [hp_after - 20.0, 25.0 * 0.85 * syn, 25.0 * 1.15 * syn])
 	_teleport(npc.global_position + Vector3(40, 0, 0))
 	await _wait(0.3)
 	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)
@@ -524,7 +570,28 @@ func _corpsman() -> void:
 	await _wait(1.1)
 	_key(KEY_3)
 	await _wait(0.1)
-	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0, "Triage: +%.0f health, 8 s cooldown" % (_player.health - 50.0))
+	var self_stream := not _scene.find_children("*NaniteStream*", "Node3D", true, false).is_empty()
+	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0 and self_stream,
+		"Triage: +%.0f health, 8 s cooldown, nanite stream from the bracer" % (_player.health - 50.0))
+	var starter := _ab.weapon()
+	var rare := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE})
+	_ql.gear.slots["primary_weapon"] = rare
+	_ql.gear.changed.emit()
+	_ql.equipment_changed.emit()
+	await process_frame
+	var triage := _ab.find_ability("Triage")
+	var lo := INF
+	for i in 40:
+		var r: Dictionary = _ab._scale_amount(triage)
+		if not r.is_crit:
+			lo = minf(lo, r.amount)
+	var syn_r := 1.0 + st.synapse / 100.0
+	_check(is_equal_approx(st.healing_power, 9.0) and lo >= 35.0 * 0.85 * syn_r + 9.0 - 0.01 and lo <= 35.0 * 1.15 * syn_r + 9.0,
+		"Rare injector: +9 Healing Power added to every heal (Triage rolls from %.1f = 35 x 0.85 x %.2f + 9)" % [lo, syn_r])
+	_ql.gear.slots["primary_weapon"] = starter
+	_ql.gear.changed.emit()
+	_ql.equipment_changed.emit()
+	await process_frame
 
 	print("[abilities] ---- Pulse")
 	Targeting.instance().select_target(d)
@@ -534,9 +601,10 @@ func _corpsman() -> void:
 	_key(KEY_2)
 	await _wait(0.05)
 	_ab.stop_auto_attack()
-	var pulse_dart := _scene.find_child("Dart", true, false) != null
-	_check(d.health < hp0 and energy.current < e0 - 12.0 and bool(_player.get_node("Visual/AnimationTree").get("parameters/shoot/active")) and pulse_dart,
-		"Pulse: %.0f damage, -15 Energy, gun shoot animation, fires a dart" % (hp0 - d.health))
+	var bolts := _scene.get_children().filter(func(n: Node) -> bool: return n.name == "Bolt" or String(n.name).begins_with("@Bolt@"))
+	var bolt_from_hand: bool = not bolts.is_empty() and (bolts[0] as Node3D).global_position.distance_to(_player.cast_hand_position()) < 1.5
+	_check(d.health < hp0 and energy.current < e0 - 12.0 and bool(_player.get_node("Visual/AnimationTree").get("parameters/cast/active")) and bolts.size() == 1 and bolt_from_hand,
+		"Pulse: %.0f damage, -15 Energy, cast animation, a green energy bolt from the bracer" % (hp0 - d.health))
 
 	print("[abilities] ---- Regen Field (HoT on an NPC)")
 	npc.health = 10.0

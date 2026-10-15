@@ -22,6 +22,10 @@ extends Resource
 @export var target_type := "enemy"
 ## Player animation: shoot / melee / cast; "" = the class's attack_animation (data/classes.json).
 @export var animation := ""
+## Where the effect comes from: "weapon_muzzle" (the held weapon: shots / tracers from its Socket_Muzzle, melee),
+## "cast_hand" (a spell: cast animation + cast bar, then the effect travels from the class's cast_emitter -- the
+## Corpsman's left-wrist nanite bracer -- to the target) or "self" (around the caster).
+@export var effect_source := "weapon_muzzle"
 ## Damage dealt, health restored, or (over-time types) per tick.
 @export var amount := 10.0
 ## Explicit roll range for amount; -1 / -1 = amount +/- AbilitySystem.DEFAULT_SPREAD.

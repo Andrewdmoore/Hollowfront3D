@@ -13,8 +13,9 @@ extends CharacterBody3D
 ## (Focus / Rage / Energy) is a ResourcePool; the AbilitySystem child ("Abilities") holds the bar, casts, cooldowns,
 ## buffs, DoTs and auto-attack. Taking damage or moving interrupts a cast; an absorb shield (AbsorbShield) soaks
 ## damage first. The class also picks the held item (the weapon's gear model, else a prop: baton), the combat stance
-## clip, the attack animation (shoot / melee; support abilities cast or aim the weapon), the projectile (tracer /
-## dart) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
+## clip, the attack animation (shoot / melee), the projectile (tracer / dart), the cast emitter (the Corpsman's
+## left-wrist nanite bracer: cast_hand spells hold a channel pose through the cast bar, then leave from it as bolts and
+## nanite streams; it glows brighter while casting) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
 ## The character model is the single child Visual/Model. At startup it is (re)built from the [player] section of
 ## data/npc_roster.cfg via CharacterCatalog, so changing models is a config edit; any humanoid-retargeted model
@@ -77,6 +78,14 @@ var _dead := false
 var _since_combat := 99.0
 var _face_target_time := 0.0
 var _hand: Node3D
+## The class's cast emitter (data/classes.json cast_emitter: the Corpsman's left-wrist nanite bracer): its
+## Socket_Emitter (where cast_hand spells leave), its glowing GEAR_Fluid materials, and the spell-cast state that
+## brightens them and holds the channel pose.
+var _emitter: Node3D
+var _emitter_glows: Array[StandardMaterial3D] = []
+var _emitter_tween: Tween
+var _casting_spell := false
+var _channel := 0.0
 # mouse buttons held for the camera (WoW-style), the cursor spot to restore, drag distance, whether both were down
 var _lmb := false
 var _rmb := false
@@ -121,6 +130,9 @@ func _ready() -> void:
 	abilities.caster = self
 	add_child(abilities)
 	abilities.load_class(stats)
+	abilities.cast_started.connect(_on_cast_started)
+	abilities.cast_finished.connect(_on_cast_ended)
+	abilities.cast_interrupted.connect(func(a: Ability, _r: String) -> void: _on_cast_ended(a))
 	ql.stats_changed.connect(_on_progress_changed)
 	ql.equipment_changed.connect(_on_gear_changed)
 	ql.progress_reset.connect(_on_progress_reset)
@@ -172,9 +184,12 @@ func cycle_class() -> void:
 	set_class(ids[(ids.find(stats.class_id) + 1) % ids.size()])
 
 
-## Held item, combat stance clip and run speed for the class.
+## Held item, cast emitter, combat stance clip and run speed for the class.
 func _apply_class_look() -> void:
 	_refresh_held()
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	if model:
+		_attach_cast_emitter(model)
 	var loco := (_anim.tree_root as AnimationNodeBlendTree).get_node(&"loco") as AnimationNodeStateMachine
 	var idle := loco.get_node(&"Idle") as AnimationNodeBlendTree
 	(idle.get_node(&"armed") as AnimationNodeAnimation).animation = StringName(stats.class_data.get("idle_combat", "Idle_Gun"))
@@ -218,15 +233,22 @@ func muzzle_position() -> Vector3:
 	return global_position + Vector3.UP * 1.35 + (-_visual.global_basis.z) * 0.4
 
 
-## AbilitySystem callback for every attack: animation (`animation`, else the class's attack_animation: shoot = gun
-## shot with a tracer, or a glowing dart when the class has a dart projectile; melee = baton swing with sparks on the
-## target; cast = cast with a beam), turn to face the target. Shots leave from the weapon's Socket_Muzzle.
-func on_shot(target: Node, is_ability: bool, color := Color(), animation := "") -> void:
+## AbilitySystem callback for every attack. `effect_source` (the ability's): cast_hand = a spell -- the cast
+## animation, the emitter flares and an energy bolt flies from it (the left hand) to the target; otherwise the
+## animation (`animation`, else the class's attack_animation: shoot = gun shot with a tracer, or a glowing dart when
+## the class has a dart projectile; melee = baton swing with sparks on the target; cast = cast with a beam) with
+## shots leaving from the weapon's Socket_Muzzle. Turns to face the target.
+func on_shot(target: Node, is_ability: bool, color := Color(), animation := "", effect_source := "weapon_muzzle") -> void:
 	_since_combat = 0.0
 	_face_target_time = 0.8
-	var kind := animation if animation != "" else String(stats.class_data.get("attack_animation", "shoot"))
 	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else (target as Node3D).global_position
 	var c := color if color != Color() else (Color(1.0, 0.45, 0.2) if is_ability else Color(1.0, 0.8, 0.4))
+	if effect_source == "cast_hand":
+		_fire(&"cast")
+		_flare_emitter()
+		CombatFX.bolt(get_tree().current_scene, cast_hand_position(), to, _spell_color(c))
+		return
+	var kind := animation if animation != "" else String(stats.class_data.get("attack_animation", "shoot"))
 	if kind == "melee":
 		_fire(&"melee")
 		CombatFX.sparks(get_tree().current_scene, to, 20 if is_ability else 8, c, 3.5, 0.4)
@@ -249,20 +271,107 @@ func on_shot(target: Node, is_ability: bool, color := Color(), animation := "") 
 		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.8, 0.4), 2.5, 0.3)
 
 
-## AbilitySystem callback for heals / shields / ally buffs: the animation (shoot = aim the weapon; on yourself it's
-## the cast) and a beam from the muzzle to `target` in the class's beam_color (else `color`), or a glow on yourself.
-func on_support(target: Node3D, color: Color, animation := "") -> void:
-	var anim := animation if animation != "" else "cast"
-	if target == self and anim == "shoot":
-		anim = "cast"
-	_fire(StringName(anim))
-	var bc: Array = stats.class_data.get("beam_color", [])
-	var beam := Color(bc[0], bc[1], bc[2]) if bc.size() >= 3 else color
+## AbilitySystem callback for heals / shields / ally buffs. cast_hand: the cast animation, the emitter flares and a
+## nanite stream runs from it (the left hand) to `target` (to your own chest on yourself) in the class's spell_color;
+## otherwise the animation and a beam from the weapon's muzzle to `target`, or a glow on yourself.
+func on_support(target: Node3D, color: Color, animation := "", effect_source := "weapon_muzzle") -> void:
 	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP * 1.3
 	if target != self:
 		_face_target_time = 0.8
-		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, beam, 0.05, 0.3)
-	CombatFX.sparks(get_tree().current_scene, to, 16, beam, 2.0, 0.6)
+	if effect_source == "cast_hand":
+		_fire(&"cast")
+		_flare_emitter()
+		CombatFX.nanite_stream(get_tree().current_scene, cast_hand_position(), to, _spell_color(color))
+		return
+	_fire(StringName(animation) if animation != "" else &"cast")
+	if target != self:
+		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, color, 0.05, 0.3)
+	CombatFX.sparks(get_tree().current_scene, to, 16, color, 2.0, 0.6)
+
+
+## Where cast_hand spells leave: the cast emitter's Socket_Emitter, else the left hand, else the muzzle.
+func cast_hand_position() -> Vector3:
+	if _emitter and is_instance_valid(_emitter):
+		return _emitter.global_position
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	var sk := model.get_node_or_null(^"%GeneralSkeleton") as Skeleton3D if model else null
+	if sk and sk.find_bone("LeftHand") >= 0:
+		return sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin
+	return muzzle_position()
+
+
+func _spell_color(fallback: Color) -> Color:
+	var sc: Array = stats.class_data.get("spell_color", [])
+	return Color(sc[0], sc[1], sc[2]) if sc.size() >= 3 else fallback
+
+
+## The class's cast emitter prop ("CastEmitter", data/classes.json cast_emitter) on `model`, replacing any other;
+## none for classes without one. Its GEAR_Fluid materials become per-instance so they can glow up while casting.
+func _attach_cast_emitter(model: Node3D) -> void:
+	for old in model.find_children("CastEmitter", "", true, false):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	_emitter = null
+	_emitter_glows.clear()
+	var settings: Dictionary = stats.class_data.get("cast_emitter", {})
+	if settings.is_empty():
+		return
+	var att := GearCatalog.attach_prop(model, settings, "CastEmitter")
+	if att == null:
+		return
+	_emitter = att.find_child("Socket_Emitter", true, false) as Node3D
+	for mi: MeshInstance3D in att.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var base := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if base and base.resource_name == "GEAR_Fluid":
+				var m := base.duplicate() as StandardMaterial3D
+				mi.set_surface_override_material(i, m)
+				_emitter_glows.append(m)
+	_set_emitter_glow(float(settings.get("glow_casting" if _casting_spell else "glow_idle", 0.6)), 0.0)
+
+
+## Current GEAR_Fluid emission energy of the cast emitter (verify scripts read it).
+func emitter_glow() -> float:
+	return _emitter_glows[0].emission_energy_multiplier if not _emitter_glows.is_empty() else 0.0
+
+
+func _set_emitter_glow(energy: float, seconds: float) -> void:
+	if _emitter_tween:
+		_emitter_tween.kill()
+	if _emitter_glows.is_empty():
+		return
+	if seconds <= 0.0:
+		for m in _emitter_glows:
+			m.emission_energy_multiplier = energy
+		return
+	_emitter_tween = create_tween().set_parallel()
+	for m in _emitter_glows:
+		_emitter_tween.tween_property(m, "emission_energy_multiplier", energy, seconds)
+
+
+## A spell leaves the emitter: a bright flash fading back to idle (or to the casting glow mid-cast).
+func _flare_emitter() -> void:
+	var settings: Dictionary = stats.class_data.get("cast_emitter", {})
+	if _emitter_glows.is_empty():
+		return
+	for m in _emitter_glows:
+		m.emission_energy_multiplier = float(settings.get("glow_casting", 3.5)) * 1.6
+	_set_emitter_glow(float(settings.get("glow_casting" if _casting_spell else "glow_idle", 0.6)), 0.45)
+
+
+## A cast-bar spell (cast_hand) starts: the emitter glows up and the channel pose blends in until it ends.
+func _on_cast_started(ability: Ability) -> void:
+	if ability.effect_source != "cast_hand":
+		return
+	_casting_spell = true
+	_set_emitter_glow(float(stats.class_data.get("cast_emitter", {}).get("glow_casting", 3.5)), 0.2)
+
+
+func _on_cast_ended(ability: Ability) -> void:
+	if ability.effect_source != "cast_hand" or not _casting_spell:
+		return
+	_casting_spell = false
+	_set_emitter_glow(float(stats.class_data.get("cast_emitter", {}).get("glow_idle", 0.6)), 0.4)
 
 
 ## Fires one of the upper-body one-shots (shoot / melee / cast; tools/build_player_anim.gd).
@@ -392,6 +501,8 @@ func set_model(model_id: String) -> void:
 	_anim.root_node = _anim.get_path_to(model)
 	_anim.clear_caches()
 	_attach_held_item(model)
+	if stats:
+		_attach_cast_emitter(model)
 
 
 ## [player] held_item from the config (e.g. "pistol") on a BoneAttachment3D, once per model.
@@ -469,7 +580,9 @@ func _input(event: InputEvent) -> void:
 			_button_up(event.button_index)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_channel = move_toward(_channel, 1.0 if _casting_spell else 0.0, delta * 6.0)
+	_anim.set(&"parameters/channel/blend_amount", _channel)
 	# a release we never saw (focus lost mid-drag): let go of the camera
 	if _lmb and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_button_up(MOUSE_BUTTON_LEFT, false)

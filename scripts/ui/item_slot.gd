@@ -134,6 +134,9 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	var bonuses := it.get_stat_bonuses()
 	for stat_name in bonuses:
 		var v: float = bonuses[stat_name]
+		if stat_name == "Weapon Damage" and it.weapon_damage_max > 0.0:
+			lines.append(["%.0f - %.0f Damage" % [it.weapon_damage_min, it.weapon_damage_max], UIKit.CYAN])
+			continue
 		lines.append([("%.1f s %s" if stat_name == "Attack Speed" else "+%.0f %s") % [v, stat_name], UIKit.CYAN])
 	if it.is_stackable() and it.stack_count > 1:
 		lines.append(["Stack: %d / %d" % [it.stack_count, it.get_max_stack()], UIKit.TEXT])

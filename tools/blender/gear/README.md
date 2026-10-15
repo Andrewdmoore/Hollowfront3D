@@ -91,6 +91,13 @@ Blender and the game can't drift apart.
 - `trim`: `color`, `roughness`, `metallic`, optional `emission` + `emission_energy`.
 - `glow`: `color` + emission `energy` (0 = dark).
 
+## Weapon stats (optional)
+
+`items.<id>.weapon_stats` is keyed by item rarity name (`poor` .. `legendary`). Each row has `damage_min` /
+`damage_max` (the auto-attack roll), `weapon_speed` (seconds between shots), `synapse` and `healing_power` (a flat
+amount added to every heal). `Item.from_dict()` applies the row for the item's rarity, so a starter weapon, loot or a
+loaded save always shows the catalog's numbers.
+
 ## Catalog entry (data/gear_catalog.json → attach, items)
 
 ```json
@@ -183,4 +190,13 @@ data/npc_roster.cfg).
 | Id | Contact sheet | Notes |
 |---|---|---|
 | `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. |
-| `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. |
+| `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun, auto-attack only. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. Per-rarity `weapon_stats`: damage range, speed, +Synapse, +Healing Power. |
+
+## Class props
+
+Built with the same library (palette, slots, sockets) but they aren't items: no rarities and no catalog entry. The
+class data places them.
+
+| Prop | Build | Notes |
+|---|---|---|
+| `assets/props/class/nanite_bracer.glb` | `build_nanite_bracer.py` | The Corpsman's left-wrist nanite emitter (data/classes.json `corpsman.cast_emitter`). `Socket_Wrist` is aligned to LeftLowerArm (80% of the way to the wrist, housing on the back of the forearm). `Socket_Emitter` is the lens where every Corpsman spell (effect_source `cast_hand`) leaves. Its GEAR_Fluid glows `glow_idle`, rising to `glow_casting` while a cast bar runs. Attached by `GearCatalog.attach_prop()`. |

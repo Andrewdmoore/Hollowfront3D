@@ -2,13 +2,19 @@ extends SceneTree
 ## Builds the player's AnimationTree and saves it as a resource.
 ## Run: godot --headless --path . -s res://tools/build_player_anim.gd
 ##
-## Root: BlendTree  loco (state machine) -> shoot -> melee -> cast (OneShots, upper body only) -> output.
+## Root: BlendTree  loco (state machine) -> channel (Blend2) -> shoot -> melee -> cast (OneShots) -> output, all
+## upper body only.
+##  - channel holds the spell-casting loop (CHANNEL_CLIPS) over the locomotion while a cast_hand spell's cast bar runs
+##    (parameters/channel/blend_amount, eased by the player).
 ##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every gun shot
-##    (parameters/shoot/request; Operator shots, the Corpsman's injector darts, Pulse and aimed heal beams); its filter
-##    keeps the legs on the locomotion.
-##  - melee plays Sword_Slash (Soldier baton swings and strikes), cast plays Interact (self heals / buffs, e.g.
-##    Triage); same upper-body filter. The class picks which (data/classes.json
-##    attack_animation, an ability's animation).
+##    (parameters/shoot/request; Operator shots, the Corpsman's injector darts); its filter keeps the legs on the
+##    locomotion.
+##  - melee plays Sword_Slash (Soldier baton swings and strikes), cast plays the spell release (CAST_CLIPS: the
+##    Corpsman's spells as they leave the hand); same upper-body filter. The class / ability picks which
+##    (data/classes.json attack_animation, an ability's animation / effect_source).
+##  - Casting clips: the first of CHANNEL_CLIPS / CAST_CLIPS in the shared library. Cast_Channel / Cast_Release are
+##    Mixamo clips baked in by tools/import_mixamo_clips.gd (assets/packs/mixamo/); until they're there, Interact
+##    stands in for both.
 ##  - Idle's combat stance clip (loco/Idle/armed) is swapped at runtime to the class's idle_combat (Idle_Gun,
 ##    Idle_Sword).
 ## loco states: Idle, Walk, Run, Jump, Fall, Land, Dead.
@@ -24,6 +30,9 @@ extends SceneTree
 
 const LIBRARY := "res://assets/animations/humanoid_base.res"
 const OUT := "res://scenes/test/player_anim_tree.tres"
+## Spell clips, best first (the first one the library has is used).
+const CHANNEL_CLIPS := ["Cast_Channel", "Interact"]
+const CAST_CLIPS := ["Cast_Release", "Interact"]
 
 
 func _initialize() -> void:
@@ -97,12 +106,28 @@ func _initialize() -> void:
 			continue
 		shoot.set_filter_path(NodePath("%GeneralSkeleton:" + b), true)
 		upper += 1
+	var channel_clip := _first(lib, CHANNEL_CLIPS)
+	var cast_clip := _first(lib, CAST_CLIPS)
+	var channel := AnimationNodeBlend2.new()
+	channel.filter_enabled = true
+	for i in profile.bone_size:
+		var b := profile.get_bone_name(i)
+		if shoot.is_path_filtered(NodePath("%GeneralSkeleton:" + b)):
+			channel.set_filter_path(NodePath("%GeneralSkeleton:" + b), true)
+	var loop := _clip(channel_clip)
+	loop.use_custom_timeline = true
+	loop.timeline_length = lib.get_animation(channel_clip).length
+	loop.loop_mode = Animation.LOOP_LINEAR
+	root.add_node(&"channel_clip", loop, Vector2(250, -150))
+	root.add_node(&"channel", channel, Vector2(300, 0))
+	root.connect_node(&"channel", 0, &"loco")
+	root.connect_node(&"channel", 1, &"channel_clip")
 	root.add_node(&"shoot", shoot, Vector2(500, 100))
-	root.connect_node(&"shoot", 0, &"loco")
+	root.connect_node(&"shoot", 0, &"channel")
 	root.connect_node(&"shoot", 1, &"shoot_pick")
 	var prev := &"shoot"
 	var x := 750
-	for spec in [[&"melee", "Sword_Slash"], [&"cast", "Interact"]]:
+	for spec in [[&"melee", "Sword_Slash"], [&"cast", cast_clip]]:
 		var os := shoot.duplicate() as AnimationNodeOneShot
 		os.fadein_time = 0.06
 		os.fadeout_time = 0.2
@@ -115,9 +140,17 @@ func _initialize() -> void:
 	root.connect_node(&"output", 0, prev)
 
 	var err := ResourceSaver.save(root, OUT)
-	print("[anim] saved %s err=%d states=%s, shoot filter: %d upper-body bones" % [OUT, err,
-		["Idle", "Walk", "Run", "Jump", "Fall", "Land", "Dead"], upper])
+	print("[anim] saved %s err=%d states=%s, shoot filter: %d upper-body bones, channel %s, cast %s" % [OUT, err,
+		["Idle", "Walk", "Run", "Jump", "Fall", "Land", "Dead"], upper, channel_clip, cast_clip])
 	quit()
+
+
+## The first of `names` the library has.
+func _first(lib: AnimationLibrary, names: Array) -> String:
+	for n in names:
+		if lib.has_animation(n):
+			return n
+	return names[-1]
 
 
 ## Clip node; looping comes from the library clip itself.

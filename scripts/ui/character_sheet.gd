@@ -209,7 +209,10 @@ func _refresh() -> void:
 		_derived.add_child(_row(stats.resource_name(), "%d" % int(stats.resource_max), "", 0.0))
 		var crit: float = player.abilities.crit_chance() if player.get("abilities") else stats.crit_chance()
 		_derived.add_child(_row("Crit chance", "%.1f%%" % (crit * 100.0), "", 0.0))
-		_derived.add_child(_row("Weapon", "%.0f dmg / %.1fs" % [w.weapon_damage, w.weapon_speed] if w else "none", "", 0.0))
+		var dmg := ("%.0f-%.0f" % [w.weapon_damage_min, w.weapon_damage_max] if w.weapon_damage_max > 0.0 else "%.0f" % w.weapon_damage) if w else ""
+		_derived.add_child(_row("Weapon", "%s dmg / %.1fs" % [dmg, w.weapon_speed] if w else "none", "", 0.0))
+		if stats.healing_power > 0.0:
+			_derived.add_child(_row("Healing Power", "+%d" % roundi(stats.healing_power), "added to every heal", stats.healing_power))
 
 	for c in _bags.get_children():
 		c.queue_free()

@@ -3,7 +3,9 @@ extends Resource
 ## An inventory item (ported from the 2D project's item.gd): rarity with its colour / name / sell value, slot type,
 ## stat bonuses, weapon stats, stacking and consumable effects, and to_dict() / from_dict() for the save file.
 ## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use;
-## gear_id names its 3D model in data/gear_catalog.json (GearCatalog), shown in its rarity's look when equipped.
+## gear_id names its 3D model in data/gear_catalog.json (GearCatalog), shown in its rarity's look when equipped; when
+## that catalog entry has weapon_stats, the item's rarity row sets its weapon stats (damage range, speed, Synapse,
+## Healing Power) whenever it's built from data (starter weapon, loot, save), so the catalog is their one source.
 
 enum Rarity { POOR, COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 
@@ -120,6 +122,11 @@ const CONSUMABLES: Dictionary = {
 ## weapon_damage is the base damage per swing. Both default to 0 for non-weapons.
 @export var weapon_speed: float = 0.0
 @export var weapon_damage: float = 0.0
+## Explicit auto-attack damage range (rolled uniformly); 0 / 0 = weapon_damage +/- AbilitySystem.DEFAULT_SPREAD.
+@export var weapon_damage_min: float = 0.0
+@export var weapon_damage_max: float = 0.0
+## Flat amount added to every heal the wearer casts (direct heals and each heal-over-time tick), before crits.
+@export var healing_power: float = 0.0
 
 ## Consumable effect: "" means not usable.
 @export var effect_type: String = ""
@@ -171,6 +178,8 @@ func get_stat_bonuses() -> Dictionary:
 		bonuses["Vitality"] = vitality
 	if synapse != 0.0:
 		bonuses["Synapse"] = synapse
+	if healing_power != 0.0:
+		bonuses["Healing Power"] = healing_power
 	if weapon_damage > 0.0:
 		bonuses["Weapon Damage"] = weapon_damage
 	if weapon_speed > 0.0:
@@ -194,6 +203,11 @@ func to_dict() -> Dictionary:
 		data["weapon_speed"] = weapon_speed
 	if weapon_damage > 0.0:
 		data["weapon_damage"] = weapon_damage
+	if weapon_damage_max > 0.0:
+		data["weapon_damage_min"] = weapon_damage_min
+		data["weapon_damage_max"] = weapon_damage_max
+	if healing_power != 0.0:
+		data["healing_power"] = healing_power
 	if stack_count > 1:
 		data["stack_count"] = stack_count
 	if gear_id != "":
@@ -226,9 +240,26 @@ static func from_dict(data: Dictionary) -> Item:
 	item.weapon_damage = float(data.get("weapon_damage", 0.0))
 	item.stack_count = int(data.get("stack_count", 1))
 	item.gear_id = String(data.get("gear_id", ""))
+	item.weapon_damage_min = float(data.get("weapon_damage_min", 0.0))
+	item.weapon_damage_max = float(data.get("weapon_damage_max", 0.0))
+	item.healing_power = float(data.get("healing_power", 0.0))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))
+	item.apply_catalog_stats()
 	return item
+
+
+## Weapon stats from the gear catalog's weapon_stats row for this item's rarity (no-op without one).
+func apply_catalog_stats() -> void:
+	var ws := GearCatalog.weapon_stats(gear_id, rarity)
+	if ws.is_empty():
+		return
+	weapon_damage_min = float(ws.get("damage_min", 0.0))
+	weapon_damage_max = float(ws.get("damage_max", 0.0))
+	weapon_damage = (weapon_damage_min + weapon_damage_max) * 0.5
+	weapon_speed = float(ws.get("weapon_speed", weapon_speed))
+	synapse = float(ws.get("synapse", 0.0))
+	healing_power = float(ws.get("healing_power", 0.0))
 
 
 ## A Rarity from an enum value or a rarity name ("poor" .. "legendary", any case).

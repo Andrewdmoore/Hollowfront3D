@@ -19,9 +19,11 @@ extends Node
 ##    healing makes every enemy fighting the healed target hate the healer for half the amount healed (2D heal threat)
 ##  - buffs (crit chance, move speed, damage reduction) with timers, on the caster or an ally with its own
 ##    AbilitySystem, and Holo-Decoy-style aggro drops
-##  - auto-attack with the equipped weapon (QuestLog.gear primary_weapon: weapon_speed / weapon_damage)
+##  - auto-attack with the equipped weapon (QuestLog.gear primary_weapon: weapon_speed, damage range / weapon_damage)
+##  - heals add the caster's Healing Power (gear) to every amount
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
-## on_shot(target, is_ability, color, animation), on_support(target, color, animation), get_rid(). Implemented
+## on_shot(target, is_ability, color, animation, effect_source), on_support(target, color, animation, effect_source)
+## (effect_source: the ability's weapon_muzzle / cast_hand / self), get_rid(). Implemented
 ## ability types: damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff, escape; the spec-route
 ## types (chain_heal, dot_detonate, dot_pandemic, trap) warn "not implemented yet" until talents are ported.
 
@@ -37,6 +39,8 @@ signal buffs_changed
 
 const SLOT_COUNT := 9
 const DEFAULT_SPREAD := 0.15
+## Ability types whose amounts Healing Power adds to.
+const HEAL_TYPES: Array[String] = ["heal", "heal_over_time"]
 const GCD_DURATION := 1.0
 const CRIT_MULTIPLIER := 1.8
 const WORLD_LAYER := 1
@@ -285,7 +289,7 @@ func _process_auto_attack(delta: float) -> void:
 		return
 	_auto_attack_timer = 0.0
 	_out_of_range_notified = false
-	var rolled := randf_range(w.weapon_damage * (1.0 - DEFAULT_SPREAD), w.weapon_damage * (1.0 + DEFAULT_SPREAD))
+	var rolled := randf_range(w.weapon_damage_min, w.weapon_damage_max) if w.weapon_damage_max > 0.0 			else randf_range(w.weapon_damage * (1.0 - DEFAULT_SPREAD), w.weapon_damage * (1.0 + DEFAULT_SPREAD))
 	var amount: float = rolled * (1.0 + caster.stats.stat(String(caster.stats.class_data.get("auto_attack_scaling", "power"))) / 100.0)
 	var is_crit := randf() < crit_chance()
 	if is_crit:
@@ -442,7 +446,7 @@ func _use_damage(ability: Ability, target: Node) -> void:
 		amount *= 1.0 + ability.execute_bonus
 	if ability.hard_cc_bonus > 0.0 and target.has_method("is_hard_controlled") and target.is_hard_controlled():
 		amount *= 1.0 + ability.hard_cc_bonus      # checked before this hit's own CC lands, as 2D
-	caster.on_shot(target, true, ability.icon_color, ability.animation)
+	caster.on_shot(target, true, ability.icon_color, ability.animation, ability.effect_source)
 	_damage(target, roundf(amount), r.is_crit)
 	if ability.bonus_threat_multiplier > 0.0 and target.has_method("add_threat"):
 		target.add_threat(caster, amount * ability.bonus_threat_multiplier)
@@ -464,7 +468,7 @@ func _apply_control(ability: Ability, target: Node) -> void:
 ## its own damage roll; each hit builds Rage and applies the ability's control riders (2D _use_aoe_damage()).
 func _use_aoe(ability: Ability, target: Node) -> void:
 	var centre: Vector3 = caster.global_position if ability.aoe_around_self else (target as Node3D).global_position
-	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation)
+	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation, ability.effect_source)
 	CombatFX.shockwave(get_tree().current_scene, centre, ability.aoe_radius, ability.icon_color)
 	var hits := 0
 	for e in get_tree().get_nodes_in_group(&"enemies"):
@@ -485,7 +489,7 @@ func _use_aoe(ability: Ability, target: Node) -> void:
 ## A direct heal on `target` (self, NPC, party member).
 func _use_heal(ability: Ability, target: Node3D) -> void:
 	var r := _scale_amount(ability)
-	caster.on_support(target, ability.icon_color, ability.animation)
+	caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	_heal(target, roundf(r.amount), r.is_crit)
 
 
@@ -496,7 +500,7 @@ func _use_hot(ability: Ability, index: int, target: Node3D) -> void:
 			_hots.remove_at(i)
 	_hots.append({"target": target, "ability": ability, "tick_timer": 0.0, "remaining": ability.duration})
 	active_slot_buffs[index] = ability.duration
-	caster.on_support(target, ability.icon_color, ability.animation)
+	caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	buffs_changed.emit()
 
 
@@ -521,7 +525,7 @@ func _process_hots(delta: float) -> void:
 ## Mending Pulse-style shield: `target` absorbs the scaled amount of damage for duration (2D _use_absorb_shield()).
 func _use_shield(ability: Ability, target: Node3D) -> void:
 	var r := _scale_amount(ability)
-	caster.on_support(target, ability.icon_color, ability.animation)
+	caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	if target.has_method("apply_absorb_shield"):
 		target.apply_absorb_shield(roundf(r.amount), ability.duration)
 
@@ -532,9 +536,9 @@ func _use_buff(ability: Ability, index: int, target: Node3D) -> void:
 	var on: AbilitySystem = self
 	if target != caster and target.get("abilities") is AbilitySystem:
 		on = target.abilities
-		caster.on_support(target, ability.icon_color, ability.animation)
+		caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	elif ability.target_type == "ally":
-		caster.on_support(caster, ability.icon_color, ability.animation)
+		caster.on_support(caster, ability.icon_color, ability.animation, ability.effect_source)
 	on.add_buff(ability)
 	if on == self:
 		active_slot_buffs[index] = ability.duration
@@ -567,7 +571,7 @@ func _use_dot(ability: Ability, index: int, target: Node) -> void:
 			_dots.remove_at(i)
 	_add_dot(ability, target)
 	active_slot_buffs[index] = ability.duration
-	caster.on_shot(target, true, ability.icon_color, ability.animation)
+	caster.on_shot(target, true, ability.icon_color, ability.animation, ability.effect_source)
 	if target.has_method("notice"):
 		target.notice(caster)      # the tracer hit lands no damage yet, but the target knows who fired it
 	start_auto_attack()
@@ -635,12 +639,15 @@ func notify_enemy_died(enemy: Node) -> void:
 
 # ------------------------------------------------------------------ shared
 
-## Rolls `ability`'s amount (explicit range or +/-15%), scales it by the caster's stat (+1% per point) and rolls the
-## crit (x1.8): {"amount", "is_crit"} (amount unrounded).
+## Rolls `ability`'s amount (explicit range or +/-15%), scales it by the caster's stat (+1% per point), adds the
+## caster's Healing Power to heals (heal / heal_over_time ticks) and rolls the crit (x1.8): {"amount", "is_crit"}
+## (amount unrounded).
 func _scale_amount(ability: Ability) -> Dictionary:
 	var lo := ability.amount_min if ability.amount_min >= 0.0 else ability.amount * (1.0 - DEFAULT_SPREAD)
 	var hi := ability.amount_max if ability.amount_max >= 0.0 else ability.amount * (1.0 + DEFAULT_SPREAD)
 	var amount: float = randf_range(lo, hi) * (1.0 + caster.stats.stat(ability.damage_scaling) / 100.0)
+	if ability.type in HEAL_TYPES:
+		amount += caster.stats.healing_power
 	var is_crit := ability.guaranteed_crit or randf() < crit_chance()
 	if is_crit:
 		amount *= CRIT_MULTIPLIER

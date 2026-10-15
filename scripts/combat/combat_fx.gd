@@ -1,7 +1,7 @@
 class_name CombatFX
 extends RefCounted
-## Small one-off combat visuals: shot tracers with a muzzle flash, glowing darts, hit sparks, and the drone death
-## burst (sparks + smoke). Everything frees itself.
+## Small one-off combat visuals: shot tracers with a muzzle flash, glowing darts, spell energy bolts and nanite
+## streams, hit sparks, and the drone death burst (sparks + smoke). Everything frees itself.
 
 static var _spark_tex: GradientTexture2D
 
@@ -98,6 +98,133 @@ static func dart(parent: Node, from: Vector3, to: Vector3, color: Color, size :=
 		sparks(parent, to, int(10 * size), color, 2.5, 0.35)
 		puff.queue_free()
 		root.queue_free())
+	return root
+
+
+## A spell's energy bolt ("Bolt"): a glowing orb with a light and a fading tail, flying from `from` (the caster's hand
+## emitter) to `to` at `speed` m/s, bursting into sparks there.
+static func bolt(parent: Node, from: Vector3, to: Vector3, color: Color, size := 1.0, speed := 22.0) -> Node3D:
+	var dist := from.distance_to(to)
+	if dist < 0.05 or parent == null:
+		return null
+	var root := Node3D.new()
+	root.name = "Bolt"
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color.lightened(0.5)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 6.0
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.07 * size
+	sm.height = 0.14 * size
+	sm.radial_segments = 8
+	sm.rings = 4
+	sm.material = m
+	orb.mesh = sm
+	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(orb)
+	var tail := MeshInstance3D.new()
+	var tm := m.duplicate() as StandardMaterial3D
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.albedo_color = Color(color, 0.4)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.05 * size
+	cone.height = 0.5 * size
+	cone.radial_segments = 6
+	cone.material = tm
+	tail.mesh = cone
+	tail.rotation_degrees.x = 90.0             # its tip trails behind (+Z, away from look_at's -Z)
+	tail.position.z = 0.27 * size
+	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(tail)
+	var glow := OmniLight3D.new()
+	glow.light_color = color
+	glow.light_energy = 2.0 * size
+	glow.omni_range = 2.2
+	root.add_child(glow)
+	parent.add_child(root)
+	root.global_position = from
+	root.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT)
+	var tw := root.create_tween()
+	tw.tween_property(root, "global_position", to, dist / speed)
+	tw.tween_callback(func() -> void:
+		sparks(parent, to, int(18 * size), color, 3.5, 0.45)
+		root.queue_free())
+	return root
+
+
+## A healing nanite stream ("NaniteStream"): a thin glowing beam from `from` (the caster's hand emitter) to `to`, with
+## a swarm of motes running along it, for `life` seconds; a soft burst of motes where it lands.
+static func nanite_stream(parent: Node, from: Vector3, to: Vector3, color: Color, life := 0.6) -> Node3D:
+	var dist := from.distance_to(to)
+	if dist < 0.05 or parent == null:
+		return null
+	var root := Node3D.new()
+	root.name = "NaniteStream"
+	parent.add_child(root)
+	root.global_position = from
+	root.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(color, 0.55)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 3.0
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.025, 0.025, dist)
+	box.material = m
+	beam.mesh = box
+	beam.position.z = -dist * 0.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
+	var p := GPUParticles3D.new()               # motes streaming down -Z (towards the target)
+	var travel := 0.35
+	p.amount = clampi(int(dist * 14.0), 12, 160)
+	p.lifetime = travel
+	p.local_coords = true
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 0, -1)
+	pm.spread = 2.0
+	pm.initial_velocity_min = dist / travel
+	pm.initial_velocity_max = dist / travel
+	pm.gravity = Vector3.ZERO
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.03
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.4
+	pm.turbulence_influence_min = 0.05
+	pm.turbulence_influence_max = 0.12
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(color, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	p.draw_pass_1 = _quad(0.05, BaseMaterial3D.BLEND_MODE_ADD)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
+	p.emitting = true
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = 1.5
+	light.omni_range = 2.0
+	root.add_child(light)
+	sparks(parent, to, 16, color, 1.5, 0.6)
+	var tw := root.create_tween()
+	tw.tween_interval(life)
+	tw.tween_callback(func() -> void: p.emitting = false)
+	tw.tween_property(m, "albedo_color:a", 0.0, travel)
+	tw.parallel().tween_property(light, "light_energy", 0.0, travel)
+	tw.tween_callback(root.queue_free)
 	return root
 
 

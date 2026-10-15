@@ -3,7 +3,8 @@ extends RefCounted
 ## Player level and attributes (port of the 2D player.gd _recompute_stats() / gain_xp(), without talents): level from
 ## total XP (2D curve: 100 * level XP per level); each primary attribute = class base + growth * (level - 1) + gear
 ## (Equipment.get_bonus()); derived: max_health = base_health + Vitality * 5, crit chance = Reflex / 500, the class
-## resource's max (+ Synapse when it scales_with_synapse), and +1% damage per point of an ability's scaling stat.
+## resource's max (+ Synapse when it scales_with_synapse), +1% damage per point of an ability's scaling stat, and
+## Healing Power (gear) added flat to every heal.
 ## Internal stat ids are 2D's (power / precision / vitality / synapse); players see the 2D names (Might / Reflex /
 ## Vitality / Synapse, data/classes.json attribute_names). Class data from data/classes.json.
 
@@ -19,6 +20,8 @@ var precision := 0.0
 var vitality := 0.0
 var synapse := 0.0
 var max_health := 100.0
+## Flat amount added to every heal (gear: Item.healing_power, e.g. the Scrap Injector's rarity rows).
+var healing_power := 0.0
 ## The class resource's max (Focus / Rage / Energy).
 var resource_max := 100.0
 ## stat id -> bonus from equipped gear (as last recomputed)
@@ -80,6 +83,7 @@ func recompute(total_xp: float, gear: Equipment = null) -> bool:
 		gear_bonus[s] = gear.get_bonus(s) if gear else 0.0
 		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s])
 	max_health = float(class_data.get("base_health", 100.0)) + vitality * 5.0
+	healing_power = gear.get_bonus("healing_power") if gear else 0.0
 	var res := resource_data()
 	resource_max = float(res.get("max", 100.0)) + (synapse if res.get("scales_with_synapse", false) else 0.0)
 	return level != old
