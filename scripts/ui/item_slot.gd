@@ -131,13 +131,15 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	if it.is_consumable() and it.effect_type == "heal":
 		lines.append(["Restores %.0f HP" % it.effect_amount, UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])
+	if it.weapon_speed > 0.0:
+		var r := it.damage_range()
+		lines.append(["%.0f - %.0f Damage      Speed %.2f" % [r.x, r.y, it.weapon_speed], UIKit.TEXT])
+		lines.append(["(%.1f damage per second)" % it.dps(), UIKit.TEXT_DIM])
 	var bonuses := it.get_stat_bonuses()
 	for stat_name in bonuses:
-		var v: float = bonuses[stat_name]
-		if stat_name == "Weapon Damage" and it.weapon_damage_max > 0.0:
-			lines.append(["%.0f - %.0f Damage" % [it.weapon_damage_min, it.weapon_damage_max], UIKit.CYAN])
+		if stat_name in ["Weapon Damage", "Attack Speed"]:
 			continue
-		lines.append([("%.1f s %s" if stat_name == "Attack Speed" else "+%.0f %s") % [v, stat_name], UIKit.CYAN])
+		lines.append(["+%.0f %s" % [bonuses[stat_name], stat_name], UIKit.CYAN])
 	if it.is_stackable() and it.stack_count > 1:
 		lines.append(["Stack: %d / %d" % [it.stack_count, it.get_max_stack()], UIKit.TEXT])
 	lines.append(["Sell: %d Credits" % it.get_sell_value(), UIKit.AMBER_DIM])

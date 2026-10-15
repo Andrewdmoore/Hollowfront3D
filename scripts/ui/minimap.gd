@@ -91,10 +91,10 @@ func _ready() -> void:
 	_location.clip_text = true
 	plate.add_child(_location)
 
-	# small buttons down the bezel's left side: map, quest log, character
+	# small buttons down the bezel's left side: map, quest log, character, settings
 	var y := MARGIN + 14.0
 	for b in [["MAP", "toggle_map", "Zone map (M)"], ["LOG", "toggle_quest_log", "Quest log (L)"],
-			["CHR", "toggle_character", "Character (C)"]]:
+			["CHR", "toggle_character", "Character (C)"], ["SET", "toggle_settings", "Settings (O)"]]:
 		var btn := Button.new()
 		btn.name = "Btn" + b[0]
 		btn.text = b[0]

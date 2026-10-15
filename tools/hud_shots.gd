@@ -1,6 +1,6 @@
 extends SceneTree
 ## HUD screenshots for review: the station (tracker, minimap, XP bar), combat with a target (target frame, cooldown
-## sweep, out-of-range tint, XP bar hover text) and an open dialogue. Uses its own save file (deleted afterwards).
+## sweep, out-of-range tint, auto-attack on: pulsing Attack slot and swing timer, XP bar hover text) and an open dialogue. Uses its own save file (deleted afterwards).
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/hud_shots.gd -- <shot_dir> [suffix]
 ## Writes <shot_dir>/hud_station<suffix>.png, hud_combat<suffix>.png, hud_dialogue<suffix>.png.
 
@@ -49,7 +49,7 @@ func _run(dir: String, suffix: String) -> void:
 	Interaction.instance().force_close.emit()
 	await _frames(10)
 
-	# ---- combat: north camp, nearest drone targeted, damaged, Rail Shot on cooldown, XP bar hovered
+	# ---- combat: north camp, nearest drone targeted, damaged, auto-attack on, Rail Shot on cooldown, XP bar hovered
 	var drones := get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return e is EnemyDrone and not e.ground)
 	var stand := Vector3(66, 0, 6)
 	var target: EnemyDrone = null
@@ -64,7 +64,9 @@ func _run(dir: String, suffix: String) -> void:
 	_player.health = _player.max_health * 0.72
 	var hud := _scene.get_node("CombatHud")
 	await _frames(20)
-	_player.abilities.set_cooldown(_player.abilities.slots[0], _player.abilities.slots[0].cooldown * 0.6)
+	_player.abilities.set_cooldown(_player.abilities.slots[1], _player.abilities.slots[1].cooldown * 0.6)     # Rail Shot
+	_player.abilities.start_auto_attack()
+	_player.abilities._auto_attack_timer = 1.1
 	hud._xp_bar._set_hover(true)
 	await _frames(3)
 	await _shot(dir.path_join("hud_combat%s.png" % suffix))

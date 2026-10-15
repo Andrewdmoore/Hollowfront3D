@@ -6,17 +6,21 @@ extends CanvasLayer
 ##   next to it target frame: portrait slot, name, level badge in the difficulty colour, category, health with percent,
 ##              gold / silver corner trim for bosses / elites; below it the debuffs you put on it (DoTs, slow / root /
 ##              freeze), or on a friendly target your HoTs and its shield
-##   bottom     the cast bar (ability colour; "Interrupted" in red), the 9-slot action bar in a metal frame (keybinds,
+##   bottom     the cast bar (ability colour; "Interrupted" in red), under it the auto-attack swing timer (while
+##              auto-attack is on; GameSettings show_swing_timer, on by default; dimmed while a cast pauses it), the
+##              9-slot action bar (the Attack slot glows and pulses while auto-attack is on) in a metal frame (keybinds,
 ##              cooldown + GCD sweeps, out-of-range / no-resource tints, a glow while its buff / DoT runs; click to use,
 ##              drag to rearrange, drop spellbook abilities on it, drag off to clear), and below it the full-width XP bar
 ##              (20 segments; hover for "Level X — current/needed (percent)")
-## plus red combat warnings ("Out of range"...) and a small crosshair while the mouse is captured.
+## plus red combat warnings ("Out of range"...), a small crosshair while the mouse is captured, and the settings window
+## (SettingsPanel, O).
 
 const SLOT := 64.0
 const SLOT_GAP := 6.0
 const XP_HEIGHT := 16.0
 const FRAME_SIZE := Vector2(440, 112)
 const CAST_W := 380.0
+const SWING_W := 240.0
 const AURA := 40.0
 
 var _player: Node
@@ -44,6 +48,8 @@ var _cast: Control
 var _cast_bar: ProgressBar
 var _cast_name: Label
 var _cast_time: Label
+var _swing: Control
+var _swing_bar: ProgressBar
 var _buff_row: HBoxContainer
 var _debuff_row: HBoxContainer
 
@@ -217,6 +223,26 @@ func _ready() -> void:
 	_cast_time = _put(_cast_bar, UIKit.label("", 15, Color(1, 1, 1, 0.9), "mono", HORIZONTAL_ALIGNMENT_RIGHT), Vector2.ZERO, Vector2(CAST_W - 24, 24))
 	_cast.visible = false
 
+	# ---- swing timer (under the cast bar)
+	_swing = Control.new()
+	_swing.name = "SwingTimer"
+	_swing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_swing.anchor_left = 0.5
+	_swing.anchor_right = 0.5
+	_swing.anchor_top = 1.0
+	_swing.anchor_bottom = 1.0
+	_swing.offset_left = -SWING_W * 0.5
+	_swing.offset_right = SWING_W * 0.5
+	_swing.offset_top = _cast.offset_bottom + 3.0
+	_swing.offset_bottom = _cast.offset_bottom + 13.0
+	root.add_child(_swing)
+	_swing_bar = UIKit.bar(UIKit.METAL_LIGHT)
+	_swing_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_swing_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_swing.add_child(_swing_bar)
+	_swing.visible = false
+	add_child(SettingsPanel.new())
+
 	# ---- warnings + crosshair
 	_warning = UIKit.label("", 28, Color(1.0, 0.32, 0.22), "head", HORIZONTAL_ALIGNMENT_CENTER)
 	_warning.anchor_left = 0.5
@@ -293,7 +319,15 @@ func _process(delta: float) -> void:
 					and (_player as Node3D).global_position.distance_to((t as Node3D).global_position) > ability.cast_range:
 				tint = "range"
 		_slots[i].set_state(frac, ("%.0f" % ceilf(cd)) if cd > 0.0 else "", tint)
-		_slots[i].set_glow(ab.active_slot_buffs.has(i) or (ab.is_casting() and ab.active_cast.index == i))
+		var attacking := ability != null and ability.type == "auto_attack" and ab.auto_attack_enabled
+		_slots[i].set_glow(attacking or ab.active_slot_buffs.has(i) or (ab.is_casting() and ab.active_cast.index == i), attacking)
+	# swing timer
+	var sw := ab.swing_timer()
+	_swing.visible = ab.auto_attack_enabled and float(sw.duration) > 0.0 and GameSettings.instance().get_bool("show_swing_timer")
+	if _swing.visible:
+		_swing_bar.max_value = sw.duration
+		_swing_bar.value = sw.elapsed
+		_swing.modulate.a = 0.45 if sw.paused else 1.0
 	# cast bar
 	if ab.is_casting():
 		var a: Ability = ab.active_cast.ability
@@ -354,6 +388,11 @@ func _on_class_changed() -> void:
 
 
 ## The cast bar's text while it shows ("" when hidden).
+## Is the swing timer bar showing (verify scripts)?
+func swing_visible() -> bool:
+	return _swing.visible
+
+
 func cast_text() -> String:
 	return _cast_name.text if _cast.visible else ""
 

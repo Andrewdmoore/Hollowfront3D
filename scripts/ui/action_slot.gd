@@ -3,7 +3,7 @@ extends Control
 ## One action-bar button: dark chamfered well, the ability's colour plate with its initials, a clockwise cooldown
 ## sweep (WoW style) with the seconds left, the keybind top-left and the name along the bottom. Tints: "range" (red,
 ## target out of reach), "resource" (blue, not enough Focus / Rage / Energy), "locked" (grey, level too low); an
-## amber glow while its buff / DoT runs or it's being cast. As the 2D ability_slot.gd: left-click uses it, drag it to
+## amber glow while its buff / DoT runs or it's being cast (pulsing for a toggle that's on: Attack while auto-attacking). As the 2D ability_slot.gd: left-click uses it, drag it to
 ## another slot to swap, drag it off the bar to clear the slot, drop a spellbook ability on it to place it there.
 ## Hover for the ability tooltip.
 
@@ -19,6 +19,7 @@ var cd_frac := 0.0
 var cd_text := ""
 var tint := ""
 var glow := false
+var pulse := false
 var _dragging_self := false
 
 var _key: Label
@@ -74,10 +75,13 @@ func set_state(frac: float, text: String, new_tint: String) -> void:
 		_glyph.modulate.a = 0.35 if text != "" else 1.0      # the seconds read over the initials
 
 
-func set_glow(on: bool) -> void:
-	if on != glow:
+func set_glow(on: bool, pulsing := false) -> void:
+	if on != glow or pulsing != pulse:
 		glow = on
+		pulse = pulsing
 		queue_redraw()
+	if pulse:
+		queue_redraw()              # the pulse animates every frame
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -168,7 +172,11 @@ func _draw() -> void:
 	draw_polyline(border, UIKit.METAL_DARK, 3.0)
 	draw_polyline(border, UIKit.METAL_LIGHT if ability else UIKit.METAL, 1.0)
 	if glow:
-		draw_polyline(border, Color(UIKit.AMBER, 0.9), 2.5)
+		var a := 0.9
+		if pulse:
+			a = 0.45 + 0.5 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
+			draw_colored_polygon(outer, Color(UIKit.AMBER, a * 0.18))
+		draw_polyline(border, Color(UIKit.AMBER, a), 2.5 + (1.5 * a if pulse else 0.0))
 
 
 ## Dark pie covering the remaining fraction, clockwise from 12 o'clock, clipped to the slot square.

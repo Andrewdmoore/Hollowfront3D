@@ -1,5 +1,18 @@
 {
-	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty, Poor rarity; gear_id: its model in data/gear_catalog.json, whose weapon_stats row, if any, sets its weapon stats), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100), heals then add the caster's Healing Power (gear, e.g. the Scrap Injector's rarity rows); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Per class also: move_speed (2D px/s; the Operator's 310 is the 3D baseline run speed), held_item ([item.*] in data/npc_roster.cfg: the prop held when the weapon has no gear_id model), idle_combat (combat stance clip), attack_animation (shoot / melee: the auto-attack and default ability animation; an ability's own animation, e.g. cast, overrides it; projectile (optional, shoot only: type \"dart\" fires a glowing dart of color from the weapon's Socket_Muzzle instead of a tracer), spell_color (optional: the colour of cast_hand spell effects -- nanite streams, energy bolts; else the ability's icon_color) and cast_emitter (optional: a permanent prop on a bone that cast_hand spells come from -- model with a Socket_Emitter, bone, socket aligned at position / rotation_degrees in the bone's space as GearCatalog weapons, glow_idle / glow_casting: its GEAR_Fluid emission energy, brighter while a cast is in progress). An ability's effect_source says where its effect comes from: weapon_muzzle (shots, tracers and melee from the held weapon), cast_hand (a spell: cast animation and cast bar, then the effect travels from the cast_emitter's Socket_Emitter -- the left hand -- to the target) or self (around the caster). The Soldier / Corpsman spec routes (Vanguard, Starblade, Biosmith, Plaguebringer) and their abilities come with the talent port.",
+	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty, Poor rarity; gear_id: its model in data/gear_catalog.json, whose weapon_stats row, if any, sets its weapon stats), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100), heals then add the caster's Healing Power (gear, e.g. the Scrap Injector's rarity rows); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). general_abilities: abilities every class has, first in the spellbook's General tab and on a new bar (Attack: type auto_attack toggles auto-attack on the current target). Auto-attack: the equipped weapon's damage range and attack speed (data/gear_catalog.json weapon_stats), scaled by auto_attack_scaling, the class's main attribute; ranged auto-attack pauses while a cast bar runs, melee keeps its swing timer but holds the swing. Per class also: move_speed (2D px/s; the Operator's 310 is the 3D baseline run speed), held_item ([item.*] in data/npc_roster.cfg: the prop held when the weapon has no gear_id model), idle_combat (combat stance clip), attack_animation (shoot / melee: the auto-attack and default ability animation; an ability's own animation, e.g. cast, overrides it; projectile (optional, shoot only: type \"dart\" fires a glowing dart of color from the weapon's Socket_Muzzle instead of a tracer), spell_color (optional: the colour of cast_hand spell effects -- nanite streams, energy bolts; else the ability's icon_color) and cast_emitter (optional: a permanent prop on a bone that cast_hand spells come from -- model with a Socket_Emitter, bone, socket aligned at position / rotation_degrees in the bone's space as GearCatalog weapons, glow_idle / glow_casting: its GEAR_Fluid emission energy, brighter while a cast is in progress). An ability's effect_source says where its effect comes from: weapon_muzzle (shots, tracers and melee from the held weapon), cast_hand (a spell: cast animation and cast bar, then the effect travels from the cast_emitter's Socket_Emitter -- the left hand -- to the target) or self (around the caster). The Soldier / Corpsman spec routes (Vanguard, Starblade, Biosmith, Plaguebringer) and their abilities come with the talent port.",
+	"general_abilities": [
+		{
+			"ability_name": "Attack",
+			"unlock_level": 1,
+			"icon_color": [0.85, 0.82, 0.74],
+			"type": "auto_attack",
+			"target_type": "enemy",
+			"effect_source": "weapon_muzzle",
+			"cast_range": 0.0,
+			"cooldown": 0.0,
+			"description": "Start or stop attacking your target with your equipped weapon: its damage range every swing / shot, at its attack speed, scaled by your class's main attribute. Right-clicking an enemy starts it too."
+		}
+	],
 	"attribute_names": {"power": "Might", "precision": "Reflex", "vitality": "Vitality", "synapse": "Synapse"},
 	"operator": {
 		"display_name": "Operator",
@@ -19,10 +32,7 @@
 		"stat_growth": {"power": 0.8, "precision": 2.0, "vitality": 1.0, "synapse": 0.3},
 		"starter_weapon": {
 			"item_name": "Scrap Pistol",
-			"gear_id": "scrap_pistol",
-			"weapon_speed": 2.6,
-			"weapon_damage": 7.0,
-			"precision": 1.0
+			"gear_id": "scrap_pistol"
 		},
 		"abilities": [
 			{
@@ -134,9 +144,7 @@
 		"stat_growth": {"power": 2.0, "precision": 0.5, "vitality": 2.0, "synapse": 0.3},
 		"starter_weapon": {
 			"item_name": "Scrap Baton",
-			"weapon_speed": 2.8,
-			"weapon_damage": 5.0,
-			"power": 1.0
+			"gear_id": "scrap_baton"
 		},
 		"abilities": [
 			{

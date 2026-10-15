@@ -49,6 +49,7 @@ static func dart(parent: Node, from: Vector3, to: Vector3, color: Color, size :=
 		return null
 	var root := Node3D.new()
 	root.name = "Dart"
+	root.set_meta(&"from", from)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = color.lightened(0.4)

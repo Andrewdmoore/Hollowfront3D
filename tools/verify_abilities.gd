@@ -28,6 +28,7 @@ extends SceneTree
 ## its Socket_Muzzle.
 
 const SAVE := "user://verify_abilities_save.json"
+const SETTINGS := "user://verify_abilities_settings.cfg"
 const SPEED := 2.0
 const SPOT := Vector3(33.5, 0, 8)
 
@@ -44,6 +45,7 @@ var _last := ""         # the warning a _press() produced
 
 func _initialize() -> void:
 	QuestLog.save_path = SAVE
+	GameSettings.path = SETTINGS
 	_run()
 
 
@@ -73,8 +75,32 @@ func _run() -> void:
 	_check(res.display_name == "Focus" and res.maximum == 100.0 and res.current == 100.0 and _hud._p_res_name.text == "FOCUS"
 			and _hud._p_res.value == 100.0, "Focus 100 / 100, shown on the HUD resource bar")
 	var w: Item = _ab.weapon()
-	_check(w != null and w.item_name == "Scrap Pistol" and w.weapon_speed == 2.6, "starter weapon equipped: %s" % (w.item_name if w else "none"))
-	_check(_slot_names() == ["Rail Shot", "Holo-Decoy", "", "", "", "", "", "", ""], "default bar: the level-1 abilities %s" % [_slot_names()])
+	_check(w != null and w.item_name == "Scrap Pistol" and w.weapon_speed == 2.6 and w.weapon_damage_min == 6.0 and w.weapon_damage_max == 8.0,
+		"starter weapon equipped: %s (catalog Poor row: 6-8 damage, 2.6 s)" % (w.item_name if w else "none"))
+	_check(_slot_names() == ["Attack", "Rail Shot", "Holo-Decoy", "", "", "", "", "", ""], "default bar: Attack, then the level-1 abilities %s" % [_slot_names()])
+	_check(_ab.known[0].ability_name == "Attack" and _ab.known[0].spec_id == "" and _ab.known[0].type == "auto_attack",
+		"Attack is a General ability, first in the spellbook")
+	var tip_lines := (_ab.known[0].tooltip_lines(st, "Focus") as Array).map(func(l: Array) -> String: return String(l[0]))
+	var item_tip := ItemSlot.tooltip_for(w)
+	var item_text := " | ".join(item_tip.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	item_tip.free()
+	_check(" ".join(tip_lines).contains("DPS") and item_text.contains("6 - 8 Damage") and item_text.contains("Speed 2.60")
+			and item_text.contains("damage per second") and item_text.contains("+1 Reflex"),
+		"tooltips: Attack shows the weapon's damage / speed / DPS; the pistol shows '%s'" % item_text)
+	_check(QuestLog.migrate_bar(["Rail Shot", "Holo-Decoy", "", "Hotshot", "", "", "", "", ""]) == ["Attack", "Rail Shot", "Holo-Decoy", "Hotshot", "", "", "", "", ""]
+			and QuestLog.migrate_bar(["Rail Shot", "Holo-Decoy"]) == ["Attack", "Rail Shot", "Holo-Decoy", "", "", "", "", "", ""]
+			and QuestLog.migrate_bar(["A", "B", "C", "D", "E", "F", "G", "H", "I"]) == ["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+			and QuestLog.migrate_bar(["Attack", "Rail Shot"]) == ["Attack", "Rail Shot"],
+		"bar migration: Attack into slot 1, the rest shift right up to the first gap; a full bar is left whole")
+	var old_save := QuestLog.new()
+	old_save.apply_save_dict({"version": 1, "bar_layouts": {"operator": ["Rail Shot", "", "Holo-Decoy"], "soldier": ["Crush", "Plasma Bash"]}})
+	var new_save := QuestLog.new()
+	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
+	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == 2,
+		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
+	old_save.free()
+	new_save.free()
 
 	print("[abilities] ---- level gating + spellbook")
 	_key(KEY_P)
@@ -84,7 +110,7 @@ func _run() -> void:
 	_check(book.is_open() and hot_entry != null and hot_entry.locked and hot_entry._get_drag_data(Vector2.ZERO) == null
 			and not book.entry("Rail Shot").locked, "P opens the spellbook: Hotshot locked until level 3 (can't be dragged), Rail Shot ready")
 	var hotshot := _ab.find_ability("Hotshot")
-	_check(not _ab.set_slot(2, hotshot) and _ab.slots[2] == null and _warnings.back() == "Requires level 3", "a level-3 ability can't go on the bar at level 1")
+	_check(not _ab.set_slot(3, hotshot) and _ab.slots[3] == null and _warnings.back() == "Requires level 3", "a level-3 ability can't go on the bar at level 1")
 	var msgs: Array[String] = []
 	_ql.notify.connect(func(t: String, _k: String) -> void: msgs.append(t))
 	_ql.grant(PlayerStats.xp_for_level(7), 0)
@@ -96,16 +122,16 @@ func _run() -> void:
 	_check(unlocks.size() == 3, "unlock messages for Hotshot, Target Acquired, Rimeshot (%d)" % unlocks.size())
 	hot_entry = book.entry("Hotshot")
 	var slots: Array = _hud._slots
-	for pair in [[2, "Hotshot"], [3, "Target Acquired"], [4, "Rimeshot"]]:
+	for pair in [[3, "Hotshot"], [4, "Target Acquired"], [5, "Rimeshot"]]:
 		var data := {"source": "spellbook", "ability": book.entry(pair[1]).ability}      # what dragging the entry carries
 		if slots[pair[0]]._can_drop_data(Vector2.ZERO, data):
 			slots[pair[0]]._drop_data(Vector2.ZERO, data)
-	_check(_slot_names().slice(0, 5) == ["Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
-			and _ql.bar_layout_for("operator").slice(0, 5) == _slot_names().slice(0, 5), "dragged from the spellbook onto slots 3-5, layout saved %s" % [_ql.bar_layout_for("operator")])
-	slots[6]._drop_data(Vector2.ZERO, {"source": "bar", "index": 2, "ability": _ab.slots[2]})
-	var swapped: bool = _slot_names()[6] == "Hotshot" and _slot_names()[2] == ""
-	slots[2]._drop_data(Vector2.ZERO, {"source": "bar", "index": 6, "ability": _ab.slots[6]})
-	_check(swapped and _slot_names()[2] == "Hotshot" and _slot_names()[6] == "", "bar slots swap by dragging")
+	_check(_slot_names().slice(0, 6) == ["Attack", "Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
+			and _ql.bar_layout_for("operator").slice(0, 6) == _slot_names().slice(0, 6), "dragged from the spellbook onto slots 4-6, layout saved %s" % [_ql.bar_layout_for("operator")])
+	slots[7]._drop_data(Vector2.ZERO, {"source": "bar", "index": 3, "ability": _ab.slots[3]})
+	var swapped: bool = _slot_names()[7] == "Hotshot" and _slot_names()[3] == ""
+	slots[3]._drop_data(Vector2.ZERO, {"source": "bar", "index": 7, "ability": _ab.slots[7]})
+	_check(swapped and _slot_names()[3] == "Hotshot" and _slot_names()[7] == "", "bar slots swap by dragging")
 	_key(KEY_P)
 	await _wait(0.1)
 
@@ -115,10 +141,60 @@ func _run() -> void:
 	drone.apply_freeze(60.0)          # held still (and harmless) until the Rimeshot section
 	_check(drone.is_hard_controlled() and drone._speed() == 0.0, "freeze: can't move (speed 0)")
 
+	print("[abilities] ---- Attack: auto-attack toggle, weapon-speed timing, swing timer")
+	_ab.stop_auto_attack()
+	Targeting.instance().clear_target()
+	_last = await _press(KEY_1)
+	_check(_last == "No target" and not _ab.auto_attack_enabled, "Attack with no target: '%s'" % _last)
+	Targeting.instance().select_target(drone)
+	_key(KEY_1)
+	await _frames(4)
+	var slot0: ActionSlot = _hud._slots[0]
+	_check(_ab.auto_attack_enabled and slot0.glow and slot0.pulse and _hud.swing_visible() and _ab.gcd_remaining == 0.0,
+		"Attack (key 1): auto-attack on, its slot glows and pulses, swing timer shown, no GCD [%s %s %s %s %.2f]" % [_ab.auto_attack_enabled, slot0.glow, slot0.pulse, _hud.swing_visible(), _ab.gcd_remaining])
+	var hits: Array[float] = []
+	var amounts: Array[float] = []
+	var last_hp: float = drone.health
+	var t0 := Time.get_ticks_msec()
+	while hits.size() < 3 and Time.get_ticks_msec() - t0 < 12000:
+		await physics_frame
+		if drone.health < last_hp:
+			hits.append((Time.get_ticks_msec() - t0) / 1000.0 * SPEED)
+			amounts.append(last_hp - drone.health)
+			last_hp = drone.health
+	var gaps := PackedStringArray()
+	var timed := hits.size() == 3
+	for i in range(1, hits.size()):
+		gaps.append("%.2f" % (hits[i] - hits[i - 1]))
+		timed = timed and absf(hits[i] - hits[i - 1] - 2.6) < 0.15
+	var mult: float = 1.0 + _player.stats.precision / 100.0
+	var in_range := amounts.all(func(x: float) -> bool: return x >= roundf(6.0 * mult) - 1.0 and x <= roundf(8.0 * mult * 1.8) + 1.0)
+	_check(timed and in_range, "shots every %s s (weapon speed 2.6), %s damage each (6-8 x %.2f Reflex, crits x1.8)" % [", ".join(gaps), amounts, mult])
+	GameSettings.instance().set_value("show_swing_timer", false)
+	await _frames(3)
+	var hidden_by_setting: bool = not _hud.swing_visible()
+	var panel: SettingsPanel = get_nodes_in_group(&"settings_panel")[0] if not get_nodes_in_group(&"settings_panel").is_empty() else null
+	_key(KEY_O)
+	await _frames(3)
+	var box := panel.panel.find_child("ShowSwingTimer", true, false) as CheckBox if panel else null
+	var opened: bool = panel != null and panel.panel.visible and box != null and not box.button_pressed
+	box.button_pressed = true                       # (clicking it)
+	await _frames(3)
+	_check(hidden_by_setting and opened and GameSettings.instance().get_bool("show_swing_timer") and _hud.swing_visible(),
+		"swing timer setting: off hides the bar; O opens Settings, ticking 'Show swing timer' brings it back (saved) [%s %s %s %s]" % [hidden_by_setting, opened, GameSettings.instance().get_bool("show_swing_timer"), _hud.swing_visible()])
+	_key(KEY_O)
+	_key(KEY_1)
+	await _frames(4)
+	var hp_off: float = drone.health
+	await _wait(3.0)
+	_check(not _ab.auto_attack_enabled and not slot0.glow and not _hud.swing_visible() and drone.health == hp_off,
+		"Attack again: auto-attack off, slot back to normal, no more shots")
+	_ab._auto_attack_timer = 0.0
+
 	print("[abilities] ---- Rail Shot: cast bar, cost + cooldown when it lands")
 	var rail := _ab.find_ability("Rail Shot")
 	var hp0: float = drone.health
-	_key(KEY_1)
+	_key(KEY_2)
 	await _wait(0.05)
 	_check(_ab.is_casting() and _hud.cast_text() == "Rail Shot" and res.current == 100.0 and _ab.cooldown_left(rail) == 0.0 and _ab.gcd_remaining > 0.0,
 		"1: casting (cast bar '%s'), no Focus or cooldown spent yet, GCD running" % _hud.cast_text())
@@ -136,14 +212,14 @@ func _run() -> void:
 		res.set_current(100.0)
 		hp0 = drone.health
 		_interrupts.clear()
-		_key(KEY_1)
+		_key(KEY_2)
 		await _wait(0.3)
 		var was := _ab.is_casting()
 		match how:
 			"damage":
 				_player.take_damage(1.0, "Test")
 			"key":
-				_key(KEY_2)
+				_key(KEY_3)
 			"move":
 				Input.action_press("move_up")
 				await _wait(0.1)
@@ -158,12 +234,12 @@ func _run() -> void:
 
 	print("[abilities] ---- not enough Focus, out of range")
 	res.set_current(10.0)
-	_last = await _press(KEY_1)
+	_last = await _press(KEY_2)
 	_check(not _ab.is_casting() and _last == "Not enough Focus", "10 Focus: '%s'" % _last)
 	res.set_current(100.0)
 	_teleport(SPOT + Vector3(0, 0, 40))
 	await _wait(0.1)
-	_last = await _press(KEY_3)
+	_last = await _press(KEY_4)
 	_check(_ab.get_dots_on_target(drone).is_empty() and _last == "Out of range", "Hotshot from 56 m: '%s'" % _last)
 	_teleport(SPOT)
 	await _wait(1.2)
@@ -172,10 +248,10 @@ func _run() -> void:
 	var drone_hp: Array[float] = []
 	hp0 = drone.health
 	var f0 := res.current
-	_key(KEY_3)
+	_key(KEY_4)
 	await _wait(0.02)
 	_ab.stop_auto_attack()
-	_last = await _press(KEY_5)
+	_last = await _press(KEY_6)
 	_check(_last == "Not ready yet" and _ab.cooldown_left(_ab.find_ability("Rimeshot")) == 0.0, "Rimeshot right after Hotshot: GCD ('%s')" % _last)
 	var dots := _ab.get_dots_on_target(drone)
 	_check(dots.size() == 1 and res.current <= f0 - 17.0 and Array(_hud.aura_names(true)).has("Hotshot"),
@@ -195,10 +271,10 @@ func _run() -> void:
 	_check(ticks == 4 and _ab.get_dots_on_target(drone).is_empty() and hp0 - drone.health >= 4 * per_tick * 0.85 - 0.5,
 		"4 ticks over 6 s (%.0f damage, ~%.1f per tick) and it ends" % [hp0 - drone.health, per_tick])
 	_ab.set_cooldown(hotshot, 0.0)
-	_key(KEY_3)
+	_key(KEY_4)
 	await _wait(1.1)
 	_ab.set_cooldown(hotshot, 0.0)
-	_key(KEY_3)
+	_key(KEY_4)
 	await _wait(0.05)
 	_ab.stop_auto_attack()
 	_check(_ab.get_dots_on_target(drone).size() == 1 and _ab.get_dots_on_target(drone)[0].remaining > 5.8, "recast refreshes the DoT instead of stacking")
@@ -206,7 +282,7 @@ func _run() -> void:
 	print("[abilities] ---- Target Acquired (buff)")
 	await _wait(1.1)
 	var crit0 := _ab.crit_chance()
-	_key(KEY_4)
+	_key(KEY_5)
 	await _wait(0.05)
 	_check(is_equal_approx(_ab.crit_chance(), crit0 + 0.25) and Array(_hud.aura_names()).has("Target Acquired"),
 		"+25%% crit: %.1f%% -> %.1f%%, buff icon %s" % [crit0 * 100.0, _ab.crit_chance() * 100.0, _hud.aura_names()])
@@ -218,7 +294,7 @@ func _run() -> void:
 	drone.notice(_player)
 	await _wait(0.5)
 	hp0 = drone.health
-	_key(KEY_5)
+	_key(KEY_6)
 	await _wait(0.05)
 	_ab.stop_auto_attack()
 	var cs: Dictionary = drone.control_state()
@@ -245,7 +321,7 @@ func _run() -> void:
 	print("[abilities] ---- Holo-Decoy (aggro drop)")
 	_check(drone.state == EnemyDrone.State.AGGRO and drone.has_threat_on(_player), "the drone is fighting the player")
 	await _wait(1.1)
-	_key(KEY_2)
+	_key(KEY_3)
 	await _wait(0.1)
 	_teleport(drone.spawn_position + Vector3(2.5, 0, 0))     # stand where it walks back to
 	var decoy := _scene.find_child("HoloDecoy", true, false)
@@ -260,7 +336,7 @@ func _run() -> void:
 	_teleport(drone.global_position + Vector3(0, 0, 10))
 	_ab.set_cooldown(hotshot, 0.0)
 	await _wait(1.1)
-	_key(KEY_3)
+	_key(KEY_4)
 	await _wait(0.1)
 	var had := _ab.get_dots_on_target(drone).size()
 	drone.take_damage(999999.0, false, _player)
@@ -295,7 +371,7 @@ func _run() -> void:
 		"dropping a rifle on the weapon slot equips it (pistol back in the bags, Reflex %d); auto-attack uses it" % _player.stats.precision)
 	sheet.toggle()
 	var saved := _ql.to_save_dict()
-	_check(saved.equipped.has("primary_weapon") and saved.equipped.primary_weapon.item_name == "Test Rifle" and saved.bar_layouts.operator[4] == "Rimeshot",
+	_check(saved.equipped.has("primary_weapon") and saved.equipped.primary_weapon.item_name == "Test Rifle" and saved.bar_layouts.operator[5] == "Rimeshot",
 		"gear and bar layout are saved")
 
 	await _soldier()
@@ -303,9 +379,9 @@ func _run() -> void:
 	print("[abilities] ---- back to the Operator")
 	_key(KEY_F9)
 	await _wait(0.2)
-	_check(_player.stats.class_id == "operator" and _slot_names().slice(0, 5) == ["Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
+	_check(_player.stats.class_id == "operator" and _slot_names().slice(0, 6) == ["Attack", "Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
 			and _ab.weapon() and _ab.weapon().item_name == "Scrap Pistol" and _held() == "Held_scrap_pistol",
-		"F9 again: Operator with its own bar %s, the pistol in hand" % [_slot_names().slice(0, 5)])
+		"F9 again: Operator with its own bar %s, the pistol in hand" % [_slot_names().slice(0, 6)])
 
 	await _gear_library()
 
@@ -335,17 +411,20 @@ func _soldier() -> void:
 		"Scrap Baton equipped and held (%s), %s stance" % [_held(), _idle_combat()])
 	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == 220.0 + (15.0 + 2.0 * 6) * 5.0
 			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L7 Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [st.power, _player.max_health, _player._speed_factor])
-	_check(_slot_names().slice(0, 3) == ["Crush", "Plasma Bash", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
+	_check(_slot_names().slice(0, 4) == ["Attack", "Crush", "Plasma Bash", ""], "its own default bar %s" % [_slot_names().slice(0, 4)])
+	_check(w.gear_id == "scrap_baton" and w.weapon_damage_min == 4.0 and w.weapon_damage_max == 6.0 and w.weapon_speed == 2.8 and w.power == 1.0 and w.weapon_type() == "melee",
+		"Scrap Baton from the catalog: 4-6 damage, 2.8 s, +1 Might, melee")
 
 	var d := await _spawn_drone(SPOT + Vector3(0, 0, -12))
 	d.apply_freeze(120.0)
 	Targeting.instance().select_target(d)
-	_last = await _press(KEY_1)
+	_last = await _press(KEY_2)
 	_check(_last == "Not enough Rage", "Crush with no Rage: '%s'" % _last)
 	_teleport(d.global_position + Vector3(0, 0, 9))
 	_ab.start_auto_attack()
 	await _wait(3.2)
-	_check(_warnings.back() == "Out of range" and rage.current == 0.0, "baton auto-attack from 9 m: '%s' (melee range %.0f m)" % [_warnings.back(), st.class_data.auto_attack_range])
+	_check(_warnings.back() == "Out of range" and rage.current == 0.0 and _ab.auto_attack_enabled,
+		"baton auto-attack from 9 m: '%s' (melee range %.0f m), still on" % [_warnings.back(), st.class_data.auto_attack_range])
 	_teleport(d.global_position + Vector3(0, 0, 2.5))
 	var hp0: float = d.health
 	var swung := false
@@ -359,29 +438,48 @@ func _soldier() -> void:
 		swung = swung or bool(_player.get_node("Visual/AnimationTree").get("parameters/melee/active"))
 	await _wait(0.1)
 	_ab.stop_auto_attack()
-	_check(d.health < hp0 and is_equal_approx(rage.current, 10.0) and swung, "baton hit: %.0f damage, Sword_Slash swing, +10 Rage (%.0f)" % [hp0 - d.health, rage.current])
+	_check(d.health < hp0 and is_equal_approx(rage.current, 10.0) and swung, "in range again: it keeps trying and the baton hits without a new press: %.0f damage, Sword_Slash swing, +10 Rage (%.0f)" % [hp0 - d.health, rage.current])
 	_player.take_damage(1.0, "Test")
 	_check(is_equal_approx(rage.current, 15.0), "taking a hit: +5 Rage (%.0f)" % rage.current)
 
-	for spec in [[KEY_1, "Crush", 15.0], [KEY_2, "Plasma Bash", 20.0]]:
+	for spec in [[KEY_2, "Crush", 15.0], [KEY_3, "Plasma Bash", 20.0]]:
 		await _wait(1.1)
 		rage.set_current(50.0)
 		hp0 = d.health
 		_ab._auto_attack_timer = 0.0               # (no baton swing right behind the strike: count only its own hit)
+		_ab.stop_auto_attack()
 		_key(spec[0])
 		await _wait(0.05)
+		var started: bool = _ab.auto_attack_enabled
 		_ab.stop_auto_attack()
 		var a := _ab.find_ability(spec[1])
-		_check(d.health < hp0 and is_equal_approx(rage.current, 50.0 - spec[2] + 10.0) and _ab.cooldown_left(a) > a.cooldown - 0.5,
-			"%s: %.0f damage, -%.0f Rage then +10 for the hit (%.0f), %.0fs cooldown" % [spec[1], hp0 - d.health, spec[2], rage.current, a.cooldown])
+		_check(d.health < hp0 and is_equal_approx(rage.current, 50.0 - spec[2] + 10.0) and _ab.cooldown_left(a) > a.cooldown - 0.5 and started,
+			"%s: %.0f damage, -%.0f Rage then +10 for the hit (%.0f), %.0fs cooldown, starts auto-attack" % [spec[1], hp0 - d.health, spec[2], rage.current, a.cooldown])
+	print("[abilities] ---- melee auto-attack keeps swinging on the move")
+	_teleport(d.global_position + Vector3(0, 0, 2.5))
+	await _wait(0.2)
+	_key(KEY_1)                                    # Attack
+	await process_frame
+	await process_frame
+	var on_after_press: bool = _ab.auto_attack_enabled
+	var hp_move: float = d.health
+	Input.action_press("move_left")
+	await _wait(3.2)                               # > one 2.8 s swing while strafing
+	Input.action_release("move_left")
+	_check(on_after_press and _ab.auto_attack_enabled and d.health < hp_move and _ab.is_melee(),
+		"Attack (key 1) on the drone, strafing for 3 s: still attacking, the baton keeps hitting (%.0f)" % (hp_move - d.health))
+	_key(KEY_1)
+	await process_frame
+	await process_frame
+	_check(not _ab.auto_attack_enabled, "Attack again: stops")
 	_teleport(d.global_position + Vector3(0, 0, 8))
 	_ab.set_cooldown(_ab.find_ability("Crush"), 0.0)
 	await _wait(1.1)
-	_last = await _press(KEY_1)
+	_last = await _press(KEY_2)
 	_check(_last == "Out of range", "Crush from 8 m: '%s'" % _last)
 
 	print("[abilities] ---- Shockwave (area damage)")
-	_hud._slots[2]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability("Shockwave")})
+	_hud._slots[3]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability("Shockwave")})
 	var near := [d, await _spawn_drone(d.global_position + Vector3(4, 0, 0)), await _spawn_drone(d.global_position + Vector3(-3, 0, 5))]
 	var far := await _spawn_drone(d.global_position + Vector3(0, 0, -16))
 	for x in near + [far]:
@@ -390,15 +488,20 @@ func _soldier() -> void:
 	await _wait(0.3)
 	var before := near.map(func(x: EnemyDrone) -> float: return x.health)
 	var far_hp: float = far.health
-	rage.set_current(100.0)
 	await _wait(1.1)
-	_key(KEY_3)
+	rage.set_current(100.0)
+	rage._since_combat = 0.0                       # (no out-of-combat decay mixed in)
+	_ab.stop_auto_attack()
+	Targeting.instance().select_target(d)
+	_key(KEY_4)
 	await _wait(0.1)
+	var shock_started: bool = _ab.auto_attack_enabled
 	var hit := 0
 	for i in near.size():
 		hit += int(near[i].health < before[i])
 	_check(hit == 3 and far.health == far_hp and _scene.find_child("Shockwave", true, false) != null and rage.current >= 100.0 - 40.0 + 10.0 * 3 - 1.0,
-		"Shockwave hits all 3 drones within 10 m, not the one at 16 m; -40 Rage, +10 per hit (%.0f)" % rage.current)
+		"Shockwave hits all 3 drones within 10 m, not the one at 16 m; -40 Rage, +10 per hit (%.0f) [hits %d, far %s, fx %s]" % [rage.current, hit, far.health == far_hp, _scene.find_child("Shockwave", true, false) != null])
+	_check(shock_started, "Shockwave starts auto-attack on the target")
 	_ab.stop_auto_attack()
 	for x in near + [far]:
 		x.queue_free()
@@ -464,11 +567,11 @@ func _corpsman() -> void:
 		prev = {"dmax": inj.weapon_damage_max, "speed": inj.weapon_speed, "syn": inj.synapse, "hp": inj.healing_power}
 		rows.append("%s %.0f-%.0f/%.1fs +%.0f syn +%.0f heal" % [Item.RARITY_NAMES[r], inj.weapon_damage_min, inj.weapon_damage_max, inj.weapon_speed, inj.synapse, inj.healing_power])
 	_check(scales, "injector stats scale up by rarity: %s" % "; ".join(rows))
-	_check(_slot_names().slice(0, 3) == ["Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
+	_check(_slot_names().slice(0, 4) == ["Attack", "Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 4)])
 	var book = _scene.get_node("Spellbook")
-	for pair in [[2, "Triage"], [3, "Regen Field"], [4, "Adrenal Boost"]]:
+	for pair in [[3, "Triage"], [4, "Regen Field"], [5, "Adrenal Boost"]]:
 		_hud._slots[pair[0]]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability(pair[1])})
-	_check(_slot_names().slice(0, 5) == ["Nano Beam", "Pulse", "Triage", "Regen Field", "Adrenal Boost"], "Triage, Regen Field, Adrenal Boost dragged on")
+	_check(_slot_names().slice(0, 6) == ["Attack", "Nano Beam", "Pulse", "Triage", "Regen Field", "Adrenal Boost"], "Triage, Regen Field, Adrenal Boost dragged on")
 	var syn := 1.0 + st.synapse / 100.0
 	var npc: Npc3D = _scene.get_node("Npcs").spawned.get("NPC_Mira")
 
@@ -487,7 +590,7 @@ func _corpsman() -> void:
 		await process_frame
 		var dart := _scene.find_child("Dart", true, false) as Node3D
 		if dart:
-			dart_at = dart.global_position
+			dart_at = dart.get_meta(&"from", dart.global_position)
 			dart_muzzle = _player.muzzle_position()
 			break
 	await _wait(1.0)
@@ -497,10 +600,37 @@ func _corpsman() -> void:
 	var off_line := (dart_at - dart_muzzle - to_target.normalized() * (dart_at - dart_muzzle).dot(to_target.normalized())).length() if dart_at != Vector3.INF else INF
 	_check(st.class_data.auto_attack_range == 25.0 and st.class_data.auto_attack_scaling == "synapse" and dealt > 0.0
 			and dealt >= roundf(3.0 * syn_aa) - 1.0 and dealt <= roundf(5.0 * syn_aa * 1.8) + 1.0
-			and dart_muzzle.distance_to(dart_at) < 2.0 and off_line < 0.15,          # (a 32 m/s dart: up to a couple of frames out)
-		"auto-attack at 20 m (range 25): %.0f damage (Synapse scaling), a dart %.2f m out of Socket_Muzzle, on the line to the drone (%.3f m off)" % [dealt, dart_muzzle.distance_to(dart_at), off_line])
+			and dart_muzzle.distance_to(dart_at) < 0.25 and off_line < 0.15,
+		"auto-attack at 20 m (range 25): %.0f damage (Synapse scaling), a dart leaving %.2f m from Socket_Muzzle, on the line to the drone (%.3f m off)" % [dealt, dart_muzzle.distance_to(dart_at), off_line])
 	dd.queue_free()
 	Targeting.instance().clear_target()
+
+	print("[abilities] ---- a cast bar pauses ranged auto-attack")
+	_teleport(SPOT)
+	await _wait(0.2)
+	var pd := await _spawn_drone(_player.global_position + Vector3(0, 0, -15))
+	pd.apply_freeze(60.0)
+	Targeting.instance().select_target(pd)
+	_ab._auto_attack_timer = 0.0
+	_key(KEY_1)                                     # Attack
+	await _wait(1.0)
+	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)
+	_key(KEY_2)                                     # Nano Beam: no friendly target -> on yourself, 1.5 s cast
+	await _wait(0.1)
+	var sw0: float = _ab.swing_timer().elapsed
+	var hp_cast: float = pd.health
+	await _wait(1.0)
+	var sw1: float = _ab.swing_timer().elapsed
+	var paused: bool = _ab.is_casting() and is_equal_approx(sw0, sw1) and _ab.swing_timer().paused and pd.health == hp_cast and _ab.auto_attack_enabled
+	await _wait(0.6)
+	var sw2: float = _ab.swing_timer().elapsed
+	await _wait(0.4)
+	_check(paused and not _ab.is_casting() and _ab.swing_timer().elapsed > sw2,
+		"Nano Beam's cast bar holds the injector's swing timer at %.2f s (no darts); it runs again after the cast" % sw0)
+	_ab.stop_auto_attack()
+	pd.queue_free()
+	Targeting.instance().clear_target()
+	await _wait(1.1)
 
 	print("[abilities] ---- Nano Beam (cast heal on an NPC, on yourself)")
 	npc.health = 20.0
@@ -508,7 +638,7 @@ func _corpsman() -> void:
 	_teleport(npc.global_position + Vector3(6, 0, 0))
 	await _wait(0.3)
 	var e0 := energy.current
-	_key(KEY_1)
+	_key(KEY_2)
 	await _wait(0.1)
 	var casting: bool = _ab.is_casting() and _hud.cast_text() == "Nano Beam"
 	await _wait(0.5)
@@ -548,7 +678,7 @@ func _corpsman() -> void:
 	_teleport(npc.global_position + Vector3(40, 0, 0))
 	await _wait(0.3)
 	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)
-	_last = await _press(KEY_1)
+	_last = await _press(KEY_2)
 	_check(not _ab.is_casting() and _last == "Out of range", "Nano Beam on Mira from 40 m: '%s'" % _last)
 	Targeting.instance().clear_target()
 	_player.health = 60.0
@@ -559,7 +689,7 @@ func _corpsman() -> void:
 	await _wait(1.1)
 	_player._since_combat = 0.0                    # (no out-of-combat regen mixed into the heal)
 	var before: float = _player.health
-	_key(KEY_1)
+	_key(KEY_2)
 	await _wait(1.7)
 	var healed: float = _player.health - before
 	var threat1: float = d.threat_table.get(_player.get_instance_id(), 0.0)
@@ -568,7 +698,7 @@ func _corpsman() -> void:
 	print("[abilities] ---- Triage (self heal)")
 	_player.health = 50.0
 	await _wait(1.1)
-	_key(KEY_3)
+	_key(KEY_4)
 	await _wait(0.1)
 	var self_stream := not _scene.find_children("*NaniteStream*", "Node3D", true, false).is_empty()
 	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0 and self_stream,
@@ -598,7 +728,7 @@ func _corpsman() -> void:
 	var hp0: float = d.health
 	await _wait(1.1)
 	e0 = energy.current
-	_key(KEY_2)
+	_key(KEY_3)
 	await _wait(0.05)
 	_ab.stop_auto_attack()
 	var bolts := _scene.get_children().filter(func(n: Node) -> bool: return n.name == "Bolt" or String(n.name).begins_with("@Bolt@"))
@@ -611,7 +741,7 @@ func _corpsman() -> void:
 	Targeting.instance().select_target(npc)
 	_teleport(npc.global_position + Vector3(6, 0, 0))
 	await _wait(1.1)
-	_key(KEY_4)
+	_key(KEY_5)
 	await _wait(0.05)
 	var aura_shown := Array(_hud.aura_names(true)).has("Regen Field")
 	var ticks := 0
@@ -630,7 +760,7 @@ func _corpsman() -> void:
 	Targeting.instance().clear_target()
 	await _wait(1.1)
 	var sp0 := _ab.speed_multiplier()
-	_key(KEY_5)
+	_key(KEY_6)
 	await _wait(0.05)
 	_check(is_equal_approx(_ab.speed_multiplier(), sp0 * 1.3) and Array(_hud.aura_names()).has("Adrenal Boost"), "Adrenal Boost: run speed x1.3, buff icon")
 	_teleport(SPOT)                                # open ground
@@ -647,9 +777,9 @@ func _corpsman() -> void:
 	var mending := Ability.from_dict({"ability_name": "Mending Pulse", "unlock_level": 1, "icon_color": [0.3, 0.75, 1.0],
 		"type": "absorb_shield", "target_type": "ally", "damage_scaling": "synapse", "amount": 60.0, "duration": 8.0,
 		"cast_range": 29.2, "cooldown": 15.0, "cost": 30.0})
-	_ab.set_slot(5, mending)
+	_ab.set_slot(6, mending)
 	await _wait(1.1)
-	_key(KEY_6)
+	_key(KEY_7)
 	await _wait(0.05)
 	var sh: AbsorbShield = _player.shield
 	var amount := sh.amount
@@ -665,7 +795,7 @@ func _corpsman() -> void:
 	Targeting.instance().select_target(npc)
 	_teleport(npc.global_position + Vector3(6, 0, 0))
 	await _wait(1.1)
-	_key(KEY_6)
+	_key(KEY_7)
 	await _wait(0.1)
 	_check(npc.shield != null and npc.shield.is_active() and Array(_hud.aura_names(true)).has("Shield"), "on Mira: her shield shows on the target frame")
 	_ab.clear_slot(5)
@@ -776,6 +906,11 @@ func _weapon_sockets() -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
 
 func _held() -> String:
 	var found := (_player.get_node("Visual/Model") as Node).find_children("Held_*", "", true, false)

@@ -114,6 +114,6 @@ func resource_color() -> Color:
 ## The class's abilities, built from the data (in data order).
 func class_abilities() -> Array[Ability]:
 	var out: Array[Ability] = []
-	for d: Dictionary in class_data.get("abilities", []):
+	for d: Dictionary in class_table().get("general_abilities", []) + class_data.get("abilities", []):
 		out.append(Ability.from_dict(d))
 	return out

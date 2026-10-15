@@ -19,7 +19,12 @@ extends Node
 ##    healing makes every enemy fighting the healed target hate the healer for half the amount healed (2D heal threat)
 ##  - buffs (crit chance, move speed, damage reduction) with timers, on the caster or an ally with its own
 ##    AbilitySystem, and Holo-Decoy-style aggro drops
-##  - auto-attack with the equipped weapon (QuestLog.gear primary_weapon: weapon_speed, damage range / weapon_damage)
+##  - WoW-style auto-attack with the equipped weapon (QuestLog.gear primary_weapon): its damage range every
+##    weapon_speed seconds, scaled by the class's auto_attack_scaling (main attribute). The general "Attack" ability
+##    (type auto_attack) toggles it on the current target, a right-click on an enemy starts it, and attacks that aren't
+##    spells (effect_source weapon_muzzle / self: gun shots, Crush, Plasma Bash, Shockwave) start it if it's off. Out
+##    of range / no line of sight warns once and keeps trying. A cast bar pauses a ranged weapon's swing timer until it
+##    ends; a melee swing timer keeps running but the swing waits for the cast. Moving doesn't stop it.
 ##  - heals add the caster's Healing Power (gear) to every amount
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
 ## on_shot(target, is_ability, color, animation, effect_source), on_support(target, color, animation, effect_source)
@@ -49,7 +54,7 @@ const DECOY_IGNORE := 4.0
 ## Healing makes enemies fighting the healed target add this fraction of the amount healed as threat on the healer.
 const HEAL_THREAT_RATIO := 0.5
 const IMPLEMENTED_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time", "heal", "heal_over_time",
-	"absorb_shield", "buff", "escape"]
+	"absorb_shield", "buff", "escape", "auto_attack"]
 
 var caster  # the caster node (dynamic: stats, resource, muzzle_position(), on_shot())
 ## Every ability the class has (unlocked or not), data order.
@@ -248,7 +253,44 @@ func has_line_of_sight(target: Node) -> bool:
 	return caster.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-# ------------------------------------------------------------------ auto-attack (as 2D)
+# ------------------------------------------------------------------ auto-attack (as 2D, WoW toggle)
+
+## The Attack ability: stops auto-attack if it's on, else starts it on the current target (a hostile one that's
+## alive; range and line of sight are checked swing by swing, so it can be switched on from afar). True if it's on.
+func toggle_auto_attack() -> bool:
+	if auto_attack_enabled:
+		stop_auto_attack()
+		return false
+	var target := Targeting.instance().current_target
+	if target == null or not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
+		combat_warning.emit("No target")
+		return false
+	if not Targeting.is_hostile(target):
+		combat_warning.emit("Invalid target")
+		return false
+	if weapon() == null or weapon().weapon_speed <= 0.0:
+		combat_warning.emit("No weapon equipped")
+		return false
+	start_auto_attack()
+	return true
+
+
+## Melee weapon (swings keep their timer through casts) or ranged (paused by a cast bar): the weapon's catalog
+## weapon_type, else the class's attack_animation.
+func is_melee() -> bool:
+	var w := weapon()
+	var t := w.weapon_type() if w else ""
+	if t != "":
+		return t == "melee"
+	return String(caster.stats.class_data.get("attack_animation", "shoot")) == "melee"
+
+
+## Swing timer for the HUD: {"elapsed", "duration", "paused"} (duration 0 without a weapon).
+func swing_timer() -> Dictionary:
+	var w := weapon()
+	var dur := w.weapon_speed if w else 0.0
+	return {"elapsed": minf(_auto_attack_timer, dur), "duration": dur, "paused": is_casting() and not is_melee()}
+
 
 func start_auto_attack() -> void:
 	if not auto_attack_enabled:
@@ -264,7 +306,15 @@ func stop_auto_attack() -> void:
 	_out_of_range_notified = false
 
 
+## A weapon attack or strike (not a spell) engages its target: auto-attack starts if it's off.
+func _engage(ability: Ability) -> void:
+	if ability.effect_source != "cast_hand":
+		start_auto_attack()
+
+
 func _process_auto_attack(delta: float) -> void:
+	if auto_attack_enabled and is_casting() and not is_melee():
+		return                     # a cast bar pauses a ranged weapon's swing timer; it resumes when the cast ends
 	_auto_attack_timer += delta
 	if not auto_attack_enabled:
 		return
@@ -289,7 +339,8 @@ func _process_auto_attack(delta: float) -> void:
 		return
 	_auto_attack_timer = 0.0
 	_out_of_range_notified = false
-	var rolled := randf_range(w.weapon_damage_min, w.weapon_damage_max) if w.weapon_damage_max > 0.0 			else randf_range(w.weapon_damage * (1.0 - DEFAULT_SPREAD), w.weapon_damage * (1.0 + DEFAULT_SPREAD))
+	var dr := w.damage_range()
+	var rolled := randf_range(dr.x, dr.y)
 	var amount: float = rolled * (1.0 + caster.stats.stat(String(caster.stats.class_data.get("auto_attack_scaling", "power"))) / 100.0)
 	var is_crit := randf() < crit_chance()
 	if is_crit:
@@ -305,6 +356,8 @@ func try_use_ability(index: int) -> bool:
 	if index < 0 or index >= SLOT_COUNT or slots[index] == null:
 		return false
 	var ability: Ability = slots[index]
+	if ability.type == "auto_attack":           # Attack: a toggle, off the GCD, doesn't cancel a cast (WoW)
+		return toggle_auto_attack()
 	if is_casting():
 		interrupt_cast("Cancelled")       # another ability key cancels the cast in progress (2D)
 		return false
@@ -451,7 +504,7 @@ func _use_damage(ability: Ability, target: Node) -> void:
 	if ability.bonus_threat_multiplier > 0.0 and target.has_method("add_threat"):
 		target.add_threat(caster, amount * ability.bonus_threat_multiplier)
 	_apply_control(ability, target)
-	start_auto_attack()            # using an attack on a target engages it, as in WoW
+	_engage(ability)               # a weapon attack on a target engages it, as in WoW
 
 
 ## Slow / root / freeze riders (2D _apply_control_effects(), without the talent bonuses).
@@ -484,6 +537,10 @@ func _use_aoe(ability: Ability, target: Node) -> void:
 			hits += 1
 	if hits == 0:
 		combat_warning.emit("%s: no enemies in range" % ability.ability_name)
+	else:
+		var t: Node = target if target else Targeting.instance().current_target
+		if t and Targeting.is_hostile(t):
+			_engage(ability)           # Shockwave around you engages your selected enemy
 
 
 ## A direct heal on `target` (self, NPC, party member).
@@ -574,7 +631,7 @@ func _use_dot(ability: Ability, index: int, target: Node) -> void:
 	caster.on_shot(target, true, ability.icon_color, ability.animation, ability.effect_source)
 	if target.has_method("notice"):
 		target.notice(caster)      # the tracer hit lands no damage yet, but the target knows who fired it
-	start_auto_attack()
+	_engage(ability)
 
 
 func _add_dot(ability: Ability, target: Node) -> void:

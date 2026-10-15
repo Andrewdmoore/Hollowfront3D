@@ -36,6 +36,11 @@ static func has(gear_id: String) -> bool:
 	return gear_id != "" and data().get("items", {}).has(gear_id)
 
 
+## Has a 3D model to show in the hand (a weapon can be catalogued for its stats before its model exists).
+static func has_model(gear_id: String) -> bool:
+	return has(gear_id) and String(item(gear_id).get("model", "")) != ""
+
+
 static func item(gear_id: String) -> Dictionary:
 	return data().get("items", {}).get(gear_id, {})
 

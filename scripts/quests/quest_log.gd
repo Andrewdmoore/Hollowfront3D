@@ -25,7 +25,8 @@ const STATE_NOT_STARTED := 0
 const STATE_ACTIVE := 1
 const STATE_COMPLETE := 2
 const STATE_TURNED_IN := 3
-const SAVE_VERSION := 1
+## 2: the general "Attack" ability joined every class's bar (slot 1; older bars shift right, see migrate_bar()).
+const SAVE_VERSION := 2
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -342,6 +343,9 @@ func apply_save_dict(data: Dictionary) -> void:
 	bar_layouts = data.get("bar_layouts", {}).duplicate(true)
 	if data.get("bar_layout") is Array and bar_layouts.is_empty():     # saves from before per-class layouts
 		bar_layouts[player_class if player_class != "" else "operator"] = data["bar_layout"].duplicate()
+	if int(data.get("version", 1)) < 2:
+		for c in bar_layouts:
+			bar_layouts[c] = migrate_bar(bar_layouts[c])
 	for it in data.get("pending_items", []):        # saves from before the inventory port: rewards move into the bags
 		if it is Dictionary:
 			bags.add_item(Item.from_dict(it))
@@ -440,6 +444,24 @@ func _take_item(item_name: String, count: int) -> void:
 	else:
 		quest_items.erase(item_name)
 	_queue_save()
+
+
+## A version-1 bar (no Attack ability yet) with Attack in slot 1 and the rest shifted right up to the first empty
+## slot, so nothing falls off; a bar with no empty slot keeps its layout (Attack stays in the spellbook).
+static func migrate_bar(names: Array) -> Array:
+	if names.has("Attack"):
+		return names.duplicate()
+	var out := names.duplicate()
+	out.resize(maxi(out.size(), AbilitySystem.SLOT_COUNT))
+	for i in out.size():
+		if out[i] == null:
+			out[i] = ""
+	var gap := out.find("")
+	if gap < 0:
+		return names.duplicate()
+	out.remove_at(gap)
+	out.insert(0, "Attack")
+	return out
 
 
 func bar_layout_for(class_id: String) -> Array:

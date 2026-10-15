@@ -91,12 +91,23 @@ Blender and the game can't drift apart.
 - `trim`: `color`, `roughness`, `metallic`, optional `emission` + `emission_energy`.
 - `glow`: `color` + emission `energy` (0 = dark).
 
-## Weapon stats (optional)
+## Weapon stats
 
-`items.<id>.weapon_stats` is keyed by item rarity name (`poor` .. `legendary`). Each row has `damage_min` /
-`damage_max` (the auto-attack roll), `weapon_speed` (seconds between shots), `synapse` and `healing_power` (a flat
-amount added to every heal). `Item.from_dict()` applies the row for the item's rarity, so a starter weapon, loot or a
-loaded save always shows the catalog's numbers.
+Every weapon has `items.<id>.weapon_stats`, keyed by item rarity name (`poor` .. `legendary`). Each row has:
+
+- `damage_min` / `damage_max`: the auto-attack roll, scaled by the class's main attribute (`auto_attack_scaling`)
+- `weapon_speed`: seconds between swings or shots
+- stat bonuses, by kind of weapon: `power` (+Might, melee), `precision` (+Reflex, guns), `synapse` and `healing_power`
+  (injectors; Healing Power is added flat to every heal)
+
+Stats a row leaves out are 0, and the numbers rise with rarity. `Item.from_dict()` applies the row for the item's
+rarity, so a starter weapon, loot or a loaded save always shows the catalog's numbers. Tooltips show the damage range,
+speed and damage per second; the character sheet shows the scaled range and DPS.
+
+- `weapon_type`: `melee` or `ranged` (the default). A ranged weapon's swing timer pauses while a cast bar runs; a
+  melee one keeps running and only the swing waits.
+- `held_prop`: a weapon catalogued for its stats before it has a model (`"model": ""`). The hand shows that
+  `[item.*]` prop from data/npc_roster.cfg instead, e.g. the Scrap Baton.
 
 ## Catalog entry (data/gear_catalog.json → attach, items)
 
@@ -189,7 +200,8 @@ data/npc_roster.cfg).
 
 | Id | Contact sheet | Notes |
 |---|---|---|
-| `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. |
+| `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. 6-8 damage / 2.6 s, +1 Reflex (Poor) up to 18-24 / 2.1 s, +16 Reflex (Legendary). |
+| `scrap_baton` | (no model yet: the baton prop) | Soldier starter, melee. 4-6 / 2.8 s, +1 Might (Poor) up to 16-22 / 2.3 s, +16 Might (Legendary). |
 | `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun, auto-attack only. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. Per-rarity `weapon_stats`: damage range, speed, +Synapse, +Healing Power. |
 
 ## Class props

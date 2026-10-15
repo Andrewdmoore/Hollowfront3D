@@ -522,7 +522,7 @@ func _refresh_held() -> void:
 ## ([item.*] in data/npc_roster.cfg).
 func _attach_held_item(model: Node3D) -> void:
 	var w := QuestLog.instance().gear.get_item("primary_weapon") if stats else null
-	if w and GearCatalog.has(w.gear_id):
+	if w and GearCatalog.has_model(w.gear_id):
 		var tier := GearCatalog.tier_for_rarity(w.rarity)
 		var current := model.find_child("Held_" + w.gear_id, true, false)
 		if current and current.get_child_count() > 0 and current.get_child(0).get_meta(&"tier", "") == tier:
@@ -531,6 +531,8 @@ func _attach_held_item(model: Node3D) -> void:
 		_hand = GearCatalog.attach(model, w.gear_id, tier)
 		return
 	var item := held_item_id()
+	if w and GearCatalog.has(w.gear_id) and GearCatalog.item(w.gear_id).has("held_prop"):
+		item = String(GearCatalog.item(w.gear_id).held_prop)      # catalogued for its stats, no model yet
 	if item == "":
 		return
 	var existing := model.find_child("Held_" + item, true, false) as Node3D

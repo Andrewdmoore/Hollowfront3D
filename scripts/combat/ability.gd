@@ -15,7 +15,8 @@ extends Resource
 @export var train_cost := 0
 ## "power" / "precision" / "synapse" / "none": caster stat that scales amount.
 @export var damage_scaling := "none"
-## damage / aoe_damage / damage_over_time / heal / heal_over_time / absorb_shield / buff / escape (implemented);
+## damage / aoe_damage / damage_over_time / heal / heal_over_time / absorb_shield / buff / escape / auto_attack (the
+## general Attack toggle) (implemented);
 ## chain_heal / dot_detonate / dot_pandemic / trap / toggle (spec routes, later)
 @export var type := "damage"
 ## enemy / ally (a selected friendly target that has health -- NPC, party member -- else yourself) / self
@@ -116,6 +117,18 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 		head.append("%.0f m range" % cast_range)
 	if not head.is_empty():
 		lines.append(["  ·  ".join(head), UIKit.TEXT_DIM])
+	if type == "auto_attack":
+		var w := QuestLog.instance().gear.get_item("primary_weapon")
+		if w and w.weapon_speed > 0.0:
+			var sm_aa := 1.0 + (stats.stat(String(stats.class_data.get("auto_attack_scaling", "power"))) / 100.0 if stats else 0.0)
+			var r := w.damage_range() * sm_aa
+			lines.append(["%s: %.0f-%.0f damage every %.2fs (%.1f DPS)" % [w.item_name, r.x, r.y, w.weapon_speed, w.dps() * sm_aa], UIKit.HEALTH_ENEMY.lightened(0.35)])
+		else:
+			lines.append(["No weapon equipped", UIKit.TEXT_DIM])
+		lines.append(["Toggle  ·  doesn't trigger the global cooldown", UIKit.TEXT_DIM])
+		if description != "":
+			lines.append([description, UIKit.TEXT])
+		return lines
 	lines.append(["%.1f sec cast" % cast_time if cast_time > 0.0 else "Instant", UIKit.TEXT_DIM])
 	var sm := 1.0 + (stats.stat(damage_scaling) / 100.0 if stats else 0.0)
 	var hit := UIKit.HEALTH_ENEMY.lightened(0.35)

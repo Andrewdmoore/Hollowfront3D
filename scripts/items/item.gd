@@ -4,8 +4,9 @@ extends Resource
 ## stat bonuses, weapon stats, stacking and consumable effects, and to_dict() / from_dict() for the save file.
 ## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use;
 ## gear_id names its 3D model in data/gear_catalog.json (GearCatalog), shown in its rarity's look when equipped; when
-## that catalog entry has weapon_stats, the item's rarity row sets its weapon stats (damage range, speed, Synapse,
-## Healing Power) whenever it's built from data (starter weapon, loot, save), so the catalog is their one source.
+## that catalog entry has weapon_stats, the item's rarity row sets its weapon stats (damage range, attack speed and
+## stat bonuses: Might, Reflex, Synapse, Healing Power) whenever it's built from data (starter weapon, loot, save), so
+## the catalog is their one source.
 
 enum Rarity { POOR, COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 
@@ -73,11 +74,14 @@ const SLOT_MIGRATION: Dictionary = {
 
 ## Retired items, rewritten as their replacement when a save loads (by item_name; rarity and stack are kept, the
 ## listed fields replace the old ones, unlisted stats are cleared). The Corpsman's Scrap MedStaff became the Scrap
-## Injector dart gun (data/classes.json starter_weapon).
+## Injector dart gun; the Soldier's Scrap Baton (saved before it had a catalog entry) gets its gear_id. Stats then come
+## from data/gear_catalog.json weapon_stats for the kept rarity.
 const ITEM_MIGRATION: Dictionary = {
-	"Scrap MedStaff": {"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon",
-		"weapon_speed": 2.8, "weapon_damage": 4.0, "synapse": 1.0},
+	"Scrap MedStaff": {"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon"},
+	"Scrap Baton": {"item_name": "Scrap Baton", "gear_id": "scrap_baton", "slot_type": "primary_weapon"},
 }
+## The stat bonuses a catalog weapon_stats row can carry (Item property names).
+const WEAPON_ROW_STATS: Array[String] = ["power", "precision", "vitality", "synapse", "healing_power"]
 
 ## Predefined consumable items. Used by vendors and debug commands.
 const CONSUMABLES: Dictionary = {
@@ -249,7 +253,8 @@ static func from_dict(data: Dictionary) -> Item:
 	return item
 
 
-## Weapon stats from the gear catalog's weapon_stats row for this item's rarity (no-op without one).
+## Weapon stats from the gear catalog's weapon_stats row for this item's rarity (no-op without one): damage range,
+## attack speed and the row's stat bonuses (stats the row doesn't list are 0).
 func apply_catalog_stats() -> void:
 	var ws := GearCatalog.weapon_stats(gear_id, rarity)
 	if ws.is_empty():
@@ -258,8 +263,26 @@ func apply_catalog_stats() -> void:
 	weapon_damage_max = float(ws.get("damage_max", 0.0))
 	weapon_damage = (weapon_damage_min + weapon_damage_max) * 0.5
 	weapon_speed = float(ws.get("weapon_speed", weapon_speed))
-	synapse = float(ws.get("synapse", 0.0))
-	healing_power = float(ws.get("healing_power", 0.0))
+	for s in WEAPON_ROW_STATS:
+		set(s, float(ws.get(s, 0.0)))
+
+
+## A weapon's auto-attack damage range [min, max]: explicit, else weapon_damage +/- 15% (AbilitySystem.DEFAULT_SPREAD).
+func damage_range() -> Vector2:
+	if weapon_damage_max > 0.0:
+		return Vector2(weapon_damage_min, weapon_damage_max)
+	return Vector2(weapon_damage * 0.85, weapon_damage * 1.15)
+
+
+## Average damage per second of a weapon's auto-attack (0 for non-weapons).
+func dps() -> float:
+	var r := damage_range()
+	return (r.x + r.y) * 0.5 / weapon_speed if weapon_speed > 0.0 else 0.0
+
+
+## "melee" / "ranged" from the gear catalog (weapon_type), "" when the catalog doesn't say.
+func weapon_type() -> String:
+	return String(GearCatalog.item(gear_id).get("weapon_type", "ranged")) if GearCatalog.has(gear_id) else ""
 
 
 ## A Rarity from an enum value or a rarity name ("poor" .. "legendary", any case).

@@ -1,0 +1,39 @@
+class_name GameSettings
+extends RefCounted
+## Player-facing options, kept in user://settings.cfg ([ui] section), separate from the save file so they survive a
+## new game. Read with GameSettings.instance().get_bool(key); setting a value saves it and emits `changed`.
+## Options (key: default):
+##   show_swing_timer: true    the auto-attack swing timer bar under the cast bar (CombatHud)
+
+signal changed(key: String, value: Variant)
+
+const DEFAULTS := {"show_swing_timer": true}
+
+## Where it's stored; verify scripts point it at a scratch file.
+static var path := "user://settings.cfg"
+static var _instance: GameSettings
+
+var _cfg := ConfigFile.new()
+
+
+static func instance() -> GameSettings:
+	if _instance == null:
+		_instance = GameSettings.new()
+		_instance._cfg.load(path)
+	return _instance
+
+
+func get_value(key: String) -> Variant:
+	return _cfg.get_value("ui", key, DEFAULTS.get(key))
+
+
+func get_bool(key: String) -> bool:
+	return bool(get_value(key))
+
+
+func set_value(key: String, value: Variant) -> void:
+	if get_value(key) == value:
+		return
+	_cfg.set_value("ui", key, value)
+	_cfg.save(path)
+	changed.emit(key, value)

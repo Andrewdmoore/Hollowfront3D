@@ -190,11 +190,11 @@ func _run() -> void:
 		if is_instance_valid(d):
 			d.apply_freeze(1.6)
 	await _wait(0.2)
-	_key(KEY_1)                                   # Rail Shot
+	_key(KEY_2)                                   # Rail Shot
 	await _wait(0.1)
 	var casting: bool = _player.abilities.is_casting()
 	await _wait(1.05)
-	_check(casting and _player.abilities.cooldowns[0] > 0.0, "Rail Shot cast (1 s) and fired, %.1f s cooldown" % _player.abilities.cooldowns[0])
+	_check(casting and _player.abilities.cooldowns[1] > 0.0, "Rail Shot cast (1 s) and fired, %.1f s cooldown" % _player.abilities.cooldowns[1])
 	_check(bool(_player.get_node("Visual/AnimationTree").get("parameters/shoot/active")), "shoot animation playing (Gun_Shoot / Run_Shoot one-shot)")
 	var path_len := 0
 	for t in 40:
