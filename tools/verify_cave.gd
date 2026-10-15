@@ -181,7 +181,8 @@ func _run() -> void:
 			break
 		await physics_frame
 	skitter.take_damage(1.0, false, player)
-	await physics_frame
+	# read the reaction now: take_damage plays Hit at once, and the Attack clips fill 95% of the attack interval, so the
+	# Skitter's next swing can start (and take over the clip, as it should) within a frame or two
 	var hit_clip := skitter.current_clip()
 	var corpse_parent := skitter.get_node("Model")
 	skitter.take_damage(9999.0, false, player)

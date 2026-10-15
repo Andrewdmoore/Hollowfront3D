@@ -20,6 +20,12 @@ extends SceneTree
 ##    selected NPC with a nanite stream from the bracer, or
 ##    yourself without one; out of range), Pulse, Triage (self heal), Regen Field (HoT ticks on an NPC), Adrenal Boost
 ##    (+30% run speed), heal threat
+##  - secondary stats (an augment carrying each in turn): Potency on tech damage only, Healing Power on heals / HoT ticks
+##    / shields, Haste on casts (a timed Rail Shot), attack interval, DoT / HoT ticks and the GCD down to its floor,
+##    Critical Strike on crit chance (heals crit too), Recovery on regen, Armor on physical damage only; Relic effects
+##  - Hollowfront tiers: five rarities, old saves / names migrate, Relics only at max level with an effect, stat budgets
+##    and slot profiles (Lifeline / Blight / Lifeblight), injectors and caster gear in loot, tooltips with ratings and
+##    green / red comparison, the character sheet's SECONDARY section and its hover comparison
 ##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
 ##  - each class keeps its own bar layout; back to the Operator restores the pistol and its bar
 ## Then the gear library (data/gear_catalog.json): the catalog's model and tiers are valid, and equipping the Scrap
@@ -76,7 +82,7 @@ func _run() -> void:
 			and _hud._p_res.value == 100.0, "Focus 100 / 100, shown on the HUD resource bar")
 	var w: Item = _ab.weapon()
 	_check(w != null and w.item_name == "Scrap Pistol" and w.weapon_speed == 2.6 and w.weapon_damage_min == 6.0 and w.weapon_damage_max == 8.0,
-		"starter weapon equipped: %s (catalog Poor row: 6-8 damage, 2.6 s)" % (w.item_name if w else "none"))
+		"starter weapon equipped: %s (catalog Standard-Issue row: 6-8 damage, 2.6 s)" % (w.item_name if w else "none"))
 	_check(_slot_names() == ["Attack", "Rail Shot", "Holo-Decoy", "", "", "", "", "", ""], "default bar: Attack, then the level-1 abilities %s" % [_slot_names()])
 	_check(_ab.known[0].ability_name == "Attack" and _ab.known[0].spec_id == "" and _ab.known[0].type == "auto_attack",
 		"Attack is a General ability, first in the spellbook")
@@ -97,7 +103,7 @@ func _run() -> void:
 	var new_save := QuestLog.new()
 	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
 	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
-			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == 2,
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == 3,
 		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
 	old_save.free()
 	new_save.free()
@@ -347,7 +353,7 @@ func _run() -> void:
 	print("[abilities] ---- gear changes stats")
 	var sheet = _scene.get_node("CharacterSheet")
 	sheet.toggle()
-	var plate := Item.from_dict({"item_name": "Test Chestguard", "rarity": "rare", "slot_type": "chestplate", "vitality": 6.0, "power": 2.0})
+	var plate := Item.from_dict({"item_name": "Test Chestguard", "rarity": "reclaimed", "slot_type": "chestplate", "vitality": 6.0, "power": 2.0})
 	_ql.bags.add_item(plate)
 	var hp_before: float = _player.max_health
 	ItemSlot.activate(_ql.bags.slots.find(plate), _player)
@@ -360,7 +366,7 @@ func _run() -> void:
 	sheet.gear_slot("chestplate").pressed.emit(sheet.gear_slot("chestplate"), MOUSE_BUTTON_RIGHT)
 	await process_frame
 	_check(_ql.gear.get_item("chestplate") == null and _ql.bags.slots.has(plate) and _player.max_health == hp_before, "right-click on the gear slot unequips it into the bags")
-	var rifle := Item.from_dict({"item_name": "Test Rifle", "rarity": "uncommon", "slot_type": "primary_weapon", "weapon_speed": 2.0, "weapon_damage": 15.0, "precision": 3.0})
+	var rifle := Item.from_dict({"item_name": "Test Rifle", "rarity": "field_tested", "slot_type": "primary_weapon", "weapon_speed": 2.0, "weapon_damage": 15.0, "precision": 3.0})
 	_ql.bags.add_item(rifle)
 	var data: Variant = {"source": "bag", "index": _ql.bags.slots.find(rifle), "item": rifle}
 	var wslot = sheet.gear_slot("primary_weapon")
@@ -383,6 +389,8 @@ func _run() -> void:
 			and _ab.weapon() and _ab.weapon().item_name == "Scrap Pistol" and _held() == "Held_scrap_pistol",
 		"F9 again: Operator with its own bar %s, the pistol in hand" % [_slot_names().slice(0, 6)])
 
+	await _secondary_stats()
+	await _rarity_and_loot()
 	await _gear_library()
 
 	Engine.time_scale = 1.0
@@ -528,8 +536,8 @@ func _corpsman() -> void:
 	_check(st.class_id == "corpsman" and energy.display_name == "Energy" and energy.maximum == 100.0 + st.synapse and energy.current == energy.maximum
 			and w and w.item_name == "Scrap Injector" and w.gear_id == "scrap_injector" and _ql.bags.count_of("Scrap Baton") == 0
 			and _held() == "Held_scrap_injector" and _idle_combat() == "Idle_Gun"
-			and w.rarity == Item.Rarity.POOR and w.weapon_damage_min == 3.0 and w.weapon_damage_max == 5.0 and w.weapon_speed == 3.0 and w.synapse == 1.0,
-		"Corpsman: Energy %d / %d (100 + Synapse %d), Poor Scrap Injector held (%s: %.0f-%.0f dmg / %.1fs, +%.0f Synapse), %s stance" % [
+			and w.rarity == Item.Rarity.STANDARD_ISSUE and w.weapon_damage_min == 3.0 and w.weapon_damage_max == 5.0 and w.weapon_speed == 3.0 and w.synapse == 1.0,
+		"Corpsman: Energy %d / %d (100 + Synapse %d), Standard-Issue Scrap Injector held (%s: %.0f-%.0f dmg / %.1fs, +%.0f Synapse), %s stance" % [
 			energy.current, energy.maximum, st.synapse, _held(), w.weapon_damage_min, w.weapon_damage_max, w.weapon_speed, w.synapse, _idle_combat()])
 	var sources := {}
 	for c in ["operator", "soldier", "corpsman"]:
@@ -548,19 +556,19 @@ func _corpsman() -> void:
 	_check(bracer != null and bracer.bone_name == "LeftLowerArm" and emitter != null and emitter.global_position.distance_to(lhand) < 0.15
 			and _player.cast_hand_position().is_equal_approx(emitter.global_position) and is_equal_approx(idle_glow, 0.6),
 		"nanite bracer on LeftLowerArm, Socket_Emitter %.2f m from the left hand, idle glow %.1f" % [emitter.global_position.distance_to(lhand) if emitter else -1.0, idle_glow])
-	var old_staff := Item.from_dict({"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE,
+	var old_staff := Item.from_dict({"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "rarity": Item.Rarity.RECLAIMED,
 		"weapon_speed": 3.2, "weapon_damage": 3.0, "synapse": 1.0})
 	var old_gear := Equipment.new()
 	old_gear.from_dict({"primary_weapon": {"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "weapon_speed": 3.2, "weapon_damage": 3.0}})
 	var moved := old_gear.get_item("primary_weapon")
-	_check(old_staff.item_name == "Scrap Injector" and old_staff.gear_id == "scrap_injector" and old_staff.rarity == Item.Rarity.RARE
+	_check(old_staff.item_name == "Scrap Injector" and old_staff.gear_id == "scrap_injector" and old_staff.rarity == Item.Rarity.RECLAIMED
 			and old_staff.weapon_damage_min == 7.0 and old_staff.weapon_damage_max == 10.0 and old_staff.healing_power == 9.0 and old_staff.synapse == 7.0
-			and moved and moved.item_name == "Scrap Injector" and moved.gear_id == "scrap_injector" and moved.rarity == Item.Rarity.COMMON,
+			and moved and moved.item_name == "Scrap Injector" and moved.gear_id == "scrap_injector" and moved.rarity == Item.Rarity.STANDARD_ISSUE,
 		"a save's Scrap MedStaff (equipped or in the bags) loads as the Scrap Injector, rarity kept, with that rarity's catalog stats")
 	var rows := PackedStringArray()
 	var scales := true
 	var prev := {}
-	for r in [Item.Rarity.POOR, Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+	for r in [Item.Rarity.STANDARD_ISSUE, Item.Rarity.FIELD_TESTED, Item.Rarity.RECLAIMED, Item.Rarity.PROTOTYPE, Item.Rarity.RELIC]:
 		var inj := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": r})
 		if not prev.is_empty():
 			scales = scales and inj.weapon_damage_max > prev.dmax and inj.weapon_speed < prev.speed and inj.synapse > prev.syn and inj.healing_power > prev.hp
@@ -704,7 +712,7 @@ func _corpsman() -> void:
 	_check(_player.health - 50.0 >= 35.0 * 0.85 * syn - 1.0 and _ab.cooldown_left(_ab.find_ability("Triage")) > 7.0 and self_stream,
 		"Triage: +%.0f health, 8 s cooldown, nanite stream from the bracer" % (_player.health - 50.0))
 	var starter := _ab.weapon()
-	var rare := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE})
+	var rare := Item.from_dict({"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon", "rarity": Item.Rarity.RECLAIMED})
 	_ql.gear.slots["primary_weapon"] = rare
 	_ql.gear.changed.emit()
 	_ql.equipment_changed.emit()
@@ -821,12 +829,13 @@ func _gear_library() -> void:
 	var mapping := PackedStringArray()
 	for r in Item.Rarity.values():
 		mapping.append("%s->%s" % [Item.RARITY_NAMES[r], GearCatalog.tier_for_rarity(r)])
-	_check(GearCatalog.tier_for_rarity(Item.Rarity.POOR) == "standard_issue" and GearCatalog.tier_for_rarity(Item.Rarity.UNCOMMON) == "field_tested"
-			and GearCatalog.tier_for_rarity(Item.Rarity.RARE) == "reclaimed" and GearCatalog.tier_for_rarity(Item.Rarity.EPIC) == "prototype"
-			and GearCatalog.tier_for_rarity(Item.Rarity.LEGENDARY) == "relic", "item rarity -> tier: %s" % ", ".join(mapping))
+	var same := true
+	for r in Item.Rarity.values():
+		same = same and GearCatalog.tier_for_rarity(r) == Item.RARITY_IDS[r] and GearCatalog.tier_name(Item.RARITY_IDS[r]) == Item.RARITY_NAMES[r]
+	_check(same and Item.Rarity.size() == 5, "item rarity = gear tier, five of them: %s" % ", ".join(mapping))
 	var ok := true
 	var seen := PackedStringArray()
-	for r in [Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+	for r in [Item.Rarity.STANDARD_ISSUE, Item.Rarity.FIELD_TESTED, Item.Rarity.RECLAIMED, Item.Rarity.PROTOTYPE, Item.Rarity.RELIC]:
 		var gun := Item.from_dict({"item_name": "Scrap Pistol", "gear_id": "scrap_pistol", "slot_type": "primary_weapon",
 			"rarity": r, "weapon_speed": 2.6, "weapon_damage": 7.0})
 		_ql.bags.add_item(gun)
@@ -918,18 +927,20 @@ func _loot_weapons() -> void:
 		if it.slot_type != "primary_weapon":
 			continue
 		weapons += 1
+		var injector := it.gear_id == "scrap_injector"
 		var rule := GearCatalog.weapon_rule(it.weapon_kind)
-		var stat := String(rule.get("stat", ""))
-		if (it.weapon_speed <= 0.0 or it.weapon_damage_min <= 0.0 or it.weapon_damage_max <= it.weapon_damage_min or it.weapon_kind == ""
-				or float(it.get(stat)) < 1.0 or it.weapon_type() != String(rule.get("weapon_type", ""))):
+		var stat := "synapse" if injector else String(rule.get("stat", ""))
+		if (it.weapon_speed <= 0.0 or it.weapon_damage_min <= 0.0 or it.weapon_damage_max <= it.weapon_damage_min or (it.weapon_kind == "" and not injector)
+				or float(it.get(stat)) < 1.0 or it.weapon_type() != ("ranged" if injector else String(rule.get("weapon_type", "")))):
 			bad.append(it.item_name)
-		kinds[it.weapon_kind] = int(kinds.get(it.weapon_kind, 0)) + 1
-	_check(weapons > 0 and bad.is_empty() and kinds.size() == 5 and not kinds.has("default"),
+		var k := "Scrap Injector" if injector else it.weapon_kind
+		kinds[k] = int(kinds.get(k, 0)) + 1
+	_check(weapons > 0 and bad.is_empty() and kinds.size() == 6 and not kinds.has("default"),
 		"%d generated weapons all have damage range, speed and their type's stat (%s)%s" % [weapons, kinds, (" BAD: %s" % bad) if not bad.is_empty() else ""])
 	var rows := PackedStringArray()
 	var scales := true
 	var prev: Item = null
-	for r in [Item.Rarity.POOR, Item.Rarity.COMMON, Item.Rarity.UNCOMMON, Item.Rarity.RARE, Item.Rarity.EPIC, Item.Rarity.LEGENDARY]:
+	for r in [Item.Rarity.STANDARD_ISSUE, Item.Rarity.FIELD_TESTED, Item.Rarity.RECLAIMED, Item.Rarity.PROTOTYPE, Item.Rarity.RELIC]:
 		var rifle := Item.new()
 		rifle.item_name = "Test Rifle"
 		rifle.slot_type = "primary_weapon"
@@ -948,9 +959,9 @@ func _loot_weapons() -> void:
 	_check(scales and high.weapon_damage_max > low.weapon_damage_max and low.weapon_speed == 2.4 and low.weapon_type() == "melee",
 		"weapon rules scale with rarity (L6 Rifle: %s) and level (Blade L1 %.0f-%.0f, L10 %.0f-%.0f; 2.4 s, melee)" % [
 			"; ".join(rows), low.weapon_damage_min, low.weapon_damage_max, high.weapon_damage_min, high.weapon_damage_max])
-	var old := Item.from_dict({"item_name": "Hardened Battle Axe", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE, "power": 10.0, "vitality": 7.0})
+	var old := Item.from_dict({"item_name": "Hardened Battle Axe", "slot_type": "primary_weapon", "rarity": Item.Rarity.RECLAIMED, "power": 10.0, "vitality": 7.0})
 	var again := Item.from_dict(old.to_dict())
-	var unknown := Item.from_dict({"item_name": "Odd Thing", "slot_type": "primary_weapon", "rarity": Item.Rarity.COMMON, "precision": 2.0})
+	var unknown := Item.from_dict({"item_name": "Odd Thing", "slot_type": "primary_weapon", "rarity": Item.Rarity.STANDARD_ISSUE, "precision": 2.0})
 	_check(old.weapon_kind == "Battle Axe" and old.weapon_speed == 3.4 and old.weapon_damage_max > old.weapon_damage_min and old.power == 10.0
 			and old.vitality == 7.0 and old.weapon_type() == "melee" and again.weapon_kind == "Battle Axe" and again.weapon_damage_max == old.weapon_damage_max
 			and unknown.weapon_speed > 0.0 and unknown.weapon_kind == "default",
@@ -974,6 +985,332 @@ func _loot_weapons() -> void:
 	_ql.gear.slots["primary_weapon"] = keep
 	_ql.gear.changed.emit()
 	await process_frame
+
+
+# ------------------------------------------------------------------ secondary stats
+
+## Equips `stats` (Item property -> value) on a test augment ("" relic_effect = none) and lets the player recompute.
+func _wear(stats: Dictionary, relic := "") -> Item:
+	var it := Item.new()
+	it.item_name = "Test Augment"
+	it.slot_type = "augment"
+	for k in stats:
+		it.set(k, stats[k])
+	if relic != "":
+		it.rarity = Item.Rarity.RELIC
+		it.relic_effect = relic
+	_ql.gear.slots["augment"] = it
+	_ql.gear.changed.emit()
+	_ql.equipment_changed.emit()
+	await _frames(2)
+	_player.max_health = 5000.0                    # (the recompute put max health back: room for the hits / heals below)
+	_player.health = 4000.0
+	return it
+
+
+func _unwear() -> void:
+	_ql.gear.slots["augment"] = null
+	_ql.gear.changed.emit()
+	_ql.equipment_changed.emit()
+	await _frames(2)
+
+
+## A non-crit roll of `ab` (amount fixed by amount_min / amount_max): the first of up to 200 tries that didn't crit.
+func _plain(ab: Ability) -> float:
+	for i in 200:
+		var r: Dictionary = _ab._scale_amount(ab)
+		if not r.is_crit:
+			return float(r.amount)
+	return -1.0
+
+
+func _secondary_stats() -> void:
+	print("[abilities] ---- secondary stats in the combat math (Operator, level %d)" % _player.stats.level)
+	_teleport(SPOT)
+	await _wait(0.3)
+	var st: PlayerStats = _player.stats
+	var lvl := st.level
+	var per := func(stat: String) -> float:      # rating for 1% at this level
+		var c: Dictionary = PlayerStats.secondary_table()[stat]
+		return float(c.rating_per_percent) + float(c.per_level) * (lvl - 1)
+	var tech := Ability.from_dict({"ability_name": "T", "type": "damage", "effect_source": "cast_hand", "amount_min": 10.0, "amount_max": 10.0})
+	var dot := Ability.from_dict({"ability_name": "D", "type": "damage_over_time", "effect_source": "weapon_muzzle", "amount_min": 10.0, "amount_max": 10.0, "tick_interval": 1.0, "duration": 4.0})
+	var shot := Ability.from_dict({"ability_name": "W", "type": "damage", "effect_source": "weapon_muzzle", "amount_min": 10.0, "amount_max": 10.0})
+	var heal := Ability.from_dict({"ability_name": "H", "type": "heal", "amount_min": 20.0, "amount_max": 20.0})
+	var hot := Ability.from_dict({"ability_name": "HoT", "type": "heal_over_time", "amount_min": 5.0, "amount_max": 5.0, "tick_interval": 1.0, "duration": 6.0})
+	var shield := Ability.from_dict({"ability_name": "S", "type": "absorb_shield", "amount_min": 30.0, "amount_max": 30.0})
+	var base := [_plain(tech), _plain(dot), _plain(shot), _plain(heal), _plain(hot), _plain(shield)]
+
+	await _wear({"potency": 12.0})
+	_check(is_equal_approx(_plain(tech), base[0] + 12.0) and is_equal_approx(_plain(dot), base[1] + 12.0) and is_equal_approx(_plain(shot), base[2])
+			and is_equal_approx(_plain(heal), base[3]),
+		"Potency +12: tech damage %.0f -> %.0f, DoT tick %.0f -> %.0f; weapon shot and heals unchanged" % [base[0], _plain(tech), base[1], _plain(dot)])
+	await _wear({"healing_power": 9.0})
+	_check(is_equal_approx(_plain(heal), base[3] + 9.0) and is_equal_approx(_plain(hot), base[4] + 9.0) and is_equal_approx(_plain(shield), base[5] + 9.0)
+			and is_equal_approx(_plain(tech), base[0]),
+		"Healing Power +9: heal %.0f -> %.0f, HoT tick %.0f -> %.0f, absorb shield %.0f -> %.0f; damage unchanged" % [base[3], _plain(heal), base[4], _plain(hot), base[5], _plain(shield)])
+
+	# Haste: 25%
+	var rail := _ab.find_ability("Rail Shot")
+	var cast0 := _ab.cast_duration(rail)
+	var swing0 := _ab.attack_interval()
+	var gcd0 := _ab.gcd_duration()
+	await _wear({"haste": 25.0 * per.call("haste")})
+	var drone := await _spawn_drone(SPOT + Vector3(0, 0, -12))
+	drone.apply_freeze(30.0)
+	_ab._add_dot(dot, drone)
+	var dot_tick: float = _ab._dots.back().tick_interval
+	_ab._dots.clear()
+	_ab._use_hot(hot, 8, _player)
+	var hot_tick: float = _ab._hots.back().tick_interval
+	_ab._hots.clear()
+	_ab.active_slot_buffs.erase(8)
+	_check(is_equal_approx(st.haste_pct(), 25.0) and is_equal_approx(_ab.cast_duration(rail), cast0 / 1.25) and is_equal_approx(_ab.attack_interval(), swing0 / 1.25)
+			and is_equal_approx(_ab.gcd_duration(), gcd0 / 1.25) and is_equal_approx(dot_tick, 0.8) and is_equal_approx(hot_tick, 0.8),
+		"Haste 25%%: Rail Shot cast %.2f -> %.2f s, pistol %.2f -> %.2f s, GCD %.2f -> %.2f s, DoT / HoT ticks 1.0 -> %.2f / %.2f s" % [
+			cast0, _ab.cast_duration(rail), swing0, _ab.attack_interval(), gcd0, _ab.gcd_duration(), dot_tick, hot_tick])
+	Targeting.instance().select_target(drone)
+	_ab.stop_auto_attack()
+	_ab.set_cooldown(rail, 0.0)
+	await _wait(1.1)
+	var landed: Array[float] = []                  # (lambdas capture locals by value: collect into an array)
+	var t0 := Time.get_ticks_msec()
+	var done := func(_a: Ability) -> void: landed.append((Time.get_ticks_msec() - t0) / 1000.0 * SPEED)
+	_ab.cast_finished.connect(done)
+	_player.resource.set_current(100.0)
+	_ab.gcd_remaining = 0.0
+	var n_warn := _warnings.size()
+	_ab.try_use_ability(1)
+	for i in 200:
+		await physics_frame
+		if not landed.is_empty():
+			break
+	_ab.cast_finished.disconnect(done)
+	var cast_s: float = landed[0] if not landed.is_empty() else -1.0
+	_ab.stop_auto_attack()
+	_check(cast_s > 0.0 and absf(cast_s - 0.8) < 0.08, "a hasted Rail Shot lands after %.2f s (1.0 / 1.25)%s" % [cast_s, "" if cast_s > 0.0 else " %s" % [_warnings.slice(n_warn)]])
+	await _wear({"haste": 1000.0})
+	_check(is_equal_approx(_ab.gcd_duration(), 0.75), "huge Haste: the GCD stops at its 0.75 s floor (%.2f)" % _ab.gcd_duration())
+
+	# Critical Strike
+	var crit0 := _ab.crit_chance()
+	await _wear({"crit": 25.0 * per.call("crit")})
+	var crit1 := _ab.crit_chance()
+	await _wear({"crit": 1000.0})
+	var heal_crits := 0
+	for i in 20:
+		heal_crits += int(_ab._scale_amount(heal).is_crit)
+	_check(is_equal_approx(crit1 - crit0, 0.25) and heal_crits == 20, "Critical Strike: +25%% rating -> crit %.1f%% -> %.1f%%; heals crit too (%d / 20 at 100%%+)" % [crit0 * 100.0, crit1 * 100.0, heal_crits])
+
+	# Recovery: Focus regen
+	var res: ResourcePool = _player.resource
+	await _unwear()
+	res.set_current(0.0)
+	await _wait(1.0)
+	var regen0 := res.current
+	await _wear({"recovery": 50.0 * per.call("recovery")})
+	res.set_current(0.0)
+	await _wait(1.0)
+	var regen1 := res.current
+	_check(is_equal_approx(_player.stats.recovery_pct(), 50.0) and absf(regen1 / maxf(regen0, 0.01) - 1.5) < 0.12,
+		"Recovery 50%%: Focus regen over 1 s %.1f -> %.1f" % [regen0, regen1])
+
+	# Armor: physical only
+	_player.max_health = 5000.0
+	_player.health = 5000.0
+	await _wear({"armor": 100.0})
+	var red := PlayerStats.armor_to_reduction(100.0, lvl)
+	var h0: float = _player.health
+	_player.take_damage(100.0, "Test", null, "physical")
+	var phys: float = h0 - _player.health
+	h0 = _player.health
+	_player.take_damage(100.0, "Test", null, "energy")
+	var energy: float = h0 - _player.health
+	_check(is_equal_approx(phys, roundf(100.0 * (1.0 - red))) and is_equal_approx(energy, 100.0) and red > 0.3,
+		"Armor 100: a 100 physical hit takes %.0f (-%.1f%%), a 100 energy hit takes %.0f" % [phys, red * 100.0, energy])
+
+	# Relic effects
+	await _wear({"armor": 100.0}, "aegis")
+	h0 = _player.health
+	Targeting.instance().select_target(drone)
+	_player.take_damage(100.0, "Test", null, "physical")
+	var aegis_hit: float = h0 - _player.health
+	await _wear({}, "siphon")
+	_player.health = 1000.0
+	_ab._damage(drone, 100.0, false)
+	var siphoned: float = _player.health - 1000.0
+	await _wear({}, "bulwark")
+	var bulwark_heal := _plain(heal)
+	await _wear({}, "overclock")
+	_player.resource.set_current(100.0)
+	_ab.set_cooldown(rail, 0.0)
+	_ab.gcd_remaining = 0.0
+	_ab.try_use_ability(1)
+	for i in 200:
+		await physics_frame
+		if not _ab.is_casting():
+			break
+	var after_cast: float = _player.resource.current
+	await _wear({}, "echo")
+	var echo: Dictionary = GearCatalog.data().relic_effects.echo
+	var chance: float = echo.chance
+	echo.chance = 1.0
+	_ab.echo_strikes = 0
+	_ab._auto_attack_timer = 10.0
+	_ab.start_auto_attack()
+	await _wait(0.5)
+	_ab.stop_auto_attack()
+	echo.chance = chance
+	_check(is_equal_approx(aegis_hit, roundf(100.0 * (1.0 - red) * 0.9)) and is_equal_approx(siphoned, 8.0) and is_equal_approx(bulwark_heal, base[3] * 1.15)
+			and after_cast >= 100.0 - 25.0 + 25.0 * 0.25 - 0.01 and _ab.echo_strikes >= 1,
+		"Relics: Aegis %.0f physical (-10%% more), Siphon heals %.0f of 100 dealt, Bulwark heal %.0f -> %.0f, Overclock refunds a quarter of Rail Shot's 25 Focus (%.1f left), Echo strikes again (%d)" % [
+			aegis_hit, siphoned, base[3], bulwark_heal, after_cast, _ab.echo_strikes])
+	var twin := Item.new()
+	twin.slot_type = "implant"
+	twin.rarity = Item.Rarity.RELIC
+	twin.relic_effect = "echo"
+	_ql.gear.slots["implant"] = twin
+	_ql.equipment_changed.emit()
+	await _frames(2)
+	_check(_player.stats.relic_effects.size() == 1, "two Relics with the same effect count once (unique)")
+	_ql.gear.slots["implant"] = null
+	await _unwear()
+	drone.queue_free()
+	Targeting.instance().clear_target()
+
+
+## Hollowfront's five tiers, migration, Relics, stat budgets, profiles, loot contents, tooltips and the character sheet.
+func _rarity_and_loot() -> void:
+	print("[abilities] ---- rarity tiers, stat budgets, loot profiles")
+	var names := Item.Rarity.values().map(func(r: int) -> String: return Item.RARITY_NAMES[r])
+	_check(names == ["Standard-Issue", "Field-Tested", "Reclaimed", "Prototype", "Relic"]
+			and Item.RARITY_COLORS[Item.Rarity.STANDARD_ISSUE].s < 0.05 and Item.RARITY_COLORS[Item.Rarity.FIELD_TESTED].g > 0.8
+			and Item.RARITY_COLORS[Item.Rarity.RECLAIMED].b > 0.9 and Item.RARITY_COLORS[Item.Rarity.PROTOTYPE].r > 0.6 and Item.RARITY_COLORS[Item.Rarity.PROTOTYPE].b > 0.8
+			and Item.RARITY_COLORS[Item.Rarity.RELIC].r > 0.95 and Item.RARITY_COLORS[Item.Rarity.RELIC].g > 0.5,
+		"five tiers %s: gray, green, blue, purple, orange" % [names])
+	var rows_ok := true
+	for id in GearCatalog.data().items:
+		var ws: Dictionary = GearCatalog.item(id).get("weapon_stats", {})
+		rows_ok = rows_ok and ws.keys() == Item.RARITY_IDS.values()
+	var wr: Dictionary = GearCatalog.data().weapon_rules
+	rows_ok = rows_ok and wr.rarity_damage.keys() == Item.RARITY_IDS.values() and wr.rarity_stat.keys() == Item.RARITY_IDS.values() \
+			and GearCatalog.stat_budget().tiers.keys() == Item.RARITY_IDS.values()
+	_check(rows_ok, "every catalog weapon_stats row set, weapon_rules and stat_budget use the five tier ids")
+	var old := QuestLog.migrate_item_rarities({"version": 2, "inventory": [{"item_name": "A", "slot_type": "belt", "rarity": 0},
+		{"item_name": "B", "slot_type": "belt", "rarity": 1}, {"item_name": "C", "slot_type": "belt", "rarity": 2}, {"item_name": "D", "slot_type": "belt", "rarity": 5}],
+		"equipped": {"augment": {"item_name": "E", "slot_type": "augment", "rarity": 4}, "belt": {"item_name": "F", "slot_type": "belt", "rarity": "rare"}}})
+	var q := QuestLog.new()
+	q.apply_save_dict({"version": 2, "inventory": [{"item_name": "Old Relic Belt", "slot_type": "belt", "rarity": 5}], "equipped": {"augment": {"item_name": "Old Core", "slot_type": "augment", "rarity": 3}}})
+	var loaded: Item = q.bags.get_item(0)
+	var eq: Item = q.gear.get_item("augment")
+	_check(old.inventory.map(func(d: Dictionary) -> String: return d.rarity) == ["standard_issue", "standard_issue", "field_tested", "relic"]
+			and old.equipped.augment.rarity == "prototype" and old.equipped.belt.rarity == "reclaimed"
+			and loaded.rarity == Item.Rarity.RELIC and loaded.relic_effect != "" and eq.rarity == Item.Rarity.RECLAIMED
+			and Item.rarity_from("uncommon") == Item.Rarity.FIELD_TESTED and Item.rarity_from("Prototype") == Item.Rarity.PROTOTYPE,
+		"old saves migrate (Poor / Common -> Standard-Issue ... Legendary -> Relic, which gains a relic effect: %s); old names still read" % loaded.relic_effect)
+	q.free()
+
+	# Relics: max level only, always with an effect
+	var relics_low := 0
+	for i in 1500:
+		relics_low += int(LootGenerator.generate_item(9).rarity == Item.Rarity.RELIC)
+	var relics: Array[Item] = []
+	for i in 1500:
+		var it := LootGenerator.generate_item(PlayerStats.max_level())
+		if it.rarity == Item.Rarity.RELIC:
+			relics.append(it)
+	var forced := LootGenerator.generate_item(9, Item.Rarity.RELIC, "augment")
+	var fx_ok := relics.all(func(it: Item) -> bool: return it.relic_effect != "" and it.item_name.ends_with(String(GearCatalog.relic_effect(it.relic_effect).suffix)))
+	_check(relics_low == 0 and relics.size() > 0 and fx_ok and forced.rarity == Item.Rarity.PROTOTYPE,
+		"Relics drop only at max level %d (%d of 1500 at level 10, none at 9), each with a special effect (e.g. %s)" % [
+			PlayerStats.max_level(), relics.size(), relics[0].item_name if not relics.is_empty() else "-"])
+
+	# stat budgets by tier (an augment: primary + pool secondaries)
+	var counts := PackedStringArray()
+	var budget_ok := true
+	var sums := {}
+	for r in Item.Rarity.values():
+		var it := LootGenerator.generate_item(10, r, "augment")
+		var secs := ["potency", "healing_power", "haste", "crit", "recovery", "armor"].filter(func(x: String) -> bool: return float(it.get(x)) > 0.0)
+		var prim := ["power", "precision", "vitality", "synapse"].filter(func(x: String) -> bool: return float(it.get(x)) > 0.0)
+		sums[r] = secs.reduce(func(a: float, x: String) -> float: return a + float(it.get(x)), 0.0)
+		var want: int = [0, 1, 2, 2, 2][r]
+		budget_ok = budget_ok and secs.size() == want and prim.size() == 1 and it.item_level == 10 and (r == Item.Rarity.RELIC) == (it.relic_effect != "")
+		counts.append("%s %d+%d" % [Item.RARITY_NAMES[r], prim.size(), secs.size()])
+	_check(budget_ok and sums[Item.Rarity.PROTOTYPE] > sums[Item.Rarity.RECLAIMED], "stat budget: %s (primary + secondaries); Prototype's are bigger than Reclaimed's (%.0f vs %.0f)" % [
+		", ".join(counts), sums[Item.Rarity.PROTOTYPE], sums[Item.Rarity.RECLAIMED]])
+
+	# profiles
+	var prof_ok := true
+	var seen := {}
+	for i in 60:
+		var gun := LootGenerator.generate_item(6, Item.Rarity.RECLAIMED, "primary_weapon", "Rifle")
+		var melee := LootGenerator.generate_item(6, Item.Rarity.RECLAIMED, "primary_weapon", "Blade")
+		prof_ok = prof_ok and gun.precision > 0.0 and gun.crit > 0.0 and gun.haste > 0.0 and gun.armor == 0.0 and gun.potency == 0.0
+		prof_ok = prof_ok and melee.power > 0.0 and melee.crit > 0.0 and melee.armor > 0.0 and melee.haste == 0.0
+	for i in 400:
+		var base: String = ["Scrap Injector", "Focus Orb", ""][i % 3]
+		var slot: String = ["primary_weapon", "offhand", "neural_link"][i % 3]
+		var c := LootGenerator.generate_item(6, Item.Rarity.RECLAIMED, slot, base)
+		var heal := c.healing_power > 0.0
+		var pot := c.potency > 0.0
+		var word := "Lifeblight" if heal and pot else ("Lifeline" if heal else ("Blight" if pot else "?"))
+		prof_ok = prof_ok and c.synapse > 0.0 and c.item_name.contains(word) and (heal or pot)
+		if heal and pot:
+			prof_ok = prof_ok and c.healing_power < roundf(6 * 1.6 * 0.7) and c.potency < roundf(6 * 1.6 * 0.7)
+		seen[word] = int(seen.get(word, 0)) + 1
+	_check(prof_ok and seen.has("Lifeline") and seen.has("Blight") and seen.has("Lifeblight"),
+		"loot profiles: Rifles Reflex + Crit / Haste, Blades Might + Crit / Armor; injectors and caster gear Synapse + Lifeline (healing) / Blight (potency) / Lifeblight (both, reduced): %s" % seen)
+	var injectors := 0
+	var caster := 0
+	for i in 1500:
+		var it := LootGenerator.generate_item(5)
+		injectors += int(it.gear_id == "scrap_injector")
+		caster += int(it.slot_type in ["neural_link", "implant"] or it.item_name.ends_with("Focus Orb"))
+	_check(injectors > 0 and caster > 0, "loot includes Scrap Injectors (%d) and caster gear (%d) in 1500 drops" % [injectors, caster])
+
+	# tooltip: ratings with their worth, comparison vs equipped
+	var worn := await _wear({"crit": 10.0, "haste": 5.0})
+	var better := Item.new()
+	better.item_name = "Better Core"
+	better.slot_type = "augment"
+	better.crit = 20.0
+	var tip := ItemSlot.tooltip_for(better)
+	var labels := tip.find_children("*", "Label", true, false)
+	var crit_line: Label = null
+	var gain: Label = null
+	var loss: Label = null
+	for l: Label in labels:
+		if l.text.begins_with("+20 Critical Strike ("):
+			crit_line = l
+		elif l.text.begins_with("+10 Critical Strike"):
+			gain = l
+		elif l.text.begins_with("-5 Haste"):
+			loss = l
+	_check(crit_line != null and gain != null and loss != null and gain.get_theme_color("font_color") == UIKit.HEALTH
+			and loss.get_theme_color("font_color") == UIKit.HEALTH_ENEMY,
+		"tooltip: '%s'; vs equipped '%s' (green), '%s' (red)" % [crit_line.text if crit_line else "-", gain.text if gain else "-", loss.text if loss else "-"])
+	tip.free()
+
+	# character sheet: SECONDARY rows and the hover comparison
+	var sheet = _scene.get_node("CharacterSheet")
+	sheet.toggle()
+	await _frames(3)
+	var rows: PackedStringArray = sheet.stat_rows()
+	var has_rows := ["Potency|", "Healing Power|", "Haste|", "Critical Strike|", "Recovery|", "Armor|"].all(func(n: String) -> bool:
+		return Array(rows).any(func(r: String) -> bool: return r.begins_with(n)))
+	var haste_row := Array(rows).filter(func(r: String) -> bool: return r.begins_with("Haste|"))
+	sheet.compare_with(better)
+	await _frames(2)
+	var deltas: Dictionary = sheet.compare_deltas()
+	sheet.compare_with(null)
+	await _frames(2)
+	sheet.toggle()
+	_check(has_rows and not haste_row.is_empty() and haste_row[0].contains("%") and float(deltas.get("Critical Strike", 0.0)) > 0.0
+			and float(deltas.get("Haste", 0.0)) < 0.0 and sheet.compare_deltas().is_empty(),
+		"character sheet: SECONDARY rows (%s); hovering a better-crit / no-haste core: Crit %+.1f%%, Haste %+.1f%%" % [
+			haste_row[0] if not haste_row.is_empty() else "-", deltas.get("Critical Strike", 0.0), deltas.get("Haste", 0.0)])
+	await _unwear()
 
 
 # ------------------------------------------------------------------ helpers

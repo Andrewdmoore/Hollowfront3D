@@ -2,41 +2,63 @@ class_name Item
 extends Resource
 ## An inventory item (ported from the 2D project's item.gd): rarity with its colour / name / sell value, slot type,
 ## stat bonuses, weapon stats, stacking and consumable effects, and to_dict() / from_dict() for the save file.
-## 3D addition: from_dict() also takes rarity names ("uncommon"), as data/quests.json and data/enemy_types.json use;
+## Rarity is Hollowfront's five tiers (Standard-Issue, Field-Tested, Reclaimed, Prototype, Relic: the same ids as the gear
+## catalog's tiers); from_dict() also takes tier ids / names (data files) and the old WoW names (poor .. legendary).
+## Secondary stats (ratings, PlayerStats turns them into percentages): Potency, Haste, Critical Strike, Recovery, Armor
+## and Healing Power; a Relic always carries one relic_effect (data/gear_catalog.json relic_effects).
 ## gear_id names its 3D model in data/gear_catalog.json (GearCatalog), shown in its rarity's look when equipped; when
 ## that catalog entry has weapon_stats, the item's rarity row sets its weapon stats (damage range, attack speed and
 ## stat bonuses: Might, Reflex, Synapse, Healing Power) whenever it's built from data (starter weapon, loot, save), so
 ## the catalog is their one source.
 
-enum Rarity { POOR, COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
+enum Rarity { STANDARD_ISSUE, FIELD_TESTED, RECLAIMED, PROTOTYPE, RELIC }
+
+## Rarity -> tier id (data files, gear catalog tiers, saves' rarity names).
+const RARITY_IDS: Dictionary = {
+	Rarity.STANDARD_ISSUE: "standard_issue",
+	Rarity.FIELD_TESTED: "field_tested",
+	Rarity.RECLAIMED: "reclaimed",
+	Rarity.PROTOTYPE: "prototype",
+	Rarity.RELIC: "relic",
+}
 
 const RARITY_NAMES: Dictionary = {
-	Rarity.POOR: "Poor",
-	Rarity.COMMON: "Common",
-	Rarity.UNCOMMON: "Uncommon",
-	Rarity.RARE: "Rare",
-	Rarity.EPIC: "Epic",
-	Rarity.LEGENDARY: "Legendary",
+	Rarity.STANDARD_ISSUE: "Standard-Issue",
+	Rarity.FIELD_TESTED: "Field-Tested",
+	Rarity.RECLAIMED: "Reclaimed",
+	Rarity.PROTOTYPE: "Prototype",
+	Rarity.RELIC: "Relic",
 }
 
 ## Rarity -> display color, used for icon tinting, tooltip titles, and loot chat lines.
 const RARITY_COLORS: Dictionary = {
-	Rarity.POOR: Color(0.6, 0.6, 0.6),
-	Rarity.COMMON: Color(1.0, 1.0, 1.0),
-	Rarity.UNCOMMON: Color(0.3, 0.85, 0.3),
-	Rarity.RARE: Color(0.3, 0.55, 0.95),
-	Rarity.EPIC: Color(0.7, 0.3, 0.9),
-	Rarity.LEGENDARY: Color(1.0, 0.6, 0.1),
+	Rarity.STANDARD_ISSUE: Color(0.62, 0.62, 0.62),
+	Rarity.FIELD_TESTED: Color(0.3, 0.85, 0.3),
+	Rarity.RECLAIMED: Color(0.3, 0.55, 0.95),
+	Rarity.PROTOTYPE: Color(0.7, 0.3, 0.9),
+	Rarity.RELIC: Color(1.0, 0.6, 0.1),
 }
 
 const RARITY_SELL_VALUES: Dictionary = {
-	Rarity.POOR: 2,
-	Rarity.COMMON: 5,
-	Rarity.UNCOMMON: 15,
-	Rarity.RARE: 40,
-	Rarity.EPIC: 100,
-	Rarity.LEGENDARY: 250,
+	Rarity.STANDARD_ISSUE: 3,
+	Rarity.FIELD_TESTED: 15,
+	Rarity.RECLAIMED: 40,
+	Rarity.PROTOTYPE: 100,
+	Rarity.RELIC: 250,
 }
+
+## The old six WoW-style rarities -> tiers: by name (data written before the rename) and by the old enum value (saves
+## before version 3: QuestLog.apply_save_dict() rewrites their items' rarity through LEGACY_RARITY_VALUES).
+const LEGACY_RARITY_NAMES: Dictionary = {"poor": Rarity.STANDARD_ISSUE, "common": Rarity.STANDARD_ISSUE,
+	"uncommon": Rarity.FIELD_TESTED, "rare": Rarity.RECLAIMED, "epic": Rarity.PROTOTYPE, "legendary": Rarity.RELIC}
+const LEGACY_RARITY_VALUES: Array = [Rarity.STANDARD_ISSUE, Rarity.STANDARD_ISSUE, Rarity.FIELD_TESTED, Rarity.RECLAIMED,
+	Rarity.PROTOTYPE, Rarity.RELIC]
+
+## Secondary stats: property -> display name (ratings; flat for potency / healing_power).
+const SECONDARY_NAMES: Dictionary = {"potency": "Potency", "healing_power": "Healing Power", "haste": "Haste",
+	"crit": "Critical Strike", "recovery": "Recovery", "armor": "Armor"}
+## Every stat an item can carry (primaries, then secondaries).
+const ALL_STATS: Array[String] = ["power", "precision", "vitality", "synapse", "potency", "healing_power", "haste", "crit", "recovery", "armor"]
 
 const BUY_MARKUP: int = 4
 
@@ -88,7 +110,7 @@ const CONSUMABLES: Dictionary = {
 	"health_stim": {
 		"item_name": "Health Stim",
 		"slot_type": "consumable",
-		"rarity": Rarity.COMMON,
+		"rarity": Rarity.STANDARD_ISSUE,
 		"effect_type": "heal",
 		"effect_amount": 50.0,
 		"sell_value": 5,
@@ -96,7 +118,7 @@ const CONSUMABLES: Dictionary = {
 	"shield_cell": {
 		"item_name": "Shield Cell",
 		"slot_type": "consumable",
-		"rarity": Rarity.UNCOMMON,
+		"rarity": Rarity.FIELD_TESTED,
 		"effect_type": "heal",
 		"effect_amount": 120.0,
 		"sell_value": 15,
@@ -106,7 +128,7 @@ const CONSUMABLES: Dictionary = {
 @export var item_name: String = "Item"
 ## data/gear_catalog.json entry for its model ("" = none: weapons fall back to the class's held prop).
 @export var gear_id: String = ""
-@export var rarity: Rarity = Rarity.COMMON
+@export var rarity: Rarity = Rarity.STANDARD_ISSUE
 
 @export var slot_type: String = "primary_weapon"
 
@@ -131,8 +153,23 @@ const CONSUMABLES: Dictionary = {
 @export var weapon_damage_max: float = 0.0
 ## Weapon type from the gear catalog's weapon_rules (generated weapons: "Rifle", "Blade", ...); "" for catalog items.
 @export var weapon_kind: String = ""
-## Flat amount added to every heal the wearer casts (direct heals and each heal-over-time tick), before crits.
+## Flat amount added to every heal the wearer casts (direct heals, each heal-over-time tick, absorb shields), before
+## crits.
 @export var healing_power: float = 0.0
+## Flat amount added to tech / spell damage (DoT ticks, cast_hand damage: Pulse ...), before crits.
+@export var potency: float = 0.0
+## Ratings, turned into percentages by level (PlayerStats, data/classes.json secondary_stats): faster casts / attacks /
+## ticks / GCD, crit chance, resource regeneration, and Armor (physical damage reduction).
+@export var haste: float = 0.0
+@export var crit: float = 0.0
+@export var recovery: float = 0.0
+@export var armor: float = 0.0
+## Item level (generated gear: the enemy's level); 0 = not rolled.
+@export var item_level: int = 0
+## Its stats were rolled (LootGenerator): a catalog weapon_stats row then only sets damage and speed, never the stats.
+@export var rolled_stats: bool = false
+## A Relic's special effect (data/gear_catalog.json relic_effects id); "" otherwise.
+@export var relic_effect: String = ""
 
 ## Consumable effect: "" means not usable.
 @export var effect_type: String = ""
@@ -144,7 +181,11 @@ func get_rarity_color() -> Color:
 
 
 func get_rarity_name() -> String:
-	return RARITY_NAMES.get(rarity, "Common")
+	return RARITY_NAMES.get(rarity, "Standard-Issue")
+
+
+func get_rarity_id() -> String:
+	return RARITY_IDS.get(rarity, "standard_issue")
 
 
 func get_slot_type_name() -> String:
@@ -184,8 +225,9 @@ func get_stat_bonuses() -> Dictionary:
 		bonuses["Vitality"] = vitality
 	if synapse != 0.0:
 		bonuses["Synapse"] = synapse
-	if healing_power != 0.0:
-		bonuses["Healing Power"] = healing_power
+	for s2 in SECONDARY_NAMES:
+		if float(get(s2)) != 0.0:
+			bonuses[SECONDARY_NAMES[s2]] = float(get(s2))
 	if weapon_damage > 0.0:
 		bonuses["Weapon Damage"] = weapon_damage
 	if weapon_speed > 0.0:
@@ -212,8 +254,15 @@ func to_dict() -> Dictionary:
 	if weapon_damage_max > 0.0:
 		data["weapon_damage_min"] = weapon_damage_min
 		data["weapon_damage_max"] = weapon_damage_max
-	if healing_power != 0.0:
-		data["healing_power"] = healing_power
+	for s2 in SECONDARY_NAMES:
+		if float(get(s2)) != 0.0:
+			data[s2] = float(get(s2))
+	if item_level > 0:
+		data["item_level"] = item_level
+	if rolled_stats:
+		data["rolled_stats"] = true
+	if relic_effect != "":
+		data["relic_effect"] = relic_effect
 	if weapon_kind != "":
 		data["weapon_kind"] = weapon_kind
 	if stack_count > 1:
@@ -230,13 +279,13 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> Item:
 	if ITEM_MIGRATION.has(data.get("item_name", "")):
 		var moved: Dictionary = (ITEM_MIGRATION[data.item_name] as Dictionary).duplicate()
-		for k in ["rarity", "stack_count", "sell_value"]:
+		for k in ["rarity", "stack_count", "sell_value", "relic_effect"]:
 			if data.has(k):
 				moved[k] = data[k]
 		data = moved
 	var item := Item.new()
 	item.item_name = data.get("item_name", "Item")
-	item.rarity = rarity_from(data.get("rarity", Rarity.COMMON))
+	item.rarity = rarity_from(data.get("rarity", Rarity.STANDARD_ISSUE))
 	var raw_slot: String = data.get("slot_type", "primary_weapon")
 	item.slot_type = SLOT_MIGRATION.get(raw_slot, raw_slot)
 	item.power = float(data.get("power", 0.0))
@@ -250,14 +299,25 @@ static func from_dict(data: Dictionary) -> Item:
 	item.gear_id = String(data.get("gear_id", ""))
 	item.weapon_damage_min = float(data.get("weapon_damage_min", 0.0))
 	item.weapon_damage_max = float(data.get("weapon_damage_max", 0.0))
-	item.healing_power = float(data.get("healing_power", 0.0))
+	for s2 in SECONDARY_NAMES:
+		item.set(s2, float(data.get(s2, 0.0)))
+	item.item_level = int(data.get("item_level", 0))
+	item.rolled_stats = bool(data.get("rolled_stats", false))
+	item.relic_effect = String(data.get("relic_effect", ""))
 	item.weapon_kind = String(data.get("weapon_kind", ""))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))
 	item.apply_catalog_stats()
 	if item.slot_type == "primary_weapon" and item.weapon_speed <= 0.0:
 		item._fill_weapon_stats()
+	if item.rarity == Rarity.RELIC and item.relic_effect == "" and item.is_gear():
+		item.relic_effect = GearCatalog.relic_effect_for(item.item_name)      # every Relic carries one
 	return item
+
+
+## Equippable (not a material, consumable, fish or junk).
+func is_gear() -> bool:
+	return slot_type != "" and not is_stackable() and slot_type != "consumable"
 
 
 ## An old drop saved before generated weapons had weapon stats: its type from its name, its level estimated from its
@@ -267,12 +327,12 @@ func _fill_weapon_stats() -> void:
 	var top := 0.0
 	for s in ["power", "precision", "vitality", "synapse"]:
 		top = maxf(top, float(get(s)))
-	var mult := float(LootGenerator.RARITY_STAT_MULTIPLIERS.get(rarity, 1.0))
+	var mult := float(GearCatalog.data().get("weapon_rules", {}).get("rarity_stat", {}).get(get_rarity_id(), 1.0))
 	GearCatalog.apply_weapon_rule(self, kind, maxi(1, roundi(top / maxf(mult, 0.01))))
 
 
 ## Weapon stats from the gear catalog's weapon_stats row for this item's rarity (no-op without one): damage range,
-## attack speed and the row's stat bonuses (stats the row doesn't list are 0).
+## attack speed and the row's stat bonuses (stats the row doesn't list are 0) -- unless the stats were rolled (loot).
 func apply_catalog_stats() -> void:
 	var ws := GearCatalog.weapon_stats(gear_id, rarity)
 	if ws.is_empty():
@@ -281,6 +341,8 @@ func apply_catalog_stats() -> void:
 	weapon_damage_max = float(ws.get("damage_max", 0.0))
 	weapon_damage = (weapon_damage_min + weapon_damage_max) * 0.5
 	weapon_speed = float(ws.get("weapon_speed", weapon_speed))
+	if rolled_stats:
+		return
 	for s in WEAPON_ROW_STATS:
 		set(s, float(ws.get(s, 0.0)))
 
@@ -307,14 +369,16 @@ func weapon_type() -> String:
 	return ""
 
 
-## A Rarity from an enum value or a rarity name ("poor" .. "legendary", any case).
+## A Rarity from an enum value, a tier id / display name ("field_tested", "Field-Tested") or an old WoW rarity name
+## ("uncommon"); unknown names are Standard-Issue.
 static func rarity_from(value: Variant) -> Rarity:
 	if value is String or value is StringName:
-		for r in RARITY_NAMES:
-			if String(RARITY_NAMES[r]).to_lower() == String(value).to_lower():
+		var v := String(value).to_lower()
+		for r in RARITY_IDS:
+			if RARITY_IDS[r] == v or String(RARITY_NAMES[r]).to_lower() == v:
 				return r
-		return Rarity.COMMON
-	return clampi(int(value), Rarity.POOR, Rarity.LEGENDARY) as Rarity
+		return LEGACY_RARITY_NAMES.get(v, Rarity.STANDARD_ISSUE)
+	return clampi(int(value), Rarity.STANDARD_ISSUE, Rarity.RELIC) as Rarity
 
 
 ## Creates a consumable item from a CONSUMABLES template key.
@@ -325,7 +389,7 @@ static func create_consumable(consumable_id: String, count: int = 1) -> Item:
 	var item := Item.new()
 	item.item_name = template.get("item_name", "Consumable")
 	item.slot_type = template.get("slot_type", "consumable")
-	item.rarity = template.get("rarity", Rarity.COMMON)
+	item.rarity = template.get("rarity", Rarity.STANDARD_ISSUE)
 	item.effect_type = template.get("effect_type", "")
 	item.effect_amount = template.get("effect_amount", 0.0)
 	item.sell_value = template.get("sell_value", 0)

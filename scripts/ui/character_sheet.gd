@@ -19,6 +19,9 @@ var panel: Control
 var _title: Label
 var _attrs: VBoxContainer
 var _derived: VBoxContainer
+var _secondary: VBoxContainer
+## The bag item being hovered: every row shows what equipping it would change (green better, red worse).
+var _compare: Item
 var _xp: Label
 var _xp_bar: ProgressBar
 var _credits: Label
@@ -84,6 +87,12 @@ func _ready() -> void:
 	_derived = VBoxContainer.new()
 	_derived.add_theme_constant_override("separation", 1)
 	centre.add_child(_derived)
+	centre.add_child(HSeparator.new())
+	centre.add_child(UIKit.label("SECONDARY", 17, UIKit.CYAN, "head"))
+	_secondary = VBoxContainer.new()
+	_secondary.name = "Secondary"
+	_secondary.add_theme_constant_override("separation", 1)
+	centre.add_child(_secondary)
 	top.add_child(_gear_column(Equipment.RIGHT))
 	var weapons := HBoxContainer.new()
 	weapons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -151,12 +160,30 @@ func credits_text() -> String:
 	return _credits.text
 
 
-## The attribute / derived stat rows as shown ("Might|12|+1" ...), for tests.
+## Shows on every stat row what equipping `item` (a bag item) would change; null clears it.
+func compare_with(item: Item) -> void:
+	_compare = item if item and item.is_gear() else null
+	if panel.visible:
+		_fill_stat_rows()
+
+
+## The rows' changes for the item being compared: stat name -> difference ({} when not comparing), for tests.
+func compare_deltas() -> Dictionary:
+	var out := {}
+	for box in [_attrs, _derived, _secondary]:
+		for row in box.get_children():
+			if row.has_meta(&"delta") and not row.is_queued_for_deletion():
+				out[String(row.get_meta(&"row")).get_slice("|", 0)] = float(row.get_meta(&"delta"))
+	return out
+
+
+## The attribute / derived / secondary stat rows as shown ("Might|12|+1", "Haste|4.0%|" ...), for tests.
 func stat_rows() -> PackedStringArray:
 	var out := PackedStringArray()
-	for box in [_attrs, _derived]:
+	for box in [_attrs, _derived, _secondary]:
 		for row in box.get_children():
-			out.append(String(row.get_meta(&"row", "")))
+			if not row.is_queued_for_deletion():
+				out.append(String(row.get_meta(&"row", "")))
 	return out
 
 
@@ -192,33 +219,7 @@ func _refresh() -> void:
 	for g in _gear:
 		g.refresh()
 
-	for box in [_attrs, _derived]:
-		for c in box.get_children():
-			c.queue_free()
-	var player := get_tree().get_first_node_in_group(&"player")
-	var stats: PlayerStats = player.get("stats") if player else null
-	if stats:
-		_title.text = "%s  ·  LEVEL %d" % [String(stats.class_data.get("display_name", "Operator")).to_upper(), stats.level]
-		var effect := {"power": "+%.0f%% damage" % stats.power, "precision": "+%.1f%% crit" % (stats.precision / 5.0),
-			"vitality": "+%.0f health" % (stats.vitality * 5.0), "synapse": ("+%.0f %s" % [stats.synapse, stats.resource_name()])
-				if stats.resource_data().get("scales_with_synapse", false) else ""}
-		for s in PlayerStats.STATS:
-			_attrs.add_child(_row(PlayerStats.attribute_name(s), "%d" % roundi(stats.stat(s)), effect[s], float(stats.gear_bonus.get(s, 0.0))))
-		var w := ql.gear.get_item("primary_weapon")
-		_derived.add_child(_row("Health", "%d" % int(stats.max_health), "", 0.0))
-		_derived.add_child(_row(stats.resource_name(), "%d" % int(stats.resource_max), "", 0.0))
-		var crit: float = player.abilities.crit_chance() if player.get("abilities") else stats.crit_chance()
-		_derived.add_child(_row("Crit chance", "%.1f%%" % (crit * 100.0), "", 0.0))
-		var aa_mult := 1.0 + stats.stat(String(stats.class_data.get("auto_attack_scaling", "power"))) / 100.0
-		if w and w.weapon_speed > 0.0:
-			var r := w.damage_range() * aa_mult
-			_derived.add_child(_row("Weapon", "%.0f-%.0f dmg / %.2fs" % [r.x, r.y, w.weapon_speed], "", 0.0))
-			_derived.add_child(_row("Weapon DPS", "%.1f" % (w.dps() * aa_mult), "x%.2f %s" % [aa_mult,
-				PlayerStats.attribute_name(String(stats.class_data.get("auto_attack_scaling", "power")))], 0.0))
-		else:
-			_derived.add_child(_row("Weapon", "none", "", 0.0))
-		if stats.healing_power > 0.0:
-			_derived.add_child(_row("Healing Power", "+%d" % roundi(stats.healing_power), "added to every heal", stats.healing_power))
+	_fill_stat_rows()
 
 	for c in _bags.get_children():
 		c.queue_free()
@@ -229,6 +230,8 @@ func _refresh() -> void:
 		if i < Inventory.BAG_SIZE:
 			s.set_item(ql.bags.get_item(i), i)
 			s.pressed.connect(_on_slot_pressed)
+			s.mouse_entered.connect(func() -> void: compare_with(s.item))
+			s.mouse_exited.connect(func() -> void: compare_with(null))
 		elif i - Inventory.BAG_SIZE < quest_names.size():
 			var item_name := String(quest_names[i - Inventory.BAG_SIZE])
 			s.set_quest_item(item_name, int(ql.quest_items[item_name]))
@@ -248,6 +251,80 @@ func _gear_slot(slot_type: String) -> GearSlot:
 	g.name = "Gear_" + slot_type
 	_gear.append(g)
 	return g
+
+
+## The attribute, derived and secondary rows for the player's stats now, each with the change equipping `_compare` would
+## make (stats recomputed with it in its slot).
+func _fill_stat_rows() -> void:
+	for box in [_attrs, _derived, _secondary]:
+		for c in box.get_children():
+			c.queue_free()
+	var player := get_tree().get_first_node_in_group(&"player")
+	var stats: PlayerStats = player.get("stats") if player else null
+	if stats == null:
+		return
+	var ql := QuestLog.instance()
+	_title.text = "%s  ·  LEVEL %d" % [String(stats.class_data.get("display_name", "Operator")).to_upper(), stats.level]
+	var buff_crit: float = (player.abilities.crit_chance() - stats.crit_chance()) if player.get("abilities") else 0.0
+	var now := _values(stats, ql.gear, buff_crit)
+	var alt: Array = []
+	if _compare:
+		var g := Equipment.new()
+		g.slots = ql.gear.slots.duplicate()
+		g.slots[_compare.slot_type] = _compare
+		var alt_stats := PlayerStats.new(stats.class_id)
+		alt_stats.recompute(ql.xp, g)
+		alt = _values(alt_stats, g, buff_crit)
+	for i in now.size():
+		var v: Dictionary = now[i]
+		var row := _row(v.name, v.text, v.effect, v.bonus)
+		if not alt.is_empty() and i < alt.size():
+			var d: float = float(alt[i].num) - float(v.num)
+			row.set_meta(&"delta", d)
+			if absf(d) > 0.0001:
+				var dl := UIKit.label(("%+.1f%%" if v.pct else "%+.0f") % d if not v.get("fine", false) else "%+.1f" % d, 16,
+					UIKit.HEALTH if (d > 0.0) == (not v.get("lower_better", false)) else UIKit.HEALTH_ENEMY, "mono")
+				dl.name = "Delta"
+				row.add_child(dl)
+				row.move_child(dl, 3)
+		({"attrs": _attrs, "derived": _derived, "secondary": _secondary}[v.box] as VBoxContainer).add_child(row)
+
+
+## The sheet's rows for `stats` with `gear` equipped: [{box, name, text, effect, bonus, num, pct}].
+func _values(stats: PlayerStats, gear: Equipment, buff_crit: float) -> Array:
+	var out: Array = []
+	var effect := {"power": "+%.0f%% damage" % stats.power, "precision": "+%.1f%% crit" % (stats.precision / 5.0),
+		"vitality": "+%.0f health" % (stats.vitality * 5.0), "synapse": ("+%.0f %s" % [stats.synapse, stats.resource_name()])
+			if stats.resource_data().get("scales_with_synapse", false) else ""}
+	for st in PlayerStats.STATS:
+		out.append({"box": "attrs", "name": PlayerStats.attribute_name(st), "text": "%d" % roundi(stats.stat(st)), "effect": effect[st],
+			"bonus": float(stats.gear_bonus.get(st, 0.0)), "num": stats.stat(st), "pct": false})
+	out.append({"box": "derived", "name": "Health", "text": "%d" % int(stats.max_health), "effect": "", "bonus": 0.0, "num": stats.max_health, "pct": false})
+	out.append({"box": "derived", "name": stats.resource_name(), "text": "%d" % int(stats.resource_max), "effect": "", "bonus": 0.0, "num": stats.resource_max, "pct": false})
+	var w := gear.get_item("primary_weapon")
+	var scaling := String(stats.class_data.get("auto_attack_scaling", "power"))
+	var aa_mult := 1.0 + stats.stat(scaling) / 100.0
+	if w and w.weapon_speed > 0.0:
+		var r := w.damage_range() * aa_mult
+		var speed := w.weapon_speed / stats.haste_mult()
+		out.append({"box": "derived", "name": "Weapon", "text": "%.0f-%.0f dmg / %.2fs" % [r.x, r.y, speed], "effect": "", "bonus": 0.0,
+			"num": (r.x + r.y) * 0.5, "pct": false})
+		out.append({"box": "derived", "name": "Weapon DPS", "text": "%.1f" % ((r.x + r.y) * 0.5 / speed), "effect": "x%.2f %s" % [aa_mult,
+			PlayerStats.attribute_name(scaling)], "bonus": 0.0, "num": (r.x + r.y) * 0.5 / speed, "pct": false, "fine": true})
+	else:
+		out.append({"box": "derived", "name": "Weapon", "text": "none", "effect": "", "bonus": 0.0, "num": 0.0, "pct": false})
+	var crit := (stats.crit_chance() + buff_crit) * 100.0
+	var rows := [
+		["Potency", "+%d" % roundi(stats.potency), "added to tech / spell damage", stats.potency, stats.potency, false],
+		["Healing Power", "+%d" % roundi(stats.healing_power), "added to heals and shields", stats.healing_power, stats.healing_power, false],
+		["Haste", "%.1f%%" % stats.haste_pct(), "rating %d: faster casts, attacks, ticks, GCD" % roundi(stats.haste_rating), 0.0, stats.haste_pct(), true],
+		["Critical Strike", "%.1f%%" % crit, "rating %d + Reflex: damage and heals" % roundi(stats.crit_rating), 0.0, crit, true],
+		["Recovery", "%.1f%%" % stats.recovery_pct(), "rating %d: faster %s regeneration" % [roundi(stats.recovery_rating), stats.resource_name()], 0.0, stats.recovery_pct(), true],
+		["Armor", "%d" % roundi(stats.armor), "-%.1f%% physical damage taken" % (stats.armor_reduction() * 100.0), 0.0, stats.armor_reduction() * 100.0, true],
+	]
+	for rw in rows:
+		out.append({"box": "secondary", "name": rw[0], "text": rw[1], "effect": rw[2], "bonus": rw[3], "num": rw[4], "pct": rw[5]})
+	return out
 
 
 ## "Might   12 (+1)   +12% damage": name, value (gear bonus in green), what it does.

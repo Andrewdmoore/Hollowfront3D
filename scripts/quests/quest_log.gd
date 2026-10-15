@@ -26,7 +26,9 @@ const STATE_ACTIVE := 1
 const STATE_COMPLETE := 2
 const STATE_TURNED_IN := 3
 ## 2: the general "Attack" ability joined every class's bar (slot 1; older bars shift right, see migrate_bar()).
-const SAVE_VERSION := 2
+## 3: Hollowfront's five rarity tiers replaced the six WoW rarities: items saved before store the old enum value
+## (migrate_item_rarities()).
+const SAVE_VERSION := 3
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -330,6 +332,8 @@ func to_save_dict() -> Dictionary:
 
 
 func apply_save_dict(data: Dictionary) -> void:
+	if int(data.get("version", 1)) < 3:
+		data = migrate_item_rarities(data)
 	_quests = {}
 	for id in data.get("quests", {}):
 		var q: Dictionary = data["quests"][id]
@@ -444,6 +448,27 @@ func _take_item(item_name: String, count: int) -> void:
 	else:
 		quest_items.erase(item_name)
 	_queue_save()
+
+
+## A save from before the five tiers (version < 3) with every item's rarity rewritten: the old enum value (Poor 0 ..
+## Legendary 5) or old name becomes its tier (Poor / Common -> Standard-Issue, Uncommon -> Field-Tested, Rare ->
+## Reclaimed, Epic -> Prototype, Legendary -> Relic).
+static func migrate_item_rarities(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var fix := func(it: Variant) -> void:
+		if it is Dictionary and it.has("rarity"):
+			var r: Variant = it.rarity
+			if r is String or r is StringName:
+				it.rarity = Item.RARITY_IDS[Item.rarity_from(r)]
+			else:
+				it.rarity = Item.RARITY_IDS[Item.LEGACY_RARITY_VALUES[clampi(int(r), 0, Item.LEGACY_RARITY_VALUES.size() - 1)]]
+	for it in out.get("inventory", []):
+		fix.call(it)
+	for it in out.get("pending_items", []):
+		fix.call(it)
+	for k in out.get("equipped", {}):
+		fix.call(out.equipped[k])
+	return out
 
 
 ## A version-1 bar (no Attack ability yet) with Attack in slot 1 and the rest shifted right up to the first empty

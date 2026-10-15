@@ -47,7 +47,7 @@ func _run(gear_id: String, out: String) -> void:
 		look.position = Vector2(x, 972)
 		look.size = Vector2(col_w, 26)
 		ui.add_child(look)
-		var rar := UIKit.label("item rarity: %s" % ", ".join(td.get("item_rarities", [])), 15, UIKit.TEXT_DIM, "mono", HORIZONTAL_ALIGNMENT_CENTER)
+		var rar := UIKit.label("rarity id: %s" % t, 15, UIKit.TEXT_DIM, "mono", HORIZONTAL_ALIGNMENT_CENTER)
 		rar.position = Vector2(x, 1004)
 		rar.size = Vector2(col_w, 22)
 		ui.add_child(rar)

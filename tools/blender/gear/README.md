@@ -79,21 +79,39 @@ Every rarity is one model with material swaps, never a separate mesh. The values
 `data/gear_catalog.json` → `rarities`, read by both Blender (preview materials) and Godot (GearCatalog), so
 Blender and the game can't drift apart.
 
-| Tier | Item rarity | Body | Trim | Glow |
+| Tier (= item rarity) | Colour | Body | Trim | Glow |
 |---|---|---|---|---|
-| Standard-Issue | Poor, Common | plain worn scrap | dull grey | off |
-| Field-Tested | Uncommon | worn scrap | **green** | dim green status light |
-| Reclaimed | Rare | **cleaner, brighter metal** (smoother, more metallic) | **blue** | soft blue |
-| Prototype | Epic | clean, cool metal | **purple**, faintly glowing | **bright purple tech glow** |
-| Relic | Legendary | **ancient bronze** | burnished orange, faint glow | **strong orange glow** |
+| Standard-Issue | gray | plain worn scrap | dull grey | off |
+| Field-Tested | green | worn scrap | **green** | dim green status light |
+| Reclaimed | blue | **cleaner, brighter metal** (smoother, more metallic) | **blue** | soft blue |
+| Prototype | purple | clean, cool metal | **purple**, faintly glowing | **bright purple tech glow** |
+| Relic | orange | **ancient bronze** | burnished orange, faint glow | **strong orange glow** |
 
 - `body`: `tint` multiplies the atlas colour; `roughness_scale` / `metallic_scale` scale the MR texture.
 - `trim`: `color`, `roughness`, `metallic`, optional `emission` + `emission_energy`.
 - `glow`: `color` + emission `energy` (0 = dark).
 
+## Rarity, secondary stats and loot
+
+Items use Hollowfront's five tiers: Standard-Issue, Field-Tested, Reclaimed, Prototype and Relic. They share their ids
+with the look tiers above. Old saves and data map Poor and Common to Standard-Issue, Uncommon to Field-Tested, Rare to
+Reclaimed, Epic to Prototype and Legendary to Relic (QuestLog save version 3).
+
+- Secondary stats on any gear: Potency (added to tech / spell damage), Healing Power (added to heals, HoT ticks and
+  absorb shields), Haste, Critical Strike, Recovery and Armor. Ratings turn into percentages by level, as set in
+  `data/classes.json` → `secondary_stats`.
+- `stat_budget`: generated gear gets item level x `per_level` x the tier's `mult`. The primary attribute takes all of
+  it; each secondary takes `secondary_share` of it. Standard-Issue has the primary only, Field-Tested +1 secondary,
+  Reclaimed +2, Prototype +2 on a bigger budget, and Relic the same plus an effect.
+- `profiles` decide what a slot or weapon rolls. Guns roll Reflex with Crit / Haste, melee weapons Might with Crit /
+  Armor, armour pieces carry Armor by slot. Injectors, Focus Orbs, neural links and implants roll Synapse plus a
+  Lifeline (Healing Power) or Blight (Potency) profile, or occasionally Lifeblight (both, at 60%).
+- `relic_effects`: Relics drop only at max level (`data/classes.json` → `max_level`) and always carry one effect:
+  Echo Strike, Nanite Siphon, Bulwark Matrix, Overclock or Aegis Plating.
+
 ## Weapon stats
 
-Every weapon has `items.<id>.weapon_stats`, keyed by item rarity name (`poor` .. `legendary`). Each row has:
+Every weapon has `items.<id>.weapon_stats`, keyed by tier id (`standard_issue`, `field_tested`, `reclaimed`, `prototype`, `relic`). Each row has:
 
 - `damage_min` / `damage_max`: the auto-attack roll, scaled by the class's main attribute (`auto_attack_scaling`)
 - `weapon_speed`: seconds between swings or shots
@@ -207,8 +225,8 @@ data/npc_roster.cfg).
 
 | Id | Contact sheet | Notes |
 |---|---|---|
-| `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. 6-8 damage / 2.6 s, +1 Reflex (Poor) up to 18-24 / 2.1 s, +16 Reflex (Legendary). |
-| `scrap_baton` | (no model yet: the baton prop) | Soldier starter, melee. 4-6 / 2.8 s, +1 Might (Poor) up to 16-22 / 2.3 s, +16 Might (Legendary). |
+| `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. 6-8 damage / 2.6 s, +1 Reflex (Standard-Issue) up to 18-24 / 2.1 s, +16 Reflex (Relic). |
+| `scrap_baton` | (no model yet: the baton prop) | Soldier starter, melee. 4-6 / 2.8 s, +1 Might (Standard-Issue) up to 16-22 / 2.3 s, +16 Might (Relic). |
 | `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun, auto-attack only. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. Per-rarity `weapon_stats`: damage range, speed, +Synapse, +Healing Power. |
 
 ## Class props

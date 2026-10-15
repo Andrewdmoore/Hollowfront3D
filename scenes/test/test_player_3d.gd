@@ -23,6 +23,9 @@ extends CharacterBody3D
 
 ## Ground speeds. The shared Walk / Run clips cover ~1.31 / ~2.85 m/s at 1.8 m scale;
 ## playback is sped up to match, so keep these within ~0.6-1.8x of the clip speeds to avoid skating.
+## Eye height above the feet (m) for line-of-sight checks (AbilitySystem.has_line_of_sight).
+const EYE_HEIGHT := 1.6
+
 @export var walk_speed: float = 2.0
 @export var sprint_speed: float = 5.0
 @export var acceleration: float = 14.0
@@ -209,7 +212,7 @@ func _equip_starter_weapon() -> void:
 		return
 	var d := sw.duplicate()
 	d["slot_type"] = "primary_weapon"
-	d["rarity"] = Item.Rarity.POOR
+	d["rarity"] = Item.Rarity.STANDARD_ISSUE
 	QuestLog.instance().gear.equip_new(Item.from_dict(d))
 
 
@@ -220,6 +223,11 @@ func is_dead() -> bool:
 ## Where enemies aim (chest).
 func aim_point() -> Vector3:
 	return global_position + Vector3.UP * 1.25
+
+
+## Where line-of-sight checks look from: eye height above the feet (stable, unlike the animated muzzle).
+func los_origin() -> Vector3:
+	return global_position + Vector3.UP * EYE_HEIGHT
 
 
 ## Where shots and muzzle effects leave from: the held weapon's Socket_Muzzle, else near the held prop, else the right
@@ -385,10 +393,17 @@ func apply_absorb_shield(amount: float, duration: float) -> void:
 	shield.apply(amount, duration, 1.0)
 
 
-func take_damage(amount: float, source_name := "Unknown", _source: Node = null) -> void:
+## `damage_type` "physical" (claws, blades, slugs) is reduced by Armor (and Aegis Plating); other types (energy, acid)
+## aren't.
+func take_damage(amount: float, source_name := "Unknown", _source: Node = null, damage_type := "physical") -> void:
 	if _dead:
 		return
 	_since_combat = 0.0
+	if damage_type == "physical":
+		amount *= 1.0 - stats.armor_reduction()
+		var aegis: Dictionary = stats.relic_effects.get("aegis", {})
+		if not aegis.is_empty():
+			amount *= 1.0 - float(aegis.get("reduction", 0.1))
 	amount = shield.absorb(roundf(amount * (1.0 - abilities.damage_reduction())))
 	if amount <= 0.0:
 		return                      # fully absorbed: no interrupt, no Rage, no hit (2D)
@@ -681,6 +696,7 @@ func _physics_process(delta: float) -> void:
 	if not _dead and _since_combat > 6.0 and health < max_health:
 		heal(max_health * out_of_combat_regen * delta)
 	if not _dead:
+		resource.regen_multiplier = 1.0 + stats.recovery_pct() / 100.0     # Recovery
 		resource.process(delta)
 		shield.process(delta)
 	if _dead:

@@ -99,6 +99,12 @@ static func from_dict(d: Dictionary) -> Ability:
 	return a
 
 
+## Tech / spell damage, which Potency adds to: DoTs and cast_hand (spell) abilities -- anything that isn't a weapon
+## strike or shot.
+func is_tech() -> bool:
+	return type == "damage_over_time" or effect_source == "cast_hand"
+
+
 func is_unlocked(level: int) -> bool:
 	return level >= unlock_level
 

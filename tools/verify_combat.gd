@@ -190,11 +190,26 @@ func _run() -> void:
 		if is_instance_valid(d):
 			d.apply_freeze(1.6)
 	await _wait(0.2)
+	var why: Array[String] = []
+	var warn_cb := func(t: String) -> void: why.append("warning '%s'" % t)
+	var int_cb := func(_a: Ability, r: String) -> void: why.append("interrupted '%s'" % r)
+	_player.abilities.combat_warning.connect(warn_cb)
+	_player.abilities.cast_interrupted.connect(int_cb)
+	var hp_cast: float = _player.health
+	var pos_cast: Vector3 = _player.global_position
 	_key(KEY_2)                                   # Rail Shot
 	await _wait(0.1)
 	var casting: bool = _player.abilities.is_casting()
 	await _wait(1.05)
-	_check(casting and _player.abilities.cooldowns[1] > 0.0, "Rail Shot cast (1 s) and fired, %.1f s cooldown" % _player.abilities.cooldowns[1])
+	_player.abilities.combat_warning.disconnect(warn_cb)
+	_player.abilities.cast_interrupted.disconnect(int_cb)
+	var aggro := PackedStringArray()
+	for e in get_nodes_in_group(&"enemies"):
+		if e.state == EnemyDrone.State.AGGRO:
+			aggro.append("%s%s frz %.1f" % [e.name, "(north)" if e in north else "", e.control_state().freeze])
+	_check(casting and _player.abilities.cooldowns[1] > 0.0, "Rail Shot cast (1 s) and fired, %.1f s cooldown%s" % [_player.abilities.cooldowns[1],
+		"" if casting and _player.abilities.cooldowns[1] > 0.0 else " [%s; took %.0f damage, moved %.2f m; aggro: %s]" % [
+			", ".join(why), hp_cast - _player.health, pos_cast.distance_to(_player.global_position), ", ".join(aggro)]])
 	_check(bool(_player.get_node("Visual/AnimationTree").get("parameters/shoot/active")), "shoot animation playing (Gun_Shoot / Run_Shoot one-shot)")
 	var path_len := 0
 	for t in 40:

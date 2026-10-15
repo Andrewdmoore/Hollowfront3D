@@ -1,8 +1,9 @@
 class_name GearCatalog
 extends RefCounted
 ## The gear library in game (data/gear_catalog.json, built by tools/blender/gear/): which model an item shows and how
-## each rarity looks. An Item points at an entry with its gear_id; its rarity picks the tier (Poor / Common ->
-## Standard-Issue, Uncommon -> Field-Tested, Rare -> Reclaimed, Epic -> Prototype, Legendary -> Relic).
+## each rarity looks. An Item points at an entry with its gear_id; its rarity is the tier (Item.Rarity and the catalog's
+## tiers share ids: standard_issue, field_tested, reclaimed, prototype, relic). Also the loot rules: weapon_rules,
+## stat_budget and relic_effects (LootGenerator).
 ## One model per item: instantiate() loads it and swaps the materials on its three named slots for the tier's
 ## (GEAR_Body: atlas tint + roughness / metallic scale; GEAR_Trim: colour, roughness, metallic, emission; GEAR_Glow:
 ## colour + emission energy). attach() puts it on a character's bone ("Held_<id>"): the model's Socket_Grip is aligned
@@ -49,21 +50,16 @@ static func tier(tier_id: String) -> Dictionary:
 	return data().get("rarities", {}).get(tier_id, {})
 
 
-## The tier an Item.Rarity shows as.
+## The tier an Item.Rarity shows as (the same id).
 static func tier_for_rarity(rarity: int) -> String:
-	var rname := String(Item.RARITY_NAMES.get(rarity, "Common")).to_lower()
-	var tiers: Dictionary = data().get("rarities", {})
-	for t in tiers:
-		if (tiers[t].get("item_rarities", []) as Array).has(rname):
-			return t
-	return "standard_issue"
+	return String(Item.RARITY_IDS.get(rarity, "standard_issue"))
 
 
-## The item's weapon stats for an Item.Rarity (data/gear_catalog.json items.<id>.weapon_stats, keyed by rarity name:
+## The item's weapon stats for an Item.Rarity (data/gear_catalog.json items.<id>.weapon_stats, keyed by tier id:
 ## damage_min, damage_max, weapon_speed, synapse, healing_power), or {} if it has none.
 static func weapon_stats(gear_id: String, rarity: int) -> Dictionary:
 	var rows: Dictionary = item(gear_id).get("weapon_stats", {}) if has(gear_id) else {}
-	return rows.get(String(Item.RARITY_NAMES.get(rarity, "Common")).to_lower(), {})
+	return rows.get(tier_for_rarity(rarity), {})
 
 
 ## The weapon_rules type for a weapon's base name ("Hardened Rifle" -> "Rifle": the longest type its name ends with),
@@ -87,7 +83,7 @@ static func weapon_rule(kind: String) -> Dictionary:
 static func apply_weapon_rule(it: Item, kind: String, level: int) -> void:
 	var rules: Dictionary = data().get("weapon_rules", {})
 	var rule := weapon_rule(kind)
-	var rname := String(Item.RARITY_NAMES.get(it.rarity, "Common")).to_lower()
+	var rname := tier_for_rarity(it.rarity)
 	var dmul := float(rules.get("rarity_damage", {}).get(rname, 1.0))
 	var grow := float(rule.get("damage_per_level", 0.5)) * maxi(level - 1, 0)
 	it.weapon_kind = kind if types_has(kind) else "default"
@@ -102,6 +98,27 @@ static func apply_weapon_rule(it: Item, kind: String, level: int) -> void:
 
 static func types_has(kind: String) -> bool:
 	return data().get("weapon_rules", {}).get("types", {}).has(kind)
+
+
+## data/gear_catalog.json stat_budget (LootGenerator).
+static func stat_budget() -> Dictionary:
+	return data().get("stat_budget", {})
+
+
+## A relic effect's entry (name, suffix, text and its numbers), {} if unknown.
+static func relic_effect(id: String) -> Dictionary:
+	return data().get("relic_effects", {}).get(id, {}) if id != "" else {}
+
+
+## Every relic effect id.
+static func relic_effect_ids() -> Array:
+	return data().get("relic_effects", {}).keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+
+
+## A Relic with no effect yet (data written before effects, old saves) gets one, the same every time for its name.
+static func relic_effect_for(item_name: String) -> String:
+	var ids := relic_effect_ids()
+	return String(ids[absi(item_name.hash()) % ids.size()]) if not ids.is_empty() else ""
 
 
 ## "Field-Tested" etc.

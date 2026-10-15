@@ -13,6 +13,8 @@ var color := Color(0.9, 0.8, 0.3)
 var current := 0.0
 var maximum := 100.0
 var _data: Dictionary = {}
+## Regeneration speed (the owner's Recovery: 1.25 = 25% faster).
+var regen_multiplier := 1.0
 var _since_combat := 99.0
 
 
@@ -34,7 +36,7 @@ func process(delta: float) -> void:
 	var before := current
 	match refill_type():
 		"regen":
-			current = minf(current + float(_data.get("regen_rate", 0.0)) * delta, maximum)
+			current = minf(current + float(_data.get("regen_rate", 0.0)) * regen_multiplier * delta, maximum)
 		"build":
 			if _since_combat > float(_data.get("decay_delay", 0.0)):
 				current = maxf(current - float(_data.get("decay_rate", 0.0)) * delta, 0.0)

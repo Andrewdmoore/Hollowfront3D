@@ -308,7 +308,7 @@ func _process(delta: float) -> void:
 		var cd := float(ab.cooldowns[i]) if ability else 0.0
 		var frac := clampf(cd / maxf(ability.cooldown, 0.01), 0.0, 1.0) if ability else 0.0
 		if ability and ab.gcd_remaining > cd:
-			frac = ab.gcd_remaining / AbilitySystem.GCD_DURATION
+			frac = ab.gcd_remaining / ab.gcd_duration()
 		var tint := ""
 		if ability:
 			if not ability.is_unlocked(_player.stats.level):
@@ -334,10 +334,10 @@ func _process(delta: float) -> void:
 		_cast.modulate.a = 1.0
 		_cast.visible = true
 		(_cast_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = a.icon_color.lerp(UIKit.AMBER, 0.35)
-		_cast_bar.max_value = a.cast_time
+		_cast_bar.max_value = ab.cast_duration(a)
 		_cast_bar.value = ab.active_cast.elapsed
 		_cast_name.text = a.ability_name
-		_cast_time.text = "%.1f / %.1f" % [minf(ab.active_cast.elapsed, a.cast_time), a.cast_time]
+		_cast_time.text = "%.1f / %.1f" % [minf(ab.active_cast.elapsed, ab.cast_duration(a)), ab.cast_duration(a)]
 	elif _cast.visible and _cast.get_meta(&"interrupted", 0.0) <= 0.0:
 		_cast.visible = false
 	if _cast.get_meta(&"interrupted", 0.0) > 0.0:

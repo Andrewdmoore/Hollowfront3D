@@ -62,6 +62,8 @@ var attack_damage := 5.0
 var move_speed := 2.0
 var attack_range := 3.0
 var attack_interval := 1.0
+## "physical" (claws, rams: Armor reduces it) or "energy" (laser / acid shots); data damage_type, else by behavior.
+var damage_type := "physical"
 var preferred_range := 0.0
 var aggro_radius := 10.0
 var leash_range := 30.0
@@ -132,6 +134,7 @@ func _ready() -> void:
 	aggro_radius = float(data.get("aggro_radius", 10.0))
 	leash_range = float(data.get("leash_range", 30.0))
 	behavior = String(data.get("behavior", "melee"))
+	damage_type = String(data.get("damage_type", "physical" if behavior == "melee" else "energy"))
 	xp_reward = float(data.get("xp_reward", 10.0))
 	credit_reward_min = int(data.get("credit_reward_min", 1))
 	credit_reward_max = int(data.get("credit_reward_max", 3))
@@ -465,7 +468,7 @@ func _attack(target: Node3D) -> void:
 	var color := Color(1.0, 0.25, 0.15) if behavior == "melee" else Color(1.0, 0.7, 0.2)
 	CombatFX.tracer(get_tree().current_scene, from, to, color, 0.05 if enemy_type == "heavy_drone" else 0.03)
 	if target.has_method("take_damage"):
-		target.take_damage(attack_damage, enemy_name, self)
+		target.take_damage(attack_damage, enemy_name, self, damage_type)
 
 
 ## Ground creatures: play the Attack clip (sped up if the attack interval is shorter); the blow lands at the strike.
@@ -494,7 +497,7 @@ func _strike(target: Node3D) -> void:
 			return        # stepped out of reach during the wind-up
 		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.35, 0.2), 2.0, 0.3)
 	if target.has_method("take_damage"):
-		target.take_damage(attack_damage, enemy_name, self)
+		target.take_damage(attack_damage, enemy_name, self, damage_type)
 
 
 func _play_once(clip: String, speed := 1.0) -> void:

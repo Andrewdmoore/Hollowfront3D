@@ -83,7 +83,7 @@
 				"count": 1,
 				"item": {
 					"item_name": "Drone Memory Core",
-					"rarity": "uncommon",
+					"rarity": "field_tested",
 					"slot_type": "augment",
 					"power": 0.0,
 					"precision": 0.0,
@@ -168,7 +168,7 @@
 				"credits": 120,
 				"item": {
 					"item_name": "Salvaged Trinket",
-					"rarity": "uncommon",
+					"rarity": "field_tested",
 					"slot_type": "augment",
 					"power": 2.0,
 					"precision": 2.0,
@@ -208,7 +208,7 @@
 				"credits": 80,
 				"item": {
 					"item_name": "Tamsin's Stew",
-					"rarity": "common",
+					"rarity": "standard_issue",
 					"slot_type": "augment",
 					"power": 0.0,
 					"precision": 0.0,
@@ -651,7 +651,7 @@
 				"credits": 30,
 				"item": {
 					"item_name": "Pip's Spare Bobber",
-					"rarity": "common",
+					"rarity": "standard_issue",
 					"slot_type": "augment",
 					"power": 0.0,
 					"precision": 1.0,
@@ -687,7 +687,7 @@
 				"count": 1,
 				"item": {
 					"item_name": "Writhing Bait",
-					"rarity": "epic",
+					"rarity": "prototype",
 					"slot_type": "material",
 					"power": 0.0,
 					"precision": 0.0,
@@ -701,7 +701,8 @@
 				"credits": 300,
 				"item": {
 					"item_name": "Pip's Lucky Fishing Lure",
-					"rarity": "legendary",
+					"rarity": "relic",
+					"relic_effect": "siphon",
 					"slot_type": "tool",
 					"power": 0.0,
 					"precision": 3.0,

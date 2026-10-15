@@ -16,8 +16,6 @@ const COL_HOVER_ROW := Color(0.14, 0.135, 0.12, 0.9)
 const COL_SEL_ROW := Color(0.2, 0.16, 0.09, 0.95)
 const COL_GRP_BG := Color(0.05, 0.055, 0.06, 0.95)
 const COL_GRP_HOVER := Color(0.1, 0.11, 0.12, 0.95)
-const RARITY_COLORS := {"poor": Color(0.6, 0.6, 0.6), "common": Color(0.95, 0.95, 0.95), "uncommon": Color(0.3, 0.9, 0.3),
-	"rare": Color(0.3, 0.55, 1.0), "epic": Color(0.7, 0.35, 0.95), "legendary": Color(1.0, 0.55, 0.1)}
 const QUEST_GROUPS: Array = [
 	{"label": "Act 1: The Quiet Perimeter", "filter": "main"},
 	{"label": "Ashfall Station", "filter": "side"},
@@ -284,7 +282,7 @@ func _refresh_quest_detail() -> void:
 			_right_content.add_child(_label("  +%d Credits" % credits, 12, COL_TEXT))
 		if not item.is_empty():
 			_right_content.add_child(_label("  " + String(item.get("item_name", "Unknown Item")), 12,
-					RARITY_COLORS.get(String(item.get("rarity", "common")), COL_TEXT)))
+					Item.RARITY_COLORS.get(Item.rarity_from(item.get("rarity", "standard_issue")), COL_TEXT)))
 
 
 func _on_abandon_pressed() -> void:

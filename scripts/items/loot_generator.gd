@@ -1,11 +1,21 @@
 class_name LootGenerator
 extends RefCounted
-## Random loot (ported from the 2D project's loot_generator.gd): a DROP_CHANCE roll for a random piece of gear
-## scaled to the enemy's level, with weighted rarities, rarity name prefixes and stat bonuses. Primary weapons also get
-## damage range, attack speed and their type's stat bonus from data/gear_catalog.json weapon_rules (by the base name and
-## rarity), so every equippable weapon can auto-attack. 3D addition: roll() puts
-## together everything one kill leaves in its corpse -- Credits, the enemy type's loot_table materials
-## (data/enemy_types.json, ported from the 2D enemy_types.gd) and the gear roll -- as 2D _award_kill_rewards() did.
+## Random loot (ported from the 2D project's loot_generator.gd, reworked for Hollowfront's tiers): a DROP_CHANCE roll for
+## a random piece of gear at the enemy's level. 3D addition: roll() puts together everything one kill leaves in its
+## corpse -- Credits, the enemy type's loot_table materials (data/enemy_types.json) and the gear roll -- as 2D
+## _award_kill_rewards() did.
+##
+## A generated item (data/gear_catalog.json stat_budget, weapon_rules, relic_effects):
+##  - rarity: one of the five tiers by weight; Relics only drop at max level (data/classes.json max_level)
+##  - a stat budget = item level x per_level x the tier's mult: the primary attribute gets all of it, each secondary
+##    secondary_share of it. Standard-Issue: the primary only; Field-Tested: +1 secondary; Reclaimed: +2; Prototype: +2
+##    on a bigger budget; Relic: like Prototype, plus a special effect (and "of <effect>" in its name)
+##  - what it rolls depends on the slot / weapon type (profiles): guns Reflex + Critical Strike / Haste; melee weapons
+##    Might + Critical Strike / Armor; injectors and caster gear (neural links, implants, Focus Orbs) Synapse + a
+##    Healing Power profile ("Lifeline") or a Potency profile ("Blight"), sometimes both at reduced values
+##    ("Lifeblight"); armour pieces any primary, Armor by slot and a pool of secondaries; augments a primary and a pool
+##  - weapons also get damage range and attack speed: weapon_rules by type (Blade, Rifle ...), the Scrap Injector its
+##    catalog weapon_stats row
 
 ## Chance an enemy drops an item on death. Edit this to change drop rates.
 const DROP_CHANCE: float = 0.4
@@ -28,94 +38,134 @@ const BASE_NAMES: Dictionary = {
 	"boots": ["Boots", "Treads", "Sabatons", "Stompers"],
 	"implant": ["Cortex Implant", "Bio-Node", "Nerve Graft", "Stim Port"],
 	"augment": ["Augment Core", "Insignia", "Charm", "Rune"],
-	"primary_weapon": ["Blade", "Rifle", "Cannon", "Battle Axe", "Pulse Pistol"],
+	"primary_weapon": ["Blade", "Rifle", "Cannon", "Battle Axe", "Pulse Pistol", "Scrap Injector"],
 	"offhand": ["Buckler", "Focus Orb", "Shield Cell", "Sidearm"],
 }
 
+## Which stat profile (data/gear_catalog.json stat_budget.profiles) a slot / base name rolls.
+const ARMOR_SLOTS: Array[String] = ["headgear", "shoulders", "chestplate", "gloves", "belt", "legs", "boots"]
+const CASTER_SLOTS: Array[String] = ["neural_link", "implant"]
+const CASTER_BASES: Array[String] = ["Scrap Injector", "Focus Orb"]
+const GUN_BASES: Array[String] = ["Rifle", "Cannon", "Pulse Pistol", "Sidearm"]
+const MELEE_BASES: Array[String] = ["Blade", "Battle Axe"]
+const SHIELD_BASES: Array[String] = ["Buckler", "Shield Cell"]
+## The injector loot drop: the gear library's model and damage / speed rows.
+const INJECTOR_GEAR_ID := "scrap_injector"
+## Caster profile names in the item name.
+const PROFILE_NAMES := {"healing": "Lifeline", "potency": "Blight", "hybrid": "Lifeblight"}
+
 const RARITY_PREFIXES: Dictionary = {
-	Item.Rarity.POOR: ["Crude", "Worn", "Cracked"],
-	Item.Rarity.COMMON: ["Standard", "Issued", "Basic"],
-	Item.Rarity.UNCOMMON: ["Reinforced", "Sturdy", "Tuned"],
-	Item.Rarity.RARE: ["Advanced", "Hardened", "Precision"],
-	Item.Rarity.EPIC: ["Masterwork", "Pristine", "Superior"],
-	Item.Rarity.LEGENDARY: ["Mythic", "Ascendant", "Eternal"],
+	Item.Rarity.STANDARD_ISSUE: ["Standard", "Issued", "Salvaged"],
+	Item.Rarity.FIELD_TESTED: ["Field-Tested", "Tuned", "Reinforced"],
+	Item.Rarity.RECLAIMED: ["Reclaimed", "Hardened", "Restored"],
+	Item.Rarity.PROTOTYPE: ["Prototype", "Experimental", "Pristine"],
+	Item.Rarity.RELIC: ["Relic", "Ancient", "Ascendant"],
 }
 
-## Relative odds for each rarity (higher = more common). Edit these to retune drop odds.
-const RARITY_WEIGHTS: Dictionary = {
-	Item.Rarity.POOR: 10.0,
-	Item.Rarity.COMMON: 45.0,
-	Item.Rarity.UNCOMMON: 30.0,
-	Item.Rarity.RARE: 10.0,
-	Item.Rarity.EPIC: 4.0,
-	Item.Rarity.LEGENDARY: 1.0,
-}
 
-## Stat bonus multiplier applied per rarity tier, on top of the per-level base.
-const RARITY_STAT_MULTIPLIERS: Dictionary = {
-	Item.Rarity.POOR: 0.5,
-	Item.Rarity.COMMON: 1.0,
-	Item.Rarity.UNCOMMON: 1.5,
-	Item.Rarity.RARE: 2.0,
-	Item.Rarity.EPIC: 3.0,
-	Item.Rarity.LEGENDARY: 4.5,
-}
-
-## How many distinct stats get a bonus, by rarity.
-const RARITY_STAT_COUNT: Dictionary = {
-	Item.Rarity.POOR: 1,
-	Item.Rarity.COMMON: 1,
-	Item.Rarity.UNCOMMON: 2,
-	Item.Rarity.RARE: 2,
-	Item.Rarity.EPIC: 3,
-	Item.Rarity.LEGENDARY: 3,
-}
-
-const STAT_NAMES: Array[String] = ["power", "precision", "vitality", "synapse"]
-
-## Each point of enemy level adds this much to a stat bonus, before the rarity multiplier.
-const BASE_STAT_PER_LEVEL: float = 1.0
+## A tier by its stat_budget weight; Relic only when `level` is the max level.
+static func _roll_rarity(level: int) -> Item.Rarity:
+	var tiers: Dictionary = GearCatalog.stat_budget().get("tiers", {})
+	var pool: Array = []
+	var total := 0.0
+	for r in Item.RARITY_IDS:
+		if r == Item.Rarity.RELIC and level < PlayerStats.max_level():
+			continue
+		var w := float(tiers.get(Item.RARITY_IDS[r], {}).get("weight", 0.0))
+		pool.append([r, w])
+		total += w
+	var roll := randf() * total
+	for e in pool:
+		roll -= float(e[1])
+		if roll < 0.0:
+			return e[0]
+	return Item.Rarity.STANDARD_ISSUE
 
 
-## Builds a random item appropriate for an enemy of `enemy_level`.
-static func generate_item(enemy_level: int) -> Item:
+## Builds a random item for an enemy of `enemy_level` (`rarity` forces the tier, tests; -1 = roll; a Relic is only
+## ever made at max level), optionally in `slot` with base name `base`.
+static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "") -> Item:
+	var level := maxi(enemy_level, 1)
 	var item := Item.new()
-	item.slot_type = SLOT_TYPES[randi() % SLOT_TYPES.size()]
-	item.rarity = _roll_rarity()
+	item.slot_type = slot if slot != "" else SLOT_TYPES[randi() % SLOT_TYPES.size()]
+	var r: Item.Rarity = _roll_rarity(level) if rarity < 0 else rarity as Item.Rarity
+	if r == Item.Rarity.RELIC and level < PlayerStats.max_level():
+		r = Item.Rarity.PROTOTYPE
+	item.rarity = r
+	item.item_level = level
+	item.rolled_stats = true
+	var b: String = base if base != "" else String((BASE_NAMES[item.slot_type] as Array).pick_random())
+	var sb := GearCatalog.stat_budget()
+	var tier: Dictionary = sb.get("tiers", {}).get(item.get_rarity_id(), {})
+	var budget := level * float(sb.get("per_level", 1.0)) * float(tier.get("mult", 1.0))
+	var share := budget * float(sb.get("secondary_share", 0.7))
+	var count := int(tier.get("secondaries", 0))
+	var kind := _profile_kind(item.slot_type, b)
+	var prof: Dictionary = sb.get("profiles", {}).get(kind, {})
 
-	var prefixes: Array = RARITY_PREFIXES[item.rarity]
-	var base_names: Array = BASE_NAMES[item.slot_type]
-	item.item_name = "%s %s" % [prefixes[randi() % prefixes.size()], base_names[randi() % base_names.size()]]
-
-	var stat_count: int = RARITY_STAT_COUNT[item.rarity]
-	var multiplier: float = RARITY_STAT_MULTIPLIERS[item.rarity]
-
-	var available_stats: Array = STAT_NAMES.duplicate()
-	available_stats.shuffle()
-
-	for i in min(stat_count, available_stats.size()):
-		var bonus: float = round(max(1.0, enemy_level * BASE_STAT_PER_LEVEL * multiplier * randf_range(0.8, 1.2)))
-		item.set(available_stats[i], bonus)
-
+	# weapons: damage range + speed
 	if item.slot_type == "primary_weapon":
-		GearCatalog.apply_weapon_rule(item, GearCatalog.weapon_kind_for(item.item_name), enemy_level)
+		if b == "Scrap Injector":
+			item.gear_id = INJECTOR_GEAR_ID
+			item.apply_catalog_stats()
+		else:
+			GearCatalog.apply_weapon_rule(item, GearCatalog.weapon_kind_for(b), level)
+			for s in ["power", "precision", "vitality", "synapse"]:
+				item.set(s, 0.0)          # the budget below sets the primary
 
+	# primary attribute
+	var primary := String((prof.get("primary", ["vitality"]) as Array).pick_random())
+	item.set(primary, maxf(1.0, roundf(budget)))
+
+	# secondaries
+	var picked: Array[String] = []
+	var profile_word := ""
+	if kind == "caster" and count > 0:
+		var hybrid := count >= 2 and randf() < float(prof.get("hybrid_chance", 0.15))
+		if hybrid:
+			var scale := float(prof.get("hybrid_scale", 0.6))
+			item.healing_power = maxf(1.0, roundf(share * scale))
+			item.potency = maxf(1.0, roundf(share * scale))
+			picked.append_array(["healing_power", "potency"])
+			profile_word = PROFILE_NAMES.hybrid
+		else:
+			var which := "healing" if randf() < 0.5 else "potency"
+			var stat := String((prof.get(which, ["healing_power"]) as Array)[0])
+			item.set(stat, maxf(1.0, roundf(share)))
+			picked.append(stat)
+			profile_word = PROFILE_NAMES[which]
+	var pool: Array = (prof.get("secondaries", []) as Array).filter(func(x: String) -> bool: return not picked.has(x))
+	pool.shuffle()
+	while picked.size() < count and not pool.is_empty():
+		var stat := String(pool.pop_back())
+		item.set(stat, float(item.get(stat)) + maxf(1.0, roundf(share)))
+		picked.append(stat)
+
+	# armour pieces (and shields) carry Armor by slot
+	var slot_w := float(sb.get("armor_slots", {}).get(item.slot_type, 0.0))
+	if slot_w > 0.0 and (item.slot_type in ARMOR_SLOTS or b in SHIELD_BASES):
+		item.armor += maxf(1.0, roundf(level * float(sb.get("armor_per_level", 2.0)) * slot_w * float(tier.get("mult", 1.0))))
+
+	# name, Relic effect
+	var prefix := String((RARITY_PREFIXES[r] as Array).pick_random())
+	item.item_name = "%s %s%s" % [prefix, (profile_word + " ") if profile_word != "" else "", b]
+	if r == Item.Rarity.RELIC:
+		item.relic_effect = String(GearCatalog.relic_effect_ids().pick_random())
+		item.item_name += " " + String(GearCatalog.relic_effect(item.relic_effect).get("suffix", ""))
 	return item
 
 
-static func _roll_rarity() -> Item.Rarity:
-	var total: float = 0.0
-	for weight in RARITY_WEIGHTS.values():
-		total += weight
-
-	var roll: float = randf() * total
-	var cumulative: float = 0.0
-	for rarity in RARITY_WEIGHTS:
-		cumulative += RARITY_WEIGHTS[rarity]
-		if roll < cumulative:
-			return rarity
-
-	return Item.Rarity.COMMON
+## The stat profile for a slot / base name: gun, melee, caster, armor or trinket.
+static func _profile_kind(slot: String, base: String) -> String:
+	if base in CASTER_BASES or slot in CASTER_SLOTS:
+		return "caster"
+	if base in GUN_BASES:
+		return "gun"
+	if base in MELEE_BASES or base in SHIELD_BASES:
+		return "melee"
+	if slot in ARMOR_SLOTS:
+		return "armor"
+	return "trinket"
 
 
 ## What one kill of `enemy_type` at `level` leaves behind: {"credits": int, "items": Array[Item]}.

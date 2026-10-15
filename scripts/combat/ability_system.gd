@@ -25,7 +25,11 @@ extends Node
 ##    spells (effect_source weapon_muzzle / self: gun shots, Crush, Plasma Bash, Shockwave) start it if it's off. Out
 ##    of range / no line of sight warns once and keeps trying. A cast bar pauses a ranged weapon's swing timer until it
 ##    ends; a melee swing timer keeps running but the swing waits for the cast. Moving doesn't stop it.
-##  - heals add the caster's Healing Power (gear) to every amount
+##  - secondary stats (PlayerStats, from gear): Healing Power adds to heals, HoT ticks and absorb shields; Potency to
+##    tech / spell damage (DoT ticks and cast_hand damage); Haste shortens casts, the auto-attack interval, DoT / HoT
+##    tick intervals and the GCD (down to secondary_stats.gcd_floor); Critical Strike adds crit chance (damage and
+##    heals); Relic effects: echo (auto-attacks may strike twice), siphon (damage heals you), bulwark (stronger heals /
+##    shields), overclock (cast-bar abilities refund part of their cost)
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
 ## on_shot(target, is_ability, color, animation, effect_source), on_support(target, color, animation, effect_source)
 ## (effect_source: the ability's weapon_muzzle / cast_hand / self), get_rid(). Implemented
@@ -45,7 +49,9 @@ signal buffs_changed
 const SLOT_COUNT := 9
 const DEFAULT_SPREAD := 0.15
 ## Ability types whose amounts Healing Power adds to.
-const HEAL_TYPES: Array[String] = ["heal", "heal_over_time"]
+const HEAL_TYPES: Array[String] = ["heal", "heal_over_time", "absorb_shield"]
+## Ability types that deal damage (Potency adds to the tech ones: Ability.is_tech()).
+const DAMAGE_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time"]
 const GCD_DURATION := 1.0
 const CRIT_MULTIPLIER := 1.8
 const WORLD_LAYER := 1
@@ -78,6 +84,8 @@ var _hots: Array = []
 ## ability name -> seconds of cooldown left
 var _cd: Dictionary = {}
 var _auto_attack_timer := 0.0
+## Echo Strike extra hits so far (tests).
+var echo_strikes := 0
 var _out_of_range_notified := false
 
 
@@ -246,8 +254,11 @@ func weapon() -> Item:
 	return QuestLog.instance().gear.get_item("primary_weapon")
 
 
+## Line of sight from the caster's eyes (los_origin(); WoW checks from the head), not from the weapon: the animated
+## muzzle hangs by the leg in the idle gun pose, where a dune between it and the target would block a shot the
+## character can plainly see.
 func has_line_of_sight(target: Node) -> bool:
-	var from: Vector3 = caster.muzzle_position()
+	var from: Vector3 = caster.los_origin() if caster.has_method("los_origin") else caster.muzzle_position()
 	var to: Vector3 = target.aim_point() if target.has_method("aim_point") else (target as Node3D).global_position
 	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD_LAYER, [caster.get_rid()])
 	return caster.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
@@ -288,7 +299,7 @@ func is_melee() -> bool:
 ## Swing timer for the HUD: {"elapsed", "duration", "paused"} (duration 0 without a weapon).
 func swing_timer() -> Dictionary:
 	var w := weapon()
-	var dur := w.weapon_speed if w else 0.0
+	var dur := attack_interval()
 	return {"elapsed": minf(_auto_attack_timer, dur), "duration": dur, "paused": is_casting() and not is_melee()}
 
 
@@ -298,7 +309,7 @@ func start_auto_attack() -> void:
 		_out_of_range_notified = false
 		# first shot comes quickly instead of after a full weapon swing
 		var w := weapon()
-		_auto_attack_timer = maxf(_auto_attack_timer, (w.weapon_speed if w else 2.0) - 0.35)
+		_auto_attack_timer = maxf(_auto_attack_timer, (attack_interval() if w else 2.0) - 0.35)
 
 
 func stop_auto_attack() -> void:
@@ -323,7 +334,7 @@ func _process_auto_attack(delta: float) -> void:
 		stop_auto_attack()         # (also a friendly target: an NPC selected with a left-click)
 		return
 	var w := weapon()
-	if w == null or w.weapon_speed <= 0.0 or _auto_attack_timer < w.weapon_speed or is_casting():
+	if w == null or w.weapon_speed <= 0.0 or _auto_attack_timer < attack_interval() or is_casting():
 		return
 	var aa_range: float = float(caster.stats.class_data.get("auto_attack_range", 30.0))
 	var distance: float = caster.global_position.distance_to((target as Node3D).global_position)
@@ -347,6 +358,38 @@ func _process_auto_attack(delta: float) -> void:
 		amount *= CRIT_MULTIPLIER
 	caster.on_shot(target, false, Color(), "")
 	_damage(target, roundf(amount), is_crit)
+	var echo := _relic("echo")
+	if not echo.is_empty() and randf() < float(echo.get("chance", 0.2)) and Targeting.is_hostile(target) \
+			and not (target.has_method("is_dead") and target.is_dead()):
+		echo_strikes += 1                      # Echo Strike: the weapon strikes again at once
+		caster.on_shot(target, false, Color(), "")
+		_damage(target, roundf(amount), is_crit)
+
+
+## Seconds between auto-attacks: the weapon's speed, shortened by Haste.
+func attack_interval() -> float:
+	var w := weapon()
+	return w.weapon_speed / _haste() if w and w.weapon_speed > 0.0 else 0.0
+
+
+## A cast bar's length: the ability's cast time, shortened by Haste.
+func cast_duration(ability: Ability) -> float:
+	return ability.cast_time / _haste()
+
+
+## The global cooldown: GCD_DURATION shortened by Haste, never below secondary_stats.gcd_floor.
+func gcd_duration() -> float:
+	var floor_s := float(PlayerStats.secondary_table().get("gcd_floor", 0.75))
+	return maxf(GCD_DURATION / _haste(), floor_s)
+
+
+func _haste() -> float:
+	return caster.stats.haste_mult() if caster and caster.get("stats") and caster.stats.has_method("haste_mult") else 1.0
+
+
+## An equipped Relic effect's data ({} if none).
+func _relic(id: String) -> Dictionary:
+	return caster.stats.relic_effects.get(id, {}) if caster and caster.get("stats") and "relic_effects" in caster.stats else {}
 
 
 # ------------------------------------------------------------------ using abilities
@@ -389,7 +432,7 @@ func try_use_ability(index: int) -> bool:
 		if problem != "":
 			combat_warning.emit(problem)
 			return false
-	gcd_remaining = GCD_DURATION
+	gcd_remaining = gcd_duration()
 	if ability.cast_time > 0.0:
 		active_cast = {"ability": ability, "index": index, "target": target, "elapsed": 0.0}
 		cast_started.emit(ability)
@@ -417,7 +460,7 @@ func _process_cast(delta: float) -> void:
 	if _needs_enemy(ability) and not Targeting.is_hostile(active_cast.target):
 		interrupt_cast("Target lost")
 		return
-	if active_cast.elapsed < ability.cast_time:
+	if active_cast.elapsed < cast_duration(ability):
 		return
 	var cast := active_cast
 	active_cast = {}
@@ -433,6 +476,10 @@ func _process_cast(delta: float) -> void:
 		cast_interrupted.emit(ability, problem)
 		return
 	_dispatch(ability, cast.index, cast.target)
+	var oc := _relic("overclock")
+	if not oc.is_empty() and ability.cost > 0.0:
+		caster.resource.current = minf(caster.resource.current + ability.cost * float(oc.get("refund", 0.25)), caster.resource.maximum)
+		caster.resource.changed.emit(caster.resource.current, caster.resource.maximum)
 	cast_finished.emit(ability)
 
 
@@ -555,7 +602,8 @@ func _use_hot(ability: Ability, index: int, target: Node3D) -> void:
 	for i in range(_hots.size() - 1, -1, -1):
 		if _hots[i].target == target and _hots[i].ability.ability_name == ability.ability_name:
 			_hots.remove_at(i)
-	_hots.append({"target": target, "ability": ability, "tick_timer": 0.0, "remaining": ability.duration})
+	_hots.append({"target": target, "ability": ability, "tick_timer": 0.0, "remaining": ability.duration,
+		"tick_interval": ability.tick_interval / _haste()})
 	active_slot_buffs[index] = ability.duration
 	caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	buffs_changed.emit()
@@ -570,8 +618,8 @@ func _process_hots(delta: float) -> void:
 			continue
 		hot.remaining -= delta
 		hot.tick_timer += delta
-		if hot.tick_timer >= hot.ability.tick_interval - 0.0001:
-			hot.tick_timer -= hot.ability.tick_interval
+		if hot.tick_timer >= hot.tick_interval - 0.0001:
+			hot.tick_timer -= hot.tick_interval
 			var r := _scale_amount(hot.ability)
 			_heal(target, roundf(r.amount), r.is_crit)
 		if hot.remaining <= 0.0001:
@@ -635,7 +683,7 @@ func _use_dot(ability: Ability, index: int, target: Node) -> void:
 
 
 func _add_dot(ability: Ability, target: Node) -> void:
-	_dots.append({"target": target, "ability": ability, "tick_interval": ability.tick_interval, "tick_timer": 0.0,
+	_dots.append({"target": target, "ability": ability, "tick_interval": ability.tick_interval / _haste(), "tick_timer": 0.0,
 		"remaining": ability.duration, "ramp_multiplier": 1.0})
 
 
@@ -697,14 +745,19 @@ func notify_enemy_died(enemy: Node) -> void:
 # ------------------------------------------------------------------ shared
 
 ## Rolls `ability`'s amount (explicit range or +/-15%), scales it by the caster's stat (+1% per point), adds the
-## caster's Healing Power to heals (heal / heal_over_time ticks) and rolls the crit (x1.8): {"amount", "is_crit"}
-## (amount unrounded).
+## caster's Healing Power to heals / HoT ticks / absorb shields (Bulwark Matrix makes those 15% stronger) and Potency to
+## tech damage, and rolls the crit (x1.8; Critical Strike counts for heals too): {"amount", "is_crit"} (unrounded).
 func _scale_amount(ability: Ability) -> Dictionary:
 	var lo := ability.amount_min if ability.amount_min >= 0.0 else ability.amount * (1.0 - DEFAULT_SPREAD)
 	var hi := ability.amount_max if ability.amount_max >= 0.0 else ability.amount * (1.0 + DEFAULT_SPREAD)
 	var amount: float = randf_range(lo, hi) * (1.0 + caster.stats.stat(ability.damage_scaling) / 100.0)
 	if ability.type in HEAL_TYPES:
 		amount += caster.stats.healing_power
+		var bulwark := _relic("bulwark")
+		if not bulwark.is_empty():
+			amount *= 1.0 + float(bulwark.get("bonus", 0.15))
+	elif ability.type in DAMAGE_TYPES and ability.is_tech():
+		amount += caster.stats.potency
 	var is_crit := ability.guaranteed_crit or randf() < crit_chance()
 	if is_crit:
 		amount *= CRIT_MULTIPLIER
@@ -730,6 +783,9 @@ func _damage(target: Node, amount: float, is_crit: bool) -> void:
 	if target.has_method("take_damage"):
 		target.take_damage(amount, is_crit, caster)
 		caster.resource.on_damage_dealt()
+		var siphon := _relic("siphon")
+		if not siphon.is_empty() and caster.has_method("heal"):
+			caster.heal(amount * float(siphon.get("fraction", 0.08)))      # Nanite Siphon
 
 
 func _level() -> int:

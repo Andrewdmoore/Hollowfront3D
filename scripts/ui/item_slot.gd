@@ -125,9 +125,13 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	return null
 
 
-## The tooltip body for `item` (also used by the loot window rows).
+## The tooltip body for `item` (also used by the loot window rows): slot and rarity, item level, weapon damage / speed /
+## DPS, every stat (secondary ratings with what they're worth at your level), a Relic's effect, then -- for gear that
+## isn't the equipped piece -- the difference from what's equipped in that slot (green better, red worse).
 static func tooltip_for(it: Item, hint := "") -> Control:
 	var lines: Array = [["%s  ·  %s" % [it.get_slot_type_name(), it.get_rarity_name()], UIKit.TEXT_DIM]]
+	if it.item_level > 0:
+		lines.append(["Item Level %d" % it.item_level, UIKit.AMBER_DIM])
 	if it.is_consumable() and it.effect_type == "heal":
 		lines.append(["Restores %.0f HP" % it.effect_amount, UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])
@@ -135,17 +139,70 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 		var r := it.damage_range()
 		lines.append(["%.0f - %.0f Damage      Speed %.2f" % [r.x, r.y, it.weapon_speed], UIKit.TEXT])
 		lines.append(["(%.1f damage per second)" % it.dps(), UIKit.TEXT_DIM])
-	var bonuses := it.get_stat_bonuses()
-	for stat_name in bonuses:
-		if stat_name in ["Weapon Damage", "Attack Speed"]:
+	var level := _player_level()
+	for s in Item.ALL_STATS:
+		var v := float(it.get(s))
+		if v == 0.0:
 			continue
-		lines.append(["+%.0f %s" % [bonuses[stat_name], stat_name], UIKit.CYAN])
+		lines.append(["+%.0f %s%s" % [v, stat_label(s), _stat_worth(s, v, level)], UIKit.CYAN if s in ["power", "precision", "vitality", "synapse"] else UIKit.HEALTH.lightened(0.2)])
+	if it.relic_effect != "":
+		var fx := GearCatalog.relic_effect(it.relic_effect)
+		lines.append(["Relic: %s -- %s" % [fx.get("name", it.relic_effect), fx.get("text", "")], Item.RARITY_COLORS[Item.Rarity.RELIC]])
+	var cmp := compare_lines(it)
+	if not cmp.is_empty():
+		var eq := QuestLog.instance().gear.get_item(it.slot_type)
+		lines.append(["vs equipped %s:" % (eq.item_name if eq else "(empty slot)"), UIKit.TEXT_DIM])
+		lines.append_array(cmp)
 	if it.is_stackable() and it.stack_count > 1:
 		lines.append(["Stack: %d / %d" % [it.stack_count, it.get_max_stack()], UIKit.TEXT])
 	lines.append(["Sell: %d Credits" % it.get_sell_value(), UIKit.AMBER_DIM])
 	if hint != "":
 		lines.append([hint, UIKit.TEXT_DIM])
 	return tooltip_lines(it.item_name, it.get_rarity_color(), lines)
+
+
+## "Might" / "Critical Strike" for a stat id.
+static func stat_label(stat_id: String) -> String:
+	return Item.SECONDARY_NAMES.get(stat_id, PlayerStats.attribute_name(stat_id))
+
+
+## [text, colour] lines: how `it` differs from the equipped item in its slot, per stat and DPS (green = gain, red =
+## loss); none for non-gear, or the equipped item itself.
+static func compare_lines(it: Item) -> Array:
+	var out: Array = []
+	if not it.is_gear() or it.is_consumable():
+		return out
+	var eq := QuestLog.instance().gear.get_item(it.slot_type)
+	if eq == it:
+		return out
+	var level := _player_level()
+	for s in Item.ALL_STATS:
+		var d := float(it.get(s)) - (float(eq.get(s)) if eq else 0.0)
+		if absf(d) >= 0.5:
+			out.append(["%+.0f %s%s" % [d, stat_label(s), _stat_worth(s, d, level, true)], UIKit.HEALTH if d > 0.0 else UIKit.HEALTH_ENEMY])
+	if it.weapon_speed > 0.0 or (eq and eq.weapon_speed > 0.0):
+		var dd := it.dps() - (eq.dps() if eq else 0.0)
+		if absf(dd) >= 0.05:
+			out.append(["%+.1f damage per second" % dd, UIKit.HEALTH if dd > 0.0 else UIKit.HEALTH_ENEMY])
+	return out
+
+
+## " (+3.1%)" for a rating at `level` (Armor: physical reduction), "" for flat stats.
+static func _stat_worth(stat_id: String, rating: float, level: int, signed := false) -> String:
+	var pct := 0.0
+	match stat_id:
+		"haste", "crit", "recovery":
+			pct = PlayerStats.rating_to_percent(stat_id, rating, level)
+		"armor":
+			pct = signf(rating) * PlayerStats.armor_to_reduction(absf(rating), level) * 100.0
+		_:
+			return ""
+	return (" (%+.1f%%)" if signed else " (%.1f%%)") % pct
+
+
+static func _player_level() -> int:
+	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group(&"player")
+	return int(p.stats.level) if p and p.get("stats") else 1
 
 
 ## A title in `color` over [text, colour] lines, sized for 1080p.

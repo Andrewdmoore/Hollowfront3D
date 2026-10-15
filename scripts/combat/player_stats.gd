@@ -4,7 +4,10 @@ extends RefCounted
 ## total XP (2D curve: 100 * level XP per level); each primary attribute = class base + growth * (level - 1) + gear
 ## (Equipment.get_bonus()); derived: max_health = base_health + Vitality * 5, crit chance = Reflex / 500, the class
 ## resource's max (+ Synapse when it scales_with_synapse), +1% damage per point of an ability's scaling stat, and
-## Healing Power (gear) added flat to every heal.
+## Healing Power (gear) added flat to every heal. Secondary stats from gear (data/classes.json secondary_stats): Potency
+## and Healing Power are flat; Haste, Critical Strike and Recovery ratings become percentages and Armor a physical damage
+## reduction, all worth less per point as the level rises; Relic effects come from the equipped Relics. Levels stop at
+## max_level.
 ## Internal stat ids are 2D's (power / precision / vitality / synapse); players see the 2D names (Might / Reflex /
 ## Vitality / Synapse, data/classes.json attribute_names). Class data from data/classes.json.
 
@@ -20,8 +23,17 @@ var precision := 0.0
 var vitality := 0.0
 var synapse := 0.0
 var max_health := 100.0
-## Flat amount added to every heal (gear: Item.healing_power, e.g. the Scrap Injector's rarity rows).
+## Flat amount added to every heal and absorb shield (gear: Item.healing_power, e.g. the Scrap Injector's rarity rows).
 var healing_power := 0.0
+## Flat amount added to tech / spell damage (gear: Item.potency).
+var potency := 0.0
+## Gear ratings (see haste_pct() / crit_pct() / recovery_pct() / armor_reduction()).
+var haste_rating := 0.0
+var crit_rating := 0.0
+var recovery_rating := 0.0
+var armor := 0.0
+## Equipped Relics' effects: id -> its data/gear_catalog.json relic_effects entry (each counts once).
+var relic_effects: Dictionary = {}
 ## The class resource's max (Focus / Rage / Energy).
 var resource_max := 100.0
 ## stat id -> bonus from equipped gear (as last recomputed)
@@ -35,6 +47,31 @@ static func class_table() -> Dictionary:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CLASSES))
 		_classes = parsed if parsed is Dictionary else {}
 	return _classes
+
+
+## The level cap (data/classes.json max_level).
+static func max_level() -> int:
+	return int(class_table().get("max_level", 10))
+
+
+## data/classes.json secondary_stats (conversions).
+static func secondary_table() -> Dictionary:
+	return class_table().get("secondary_stats", {})
+
+
+## A Haste / Critical Strike / Recovery rating as a percentage at `lvl`: rating / (rating_per_percent + per_level x
+## (lvl - 1)).
+static func rating_to_percent(stat_id: String, rating: float, lvl: int) -> float:
+	var c: Dictionary = secondary_table().get(stat_id, {})
+	return rating / maxf(float(c.get("rating_per_percent", 1.0)) + float(c.get("per_level", 0.0)) * (lvl - 1), 0.01)
+
+
+## Armor -> fraction of physical damage removed at `lvl`: armor / (armor + constant + per_level x lvl), capped.
+static func armor_to_reduction(armor_value: float, lvl: int) -> float:
+	var c: Dictionary = secondary_table().get("armor", {})
+	if armor_value <= 0.0:
+		return 0.0
+	return minf(armor_value / (armor_value + float(c.get("constant", 40.0)) + float(c.get("per_level", 12.0)) * lvl), float(c.get("cap", 0.75)))
 
 
 ## "Might" for "power" etc.
@@ -52,7 +89,7 @@ func _init(id := "operator") -> void:
 static func level_for_xp(total_xp: float) -> int:
 	var lvl := 1
 	var rest := total_xp
-	while rest >= 100.0 * lvl:
+	while rest >= 100.0 * lvl and lvl < max_level():
 		rest -= 100.0 * lvl
 		lvl += 1
 	return lvl
@@ -84,6 +121,16 @@ func recompute(total_xp: float, gear: Equipment = null) -> bool:
 		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s])
 	max_health = float(class_data.get("base_health", 100.0)) + vitality * 5.0
 	healing_power = gear.get_bonus("healing_power") if gear else 0.0
+	potency = gear.get_bonus("potency") if gear else 0.0
+	haste_rating = gear.get_bonus("haste") if gear else 0.0
+	crit_rating = gear.get_bonus("crit") if gear else 0.0
+	recovery_rating = gear.get_bonus("recovery") if gear else 0.0
+	armor = gear.get_bonus("armor") if gear else 0.0
+	relic_effects.clear()
+	if gear:
+		for it: Item in gear.slots.values():
+			if it and it.relic_effect != "" and not GearCatalog.relic_effect(it.relic_effect).is_empty():
+				relic_effects[it.relic_effect] = GearCatalog.relic_effect(it.relic_effect)
 	var res := resource_data()
 	resource_max = float(res.get("max", 100.0)) + (synapse if res.get("scales_with_synapse", false) else 0.0)
 	return level != old
@@ -93,9 +140,34 @@ func stat(stat_name: String) -> float:
 	return float(get(stat_name)) if stat_name in STATS else 0.0
 
 
-## Base crit chance from Reflex (buffs add on top, AbilitySystem.crit_chance()).
+## Base crit chance: Reflex plus Critical Strike rating (buffs add on top, AbilitySystem.crit_chance()).
 func crit_chance() -> float:
-	return precision * CRIT_PER_PRECISION
+	return precision * CRIT_PER_PRECISION + crit_pct() / 100.0
+
+
+## Haste % (casts, auto-attack, DoT / HoT ticks, GCD).
+func haste_pct() -> float:
+	return rating_to_percent("haste", haste_rating, level)
+
+
+## Critical Strike % from gear rating (damage and heals).
+func crit_pct() -> float:
+	return rating_to_percent("crit", crit_rating, level)
+
+
+## Recovery % (resource regeneration).
+func recovery_pct() -> float:
+	return rating_to_percent("recovery", recovery_rating, level)
+
+
+## Fraction of physical damage Armor removes.
+func armor_reduction() -> float:
+	return armor_to_reduction(armor, level)
+
+
+## Haste as a speed multiplier (1.2 = 20% faster).
+func haste_mult() -> float:
+	return 1.0 + haste_pct() / 100.0
 
 
 func resource_data() -> Dictionary:

@@ -1,25 +1,54 @@
 {
-	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five gear tiers, keyed by id, each mapped to the item rarity it shows for (Item.Rarity names: Poor and Common show as Standard-Issue); both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per item rarity name -- poor .. legendary -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\" (later: armour pieces replacing a body region of the modular character). Items reference an entry with their gear_id.",
+	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\" (later: armour pieces replacing a body region of the modular character). Items reference an entry with their gear_id.",
 	"attach": {
 		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
+	"stat_budget": {
+		"_about": "LootGenerator's stat budget for generated gear (every slot): budget = item level x per_level x the tier's mult. The primary attribute gets the whole budget, each secondary secondary_share of it. Tiers: secondaries = how many secondary stats it rolls (Standard-Issue: the primary only). Profiles say which stats a kind of gear rolls (by slot / weapon type): primary (one of), secondaries (the pool); caster gear first rolls a healing or a potency profile (hybrid_chance: both, at hybrid_scale of the value), named for it (healing: Lifeline, potency: Blight, hybrid: Lifeblight). armor: armour pieces also carry Armor = item level x armor_per_level x the slot's weight x the tier's mult. Relics drop only at max_level (data/classes.json) and always roll one relic_effects entry.",
+		"per_level": 1.0,
+		"secondary_share": 0.7,
+		"tiers": {
+			"standard_issue": {"mult": 1.0, "secondaries": 0, "weight": 55},
+			"field_tested": {"mult": 1.3, "secondaries": 1, "weight": 30},
+			"reclaimed": {"mult": 1.6, "secondaries": 2, "weight": 10},
+			"prototype": {"mult": 2.3, "secondaries": 2, "weight": 4},
+			"relic": {"mult": 2.8, "secondaries": 2, "weight": 3}
+		},
+		"profiles": {
+			"gun": {"primary": ["precision"], "secondaries": ["crit", "haste"]},
+			"melee": {"primary": ["power"], "secondaries": ["crit", "armor"]},
+			"caster": {"primary": ["synapse"], "healing": ["healing_power"], "potency": ["potency"], "secondaries": ["haste", "crit", "recovery"], "hybrid_chance": 0.15, "hybrid_scale": 0.6},
+			"armor": {"primary": ["power", "precision", "vitality", "synapse"], "secondaries": ["crit", "haste", "recovery", "armor"]},
+			"trinket": {"primary": ["power", "precision", "vitality", "synapse"], "secondaries": ["crit", "haste", "recovery"]}
+		},
+		"armor_per_level": 2.0,
+		"armor_slots": {"headgear": 0.8, "shoulders": 0.8, "chestplate": 1.4, "gloves": 0.6, "belt": 0.5, "legs": 1.2, "boots": 0.7, "offhand": 1.0}
+	},
+	"relic_effects": {
+		"_about": "One per Relic (unique: the same effect from two Relics counts once). Ids are stored on the item (relic_effect); AbilitySystem / the player apply them.",
+		"echo": {"name": "Echo Strike", "suffix": "of Echoes", "chance": 0.2, "text": "Auto-attacks have a 20% chance to strike again at once."},
+		"siphon": {"name": "Nanite Siphon", "suffix": "of the Siphon", "fraction": 0.08, "text": "8% of the damage you deal heals you."},
+		"bulwark": {"name": "Bulwark Matrix", "suffix": "of the Bulwark", "bonus": 0.15, "text": "Your heals and absorb shields are 15% stronger."},
+		"overclock": {"name": "Overclock", "suffix": "of Overclocking", "refund": 0.25, "text": "Abilities with a cast bar refund 25% of their cost when they land."},
+		"aegis": {"name": "Aegis Plating", "suffix": "of the Aegis", "reduction": 0.1, "text": "Physical damage you take is reduced by a further 10%."}
+	},
 	"weapon_rules": {
 		"_about": "Stats for weapons that aren't catalog items (LootGenerator drops: Blade, Rifle, ...; Item.from_dict fills old statless drops the same way). By weapon type (the base name, the last words of the item name; unknown names use default): weapon_type (melee / ranged), weapon_speed (s), damage_min / damage_max at level 1 plus damage_per_level for each level above, and stat, the bonus every weapon of the type carries (power = +Might melee, precision = +Reflex guns, synapse = injectors). Rarity scales the damage (rarity_damage) and the stat bonus (level x rarity_stat, at least 1).",
-		"rarity_damage": {"poor": 0.8, "common": 1.0, "uncommon": 1.2, "rare": 1.45, "epic": 1.75, "legendary": 2.2},
-		"rarity_stat": {"poor": 0.5, "common": 1.0, "uncommon": 1.5, "rare": 2.0, "epic": 3.0, "legendary": 4.5},
+		"rarity_damage": {"standard_issue": 1.0, "field_tested": 1.2, "reclaimed": 1.45, "prototype": 1.75, "relic": 2.2},
+		"rarity_stat": {"standard_issue": 1.0, "field_tested": 1.5, "reclaimed": 2.0, "prototype": 3.0, "relic": 4.5},
 		"types": {
 			"Blade": {"weapon_type": "melee", "weapon_speed": 2.4, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "power"},
 			"Battle Axe": {"weapon_type": "melee", "weapon_speed": 3.4, "damage_min": 7, "damage_max": 11, "damage_per_level": 0.8, "stat": "power"},
 			"Pulse Pistol": {"weapon_type": "ranged", "weapon_speed": 2.2, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "precision"},
 			"Rifle": {"weapon_type": "ranged", "weapon_speed": 3.0, "damage_min": 8, "damage_max": 11, "damage_per_level": 0.75, "stat": "precision"},
 			"Cannon": {"weapon_type": "ranged", "weapon_speed": 3.6, "damage_min": 10, "damage_max": 15, "damage_per_level": 0.9, "stat": "precision"},
+			"Injector": {"weapon_type": "ranged", "weapon_speed": 2.8, "damage_min": 3, "damage_max": 5, "damage_per_level": 0.4, "stat": "synapse"},
 			"default": {"weapon_type": "ranged", "weapon_speed": 2.6, "damage_min": 5, "damage_max": 7, "damage_per_level": 0.55, "stat": "precision"}
 		}
 	},
 	"rarities": {
 		"standard_issue": {
 			"display_name": "Standard-Issue",
-			"item_rarities": ["poor", "common"],
 			"ui_color": [0.85, 0.85, 0.85],
 			"look": "plain worn scrap: no colour, dead lights",
 			"body": {"tint": [1.0, 1.0, 1.0], "roughness_scale": 1.0, "metallic_scale": 1.0},
@@ -28,7 +57,6 @@
 		},
 		"field_tested": {
 			"display_name": "Field-Tested",
-			"item_rarities": ["uncommon"],
 			"ui_color": [0.3, 0.85, 0.3],
 			"look": "green trim, a dim status light",
 			"body": {"tint": [1.0, 1.0, 1.0], "roughness_scale": 0.95, "metallic_scale": 1.0},
@@ -37,7 +65,6 @@
 		},
 		"reclaimed": {
 			"display_name": "Reclaimed",
-			"item_rarities": ["rare"],
 			"ui_color": [0.3, 0.55, 0.95],
 			"look": "blue trim, cleaner brighter metal",
 			"body": {"tint": [1.18, 1.22, 1.3], "roughness_scale": 0.6, "metallic_scale": 1.35},
@@ -46,7 +73,6 @@
 		},
 		"prototype": {
 			"display_name": "Prototype",
-			"item_rarities": ["epic"],
 			"ui_color": [0.7, 0.3, 0.9],
 			"look": "purple glowing tech accents",
 			"body": {"tint": [0.9, 0.88, 1.0], "roughness_scale": 0.55, "metallic_scale": 1.3},
@@ -55,7 +81,6 @@
 		},
 		"relic": {
 			"display_name": "Relic",
-			"item_rarities": ["legendary"],
 			"ui_color": [1.0, 0.6, 0.1],
 			"look": "ancient bronze tech, orange glow",
 			"body": {"tint": [1.0, 0.78, 0.52], "roughness_scale": 0.7, "metallic_scale": 1.4},
@@ -71,12 +96,11 @@
 			"model": "res://assets/gear/weapons/scrap_pistol.glb",
 			"attach": {"rule": "weapon"},
 			"weapon_stats": {
-				"poor": {"damage_min": 6, "damage_max": 8, "weapon_speed": 2.6, "precision": 1},
-				"common": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.5, "precision": 2},
-				"uncommon": {"damage_min": 9, "damage_max": 12, "weapon_speed": 2.4, "precision": 4},
-				"rare": {"damage_min": 11, "damage_max": 15, "weapon_speed": 2.3, "precision": 7},
-				"epic": {"damage_min": 14, "damage_max": 19, "weapon_speed": 2.2, "precision": 11},
-				"legendary": {"damage_min": 18, "damage_max": 24, "weapon_speed": 2.1, "precision": 16}
+				"standard_issue": {"damage_min": 6, "damage_max": 8, "weapon_speed": 2.6, "precision": 1},
+				"field_tested": {"damage_min": 9, "damage_max": 12, "weapon_speed": 2.4, "precision": 4},
+				"reclaimed": {"damage_min": 11, "damage_max": 15, "weapon_speed": 2.3, "precision": 7},
+				"prototype": {"damage_min": 14, "damage_max": 19, "weapon_speed": 2.2, "precision": 11},
+				"relic": {"damage_min": 18, "damage_max": 24, "weapon_speed": 2.1, "precision": 16}
 			},
 			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
 		},
@@ -88,12 +112,11 @@
 			"held_prop": "baton",
 			"weapon_type": "melee",
 			"weapon_stats": {
-				"poor": {"damage_min": 4, "damage_max": 6, "weapon_speed": 2.8, "power": 1},
-				"common": {"damage_min": 5, "damage_max": 8, "weapon_speed": 2.7, "power": 2},
-				"uncommon": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.6, "power": 4},
-				"rare": {"damage_min": 9, "damage_max": 13, "weapon_speed": 2.5, "power": 7},
-				"epic": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.4, "power": 11},
-				"legendary": {"damage_min": 16, "damage_max": 22, "weapon_speed": 2.3, "power": 16}
+				"standard_issue": {"damage_min": 4, "damage_max": 6, "weapon_speed": 2.8, "power": 1},
+				"field_tested": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.6, "power": 4},
+				"reclaimed": {"damage_min": 9, "damage_max": 13, "weapon_speed": 2.5, "power": 7},
+				"prototype": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.4, "power": 11},
+				"relic": {"damage_min": 16, "damage_max": 22, "weapon_speed": 2.3, "power": 16}
 			},
 			"rarities": []
 		},
@@ -104,12 +127,11 @@
 			"model": "res://assets/gear/weapons/scrap_injector.glb",
 			"attach": {"rule": "weapon"},
 			"weapon_stats": {
-				"poor": {"damage_min": 3, "damage_max": 5, "weapon_speed": 3.0, "synapse": 1, "healing_power": 0},
-				"common": {"damage_min": 4, "damage_max": 6, "weapon_speed": 2.9, "synapse": 2, "healing_power": 2},
-				"uncommon": {"damage_min": 5, "damage_max": 8, "weapon_speed": 2.8, "synapse": 4, "healing_power": 5},
-				"rare": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.7, "synapse": 7, "healing_power": 9},
-				"epic": {"damage_min": 9, "damage_max": 13, "weapon_speed": 2.6, "synapse": 11, "healing_power": 14},
-				"legendary": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.5, "synapse": 16, "healing_power": 20}
+				"standard_issue": {"damage_min": 3, "damage_max": 5, "weapon_speed": 3.0, "synapse": 1, "healing_power": 0},
+				"field_tested": {"damage_min": 5, "damage_max": 8, "weapon_speed": 2.8, "synapse": 4, "healing_power": 5},
+				"reclaimed": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.7, "synapse": 7, "healing_power": 9},
+				"prototype": {"damage_min": 9, "damage_max": 13, "weapon_speed": 2.6, "synapse": 11, "healing_power": 14},
+				"relic": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.5, "synapse": 16, "healing_power": 20}
 			},
 			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
 		}
