@@ -1,7 +1,7 @@
 ## Shared helpers for Hollowfront gear builds (tools/blender/gear/build_<id>.py). See README.md next to this file.
 ##
 ##  - paths: the repo, assets/gear/<category>/, data/gear_catalog.json, the palette atlas (assets/textures)
-##  - materials: the three gear slots every item uses -- GEAR_Body (worn metal on the shared palette atlas
+##  - materials: the three gear slots every item uses (+ the optional fixed GEAR_Fluid / GEAR_Glass) -- GEAR_Body (worn metal on the shared palette atlas
 ##    T_Outpost_Atlas + its MR map), GEAR_Trim (flat accent strips), GEAR_Glow (lights / cells) -- and per-rarity
 ##    copies of them (GEAR_Body.relic ...) built from the catalog's rarity table, for Blender previews
 ##  - GearBuilder: primitives (boxes, cylinders, wedges) into ONE mesh with a material slot per part, atlas UVs
@@ -24,6 +24,10 @@ ATLAS_MR = os.path.join(REPO, "assets", "textures", "T_Outpost_Atlas_MR.png")
 CATEGORIES = ["weapons", "headgear", "shoulders", "back", "chest", "legs", "boots"]
 SLOTS = ["GEAR_Body", "GEAR_Trim", "GEAR_Glow"]
 BODY, TRIM, GLOW = range(3)
+## Optional fixed slots after the three rarity slots (same order): an item's own look that rarity never changes --
+## GEAR_Fluid (an emissive liquid, e.g. the Scrap Injector's green vials) and GEAR_Glass (translucent glass).
+FIXED_SLOTS = ["GEAR_Fluid", "GEAR_Glass"]
+FLUID, GLASS = 3, 4
 
 # Asset Browser catalogs (assets/gear/blender_assets.cats.txt): fixed UUIDs, one per category.
 CAT_UUIDS = {
@@ -149,6 +153,25 @@ def base_materials():
     std = catalog()["rarities"]["standard_issue"]
     return [body_material("GEAR_Body"), flat_material("GEAR_Trim", std["trim"]["color"], std["trim"]["roughness"], std["trim"]["metallic"]),
             flat_material("GEAR_Glow", std["glow"]["color"], 0.4, 0.0, std["glow"]["color"], std["glow"]["energy"])]
+
+
+def fluid_material(color, energy=1.0, base_scale=0.35):
+    """GEAR_Fluid: a glowing liquid that keeps its colour in every rarity (a darker base under the emission, so it
+    reads as coloured, not white, once the glow blooms)."""
+    return flat_material("GEAR_Fluid", tuple(c * base_scale for c in color), 0.15, 0.0, color, energy)
+
+
+def glass_material(color=(0.78, 0.95, 0.88), alpha=0.3):
+    """GEAR_Glass: clear-ish glass, alpha-blended (glTF alphaMode BLEND), the same in every rarity."""
+    m = flat_material("GEAR_Glass", color, 0.05, 0.0)
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Alpha"].default_value = alpha
+    try:
+        m.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        m.blend_method = "BLEND"
+    m.use_backface_culling = False
+    return m
 
 
 def rarity_materials(rarity):

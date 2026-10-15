@@ -1,5 +1,5 @@
 {
-	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty; gear_id: its model in data/gear_catalog.json), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Per class also: move_speed (2D px/s; the Operator's 310 is the 3D baseline run speed), held_item ([item.*] in data/npc_roster.cfg), idle_combat (combat stance clip) and attack_animation (shoot / melee: the auto-attack and default ability animation; an ability's own animation, e.g. cast, overrides it). The Soldier / Corpsman spec routes (Vanguard, Starblade, Biosmith, Plaguebringer) and their abilities come with the talent port.",
+	"_about": "Player classes, ported from the 2D project's classes.gd. A class is data only: display_name, color, base_health, resource (Rage / Energy / Focus: name, color, max, start_fraction, refill_type \"regen\" (regen_rate per second) or \"build\" (build_on_damage_dealt / build_on_damage_taken, then decay_rate per second after decay_delay seconds out of combat), scales_with_synapse adds Synapse to max), stat_base + stat_growth per level (power / precision / vitality / synapse, shown as Might / Reflex / Vitality / Synapse), starter_weapon (an Item equipped in primary_weapon when that slot is empty; gear_id: its model in data/gear_catalog.json), auto_attack_range (m) and auto_attack_scaling, and abilities (scripts/combat/ability.gd fields; unlock_level gates them; train_cost is kept for the trainer port). Formulas as 2D: stat = base + growth * (level - 1) + gear; max_health = base_health + vitality * 5; damage = roll * (1 + scaling stat / 100); crit chance = precision / 500 (+ buffs), crits x1.8. 2D distances are pixels: converted at 12 px per metre (cast_range, aoe_radius, auto_attack_range). Per class also: move_speed (2D px/s; the Operator's 310 is the 3D baseline run speed), held_item ([item.*] in data/npc_roster.cfg: the prop held when the weapon has no gear_id model), idle_combat (combat stance clip), attack_animation (shoot / melee: the auto-attack and default ability animation; an ability's own animation, e.g. cast, overrides it; shoot on a support ability = aim the weapon and beam from its muzzle), projectile (optional, shoot only: type \"dart\" fires a glowing dart of color from the weapon's Socket_Muzzle instead of a tracer) and beam_color (optional: the colour of heal / buff beams from the muzzle; else the ability's icon_color). The Soldier / Corpsman spec routes (Vanguard, Starblade, Biosmith, Plaguebringer) and their abilities come with the talent port.",
 	"attribute_names": {"power": "Might", "precision": "Reflex", "vitality": "Vitality", "synapse": "Synapse"},
 	"operator": {
 		"display_name": "Operator",
@@ -183,11 +183,12 @@
 		"color": [0.35, 0.85, 0.45],
 		"base_health": 140.0,
 		"move_speed": 300.0,
-		"held_item": "medstaff",
-		"idle_combat": "Idle_Sword",
-		"attack_animation": "melee",
-		"auto_attack_range": 6.7,
-		"auto_attack_scaling": "power",
+		"idle_combat": "Idle_Gun",
+		"attack_animation": "shoot",
+		"projectile": {"type": "dart", "color": [0.35, 1.0, 0.4]},
+		"beam_color": [0.35, 1.0, 0.45],
+		"auto_attack_range": 25.0,
+		"auto_attack_scaling": "synapse",
 		"resource": {
 			"name": "Energy",
 			"color": [0.3, 0.55, 0.95],
@@ -200,9 +201,10 @@
 		"stat_base": {"power": 6.0, "precision": 6.0, "vitality": 9.0, "synapse": 14.0},
 		"stat_growth": {"power": 0.7, "precision": 0.7, "vitality": 1.0, "synapse": 2.0},
 		"starter_weapon": {
-			"item_name": "Scrap MedStaff",
-			"weapon_speed": 3.2,
-			"weapon_damage": 3.0,
+			"item_name": "Scrap Injector",
+			"gear_id": "scrap_injector",
+			"weapon_speed": 2.8,
+			"weapon_damage": 4.0,
 			"synapse": 1.0
 		},
 		"abilities": [
@@ -218,7 +220,7 @@
 				"cooldown": 1.5,
 				"cast_time": 1.5,
 				"cost": 20.0,
-				"animation": "cast",
+				"animation": "shoot",
 				"description": "Channel a focused stream of healing nanobots at an ally. Requires a 1.5 second channel."
 			},
 			{
@@ -246,7 +248,7 @@
 				"cast_range": 25.0,
 				"cooldown": 2.0,
 				"cost": 15.0,
-				"animation": "cast",
+				"animation": "shoot",
 				"description": "Fire a concentrated energy pulse at an enemy."
 			},
 			{
@@ -263,7 +265,7 @@
 				"cast_range": 25.0,
 				"cooldown": 10.0,
 				"cost": 25.0,
-				"animation": "cast",
+				"animation": "shoot",
 				"description": "Bathe an ally in a regenerative nanofield, restoring health every second for 6 seconds."
 			},
 			{
@@ -277,7 +279,7 @@
 				"duration": 6.0,
 				"cast_range": 29.2,
 				"cooldown": 15.0,
-				"animation": "cast",
+				"animation": "shoot",
 				"description": "Inject combat stimulants into an ally, boosting their movement speed by 30% for 6 seconds."
 			}
 		]

@@ -1,7 +1,7 @@
 class_name CombatFX
 extends RefCounted
-## Small one-off combat visuals: shot tracers with a muzzle flash, hit sparks, and the drone death burst
-## (sparks + smoke). Everything frees itself.
+## Small one-off combat visuals: shot tracers with a muzzle flash, glowing darts, hit sparks, and the drone death
+## burst (sparks + smoke). Everything frees itself.
 
 static var _spark_tex: GradientTexture2D
 
@@ -11,6 +11,7 @@ static func tracer(parent: Node, from: Vector3, to: Vector3, color: Color, width
 	if len < 0.05 or parent == null:
 		return
 	var mi := MeshInstance3D.new()
+	mi.name = "Tracer"
 	var box := BoxMesh.new()
 	box.size = Vector3(width, width, len)
 	var m := StandardMaterial3D.new()
@@ -38,6 +39,66 @@ static func tracer(parent: Node, from: Vector3, to: Vector3, color: Color, width
 		mi.queue_free()
 		flash.queue_free())
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+
+## A small glowing dart ("Dart") flying from `from` (the weapon's muzzle) to `to` at `speed` m/s, with a muzzle puff
+## of light, a fading glow trail and a burst of sparks where it lands. `size` scales it (abilities fire bigger ones).
+static func dart(parent: Node, from: Vector3, to: Vector3, color: Color, size := 1.0, speed := 32.0) -> Node3D:
+	var dist := from.distance_to(to)
+	if dist < 0.05 or parent == null:
+		return null
+	var root := Node3D.new()
+	root.name = "Dart"
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color.lightened(0.4)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 5.0
+	var body := MeshInstance3D.new()                  # needle + glowing vial body, along -Z (look_at forward)
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.014 * size
+	cap.height = 0.11 * size
+	cap.radial_segments = 6
+	cap.rings = 1
+	cap.material = m
+	body.mesh = cap
+	body.rotation_degrees.x = 90.0
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(body)
+	var trail := MeshInstance3D.new()
+	var tm := m.duplicate() as StandardMaterial3D
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.albedo_color = Color(color, 0.45)
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.012, 0.012, 0.35) * size
+	tb.material = tm
+	trail.mesh = tb
+	trail.position.z = 0.2 * size
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(trail)
+	var glow := OmniLight3D.new()
+	glow.light_color = color
+	glow.light_energy = 1.2 * size
+	glow.omni_range = 1.4
+	root.add_child(glow)
+	parent.add_child(root)
+	root.global_position = from
+	root.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT)
+	var puff := OmniLight3D.new()
+	puff.light_color = color
+	puff.light_energy = 2.0
+	puff.omni_range = 1.8
+	parent.add_child(puff)
+	puff.global_position = from
+	var tw := root.create_tween()
+	tw.tween_property(root, "global_position", to, dist / speed)
+	tw.parallel().tween_property(puff, "light_energy", 0.0, 0.12)
+	tw.tween_callback(func() -> void:
+		sparks(parent, to, int(10 * size), color, 2.5, 0.35)
+		puff.queue_free()
+		root.queue_free())
+	return root
 
 
 static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5) -> GPUParticles3D:

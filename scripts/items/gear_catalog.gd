@@ -13,6 +13,8 @@ const PATH := "res://data/gear_catalog.json"
 ## GEAR_Body's textures: the shared palette atlas (the GLBs carry no images, so it isn't duplicated per item).
 const ATLAS := "res://assets/textures/T_Outpost_Atlas.png"
 const ATLAS_MR := "res://assets/textures/T_Outpost_Atlas_MR.png"
+## The material slots a rarity restyles (the GLB's names, tools/blender/gear/gear_lib.py).
+const RARITY_SLOTS := ["GEAR_Body", "GEAR_Trim", "GEAR_Glow"]
 ## The standard weapon sockets (empties in every weapon's GLB, tools/blender/gear/gear_lib.py add_weapon_sockets):
 ## the grip (palm centre on the handle; -Z = barrel / blade, +Y = up in Godot) and the barrel tip.
 const SOCKET_GRIP := "Socket_Grip"
@@ -71,12 +73,13 @@ static func instantiate(gear_id: String, tier_id: String) -> Node3D:
 	return model
 
 
-## Swaps every GEAR_* surface material under `model` for `tier_id`'s version.
+## Swaps the rarity slots (GEAR_Body / GEAR_Trim / GEAR_Glow) under `model` for `tier_id`'s versions; the optional
+## fixed slots (GEAR_Fluid, GEAR_Glass) keep the item's own look.
 static func apply_tier(model: Node3D, tier_id: String) -> void:
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(s) as StandardMaterial3D
-			if base and base.resource_name.begins_with("GEAR_"):
+			if base and base.resource_name in RARITY_SLOTS:
 				mi.set_surface_override_material(s, _variant(base, tier_id))
 
 

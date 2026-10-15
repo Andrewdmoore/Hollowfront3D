@@ -132,7 +132,7 @@ func _studio(gear_id: String, tier: String) -> Node3D:
 	var model := GearCatalog.instantiate(gear_id, tier)
 	var aabb := _aabb(model)
 	var c := aabb.get_center()
-	var r := _stage(c + Vector3(aabb.size.length() * 1.35, aabb.size.length() * 0.35, aabb.size.length() * 0.35), c, 32.0)
+	var r := _stage(c + Vector3(aabb.size.length() * 1.6, aabb.size.length() * 0.4, aabb.size.length() * 0.4), c, 32.0)
 	r.add_child(model)
 	return r
 

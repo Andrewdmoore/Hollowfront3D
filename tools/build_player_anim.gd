@@ -4,9 +4,10 @@ extends SceneTree
 ##
 ## Root: BlendTree  loco (state machine) -> shoot -> melee -> cast (OneShots, upper body only) -> output.
 ##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every gun shot
-##    (parameters/shoot/request); its filter keeps the legs on the locomotion.
-##  - melee plays Sword_Slash (baton / staff swings: Soldier, Corpsman auto-attacks and strikes), cast plays Interact
-##    (Corpsman heals, buffs, Pulse); same upper-body filter. The class picks which (data/classes.json
+##    (parameters/shoot/request; Operator shots, the Corpsman's injector darts, Pulse and aimed heal beams); its filter
+##    keeps the legs on the locomotion.
+##  - melee plays Sword_Slash (Soldier baton swings and strikes), cast plays Interact (self heals / buffs, e.g.
+##    Triage); same upper-body filter. The class picks which (data/classes.json
 ##    attack_animation, an ability's animation).
 ##  - Idle's combat stance clip (loco/Idle/armed) is swapped at runtime to the class's idle_combat (Idle_Gun,
 ##    Idle_Sword).

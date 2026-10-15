@@ -31,8 +31,11 @@ assets/renders/gear/        contact sheets (<category>_<short name>_rarities.png
   `reclaimed`, `prototype`, `relic`. Display names: Standard-Issue, Field-Tested, Reclaimed, Prototype, Relic.
 - **Rarity assets** in the .blend: the base object `<id>` is Standard-Issue; the others are linked duplicates
   named `<id>.<tier>` (shared mesh, object-level material slots).
-- **Materials**: exactly three slots, in this order, named exactly `GEAR_Body`, `GEAR_Trim`, `GEAR_Glow`.
-  Rarity copies are `GEAR_<Slot>.<tier>`. Godot finds the slots by these names, so don't rename them.
+- **Materials**: three rarity slots, in this order, named exactly `GEAR_Body`, `GEAR_Trim`, `GEAR_Glow`.
+  Rarity copies are `GEAR_<Slot>.<tier>`. Godot finds the slots by these names, so don't rename them. An item may add
+  the optional **fixed** slots after them, `GEAR_Fluid` (slot 3: an emissive liquid, `G.fluid_material(color,
+  energy)`) and `GEAR_Glass` (slot 4: alpha-blended glass, `G.glass_material(color, alpha)`). Rarity never touches
+  these: use them only for something that is the item's identity, such as the Scrap Injector's green vials.
 - **Asset tags**: `hollowfront-gear`, the category, item tags (e.g. `pistol`, `operator`), and the tier id.
 - **Contact sheets**: `assets/renders/gear/<category>_<short name>_rarities.png`.
 
@@ -66,7 +69,7 @@ as plain nodes:
   has to place its grip socket right. It never gets its own offset unless it is held differently (see overrides).
 - Shots, tracers and muzzle effects leave from `Socket_Muzzle` (`GearCatalog.muzzle()`; the player's
   `muzzle_position()`).
-- A two-handed or long item (staff, rifle, the Corpsman's injector) uses the same rule: Socket_Grip where the right
+- Every held weapon (pistol, the Corpsman's injector, a later rifle or staff) uses the same rule: Socket_Grip where the right
   hand holds it, Socket_Muzzle at its business end.
 - Names are exact (Godot finds them by name). Only the exported item has them; the rarity preview duplicates don't.
 
@@ -152,7 +155,7 @@ Gun_Shoot). If it looks wrong, move its `Socket_Grip` in Blender. Don't add an o
 6. Render the contact sheet:
    `godot --path . --resolution 1920x1080 -s res://tools/gear_contact_sheet.gd -- <id> res://assets/renders/gear/<category>_<name>_rarities.png`
 7. Check the hold: `tools/gear_grip_calibration.gd -- <id> <out.png>` (fist centre a couple of cm away, barrel
-   forward in Gun_Shoot / Run_Shoot).
+   forward in Gun_Shoot / Run_Shoot), and add the item to the Items table at the end of this file.
 8. Run the verify scripts (`tools/verify_abilities.gd` checks the gear library and the socket rule).
 
 ## Blender Asset Browser
@@ -172,5 +175,12 @@ machine, add the library once: Preferences → File Paths → Asset Libraries �
   `HandGrip_<id>` fist. `muzzle(held)` returns its `Socket_Muzzle`.
 
 The player shows the equipped weapon's catalog model in the right rarity, and re-attaches it whenever the gear
-changes. Weapons without a `gear_id` fall back to the class's held prop (the Soldier's baton and the Corpsman's
-medstaff, `[item.*]` in data/npc_roster.cfg).
+changes. Weapons without a `gear_id` fall back to the class's held prop (the Soldier's baton, `[item.*]` in
+data/npc_roster.cfg).
+
+## Items
+
+| Id | Contact sheet | Notes |
+|---|---|---|
+| `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. |
+| `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. |

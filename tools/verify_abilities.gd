@@ -13,7 +13,9 @@ extends SceneTree
 ## Then the dev class switcher (F9) and the other two classes, every ability:
 ##  - Soldier: Rage (starts empty, +10 per hit dealt, +5 per hit taken, decays after 3 s out of combat), the Scrap
 ##    Baton (held, melee range, Sword_Slash swings), Crush, Plasma Bash, Shockwave (area: every drone within 10 m)
-##  - Corpsman: Energy (100 + Synapse, regen), the Scrap MedStaff, Nano Beam (1.5 s cast heal on a selected NPC, or
+##  - Corpsman: Energy (100 + Synapse, regen), the Scrap Injector (gun stance, Synapse-scaling 25 m auto-attack firing
+##    green darts from its Socket_Muzzle; an old save's Scrap MedStaff loads as the injector), Nano Beam (1.5 s cast
+##    heal on a selected NPC with a green beam from the muzzle, or
 ##    yourself without one; out of range), Pulse, Triage (self heal), Regen Field (HoT ticks on an NPC), Adrenal Boost
 ##    (+30% run speed), heal threat
 ##  - the absorb-shield engine (2D Mending Pulse data): soaks damage, then lets the rest through; on an NPC too
@@ -419,8 +421,17 @@ func _corpsman() -> void:
 	var energy: ResourcePool = _player.resource
 	var w := _ab.weapon()
 	_check(st.class_id == "corpsman" and energy.display_name == "Energy" and energy.maximum == 100.0 + st.synapse and energy.current == energy.maximum
-			and w and w.item_name == "Scrap MedStaff" and _ql.bags.count_of("Scrap Baton") == 0 and _held() == "Held_medstaff",
-		"Corpsman: Energy %d / %d (100 + Synapse %d), Scrap MedStaff held" % [energy.current, energy.maximum, st.synapse])
+			and w and w.item_name == "Scrap Injector" and w.gear_id == "scrap_injector" and _ql.bags.count_of("Scrap Baton") == 0
+			and _held() == "Held_scrap_injector" and _idle_combat() == "Idle_Gun",
+		"Corpsman: Energy %d / %d (100 + Synapse %d), Scrap Injector held (%s), %s stance" % [energy.current, energy.maximum, st.synapse, _held(), _idle_combat()])
+	var old_staff := Item.from_dict({"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "rarity": Item.Rarity.RARE,
+		"weapon_speed": 3.2, "weapon_damage": 3.0, "synapse": 1.0})
+	var old_gear := Equipment.new()
+	old_gear.from_dict({"primary_weapon": {"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "weapon_speed": 3.2, "weapon_damage": 3.0}})
+	var moved := old_gear.get_item("primary_weapon")
+	_check(old_staff.item_name == "Scrap Injector" and old_staff.gear_id == "scrap_injector" and old_staff.rarity == Item.Rarity.RARE
+			and is_equal_approx(old_staff.weapon_damage, 4.0) and moved and moved.item_name == "Scrap Injector" and moved.gear_id == "scrap_injector",
+		"a save's Scrap MedStaff (equipped or in the bags) loads as the Scrap Injector, rarity kept")
 	_check(_slot_names().slice(0, 3) == ["Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 3)])
 	var book = _scene.get_node("Spellbook")
 	for pair in [[2, "Triage"], [3, "Regen Field"], [4, "Adrenal Boost"]]:
@@ -428,6 +439,36 @@ func _corpsman() -> void:
 	_check(_slot_names().slice(0, 5) == ["Nano Beam", "Pulse", "Triage", "Regen Field", "Adrenal Boost"], "Triage, Regen Field, Adrenal Boost dragged on")
 	var syn := 1.0 + st.synapse / 100.0
 	var npc: Npc3D = _scene.get_node("Npcs").spawned.get("NPC_Mira")
+
+	print("[abilities] ---- Scrap Injector auto-attack (darts)")
+	_teleport(SPOT)
+	await _wait(0.2)
+	var dd := await _spawn_drone(_player.global_position + Vector3(0, 0, -20))
+	dd.apply_freeze(60.0)
+	Targeting.instance().select_target(dd)
+	var dhp: float = dd.health
+	var syn_aa := 1.0 + st.synapse / 100.0
+	_ab.start_auto_attack()
+	var dart_at := Vector3.INF
+	var dart_muzzle := Vector3.ZERO
+	for i in 90:
+		await process_frame
+		var dart := _scene.find_child("Dart", true, false) as Node3D
+		if dart:
+			dart_at = dart.global_position
+			dart_muzzle = _player.muzzle_position()
+			break
+	await _wait(1.0)
+	_ab.stop_auto_attack()
+	var dealt: float = dhp - dd.health
+	var to_target: Vector3 = dd.aim_point() - dart_muzzle
+	var off_line := (dart_at - dart_muzzle - to_target.normalized() * (dart_at - dart_muzzle).dot(to_target.normalized())).length() if dart_at != Vector3.INF else INF
+	_check(st.class_data.auto_attack_range == 25.0 and st.class_data.auto_attack_scaling == "synapse" and dealt > 0.0
+			and dealt >= roundf(4.0 * 0.85 * syn_aa) - 1.0 and dealt <= roundf(4.0 * 1.15 * syn_aa * 1.8) + 1.0
+			and dart_muzzle.distance_to(dart_at) < 1.2 and off_line < 0.15,
+		"auto-attack at 20 m (range 25): %.0f damage (Synapse scaling), a dart %.2f m out of Socket_Muzzle, on the line to the drone (%.3f m off)" % [dealt, dart_muzzle.distance_to(dart_at), off_line])
+	dd.queue_free()
+	Targeting.instance().clear_target()
 
 	print("[abilities] ---- Nano Beam (cast heal on an NPC, on yourself)")
 	npc.health = 20.0
@@ -438,7 +479,24 @@ func _corpsman() -> void:
 	_key(KEY_1)
 	await _wait(0.1)
 	var casting: bool = _ab.is_casting() and _hud.cast_text() == "Nano Beam"
-	await _wait(1.6)
+	var beam: MeshInstance3D = null
+	var beam_muzzle := Vector3.ZERO
+	var beam_socket := Vector3.INF
+	for i in 400:                                  # the beam appears when the 1.5 s channel completes
+		await physics_frame
+		var found := _scene.find_children("*Tracer*", "MeshInstance3D", true, false)
+		if not found.is_empty():
+			beam = found[0]
+			beam_muzzle = _player.muzzle_position()
+			beam_socket = GearCatalog.muzzle(_player._hand).global_position
+			break
+	await _wait(0.05)
+	var beam_mid := (beam_muzzle + npc.aim_point()) * 0.5
+	var beam_col: Color = ((beam.mesh as BoxMesh).material as StandardMaterial3D).emission if beam else Color.BLACK
+	_check(beam != null and beam.global_position.distance_to(beam_mid) < 0.15 and beam_col.g > 0.9 and beam_col.r < 0.5
+			and beam_muzzle.is_equal_approx(beam_socket),
+		"Nano Beam plays a green beam from the injector's Socket_Muzzle to Mira (beam %s, %.2f m from mid, colour %s)" % [
+			beam != null, beam.global_position.distance_to(beam_mid) if beam else -1.0, beam_col])
 	_check(casting and npc.health > 20.0 and npc.health - 20.0 >= 25.0 * 0.85 * syn - 1.0 and energy.current < e0 - 17.0 and _hud.cast_text() == "",
 		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [npc.health - 20.0, 25.0 * 0.85 * syn, 25.0 * 1.15 * syn])
 	_teleport(npc.global_position + Vector3(40, 0, 0))
@@ -476,8 +534,9 @@ func _corpsman() -> void:
 	_key(KEY_2)
 	await _wait(0.05)
 	_ab.stop_auto_attack()
-	_check(d.health < hp0 and energy.current < e0 - 12.0 and bool(_player.get_node("Visual/AnimationTree").get("parameters/cast/active")),
-		"Pulse: %.0f damage, -15 Energy, staff cast animation" % (hp0 - d.health))
+	var pulse_dart := _scene.find_child("Dart", true, false) != null
+	_check(d.health < hp0 and energy.current < e0 - 12.0 and bool(_player.get_node("Visual/AnimationTree").get("parameters/shoot/active")) and pulse_dart,
+		"Pulse: %.0f damage, -15 Energy, gun shoot animation, fires a dart" % (hp0 - d.health))
 
 	print("[abilities] ---- Regen Field (HoT on an NPC)")
 	npc.health = 10.0
@@ -609,6 +668,21 @@ func _weapon_sockets() -> void:
 			and ahead > 0.15 and grip_t.basis.y.dot(Vector3.UP) > 0.99,
 		"scrap_pistol.glb has Socket_Grip (+Y up) and Socket_Muzzle %.2f m ahead along the barrel (-Z)" % ahead)
 	m.free()
+	var inj := GearCatalog.instantiate("scrap_injector", "relic")
+	var inj_slots := {}
+	var fluid: StandardMaterial3D = null
+	for mi: MeshInstance3D in inj.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as StandardMaterial3D
+			inj_slots[mi.mesh.surface_get_material(i).resource_name] = true
+			if mat.resource_name == "GEAR_Fluid":
+				fluid = mat
+	var inj_grip := GearCatalog.socket_transform(inj, GearCatalog.SOCKET_GRIP)
+	var inj_ahead := (GearCatalog.socket_transform(inj, GearCatalog.SOCKET_MUZZLE).origin - inj_grip.origin).dot(-inj_grip.basis.z)
+	_check(inj_slots.has_all(["GEAR_Body", "GEAR_Trim", "GEAR_Glow", "GEAR_Fluid", "GEAR_Glass"]) and fluid != null
+			and fluid.emission.g > 2.0 * fluid.emission.r and fluid.emission.g > 2.0 * fluid.emission.b and inj_ahead > 0.2 and GearCatalog.attach_settings("scrap_injector").position == GearCatalog.data().attach.weapon.position,
+		"scrap_injector.glb: rarity slots + fixed GEAR_Fluid / GEAR_Glass (vials stay green in Relic), sockets (muzzle %.2f m ahead), shared weapon offset" % inj_ahead)
+	inj.free()
 	var rule: Dictionary = GearCatalog.data().attach.weapon
 	var items: Dictionary = GearCatalog.data().items
 	items["_override_test"] = {"attach": {"rule": "weapon", "position": [0, 0.1, 0]}}

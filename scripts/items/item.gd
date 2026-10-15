@@ -69,6 +69,14 @@ const SLOT_MIGRATION: Dictionary = {
 	"implant_1": "implant",
 }
 
+## Retired items, rewritten as their replacement when a save loads (by item_name; rarity and stack are kept, the
+## listed fields replace the old ones, unlisted stats are cleared). The Corpsman's Scrap MedStaff became the Scrap
+## Injector dart gun (data/classes.json starter_weapon).
+const ITEM_MIGRATION: Dictionary = {
+	"Scrap MedStaff": {"item_name": "Scrap Injector", "gear_id": "scrap_injector", "slot_type": "primary_weapon",
+		"weapon_speed": 2.8, "weapon_damage": 4.0, "synapse": 1.0},
+}
+
 ## Predefined consumable items. Used by vendors and debug commands.
 const CONSUMABLES: Dictionary = {
 	"health_stim": {
@@ -198,6 +206,12 @@ func to_dict() -> Dictionary:
 
 ## Reconstructs an Item from a Dictionary produced by to_dict().
 static func from_dict(data: Dictionary) -> Item:
+	if ITEM_MIGRATION.has(data.get("item_name", "")):
+		var moved: Dictionary = (ITEM_MIGRATION[data.item_name] as Dictionary).duplicate()
+		for k in ["rarity", "stack_count", "sell_value"]:
+			if data.has(k):
+				moved[k] = data[k]
+		data = moved
 	var item := Item.new()
 	item.item_name = data.get("item_name", "Item")
 	item.rarity = rarity_from(data.get("rarity", Rarity.COMMON))

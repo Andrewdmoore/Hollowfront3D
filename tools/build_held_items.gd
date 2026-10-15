@@ -9,10 +9,11 @@ extends SceneTree
 ## Validation: plays Idle_Gun on the original animated rig (pistol skinned there) and on a retargeted model with
 ## the attachment, and compares where the pistol ends up.
 ##
-## Scrap Baton (Soldier) and Scrap MedStaff (Corpsman): no melee props in the pack, so they're built from primitives
+## Scrap Baton (Soldier): no melee props in the pack, so it's built from primitives
 ## in the same T-pose skeleton space, gripped where the pistol's grip sits (FIST) and running along the fist's axis
-## (T-pose +Y, thumb side up): a short rubber-gripped baton with a plasma emitter tip, and a long staff with a glowing
-## nanite head. Same scene layout as the pistol (origin = RightHand bone).
+## (T-pose +Y, thumb side up): a short rubber-gripped baton with a plasma emitter tip. Same scene layout as the pistol
+## (origin = RightHand bone). (The Corpsman's old Scrap MedStaff is gone: it carries the Scrap Injector, a gear library
+## weapon, tools/blender/gear/build_scrap_injector.py.)
 
 const PACK := "res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/"
 const SRC := PACK + "Individual Characters/glTF/Swat.gltf"
@@ -61,15 +62,10 @@ func _initialize() -> void:
 	var steel := _mat(Color(0.55, 0.57, 0.6), 0.7, 0.35)
 	var brass := _mat(Color(0.72, 0.52, 0.22), 0.6, 0.4)
 	var plasma := _mat(Color(1.0, 0.45, 0.15), 0.0, 0.5, 2.0)
-	var white := _mat(Color(0.82, 0.84, 0.82), 0.3, 0.5)
-	var nanite := _mat(Color(0.3, 0.95, 0.6), 0.0, 0.3, 2.2)
 	# [mesh, y offset of its centre from the fist, material]
 	_save_prop("Baton", hand_rest, [
 		[_cyl(0.028, 0.03), -0.085, dark], [_cyl(0.022, 0.14), -0.01, dark], [_cyl(0.032, 0.02), 0.07, brass],
 		[_cyl(0.018, 0.42), 0.29, steel], [_cyl(0.024, 0.06), 0.53, plasma]])
-	_save_prop("MedStaff", hand_rest, [
-		[_cyl(0.022, 0.04), -0.6, brass], [_cyl(0.016, 1.36), 0.08, white], [_cyl(0.021, 0.2), 0.0, dark],
-		[_cyl(0.03, 0.05), 0.72, brass], [_sphere(0.055), 0.82, nanite], [_torus(0.065, 0.08), 0.82, brass]])
 	quit()
 
 
@@ -119,25 +115,6 @@ func _cyl(r: float, h: float) -> CylinderMesh:
 	m.radial_segments = 10
 	m.rings = 1
 	return m
-
-
-func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 12
-	m.rings = 6
-	return m
-
-
-func _torus(inner: float, outer: float) -> TorusMesh:
-	var m := TorusMesh.new()
-	m.inner_radius = inner
-	m.outer_radius = outer
-	m.rings = 16
-	m.ring_segments = 6
-	return m
-
 
 func _validate(src: Node3D, src_mesh: MeshInstance3D, dst: Node3D, item: PackedScene) -> void:
 	root.add_child(src)

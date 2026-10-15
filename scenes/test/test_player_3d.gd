@@ -12,9 +12,9 @@ extends CharacterBody3D
 ## (QuestLog.gear; the class's starter weapon is equipped when the weapon slot is empty); the class resource
 ## (Focus / Rage / Energy) is a ResourcePool; the AbilitySystem child ("Abilities") holds the bar, casts, cooldowns,
 ## buffs, DoTs and auto-attack. Taking damage or moving interrupts a cast; an absorb shield (AbsorbShield) soaks
-## damage first. The class also picks the held item (pistol / baton / medstaff), the combat stance clip, the attack
-## animation (shoot / melee, casts for support abilities) and the run speed (2D move_speed relative to the
-## Operator's). Dying respawns you at PlayerSpawn_Gate.
+## damage first. The class also picks the held item (the weapon's gear model, else a prop: baton), the combat stance
+## clip, the attack animation (shoot / melee; support abilities cast or aim the weapon), the projectile (tracer /
+## dart) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
 ## The character model is the single child Visual/Model. At startup it is (re)built from the [player] section of
 ## data/npc_roster.cfg via CharacterCatalog, so changing models is a config edit; any humanoid-retargeted model
@@ -219,8 +219,8 @@ func muzzle_position() -> Vector3:
 
 
 ## AbilitySystem callback for every attack: animation (`animation`, else the class's attack_animation: shoot = gun
-## shot with a tracer, melee = baton / staff swing with sparks on the target, cast = staff cast with a beam), turn to
-## face the target.
+## shot with a tracer, or a glowing dart when the class has a dart projectile; melee = baton swing with sparks on the
+## target; cast = cast with a beam), turn to face the target. Shots leave from the weapon's Socket_Muzzle.
 func on_shot(target: Node, is_ability: bool, color := Color(), animation := "") -> void:
 	_since_combat = 0.0
 	_face_target_time = 0.8
@@ -236,9 +236,12 @@ func on_shot(target: Node, is_ability: bool, color := Color(), animation := "") 
 		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, c, 0.06, 0.2)
 		CombatFX.sparks(get_tree().current_scene, to, 16, c, 3.0, 0.45)
 		return
-	_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
 	_fire(&"shoot")
-	if is_ability:
+	var projectile: Dictionary = stats.class_data.get("projectile", {})
+	if String(projectile.get("type", "")) == "dart":
+		var dc: Array = projectile.get("color", [0.35, 1.0, 0.4])
+		CombatFX.dart(get_tree().current_scene, muzzle_position(), to, Color(dc[0], dc[1], dc[2]), 1.6 if is_ability else 1.0)
+	elif is_ability:
 		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, c, 0.07, 0.18)
 		CombatFX.sparks(get_tree().current_scene, to, 18, c, 4.0, 0.45)
 	else:
@@ -246,19 +249,26 @@ func on_shot(target: Node, is_ability: bool, color := Color(), animation := "") 
 		CombatFX.sparks(get_tree().current_scene, to, 6, Color(1.0, 0.8, 0.4), 2.5, 0.3)
 
 
-## AbilitySystem callback for heals / shields / ally buffs: the cast animation and a beam to `target` (or a glow on
-## yourself).
+## AbilitySystem callback for heals / shields / ally buffs: the animation (shoot = aim the weapon; on yourself it's
+## the cast) and a beam from the muzzle to `target` in the class's beam_color (else `color`), or a glow on yourself.
 func on_support(target: Node3D, color: Color, animation := "") -> void:
-	_fire(StringName(animation) if animation != "" else &"cast")
+	var anim := animation if animation != "" else "cast"
+	if target == self and anim == "shoot":
+		anim = "cast"
+	_fire(StringName(anim))
+	var bc: Array = stats.class_data.get("beam_color", [])
+	var beam := Color(bc[0], bc[1], bc[2]) if bc.size() >= 3 else color
 	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP * 1.3
 	if target != self:
 		_face_target_time = 0.8
-		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, color, 0.05, 0.3)
-	CombatFX.sparks(get_tree().current_scene, to, 16, color, 2.0, 0.6)
+		CombatFX.tracer(get_tree().current_scene, muzzle_position(), to, beam, 0.05, 0.3)
+	CombatFX.sparks(get_tree().current_scene, to, 16, beam, 2.0, 0.6)
 
 
 ## Fires one of the upper-body one-shots (shoot / melee / cast; tools/build_player_anim.gd).
 func _fire(one_shot: StringName) -> void:
+	if one_shot == &"shoot":
+		_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
 	_anim.set("parameters/%s/request" % one_shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
