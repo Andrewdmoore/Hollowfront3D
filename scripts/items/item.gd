@@ -87,6 +87,9 @@ const SLOT_TYPE_NAMES: Dictionary = {
 	"junk": "Junk",
 }
 
+## Retired gear ids -> what a saved item becomes (the placeholder Salvager Helmet -> the Tactical Helmet).
+const GEAR_MIGRATION: Dictionary = {"salvager_helmet": {"gear_id": "tactical_helmet", "from": "Salvager Helmet", "to": "Tactical Helmet"}}
+
 const SLOT_MIGRATION: Dictionary = {
 	"weapon": "primary_weapon",
 	"helmet": "headgear",
@@ -298,6 +301,10 @@ static func from_dict(data: Dictionary) -> Item:
 	item.weapon_damage = float(data.get("weapon_damage", 0.0))
 	item.stack_count = int(data.get("stack_count", 1))
 	item.gear_id = String(data.get("gear_id", ""))
+	if GEAR_MIGRATION.has(item.gear_id):
+		var g: Dictionary = GEAR_MIGRATION[item.gear_id]
+		item.gear_id = String(g.gear_id)
+		item.item_name = item.item_name.replace(String(g.from), String(g.to))
 	item.weapon_damage_min = float(data.get("weapon_damage_min", 0.0))
 	item.weapon_damage_max = float(data.get("weapon_damage_max", 0.0))
 	for s2 in SECONDARY_NAMES:

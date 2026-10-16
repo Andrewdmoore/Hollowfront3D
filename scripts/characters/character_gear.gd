@@ -4,7 +4,9 @@ extends RefCounted
 ##   "bone"    the item's model on a bone (helmets: Socket_Head on Head; back items) as "Gear_<slot>"
 ##   "region"  a character part replacing a body region (a chest piece replaces the torso, ...): parts per body type
 ##             (no part for the body type = the region shows nothing)
-## and hides what the item covers ("hair", "facial_hair", "face", "headwear": the cosmetic hat chosen in the creator). apply() always starts from the creator's look, so unequipping
+## and hides what the item covers ("hair", "facial_hair", "face", "headwear": a roster NPC's own hat). Headgear also
+## has fit (a scale per body type about the Head bone, for a piece modelled on the other frame) and hair_under (a hat
+## shows that hair style, the buzz cut, instead of hiding the hair). apply() always starts from the creator's look, so unequipping
 ## restores it. Weapons (primary_weapon / offhand / tool) are the player's held items, not handled here.
 
 const SKIP_SLOTS := ["primary_weapon", "offhand", "tool"]
@@ -33,5 +35,15 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 			"bone":
 				var m := GearCatalog.instantiate(it.gear_id, GearCatalog.tier_for_rarity(it.rarity))
 				if m:
-					GearCatalog.attach_model(model, m, att, "Gear_" + slot)
+					var a := GearCatalog.attach_model(model, m, att, "Gear_" + slot)
+					var s := float(att.get("fit", {}).get(app.body_type, 1.0))
+					if a and not is_equal_approx(s, 1.0):
+						m.transform = Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO) * m.transform
+		var under := String(att.get("hair_under", ""))
+		if under != "" and app.hair != "" and att.get("hides", []).has("hair"):
+			var buzz := CharacterParts.parts_for(app.body_type, "hair", ["player", "npc_only"]).filter(func(id: String) -> bool:
+				return String(CharacterParts.part(id).get("style", "")) == under)
+			if not buzz.is_empty():
+				overrides["hair"] = buzz[0]          # (shown, not hidden: the hat covers the rest)
+				hides.erase("hair")
 	CharacterBuilder.set_layers(model, overrides, hides)

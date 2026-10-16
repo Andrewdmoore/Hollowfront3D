@@ -1102,7 +1102,7 @@
 		},
 		"f_headwear_scifi_headset": {
 			"body": "feminine",
-			"class": "player",
+			"class": "npc_only",
 			"hides": [],
 			"name": "Comms Headset",
 			"scene": "res://assets/characters/appearance/feminine/f_headwear_scifi_headset.scn",
@@ -1112,7 +1112,7 @@
 		},
 		"f_headwear_worker_hardhat": {
 			"body": "feminine",
-			"class": "player",
+			"class": "npc_only",
 			"hair_under": "f_hair_buzz",
 			"hides": [
 				"hair"
@@ -2466,7 +2466,7 @@
 		},
 		"m_headwear_spacesuit_helmet": {
 			"body": "masculine",
-			"class": "player",
+			"class": "npc_only",
 			"hides": [
 				"hair",
 				"facial_hair",
@@ -2480,7 +2480,7 @@
 		},
 		"m_headwear_swat_helmet": {
 			"body": "masculine",
-			"class": "player",
+			"class": "npc_only",
 			"hides": [
 				"hair",
 				"facial_hair",
@@ -2494,7 +2494,7 @@
 		},
 		"m_headwear_worker_hardhat": {
 			"body": "masculine",
-			"class": "player",
+			"class": "npc_only",
 			"hair_under": "m_hair_buzz",
 			"hides": [
 				"hair"

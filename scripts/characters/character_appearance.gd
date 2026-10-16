@@ -34,7 +34,7 @@ const BUILD_RANGE := 0.10
 @export var eyewear := ""
 @export var face_paint := ""
 @export var piercing := ""
-## A hat / helmet of the packs (cosmetic; equipped headgear covers it).
+## A hat / helmet of the packs: NPC looks only (roster); players wear Headgear items instead.
 @export var headwear := ""
 @export var torso := ""
 @export var legs := ""
@@ -90,8 +90,8 @@ func set_face(face: String) -> void:
 
 
 ## A random look from the parts in `classes` (the creator's Randomize: "player" only): any body type and face, hair
-## (sometimes bald), facial hair on most Frame A faces, brows, now and then a scar / eyewear / paint / piercing /
-## headwear, the outfit (back: half the time), swatch colours, outfit tints half the time, gentle body sliders.
+## (sometimes bald), facial hair on most Frame A faces, brows, now and then a scar / eyewear / paint / piercing (and
+## headwear, for NPC classes), the outfit (back: half the time), swatch colours, outfit tints half the time, gentle body sliders.
 static func random(rng: RandomNumberGenerator, classes: Array = ["player"]) -> CharacterAppearance:
 	var a := CharacterAppearance.new()
 	var bodies := CharacterParts.body_types()

@@ -19,7 +19,8 @@
 ##   scar         per face type: cheek, eye, lip            eyewear: eyepatch, ocular implant (glowing lens)
 ##   face_paint   per face type: decals projected on the face (war stripe, cheek marks, chin lines, brow sigil, half mask)
 ##   piercing     per face type: ear hoops, ear studs, nose ring, brow bar, full set
-##   headwear     the packs' hats and helmets, split off their heads (hides hair / facial hair / the face)
+##   headwear     the packs' hats and helmets, split off their heads (hides hair / facial hair / the face): NPC looks
+##                only -- players get them as Headgear items (build_pack_headgear.py)
 import os, sys, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
@@ -36,10 +37,11 @@ FRAMES = {
         "hairline": [(0, 1.752), (30, 1.749), (50, 1.739), (70, 1.724), (95, 1.718), (112, 1.695), (130, 1.65), (155, 1.618), (180, 1.612)],
         "pack_hair": {"adventurer": ["Hair"], "beach": ["Hair"], "casual": ["Hair"], "casual2": ["Hair"], "suit": ["Hair"],
                       "punk": ["Red", "Red_Dark"]},
-        "headwear": {"worker_hardhat": ("Worker", ["Worker_Yellow"], "player", ["hair"], "Hard Hat"),
+        # NPC looks only (the roster): players wear these as Headgear items (build_pack_headgear.py)
+        "headwear": {"worker_hardhat": ("Worker", ["Worker_Yellow"], "npc_only", ["hair"], "Hard Hat"),
                      "farmer_hat": ("Farmer", ["Beige", "Red"], "npc_only", ["hair"], "Straw Hat"),
-                     "spacesuit_helmet": ("Spacesuit", None, "player", ["hair", "facial_hair", "face"], "Spacesuit Helmet"),
-                     "swat_helmet": ("Swat", None, "player", ["hair", "facial_hair", "face"], "Tactical Helmet")},
+                     "spacesuit_helmet": ("Spacesuit", None, "npc_only", ["hair", "facial_hair", "face"], "Spacesuit Helmet"),
+                     "swat_helmet": ("Swat", None, "npc_only", ["hair", "facial_hair", "face"], "Tactical Helmet")},
         "variants": {"rugged": "Rugged", "lean": "Lean"},
         "beards": True,
     },
@@ -49,8 +51,8 @@ FRAMES = {
         "hairline": [(0, 1.748), (30, 1.745), (50, 1.735), (70, 1.72), (95, 1.714), (112, 1.69), (130, 1.645), (155, 1.612), (180, 1.605)],
         "pack_hair": {"adventurer": ["Hair_Brown"], "casual": ["Hair_Blond"], "formal": ["Red"], "punk": ["Pink"],
                       "scifi": ["Hair_Black"], "soldier": ["Hair_Brown"], "worker": ["DarkBrown"]},
-        "headwear": {"worker_hardhat": ("Worker", ["Worker_Yellow"], "player", ["hair"], "Hard Hat"),
-                     "scifi_headset": ("SciFi", ["Blue"], "player", [], "Comms Headset")},
+        "headwear": {"worker_hardhat": ("Worker", ["Worker_Yellow"], "npc_only", ["hair"], "Hard Hat"),
+                     "scifi_headset": ("SciFi", ["Blue"], "npc_only", [], "Comms Headset")},
         "variants": {"sharp": "Sharp", "soft": "Soft"},
         "beards": False,
     },
@@ -73,15 +75,8 @@ PAINT_NAMES = {"war_stripe": "War Stripe", "cheek_marks": "Cheek Marks", "chin_l
 PIERCING_NAMES = {"ear_hoops": "Ear Hoops", "ear_studs": "Ear Studs", "nose_ring": "Nose Ring", "brow_bar": "Brow Bar",
                   "full_set": "Full Set"}
 
-APPEARANCE_CATS = {
-    "head": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f01", "hair": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f02",
-    "facial_hair": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f03", "brows": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f04",
-    "scar": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f05", "eyewear": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f06",
-    "face_paint": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f07", "piercing": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f08",
-    "headwear": "6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f09",
-}
-CAT_TITLES = {"head": "Faces", "hair": "Hair", "facial_hair": "Facial Hair", "brows": "Brows", "scar": "Scars",
-              "eyewear": "Eyewear", "face_paint": "Face Paint", "piercing": "Piercings", "headwear": "Headwear"}
+APPEARANCE_CATS = {slot: uid for slot, (uid, _) in G.APPEARANCE_CATS.items()}
+CAT_TITLES = {slot: title for slot, (_, title) in G.APPEARANCE_CATS.items()}
 
 
 # ================================================================ faces
@@ -974,11 +969,7 @@ def build_frame(body, cfg, manifest, preview_dir=None):
 
 
 def write_catalogs():
-    path = os.path.join(G.GEAR_DIR, "blender_assets.cats.txt")
-    G.write_asset_catalogs()
-    with open(path, "a", encoding="utf-8", newline="\n") as f:
-        for slot, uid in APPEARANCE_CATS.items():
-            f.write("%s:Appearance/%s:Appearance-%s\n" % (uid, CAT_TITLES[slot], CAT_TITLES[slot].replace(" ", "")))
+    G.write_asset_catalogs()                  # (gear and appearance catalogs: gear_lib.APPEARANCE_CATS)
 
 
 # ================================================================ previews (Workbench, for iterating)

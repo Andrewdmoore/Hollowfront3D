@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- random <out.png> [seed]
 ##       6 randomized player characters (CharacterAppearance.random), name tags with their parts
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- gear <out.png>
-##       gear layering per body type: as created, Salvager Helmet (bone, hides hair), Field Vest (replaces the torso),
+##       gear layering per body type: as created, Hard Hat (bone, a buzz cut under it), Field Vest (replaces the torso),
 ##       Field Pack (back), all three
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- hair <out.png>
 ##       contact sheet: every hairstyle of both frames (the library, then the packs' originals), as made
@@ -48,7 +48,7 @@ func _run(mode: String, out: String, rng_seed: int) -> void:
 	key.shadow_enabled = true
 	_root.add_child(key)
 	var rows: Array = []          # [[appearance, label], ...] per row
-	var gear_sets := [[], ["salvager_helmet"], ["field_vest"], ["field_pack"], ["salvager_helmet", "field_vest", "field_pack"]]
+	var gear_sets := [[], ["hard_hat"], ["field_vest"], ["field_pack"], ["tactical_helmet", "field_vest", "field_pack"]]
 	if mode == "gear":
 		for body in CharacterParts.body_types():
 			var row: Array = []

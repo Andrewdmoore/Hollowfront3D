@@ -282,12 +282,26 @@ def add_weapon_sockets(ob, grip, muzzle, grip_rotation=(0.0, 0.0, 0.0)):
 
 # ---------------------------------------------------------------- assets / export
 
+## The appearance library's catalogs (build_appearance.py): slot -> (uuid, title). Every build writes the whole file,
+## so these live here too.
+APPEARANCE_CATS = {
+    "head": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f01", "Faces"), "hair": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f02", "Hair"),
+    "facial_hair": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f03", "Facial Hair"), "brows": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f04", "Brows"),
+    "scar": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f05", "Scars"), "eyewear": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f06", "Eyewear"),
+    "face_paint": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f07", "Face Paint"), "piercing": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f08", "Piercings"),
+    "headwear": ("6e3a5b21-8d2f-4c9b-a012-1b2c3d4e5f09", "Headwear"),
+}
+
+
 def write_asset_catalogs():
-    """assets/gear/blender_assets.cats.txt: one Asset Browser catalog per category (Gear/<Category>)."""
+    """assets/gear/blender_assets.cats.txt: one Asset Browser catalog per category (Gear/<Category>) and per appearance
+    slot (Appearance/<Slot>)."""
     lines = ["# Blender asset catalogs for the Hollowfront gear library (written by tools/blender/gear/gear_lib.py).",
              "VERSION 1", ""]
     for c in CATEGORIES:
         lines.append("%s:Gear/%s:Gear-%s" % (CAT_UUIDS[c], c.capitalize(), c.capitalize()))
+    for uid, title in APPEARANCE_CATS.values():
+        lines.append("%s:Appearance/%s:Appearance-%s" % (uid, title, title.replace(" ", "")))
     with open(os.path.join(GEAR_DIR, "blender_assets.cats.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 

@@ -22,7 +22,7 @@ assets/renders/gear/        contact sheets (<category>_<short name>_rarities.png
 
 ## Naming rules
 
-- **Item id**: `snake_case`, describes the item, not its rarity: `scrap_pistol`, `salvager_helmet`.
+- **Item id**: `snake_case`, describes the item, not its rarity: `scrap_pistol`, `tactical_helmet`.
   The id is the file stem (`<id>.blend`, `<id>.glb`, `build_<id>.py`), the catalog key, the root object
   name in the .blend, and an Item's `gear_id`.
 - **Category** = the `assets/gear/` subfolder = the catalog's `category` = the Asset Browser catalog:
@@ -231,6 +231,33 @@ data/npc_roster.cfg).
 | `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. 6-8 damage / 2.6 s, +1 Reflex (Standard-Issue) up to 18-24 / 2.1 s, +16 Reflex (Relic). |
 | `scrap_baton` | (no model yet: the baton prop) | Soldier starter, melee. 4-6 / 2.8 s, +1 Might (Standard-Issue) up to 16-22 / 2.3 s, +16 Might (Relic). |
 | `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun, auto-attack only. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. Per-rarity `weapon_stats`: damage range, speed, +Synapse, +Healing Power. |
+
+## Headgear (the packs' hats and helmets)
+
+`build_pack_headgear.py` turns the Quaternius packs' headwear into Headgear items. The packs live in `assets/packs/`
+and aren't in git. The items are Hard Hat, Straw Hat, Spacesuit Helmet, Tactical Helmet and Comms Headset.
+
+- Each is the pack mesh split off its head. Its colours are mapped onto the rarity slots (GEAR_Body on a palette tone,
+  GEAR_Trim, GEAR_Glow), with small lamps added where the original had no light.
+- It's turned to the gear convention: +Y = facing, +Z = up. `Socket_Head` sits where the `helmet` attach rule puts it
+  on the Head bone (rotation 180°: the packs face -Y), so each piece sits exactly as it did on the pack head.
+- `attach.fit` scales an item for the frame it wasn't modelled on (feminine 0.9, or Frame B's headset x1.12 on Frame A).
+  `hides` is hair / facial_hair / face / headwear. `hair_under: "buzz"` shows a buzz cut under a hat instead of a bald
+  head.
+- `loot` is the item's drop profile. LootGenerator's headgear drops are these items: primary, secondaries, and Armor
+  scaled by `armor_scale`.
+- The creator doesn't offer hats or helmets. The same pieces stay as NPC-only appearance headwear for roster looks.
+- Contact sheet: `godot --path . --resolution 1920x1080 -s res://tools/gear_contact_sheet.gd -- headgear res://assets/renders/gear/headgear_rarities.png`
+
+| Id | Stats (loot) | Hides |
+|---|---|---|
+| `hard_hat` | Vitality; Armor (x1.5), Recovery | hair (buzz cut under it) |
+| `straw_hat` | Vitality; Recovery, Haste; light Armor | hair (buzz cut under it) |
+| `spacesuit_helmet` | Vitality; Armor, Recovery | hair, facial hair, face |
+| `tactical_helmet` | Might; Armor, Critical Strike | hair, facial hair, face |
+| `comms_headset` | Synapse; Recovery, Haste; little Armor | nothing (only cosmetic headwear) |
+
+Old saves: a Salvager Helmet (the retired placeholder cone) loads as a Tactical Helmet (Item.GEAR_MIGRATION).
 
 ## Class props
 

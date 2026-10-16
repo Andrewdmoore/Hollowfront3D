@@ -4,7 +4,8 @@ extends SceneTree
 ##  - the part library: every outfit of both packs classified; excluded (fantasy) outfits have no part entries or files;
 ##    the creator's pickers and Randomize only ever reach "player" parts; nothing references assets/packs/
 ##  - the head library: bald faces (no hair left on them), the hairstyle library on both frames (+ the packs' own),
-##    Frame A's facial hair, brows, scars, eyewear (the implant's glowing lens), face paint, piercings and headwear;
+##    Frame A's facial hair, brows, scars, eyewear (the implant's glowing lens), face paint, piercings; headwear for
+##    NPC looks only (the creator offers none; old characters lose theirs);
 ##    face-fitted pieces exist for every face type and follow the face when it changes; the old outfit heads map onto
 ##    pieces (old saves load)
 ##  - tints and sliders: facial hair / brows follow the hair colour unless given their own, the eye colour (and the
@@ -12,9 +13,10 @@ extends SceneTree
 ##  - create -> save -> load: the creator's look (parts, skin / hair / outfit tints), name rules, class, the starter
 ##    weapon in hand and the Corpsman's bracer, the class's combat idle on a class change
 ##  - in game: the played character's look on the player, its character sheet preview, the NPC women built from parts
-##  - gear layering: a helmet on the Head bone hiding the hair (and the cosmetic headwear) but not the beard, a vest
-##    replacing the torso, a pack on the back; taking them off restores the creator's look; headwear rules: a hard hat
-##    hides the hair (a buzz cut shows under it), a full helmet the face and the beard
+##  - headgear items (the packs' hats and helmets in the gear library): catalogued in five rarities with their hide
+##    rules, dropped by LootGenerator with their own stats, the old Salvager Helmet saved as the Tactical Helmet
+##  - gear layering: a hard hat on the Head bone (a buzz cut under it), a vest replacing the torso, a pack on the back;
+##    taking them off restores the creator's look; a tactical helmet hides the face and the beard, a headset nothing
 ##  - character select: legacy save migration, delete, play
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
@@ -168,12 +170,13 @@ func _run() -> void:
 	print("[creator] ---- gear layering")
 	var ql := QuestLog.instance()
 	var hair0 := CharacterBuilder.hair_visible(pmodel)
-	for g in [["salvager_helmet", "headgear"], ["field_vest", "chestplate"], ["field_pack", "back"]]:
+	for g in [["hard_hat", "headgear"], ["field_vest", "chestplate"], ["field_pack", "back"]]:
 		ql.gear.slots[g[1]] = Item.from_dict({"item_name": g[0], "gear_id": g[0], "slot_type": g[1]})
 	ql.equipment_changed.emit()
 	await process_frame
 	var helmet := pmodel.find_child("Gear_headgear", true, false) as BoneAttachment3D
 	var layered: bool = helmet != null and helmet.bone_name == "Head" and not CharacterBuilder.hair_visible(pmodel) \
+		and CharacterBuilder.shown_part(pmodel, "hair") == "f_hair_buzz" \
 		and CharacterBuilder.shown_part(pmodel, "torso") == "f_worker_torso" and CharacterBuilder.shown_part(pmodel, "back") == ""
 	for slot in ["headgear", "chestplate", "back"]:
 		ql.gear.slots[slot] = null
@@ -187,9 +190,17 @@ func _run() -> void:
 	var mm := CharacterBuilder.build(m_app)
 	var hat_rule := not CharacterBuilder.hair_visible(mm) and CharacterBuilder.shown_part(mm, "hair") == "m_hair_buzz" \
 		and CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "headwear") == m_app.headwear
-	CharacterGear.apply(mm, {"headgear": Item.from_dict({"item_name": "h", "gear_id": "salvager_helmet", "slot_type": "headgear"})})
+	var gear := func(id: String) -> Dictionary: return {"headgear": Item.from_dict({"item_name": id, "gear_id": id, "slot_type": "headgear"})}
+	CharacterGear.apply(mm, gear.call("tactical_helmet"))
 	var helmet_rule := CharacterBuilder.shown_part(mm, "headwear") == "" and CharacterBuilder.shown_part(mm, "hair") == "" \
+		and not CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "head") == ""
+	CharacterGear.apply(mm, gear.call("hard_hat"))
+	var hat_gear := CharacterBuilder.shown_part(mm, "headwear") == "" and CharacterBuilder.shown_part(mm, "hair") == "m_hair_buzz" \
 		and CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "head") == m_app.head
+	CharacterGear.apply(mm, gear.call("comms_headset"))
+	var hs := mm.find_child("Gear_headgear", true, false) as Node3D
+	var headset := hs != null and is_equal_approx((hs.get_child(0) as Node3D).transform.basis.get_scale().x, 1.12) \
+		and CharacterBuilder.shown_part(mm, "hair") == m_app.hair and CharacterBuilder.facial_hair_visible(mm)
 	CharacterGear.apply(mm, {})
 	m_app.headwear = "m_headwear_spacesuit_helmet"
 	CharacterBuilder.set_appearance(mm, m_app)
@@ -200,8 +211,8 @@ func _run() -> void:
 	CharacterBuilder.set_appearance(mm, m_app)
 	var beard_rule := not CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.hair_visible(mm)
 	CharacterBuilder.set_layers(mm, {}, [])
-	_check(hat_rule and helmet_rule and full_rule and beard_rule and CharacterBuilder.facial_hair_visible(mm),
-		"headwear / helmet rules: a hard hat hides the hair (a buzz cut under it), the beard stays; the Salvager Helmet covers the hat and the hair, not the beard; the spacesuit helmet hides the face, brows and beard; a \"facial_hair\" hide takes the beard only")
+	_check(hat_rule and helmet_rule and hat_gear and headset and full_rule and beard_rule and CharacterBuilder.facial_hair_visible(mm),
+		"hide rules: an NPC's hard hat hides the hair (a buzz cut under it); the Tactical Helmet item covers that hat, the hair, the face and the beard; the Hard Hat item shows a buzz cut, the beard stays; the Comms Headset (Frame B's, fitted x1.12 to Frame A) hides nothing; an NPC spacesuit helmet hides the face; a \"facial_hair\" hide takes the beard only")
 	CharacterGear.apply(mm, {"back": Item.from_dict({"item_name": "p", "gear_id": "field_pack", "slot_type": "back"}),
 		"chestplate": Item.from_dict({"item_name": "v", "gear_id": "field_vest", "slot_type": "chestplate"})})
 	var m_layer := CharacterBuilder.shown_part(mm, "back") == "m_adventurer_back" and CharacterBuilder.shown_part(mm, "torso") == "m_worker_torso"
@@ -349,7 +360,7 @@ func _head_library() -> void:
 		lib[body] = {"faces": faces.size(), "bald": bald, "hair": hair_styles.all(func(st: String) -> bool: return hair.has(st)), "packs": packs,
 			"beards": beard_styles.all(func(st: String) -> bool: return first.facial_hair.has(st)), "n_beards": first.facial_hair.size(),
 			"brows": first.brows.size(), "scars": first.scar, "eyewear": first.eyewear, "paint": first.face_paint.size(),
-			"piercing": first.piercing.size(), "headwear": styles.call("headwear").size(), "per_face": per_face}
+			"piercing": first.piercing.size(), "headwear": CharacterParts.parts_for(body, "headwear", ["player", "npc_only"]).size(), "per_face": per_face}
 	var a: Dictionary = lib.masculine
 	var b: Dictionary = lib.feminine
 	_check(a.faces == 3 and b.faces == 3 and a.bald and b.bald, "3 bald face types per frame, no hair left on them")
@@ -358,7 +369,7 @@ func _head_library() -> void:
 	_check(a.beards and b.n_beards == 0, "Frame A facial hair: %s (+ the pack's, %d in all per face); none on Frame B" % [", ".join(beard_styles), a.n_beards])
 	_check(a.per_face and b.per_face and a.brows >= 6 and a.scars.size() == 3 and a.eyewear == ["eyepatch", "ocular_implant"]
 			and a.paint >= 4 and a.piercing >= 4 and b.brows >= 6 and b.scars.size() == 3 and b.eyewear.size() == 2 and a.headwear >= 3 and b.headwear >= 2,
-		"brows (%d styles), scars %s, eyewear %s, face paint (%d), piercings (%d), headwear (A %d, B %d): every face-fitted piece exists for every face type" % [
+		"brows (%d styles), scars %s, eyewear %s, face paint (%d), piercings (%d), NPC headwear (A %d, B %d): every face-fitted piece exists for every face type" % [
 			a.brows, a.scars, a.eyewear, a.paint, a.piercing, a.headwear, b.headwear])
 	# face refit: a new face takes the same styles along
 	var app := CharacterAppearance.default_for("masculine")
@@ -373,10 +384,12 @@ func _head_library() -> void:
 	# old looks: an outfit head id -> pieces
 	var old := CharacterAppearance.from_dict({"body_type": "masculine", "head": "m_worker_head", "torso": "m_casual_torso", "legs": "m_casual_legs", "feet": "m_casual_feet"})
 	_check(old.head == "m_head_standard" and old.headwear == "m_headwear_worker_hardhat" and old.facial_hair.begins_with("m_facial_hair_mustache")
-			and old.brows != "" and old.is_valid(), "an old save's whole outfit head (m_worker_head) loads as a face + hard hat + mustache + brows")
+			and old.brows != "" and old.is_valid(["player", "npc_only"]) and not old.is_valid(),
+		"an old look's whole outfit head (m_worker_head) loads as a face + hard hat + mustache + brows (the hat: an NPC piece, not a player's)")
 	var npc := CharacterAppearance.from_dict({"body_type": "feminine", "head": "f_scifi_head", "torso": "f_scifi_torso", "legs": "f_scifi_legs", "feet": "f_scifi_feet"})
 	_check(npc.head == "f_head_standard" and npc.hair == "f_hair_pack_scifi" and npc.headwear == "f_headwear_scifi_headset" and npc.is_valid(["player", "npc_only"]),
 		"a look saved with the old SciFi head loads as the SciFi hair + headset on the standard face")
+	await _headgear()
 	# tints, glow and sliders on a model
 	var t := CharacterAppearance.default_for("masculine")
 	t.facial_hair = CharacterParts.fit("m_facial_hair_full_standard", t.head)
@@ -456,3 +469,66 @@ func _glow_of(m: Node3D) -> Color:
 			if mat and mat.get_meta(&"role", "") == "glow":
 				return mat.get_shader_parameter("emission")
 	return Color(0, 0, 0, -1)
+
+
+## The packs' hats and helmets: Headgear items, not creator options.
+func _headgear() -> void:
+	print("[creator] ---- headgear items")
+	var ids := ["hard_hat", "straw_hat", "spacesuit_helmet", "tactical_helmet", "comms_headset"]
+	var cat_ok := true
+	for id in ids:
+		var it := GearCatalog.item(id)
+		var m := GearCatalog.instantiate(id, "relic") if GearCatalog.has_model(id) else null
+		cat_ok = cat_ok and it.get("slot") == "headgear" and it.get("rarities", []).size() == 5 and m != null and m.find_child("Socket_Head", true, false) != null \
+			and GearCatalog.attach_settings(id).get("bone") == "Head" and it.has("loot")
+		if m:
+			m.free()
+	var hides := func(id: String) -> Array: return GearCatalog.attach_settings(id).get("hides", [])
+	_check(cat_ok and not GearCatalog.has("salvager_helmet") and hides.call("tactical_helmet").has("face") and hides.call("spacesuit_helmet").has("facial_hair")
+			and hides.call("hard_hat").has("hair") and GearCatalog.attach_settings("hard_hat").get("hair_under") == "buzz" and not hides.call("comms_headset").has("hair"),
+		"5 headgear items (%s): Head-bone models with Socket_Head, all 5 rarities, hide rules; the Salvager cone is gone" % ", ".join(ids))
+	var seen := {}
+	var stats_ok := true
+	for i in 300:
+		var it := LootGenerator.generate_item(10, -1, "headgear")
+		seen[it.gear_id] = true
+		var prof: Dictionary = GearCatalog.item(it.gear_id).get("loot", {})
+		stats_ok = stats_ok and ids.has(it.gear_id) and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
+			and float(it.get(String(prof.primary[0]))) > 0.0
+	var hh := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "hard_hat")
+	var hs := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "comms_headset")
+	var th := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "tactical_helmet")
+	_check(stats_ok and seen.size() == ids.size() and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
+		"headgear drops are those items with their own stats: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
+			hh.armor, th.power, th.armor, hs.synapse, hs.armor])
+	var old := Item.from_dict({"item_name": "Hardened Salvager Helmet", "gear_id": "salvager_helmet", "slot_type": "headgear", "rarity": 2, "armor": 9})
+	_check(old.gear_id == "tactical_helmet" and old.item_name == "Hardened Tactical Helmet" and old.armor == 9.0 and old.rarity == 2,
+		"a saved Salvager Helmet loads as a Tactical Helmet (%s, its rarity and stats kept)" % old.item_name)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var any_hw := false
+	for i in 300:
+		any_hw = any_hw or CharacterAppearance.random(rng).headwear != ""
+	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(creator)
+	await process_frame
+	var none: bool = creator.options("headwear").is_empty() and not creator.TAB_SLOTS.head.has("headwear") and not creator._part_rows.has("headwear")
+	creator.set_body("feminine")
+	none = none and creator.options("headwear").is_empty()
+	root.remove_child(creator)
+	creator.free()
+	var hat := CharacterAppearance.default_for("masculine")
+	hat.headwear = "m_headwear_worker_hardhat"
+	_check(none and not any_hw and not hat.is_valid() and hat.is_valid(["player", "npc_only"]) and CharacterStore.create("Hatter", "operator", hat).has("error"),
+		"the creator offers no headwear (either frame), Randomize never picks one, a player look with one isn't valid")
+	var f := FileAccess.open(CharacterStore.root.path_join("roster.json"), FileAccess.WRITE) if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CharacterStore.root)) == OK else null
+	f.store_string(JSON.stringify([{"id": "cold", "name": "Oldhat", "class": "soldier", "appearance": hat.to_dict(), "level": 4}]))
+	f.close()
+	var listed := CharacterStore.get_record("cold")
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(CharacterStore.root.path_join("roster.json")))
+	var cleared := CharacterStore.appearance_of(listed)
+	var kept := CharacterAppearance.from_dict(CharacterCatalog.get_value("NPC_Mira", "appearance", {}))
+	_check(cleared.headwear == "" and cleared.is_valid() and String(raw[0].appearance.headwear) == "" and int(listed.level) == 4
+			and kept.headwear == "f_headwear_scifi_headset",
+		"a character made with creator headwear loses it (saved back, no item given); NPCs keep theirs (Mira's headset)")
+	CharacterStore.delete("cold")

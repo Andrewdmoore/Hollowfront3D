@@ -18,6 +18,9 @@ extends RefCounted
 ##    ("Lifeblight"); armour pieces any primary, Armor by slot and a pool of secondaries; augments a primary and a pool
 ##  - weapons also get damage range and attack speed: weapon_rules by type (Blade, Rifle ...), the Scrap Injector its
 ##    catalog weapon_stats row
+##  - headgear is one of the gear library's headgear items (data/gear_catalog.json items with a "loot" entry: Hard Hat,
+##    Tactical Helmet, ...): its model (gear_id), its name and its own stat profile (loot.primary / secondaries, Armor
+##    scaled by loot.armor_scale)
 
 ## Chance an enemy drops an item on death. Edit this to change drop rates.
 const DROP_CHANCE: float = 0.4
@@ -30,7 +33,7 @@ const SLOT_TYPES: Array[String] = [
 ]
 
 const BASE_NAMES: Dictionary = {
-	"headgear": ["Helm", "Visor", "Headguard", "Circlet"],
+	"headgear": [],                    # the catalog's headgear items (headgear_ids())
 	"neural_link": ["Cortex Link", "Neuro-Tap", "Mind Wire", "Synapse Jack"],
 	"shoulders": ["Pauldrons", "Spaulders", "Shoulder Plates", "Mantle"],
 	"chestplate": ["Plating", "Vest", "Chestguard", "Carapace"],
@@ -96,7 +99,8 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	item.rarity = r
 	item.item_level = level
 	item.rolled_stats = true
-	var b: String = base if base != "" else String((BASE_NAMES[item.slot_type] as Array).pick_random())
+	var names: Array = BASE_NAMES[item.slot_type] if item.slot_type != "headgear" else headgear_ids()
+	var b: String = base if base != "" else String(names.pick_random()) if not names.is_empty() else "Helm"
 	var sb := GearCatalog.stat_budget()
 	var tier: Dictionary = sb.get("tiers", {}).get(item.get_rarity_id(), {})
 	var budget := level * float(sb.get("per_level", 1.0)) * float(tier.get("mult", 1.0))
@@ -104,6 +108,16 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	var count := int(tier.get("secondaries", 0))
 	var kind := _profile_kind(item.slot_type, b)
 	var prof: Dictionary = sb.get("profiles", {}).get(kind, {})
+	var armor_scale := 1.0
+	if item.slot_type == "headgear":
+		var ids := headgear_ids()
+		var hid := b if ids.has(b) else String(ids.pick_random()) if not ids.is_empty() else ""
+		if hid != "":
+			var hg := GearCatalog.item(hid)
+			item.gear_id = hid
+			b = String(hg.get("display_name", b))
+			prof = hg.get("loot", prof)
+			armor_scale = float(prof.get("armor_scale", 1.0))
 
 	# weapons: damage range + speed
 	if item.slot_type == "primary_weapon":
@@ -146,7 +160,7 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	# armour pieces (and shields) carry Armor by slot
 	var slot_w := float(sb.get("armor_slots", {}).get(item.slot_type, 0.0))
 	if slot_w > 0.0 and (item.slot_type in ARMOR_SLOTS or b in SHIELD_BASES):
-		item.armor += maxf(1.0, roundf(level * float(sb.get("armor_per_level", 2.0)) * slot_w * float(tier.get("mult", 1.0))))
+		item.armor += maxf(1.0, roundf(level * float(sb.get("armor_per_level", 2.0)) * slot_w * armor_scale * float(tier.get("mult", 1.0))))
 
 	# name, Relic effect
 	var prefix := String((RARITY_PREFIXES[r] as Array).pick_random())
@@ -155,6 +169,16 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 		item.relic_effect = String(GearCatalog.relic_effect_ids().pick_random())
 		item.item_name += " " + String(GearCatalog.relic_effect(item.relic_effect).get("suffix", ""))
 	return item
+
+
+## The gear library's headgear items that drop as loot (catalog items in the headgear slot with a "loot" profile).
+static func headgear_ids() -> Array:
+	var out := []
+	var items: Dictionary = GearCatalog.data().get("items", {})
+	for id in items:
+		if String(items[id].get("slot", "")) == "headgear" and items[id].has("loot"):
+			out.append(String(id))
+	return out
 
 
 ## The stat profile for a slot / base name: gun, melee, caster, armor or trinket.

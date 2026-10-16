@@ -3,7 +3,8 @@ extends Node3D
 ## pedestal in a dim station bay -- drag to rotate it, scroll to zoom in on the face. Left panel, three tabs (prev /
 ## next through the "player" parts only: CharacterParts; colour swatches with a custom picker):
 ##   BODY    body type, height and build sliders (gentle bone scaling), skin tone, eye colour
-##   HEAD    face type, hair (or bald), facial hair (Frame A), brows, scar, eyewear, face paint, piercing, headwear;
+##   HEAD    face type, hair (or bald), facial hair (Frame A), brows, scar, eyewear, face paint, piercing (no hats or
+##           helmets: those are Headgear items, found and equipped in the game);
 ##           hair / facial hair / brow colours (facial hair and brows match the hair unless given their own). Opening it
 ##           zooms in on the face.
 ##   OUTFIT  torso, legs, feet, back; outfit primary / secondary / accent tints
@@ -19,7 +20,7 @@ const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const CLASSES := ["operator", "soldier", "corpsman"]
 const TABS := {"body": "BODY", "head": "HEAD", "outfit": "OUTFIT"}
 ## tab -> its part slots and colour keys
-const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear"],
+const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"],
 	"outfit": ["torso", "legs", "feet", "back"]}
 const TAB_COLORS := {"body": ["skin_tone", "eye_color"], "head": ["hair_color", "facial_hair_color", "brow_color"],
 	"outfit": ["outfit_primary", "outfit_secondary", "outfit_accent"]}

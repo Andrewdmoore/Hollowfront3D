@@ -25,13 +25,24 @@ static func _roster_path() -> String:
 	return root.path_join("roster.json")
 
 
-## Every character, oldest first.
+## Every character, oldest first. Characters made while the creator offered headwear lose it here (once, saved back):
+## hats and helmets are Headgear items now, and they don't get one.
 static func list() -> Array:
 	var p := _roster_path()
 	if not FileAccess.file_exists(p):
 		return []
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-	return parsed if parsed is Array else []
+	var all: Array = parsed if parsed is Array else []
+	var changed := false
+	for r: Dictionary in all:
+		var app := appearance_of(r)
+		if app.headwear != "":
+			app.headwear = ""
+			r.appearance = app.to_dict()
+			changed = true
+	if changed:
+		_write(all)
+	return all
 
 
 static func get_record(id: String) -> Dictionary:
@@ -117,7 +128,9 @@ static func migrate_legacy(legacy_path := LEGACY_SAVE) -> Dictionary:
 	var class_id := String(save.get("player_class", ""))
 	if class_id == "":
 		class_id = String(CharacterCatalog.get_value("player", "class", "operator"))
-	var rec := create("Pioneer", class_id, CharacterAppearance.from_outfit("masculine", "spacesuit"))
+	var look := CharacterAppearance.from_outfit("masculine", "spacesuit")
+	look.headwear = ""                            # (the helmet is a Headgear item now)
+	var rec := create("Pioneer", class_id, look)
 	if rec.has("error"):
 		return {}
 	rec.level = PlayerStats.level_for_xp(float(save.get("xp", 0.0)))

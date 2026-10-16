@@ -4,6 +4,8 @@ extends SceneTree
 ## frame; GearCatalog.attach: Socket_Grip on the catalog's hand offset, the fingers closed by its HandGrip), the tier name in its colour and its look rule.
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/gear_contact_sheet.gd -- <gear_id> <out.png>
 ## e.g. -- scrap_pistol res://assets/renders/gear/weapons_pistol_rarities.png
+## Headgear (every headgear item in a row, its five rarities across, worn on a bust -- Frame A and Frame B in turn, so
+## the fit on both shows):  -- headgear res://assets/renders/gear/headgear_rarities.png
 
 var _hands: Array = []      # [camera, attachment] per in-hand view, aimed once the pose is applied
 
@@ -14,6 +16,9 @@ func _initialize() -> void:
 
 
 func _run(gear_id: String, out: String) -> void:
+	if gear_id == "headgear":
+		_headgear(out)
+		return
 	var info := GearCatalog.item(gear_id)
 	var tiers: Array = info.get("rarities", [])
 	var ui := Control.new()
@@ -167,3 +172,94 @@ func _aabb(n: Node3D) -> AABB:
 		box = b if first else box.merge(b)
 		first = false
 	return box
+
+
+## Every headgear item (rows) in every rarity (columns), worn by a bust with the creator's look under it.
+func _headgear(out: String) -> void:
+	var world := Node3D.new()
+	root.add_child(world)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.055, 0.06)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.58, 0.62)
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.0
+	var we := WorldEnvironment.new()
+	we.environment = env
+	world.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.light_energy = 1.5
+	key.rotation_degrees = Vector3(-35, 35, 0)
+	world.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.light_energy = 0.5
+	rim.light_color = Color(0.6, 0.75, 1.0)
+	rim.rotation_degrees = Vector3(-15, -140, 0)
+	world.add_child(rim)
+	var ids: Array = GearCatalog.data().items.keys().filter(func(id: String) -> bool: return String(GearCatalog.item(id).get("slot", "")) == "headgear")
+	var tiers: Array = Item.RARITY_IDS.values()
+	var dx := 0.52
+	var dy := 0.5
+	var x0 := -dx * (tiers.size() - 1) * 0.5 + 0.18
+	for r in ids.size():
+		var id := String(ids[r])
+		var name_tag := Label3D.new()
+		name_tag.text = String(GearCatalog.item(id).display_name)
+		name_tag.font_size = 30
+		name_tag.pixel_size = 0.0016
+		name_tag.outline_size = 8
+		name_tag.modulate = UIKit.AMBER
+		name_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		name_tag.position = Vector3(x0 - 0.3, 1.66 - r * dy, 0.4)
+		world.add_child(name_tag)
+		for c in tiers.size():
+			var body := "masculine" if (r + c) % 2 == 0 else "feminine"
+			var app := CharacterAppearance.default_for(body)
+			app.facial_hair = CharacterParts.fit("m_facial_hair_boxed_standard", app.head) if body == "masculine" else ""
+			var model := CharacterBuilder.build(app)
+			var it := Item.from_dict({"item_name": id, "gear_id": id, "slot_type": "headgear", "rarity": c})
+			CharacterGear.apply(model, {"headgear": it})
+			var layers: Dictionary = model.get_meta(&"layers")
+			var ov: Dictionary = layers.overrides.duplicate()
+			for slot in ["torso", "legs", "feet", "back"]:
+				ov[slot] = ""
+			CharacterBuilder.set_layers(model, ov, layers.hides)
+			var holder := Node3D.new()
+			holder.position = Vector3(x0 + c * dx, -r * dy, -r * 0.01)
+			holder.rotation_degrees.y = 180.0 + 30.0
+			holder.add_child(model)
+			world.add_child(holder)
+			var ap := AnimationPlayer.new()
+			holder.add_child(ap)
+			ap.root_node = ap.get_path_to(model)
+			ap.add_animation_library(&"", CharacterCatalog.animation_library())
+			ap.play(&"Idle")
+			ap.seek(0.2, true)
+			if r == 0:
+				var td := GearCatalog.tier(String(tiers[c]))
+				var uc: Array = td.get("ui_color", [1, 1, 1])
+				var t := Label3D.new()
+				t.text = GearCatalog.tier_name(String(tiers[c])).to_upper()
+				t.font_size = 30
+				t.pixel_size = 0.0016
+				t.outline_size = 8
+				t.modulate = Color(uc[0], uc[1], uc[2])
+				t.position = Vector3(x0 + c * dx, 2.0, 0.4)
+				world.add_child(t)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = dy * ids.size() + 0.35
+	world.add_child(cam)
+	var cy := 1.62 - dy * (ids.size() - 1) * 0.5 + 0.1
+	cam.look_at_from_position(Vector3(0, cy, 4.0), Vector3(0, cy, 0))
+	for i in 60:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out.get_base_dir()))
+	var img := root.get_texture().get_image()
+	img.save_png(out)
+	print("[gear] headgear sheet ", out, " ", ids)
+	quit()

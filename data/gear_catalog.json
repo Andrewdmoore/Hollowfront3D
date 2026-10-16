@@ -1,7 +1,7 @@
 {
-	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": the cosmetic hat / helmet chosen in the creator); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id.",
+	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": a roster NPC's own hat); fit (headgear): a scale per body type about the Head bone, for a piece modelled on the other frame; hair_under (headgear): the hair style shown under a hat instead of hiding the hair (\"buzz\"); loot (headgear): what a drop of the item rolls (LootGenerator: primary / secondaries from the stat budget, Armor = the slot's armor x armor_scale); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id.",
 	"attach": {
-		"helmet": {"type": "bone", "bone": "Head", "socket": "Socket_Head", "position": [0.0, 0.085, 0.012], "rotation_degrees": [0.0, 0.0, 0.0], "hides": ["hair", "headwear"]},
+		"helmet": {"type": "bone", "bone": "Head", "socket": "Socket_Head", "position": [0.0, 0.085, 0.012], "rotation_degrees": [0.0, 180.0, 0.0], "hides": ["hair", "headwear"]},
 		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
 	"stat_budget": {
@@ -122,12 +122,49 @@
 			},
 			"rarities": []
 		},
-		"salvager_helmet": {
-			"display_name": "Salvager Helmet",
+		"hard_hat": {
+			"display_name": "Hard Hat",
 			"slot": "headgear",
 			"category": "headgear",
-			"model": "res://assets/gear/headgear/salvager_helmet.glb",
-			"attach": {"rule": "helmet"},
+			"model": "res://assets/gear/headgear/hard_hat.glb",
+			"attach": {"rule": "helmet", "hair_under": "buzz", "fit": {"feminine": 0.9}},
+			"loot": {"primary": ["vitality"], "secondaries": ["armor", "recovery"], "armor_scale": 1.5},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"straw_hat": {
+			"display_name": "Straw Hat",
+			"slot": "headgear",
+			"category": "headgear",
+			"model": "res://assets/gear/headgear/straw_hat.glb",
+			"attach": {"rule": "helmet", "hair_under": "buzz", "fit": {"feminine": 0.9}},
+			"loot": {"primary": ["vitality"], "secondaries": ["recovery", "haste"], "armor_scale": 0.3},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"spacesuit_helmet": {
+			"display_name": "Spacesuit Helmet",
+			"slot": "headgear",
+			"category": "headgear",
+			"model": "res://assets/gear/headgear/spacesuit_helmet.glb",
+			"attach": {"rule": "helmet", "hides": ["hair", "facial_hair", "face", "headwear"], "fit": {"feminine": 0.9}},
+			"loot": {"primary": ["vitality"], "secondaries": ["armor", "recovery"], "armor_scale": 1.2},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"tactical_helmet": {
+			"display_name": "Tactical Helmet",
+			"slot": "headgear",
+			"category": "headgear",
+			"model": "res://assets/gear/headgear/tactical_helmet.glb",
+			"attach": {"rule": "helmet", "hides": ["hair", "facial_hair", "face", "headwear"], "fit": {"feminine": 0.9}},
+			"loot": {"primary": ["power"], "secondaries": ["armor", "crit"], "armor_scale": 1.2},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"comms_headset": {
+			"display_name": "Comms Headset",
+			"slot": "headgear",
+			"category": "headgear",
+			"model": "res://assets/gear/headgear/comms_headset.glb",
+			"attach": {"rule": "helmet", "hides": ["headwear"], "fit": {"masculine": 1.12}},
+			"loot": {"primary": ["synapse"], "secondaries": ["recovery", "haste"], "armor_scale": 0.2},
 			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
 		},
 		"field_vest": {

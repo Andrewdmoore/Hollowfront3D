@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bpaq8lbtpymfx"
-path="res://.godot/imported/salvager_helmet.glb-1501a6441656b40602751b39c03cd624.scn"
+uid="uid://c8crbmpdyyhxc"
+path="res://.godot/imported/tactical_helmet.glb-0cc8a1b59391dc82c9722d01f124e725.scn"
 
 [deps]
 
-source_file="res://assets/gear/headgear/salvager_helmet.glb"
-dest_files=["res://.godot/imported/salvager_helmet.glb-1501a6441656b40602751b39c03cd624.scn"]
+source_file="res://assets/gear/headgear/tactical_helmet.glb"
+dest_files=["res://.godot/imported/tactical_helmet.glb-0cc8a1b59391dc82c9722d01f124e725.scn"]
 
 [params]
 
