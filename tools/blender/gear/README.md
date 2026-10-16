@@ -235,6 +235,43 @@ godot --path . --resolution 1920x1080 -s res://tools/melee_grip_check.gd -- res:
    forward in Gun_Shoot / Run_Shoot), and add the item to the Items table at the end of this file.
 8. Run the verify scripts (`tools/verify_abilities.gd` checks the gear library and the socket rule).
 
+## Clothing (worn gear, WoW-style)
+
+The creator only sets the body. Clothing is gear: Chest, Legs, Boots, Gloves, Shoulders and Headgear items worn over
+a base layer.
+
+- **Base layer**: a plain dark undersuit and basic boots on both frames (part class `base`). A player look always wears
+  it in the torso, legs and feet slots. Gear replaces it slot by slot.
+- **Starter sets**: each class starts in its recruit set, real Chest / Legs / Boots items listed in
+  `data/classes.json` → `starter_outfit`. They are equipped once into empty slots (QuestLog flag
+  `starter_outfit:<class>`), which also migrates characters made before clothing was gear. The sets are Soldier:
+  Recruit Fatigues, Corpsman: Field Scrubs and Operator: Recon Rags. The creator's starter outfit colours (Body tab)
+  tint their `Cloth_Primary*` / `Cloth_Secondary*` surfaces.
+- **Ragged line** (levels 1-10, catalog `"ragged": true`): Scrap Plate Vest, Taped Leg Guards, Scrap-Sole Boots,
+  Taped Scrap Gloves, Scrap Pauldrons and the Dented Scrap Helmet, plus the Taped Sidearm, Rebar Cosh and Patchwork
+  Injector. They come in all 5 rarities but stay scrappy: rarity tints a little `Trim` and cleans the `Patch`
+  surfaces, and ragged weapons never glow. LootGenerator drops them up to `stat_budget.ragged_max_level`; the fancier
+  looks drop above that.
+- **Building**: `build_clothing.py` (helpers in `clothing_lib.py`) makes every piece for both frames from the packs'
+  outfit parts, in pack space (T-pose, metres). It recolours the pack mesh onto named materials and adds surface-
+  conforming slabs placed by ray casts round the bone axes: patches, scrap plates, padding, tape and wraps, armbands,
+  bolts. Gloves are a shell pushed out over the hands, pauldrons are plates over the shoulders, and the helmet is a
+  dome. `tools/convert_clothing_parts.gd` then skins each piece to the body skeleton: every vertex takes the weights of
+  its pack part's vertex at that spot, or the nearest one for the added details. The output goes to
+  `assets/characters/clothing/<body>/` and `data/character_parts.json` (`colors: named`).
+- **Material roles** (by name): `Skin*` takes the skin tone, `Cloth_Primary*` / `Cloth_Secondary*` the starter
+  colours, `Trim` the rarity's trim colour (muted), `Patch` gets cleaner with rarity, and everything else keeps its
+  colour.
+- **Overlay slots**: `shoulders` and `hands` are body layers that only gear fills.
+
+```
+blender -b --factory-startup --python tools/blender/gear/build_clothing.py
+godot --headless --path . --import
+godot --headless --path . -s res://tools/convert_clothing_parts.gd
+godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- starter res://assets/renders/gear/clothing_starter_sets.png
+godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged res://assets/renders/gear/clothing_ragged_line.png
+```
+
 ## Item icons
 
 Every catalog item with a model gets a 64 x 64 inventory icon per rarity: `assets/icons/gear/<id>_<tier>.png`. Each one

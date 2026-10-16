@@ -133,6 +133,8 @@ func _ready() -> void:
 	stats = PlayerStats.new(_class_id)
 	var ql := QuestLog.instance()
 	_equip_starter_weapon()
+	_equip_starter_outfit()
+	_apply_gear_visuals()
 	stats.recompute(ql.xp, ql.gear)
 	max_health = stats.max_health
 	health = max_health
@@ -177,6 +179,7 @@ func set_class(class_id: String) -> void:
 		ql.gear.slots["primary_weapon"] = null
 	ql.set_player_class(class_id)
 	_equip_starter_weapon()
+	_equip_starter_outfit()
 	stats.recompute(ql.xp, ql.gear)
 	max_health = stats.max_health
 	health = max_health
@@ -225,6 +228,18 @@ func _equip_starter_weapon() -> void:
 	d["slot_type"] = "primary_weapon"
 	d["rarity"] = Item.Rarity.STANDARD_ISSUE
 	QuestLog.instance().gear.equip_new(Item.from_dict(d))
+
+
+## The class's starter outfit (data/classes.json starter_outfit: its recruit Chest / Legs / Boots), once per class and
+## save: into the slots that are empty (a character made before clothing became gear gets it on its next load too).
+func _equip_starter_outfit() -> void:
+	var ql := QuestLog.instance()
+	var flag := "starter_outfit:" + stats.class_id
+	if ql.flags.get(flag, false):
+		return
+	for it in PlayerStats.starter_outfit(stats.class_id):
+		ql.gear.equip_new(it)
+	ql.set_flag(flag)
 
 
 func is_dead() -> bool:

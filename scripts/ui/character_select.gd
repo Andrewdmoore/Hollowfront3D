@@ -132,18 +132,23 @@ func play(change_scene := true) -> void:
 		get_tree().change_scene_to_file(GAME_SCENE)
 
 
-## The equipped gear in the character's save (for the preview).
+## The equipped gear in the character's save (for the preview), with the class's starter set in the empty slots until
+## the game has given it (a new character, or one made before clothing became gear).
 func _saved_gear(rec: Dictionary) -> Dictionary:
 	var p := CharacterStore.save_path(String(rec.id))
-	if not FileAccess.file_exists(p):
-		return {}
-	var save: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	var save: Variant = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null
 	var out := {}
+	var given := false
 	if save is Dictionary:
 		var eq: Dictionary = save.get("equipped", {})
 		for slot in eq:
 			if eq[slot] is Dictionary:
 				out[slot] = Item.from_dict(eq[slot])
+		given = bool(save.get("flags", {}).get("starter_outfit:" + String(rec["class"]), false))
+	if not given:
+		for it in PlayerStats.starter_outfit(String(rec["class"])):
+			if not out.has(it.slot_type):
+				out[it.slot_type] = it
 	return out
 
 

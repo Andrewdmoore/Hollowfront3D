@@ -48,22 +48,24 @@ func _run() -> void:
 
 	print("[item_ui] ---- icons")
 	var icons := 0
+	var want := 0
 	for id: String in GearCatalog.data().items:
-		if GearCatalog.has_model(id):
+		if GearCatalog.has_model(id) or String(GearCatalog.item(id).get("attach", {}).get("type", "")) == "region":
 			for tier: String in GearCatalog.item(id).rarities:
+				want += 1
 				var it := Item.new()
 				it.gear_id = id
 				it.rarity = Item.rarity_from(tier)
 				var tex := GearCatalog.icon(it)
 				icons += 1 if tex and tex.get_size() == Vector2(64, 64) else 0
-	_check(icons == 50, "a 64 x 64 icon for every gear model in every rarity (%d / 50)" % icons)
+	_check(icons == want and want >= 100, "a 64 x 64 icon for every gear model and clothing item in every rarity (%d / %d)" % [icons, want])
 	var blade := LootGenerator.generate_item(5, Item.Rarity.RECLAIMED, "primary_weapon", "Blade")
 	_check(blade.gear_id == "loot_blade" and GearCatalog.icon(blade) != null, "a generated Blade drop takes its weapon type's model and icon (%s)" % blade.gear_id)
 
 	# bags: a better and a worse weapon than the equipped one, armour without a model
 	var good := LootGenerator.generate_item(8, Item.Rarity.PROTOTYPE, "primary_weapon", "Battle Axe")
-	var hat := LootGenerator.generate_item(5, Item.Rarity.FIELD_TESTED, "headgear")
-	var legs := LootGenerator.generate_item(5, Item.Rarity.RECLAIMED, "legs")
+	var hat := LootGenerator.generate_item(5, Item.Rarity.FIELD_TESTED, "headgear")          # (the ragged helmet)
+	var legs := LootGenerator.generate_item(15, Item.Rarity.RECLAIMED, "legs")               # (no model past level 10 yet)
 	for it in [good, hat, legs]:
 		ql.bags.add_item(it)
 	var bags = _scene.get_node("Bags")
@@ -71,7 +73,7 @@ func _run() -> void:
 	await process_frame
 	var bi := [ql.bags.slots.find(good), ql.bags.slots.find(hat), ql.bags.slots.find(legs)]
 	_check(bags.slot(bi[0]).icon_texture() != null and bags.slot(bi[1]).icon_texture() != null and bags.slot(bi[2]).icon_texture() == null,
-		"bags: the axe and the hat show their icons, the leggings (no model) the initials plate")
+		"bags: the axe and the %s show their icons, the %s (no model) the initials plate" % [hat.item_name, legs.item_name])
 
 	print("[item_ui] ---- tooltips")
 	var tip := await _hover(bags.slot(bi[0]))
@@ -93,8 +95,8 @@ func _run() -> void:
 	var sheet_bag: ItemSlot = sheet._bags.get_child(bi[1])
 	tip = await _hover(sheet_bag)
 	_check(sheet_bag.icon_texture() != null and _has(tip, [hat.item_name, "vs equipped"]) and tip.icon, "character sheet bag slot: %s, icon, comparison" % hat.item_name)
-	tip = await _hover(sheet.gear_slot("legs"))
-	_check(_has(tip, ["Legs", "Empty"]), "an empty gear slot names the slot")
+	tip = await _hover(sheet.gear_slot("belt"))
+	_check(_has(tip, ["Belt", "Empty"]), "an empty gear slot names the slot")
 
 	print("[item_ui] ---- paper doll")
 	var stage := sheet.panel.find_child("Stage", true, false) as Control

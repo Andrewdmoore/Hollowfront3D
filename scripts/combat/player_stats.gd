@@ -51,6 +51,16 @@ static func class_table() -> Dictionary:
 
 
 ## The level cap (data/classes.json max_level).
+## The class's starter outfit (data/classes.json starter_outfit): its recruit Chest / Legs / Boots as Standard-Issue Items.
+static func starter_outfit(class_id: String) -> Array[Item]:
+	var out: Array[Item] = []
+	for d: Dictionary in class_table().get(class_id, {}).get("starter_outfit", []):
+		var row := d.duplicate()
+		row["rarity"] = Item.Rarity.STANDARD_ISSUE
+		out.append(Item.from_dict(row))
+	return out
+
+
 static func max_level() -> int:
 	return int(class_table().get("max_level", 60))
 

@@ -1,5 +1,5 @@
 {
-	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); body_position (optional): a position per body type, for fists of different sizes; the \"melee\" rule (batons, blades, axes: Socket_Grip -Z along the shaft, +Y the leading edge, Socket_Tip at the striking end) runs the shaft through the curled fingers like a held flashlight, the knuckle line tilted 45 deg towards the fingers (tools/melee_grip_check.gd renders it on both frames); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": a roster NPC's own hat); fit (headgear): a scale per body type about the Head bone, for a piece modelled on the other frame; hair_under (headgear): the hair style shown under a hat instead of hiding the hair (\"buzz\"); loot (headgear): what a drop of the item rolls (LootGenerator: primary / secondaries from the stat budget, Armor = the slot's armor x armor_scale); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id.",
+	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); body_position (optional): a position per body type, for fists of different sizes; the \"melee\" rule (batons, blades, axes: Socket_Grip -Z along the shaft, +Y the leading edge, Socket_Tip at the striking end) runs the shaft through the curled fingers like a held flashlight, the knuckle line tilted 45 deg towards the fingers (tools/melee_grip_check.gd renders it on both frames); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": a roster NPC's own hat); fit (headgear): a scale per body type about the Head bone, for a piece modelled on the other frame; hair_under (headgear): the hair style shown under a hat instead of hiding the hair (\"buzz\"); loot (headgear): what a drop of the item rolls (LootGenerator: primary / secondaries from the stat budget, Armor = the slot's armor x armor_scale); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id. Clothing (attach type region): starter (a class's recruit set, data/classes.json starter_outfit, Standard-Issue only, tinted by the creator's starter outfit colours) and the region parts per body type (torso / legs / feet replace the base undersuit, shoulders / hands are overlays, headwear over the head); ragged: the levels 1-10 look (LootGenerator drops these up to stat_budget.ragged_max_level) -- patched cloth, scrap plates, tape, bolts, no glow; rarity only tints a little trim and cleans the patches (GEAR materials: trim never glows, body tint halved); weapon_kind (ragged weapons): the weapon_rules type it rolls as.",
 	"attach": {
 		"helmet": {"type": "bone", "bone": "Head", "socket": "Socket_Head", "position": [0.0, 0.085, 0.012], "rotation_degrees": [0.0, 180.0, 0.0], "hides": ["hair", "headwear"]},
 		"melee": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "body_position": {"feminine": [-0.0092, 0.1044, 0.0283]}, "rotation_degrees": [48.8, -91.6, 2.9], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}, "trail": {"color": [0.45, 0.85, 1.0], "length": 0.28, "life": 0.22}},
@@ -10,6 +10,7 @@
 		"per_level": 1.0,
 		"secondary_share": 0.7,
 		"drop_cap": "reclaimed",
+		"ragged_max_level": 10,
 		"tiers": {
 			"standard_issue": {"mult": 1.0, "secondaries": 0, "weight": 55},
 			"field_tested": {"mult": 1.3, "secondaries": 1, "weight": 30},
@@ -216,6 +217,182 @@
 				"relic": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.5, "synapse": 16, "healing_power": 20}
 			},
 			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"recruit_fatigue_jacket": {
+			"display_name": "Recruit Fatigue Jacket",
+			"slot": "chestplate",
+			"category": "chest",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "torso", "parts": {"masculine": "m_recruit_torso", "feminine": "f_recruit_torso"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"recruit_fatigue_trousers": {
+			"display_name": "Recruit Fatigue Trousers",
+			"slot": "legs",
+			"category": "legs",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "legs", "parts": {"masculine": "m_recruit_legs", "feminine": "f_recruit_legs"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"recruit_boots": {
+			"display_name": "Recruit Boots",
+			"slot": "boots",
+			"category": "boots",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "feet", "parts": {"masculine": "m_recruit_feet", "feminine": "f_recruit_feet"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"field_scrubs_smock": {
+			"display_name": "Field Scrubs Smock",
+			"slot": "chestplate",
+			"category": "chest",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "torso", "parts": {"masculine": "m_scrubs_torso", "feminine": "f_scrubs_torso"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"field_scrubs_cargo_pants": {
+			"display_name": "Field Scrubs Cargo Pants",
+			"slot": "legs",
+			"category": "legs",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "legs", "parts": {"masculine": "m_scrubs_legs", "feminine": "f_scrubs_legs"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"field_scrubs_boots": {
+			"display_name": "Field Scrubs Boots",
+			"slot": "boots",
+			"category": "boots",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "feet", "parts": {"masculine": "m_scrubs_feet", "feminine": "f_scrubs_feet"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"recon_rags_jacket": {
+			"display_name": "Recon Rags Jacket",
+			"slot": "chestplate",
+			"category": "chest",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "torso", "parts": {"masculine": "m_recon_torso", "feminine": "f_recon_torso"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"recon_rags_trousers": {
+			"display_name": "Recon Rags Trousers",
+			"slot": "legs",
+			"category": "legs",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "legs", "parts": {"masculine": "m_recon_legs", "feminine": "f_recon_legs"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"recon_rags_wraps": {
+			"display_name": "Recon Rags Wraps",
+			"slot": "boots",
+			"category": "boots",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "feet", "parts": {"masculine": "m_recon_feet", "feminine": "f_recon_feet"}},
+			"rarities": ["standard_issue"],
+			"starter": true
+		},
+		"scrap_plate_vest": {
+			"display_name": "Scrap Plate Vest",
+			"slot": "chestplate",
+			"category": "chest",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "torso", "parts": {"masculine": "m_ragged_torso", "feminine": "f_ragged_torso"}},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true
+		},
+		"taped_leg_guards": {
+			"display_name": "Taped Leg Guards",
+			"slot": "legs",
+			"category": "legs",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "legs", "parts": {"masculine": "m_ragged_legs", "feminine": "f_ragged_legs"}},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true
+		},
+		"scrap_sole_boots": {
+			"display_name": "Scrap-Sole Boots",
+			"slot": "boots",
+			"category": "boots",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "feet", "parts": {"masculine": "m_ragged_feet", "feminine": "f_ragged_feet"}},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true
+		},
+		"taped_scrap_gloves": {
+			"display_name": "Taped Scrap Gloves",
+			"slot": "gloves",
+			"category": "gloves",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "hands", "parts": {"masculine": "m_ragged_hands", "feminine": "f_ragged_hands"}},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true
+		},
+		"scrap_pauldrons": {
+			"display_name": "Scrap Pauldrons",
+			"slot": "shoulders",
+			"category": "shoulders",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "shoulders", "parts": {"masculine": "m_ragged_shoulders", "feminine": "f_ragged_shoulders"}},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true
+		},
+		"dented_scrap_helmet": {
+			"display_name": "Dented Scrap Helmet",
+			"slot": "headgear",
+			"category": "headgear",
+			"model": "",
+			"attach": {"rule": "", "type": "region", "region": "headwear", "parts": {"masculine": "m_ragged_head", "feminine": "f_ragged_head"}, "hides": ["hair", "headwear"], "hair_under": "buzz"},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"ragged": true,
+			"loot": {"primary": ["vitality"], "secondaries": ["armor", "recovery"], "armor_scale": 1.0}
+		},
+		"taped_sidearm": {
+			"display_name": "Taped Sidearm",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/taped_sidearm.glb",
+			"attach": {"rule": "weapon"},
+			"weapon_type": "ranged",
+			"weapon_kind": "Pulse Pistol",
+			"ragged": true,
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"rebar_cosh": {
+			"display_name": "Rebar Cosh",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/rebar_cosh.glb",
+			"attach": {"rule": "melee"},
+			"weapon_type": "melee",
+			"weapon_kind": "Blade",
+			"ragged": true,
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"patchwork_injector": {
+			"display_name": "Patchwork Injector",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/patchwork_injector.glb",
+			"attach": {"rule": "weapon"},
+			"weapon_type": "ranged",
+			"weapon_kind": "Scrap Injector",
+			"ragged": true,
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"],
+			"weapon_stats": {
+				"standard_issue": {"damage_min": 3, "damage_max": 5, "weapon_speed": 3.0, "synapse": 1, "healing_power": 0},
+				"field_tested": {"damage_min": 5, "damage_max": 8, "weapon_speed": 2.8, "synapse": 4, "healing_power": 5},
+				"reclaimed": {"damage_min": 7, "damage_max": 10, "weapon_speed": 2.7, "synapse": 7, "healing_power": 9},
+				"prototype": {"damage_min": 9, "damage_max": 13, "weapon_speed": 2.6, "synapse": 11, "healing_power": 14},
+				"relic": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.5, "synapse": 16, "healing_power": 20}
+			}
 		}
 	}
 }

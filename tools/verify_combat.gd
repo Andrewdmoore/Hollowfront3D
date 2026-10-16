@@ -320,7 +320,7 @@ func _run() -> void:
 	var slot_i := _ql.bags.slots.find(gear)
 	var shown: ItemSlot = bags.slot(slot_i)
 	var tip: Control = shown._make_custom_tooltip("")
-	var tip_title: Label = tip.get_child(0)
+	var tip_title: Label = tip.find_children("*", "Label", true, false)[0]      # (the title, beside the icon if it has one)
 	_check(bags.is_open() and shown.item == gear and tip_title.text == gear.item_name
 			and tip_title.get_theme_color("font_color") == gear.get_rarity_color(),
 		"B opens the bags: %s in slot %d, tooltip title in its rarity colour" % [gear.item_name, slot_i + 1])

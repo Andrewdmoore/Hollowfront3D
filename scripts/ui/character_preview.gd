@@ -58,6 +58,11 @@ func show_appearance(app: CharacterAppearance, equipment: Variant = null, class_
 	var m := CharacterBuilder.build(app)
 	if m == null:
 		return
+	if equipment == null and class_id != "":       # (a look without a save yet: the class's starter set)
+		var outfit := {}
+		for it in PlayerStats.starter_outfit(class_id):
+			outfit[it.slot_type] = it
+		equipment = outfit
 	if equipment != null:
 		CharacterGear.apply(m, equipment)
 	if class_id != "":

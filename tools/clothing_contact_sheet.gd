@@ -1,0 +1,124 @@
+extends SceneTree
+## Clothing contact sheets (windowed):
+##   godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- starter <out.png>
+##       the base layer and the three class starter sets (Recon Rags, Recruit Fatigues, Field Scrubs, each with the
+##       class's starter weapon and one starter outfit colour choice) on Frame A (top) and Frame B (bottom), front and back
+##   godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged <out.png>
+##       the ragged levels 1-10 line worn whole (vest, leg guards, boots, gloves, pauldrons, helmet, a ragged weapon) in
+##       the five rarities, Frame A (top) and Frame B (bottom)
+## Every figure plays Idle.
+
+const STARTER_COLORS := {"operator": [Color(0.3, 0.36, 0.42, 0.85), Color(0.72, 0.62, 0.45, 0.85)],
+	"soldier": [Color(0.35, 0.4, 0.22, 0.0), Color(0.35, 0.4, 0.22, 0.0)],
+	"corpsman": [Color(0.85, 0.84, 0.8, 0.0), Color(0.15, 0.45, 0.45, 0.85)]}
+const RAGGED := {"chestplate": "scrap_plate_vest", "legs": "taped_leg_guards", "boots": "scrap_sole_boots",
+	"gloves": "taped_scrap_gloves", "shoulders": "scrap_pauldrons", "headgear": "dented_scrap_helmet"}
+const RAGGED_WEAPONS := ["taped_sidearm", "rebar_cosh", "patchwork_injector", "taped_sidearm", "rebar_cosh"]
+
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	_run.call_deferred(a[0] if a.size() > 0 else "starter", a[1] if a.size() > 1 else "user://clothing.png")
+
+
+func _run(mode: String, out: String) -> void:
+	var cells: Array = []        # [label, appearance, {slot: Item}, weapon gear id, tier, back view?]
+	if mode == "starter":
+		for body in CharacterParts.body_types():
+			for back in [false, true]:
+				cells.append(["Base layer" + (" (back)" if back else ""), CharacterAppearance.default_for(body), {}, "", "", back])
+				for cls in ["operator", "soldier", "corpsman"]:
+					var app := CharacterAppearance.default_for(body)
+					app.outfit_primary = STARTER_COLORS[cls][0]
+					app.outfit_secondary = STARTER_COLORS[cls][1]
+					var gear := {}
+					for it in PlayerStats.starter_outfit(cls):
+						gear[it.slot_type] = it
+					var set_name := String(gear.chestplate.item_name).split(" ")[0] + " " + String(gear.chestplate.item_name).split(" ")[1]
+					cells.append([set_name + (" (back)" if back else ""), app, gear,
+						String(PlayerStats.class_table()[cls].starter_weapon.gear_id), "", back])
+	else:
+		for body in CharacterParts.body_types():
+			var i := 0
+			for tier in ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]:
+				var gear := {}
+				for slot in RAGGED:
+					gear[slot] = Item.from_dict({"item_name": RAGGED[slot], "gear_id": RAGGED[slot], "slot_type": slot, "rarity": tier})
+				cells.append([GearCatalog.tier_name(tier), CharacterAppearance.default_for(body), gear, RAGGED_WEAPONS[i], tier, false])
+				i += 1
+	var cols := 8 if mode == "starter" else 5
+	var rows := ceili(float(cells.size()) / cols)
+	var ui := Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(ui)
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.065, 0.07)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(bg)
+	var title := Label.new()
+	title.text = "Starter sets and base layer: Frame A (top), Frame B (bottom)" if mode == "starter" else "Ragged line (levels 1-10) in five rarities: Frame A (top), Frame B (bottom)"
+	title.position = Vector2(14, 4)
+	title.add_theme_font_size_override(&"font_size", 22)
+	ui.add_child(title)
+	var cw := 1900.0 / cols
+	var ch := (1080.0 - 40.0) / rows
+	for i in cells.size():
+		var c: Array = cells[i]
+		var pos := Vector2(10 + (i % cols) * cw, 36 + (i / cols) * ch)
+		ui.add_child(_figure(c, pos, Vector2(cw - 6, ch - 6)))
+		var l := Label.new()
+		l.text = String(c[0])
+		l.position = pos + Vector2(6, 2)
+		l.add_theme_font_size_override(&"font_size", 17)
+		ui.add_child(l)
+	for i in 40:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out)
+	print("[clothing_sheet] ", out)
+	quit()
+
+
+func _figure(c: Array, pos: Vector2, size: Vector2) -> Control:
+	var cont := SubViewportContainer.new()
+	cont.stretch = true
+	cont.position = pos
+	cont.size = size
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	cont.add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.13, 0.14, 0.15)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.6, 0.62, 0.66)
+	env.ambient_light_energy = 0.8
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35, 25, 0)
+	key.light_energy = 1.2
+	vp.add_child(key)
+	var model := CharacterBuilder.build(c[1])
+	CharacterGear.apply(model, c[2])
+	if String(c[3]) != "":
+		GearCatalog.attach(model, String(c[3]), String(c[4]) if String(c[4]) != "" else "standard_issue")
+	var holder := Node3D.new()
+	holder.add_child(model)
+	holder.rotation.y = 0.0 if c[5] else PI + 0.35        # (models face -Z, away from the camera)
+	vp.add_child(holder)
+	var ap := AnimationPlayer.new()
+	holder.add_child(ap)
+	ap.root_node = ap.get_path_to(model)
+	ap.add_animation_library(&"", CharacterCatalog.animation_library())
+	ap.ready.connect(func() -> void:
+		ap.play(&"Idle")
+		ap.seek(0.6, true)
+		ap.pause())
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	vp.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.05, 4.0), Vector3(0, 0.92, 0))
+	return cont

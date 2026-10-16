@@ -6,7 +6,9 @@ extends SceneTree
 ## Writes assets/icons/gear/<gear_id>_<tier>.png (GearCatalog.icon() loads them; run --import afterwards) and a contact
 ## sheet of all of them, assets/renders/gear/icons.png. Re-run after adding or rebuilding a gear model.
 ## Angles: weapons lie diagonally, the striking end / barrel to the top right, turned a little towards the camera;
-## headgear is seen three-quarters from the front, a little from above.
+## headgear is seen three-quarters from the front, a little from above. Clothing (attach type region: the starter sets,
+## the ragged line) has no model of its own: it is worn by an unseen Frame A in Idle -- only its part shows -- and
+## framed by the bones it covers (a glove: the right hand), three-quarters from the front.
 
 const OUT_DIR := "res://assets/icons/gear"
 const SHEET := "res://assets/renders/gear/icons.png"
@@ -29,7 +31,7 @@ func _run() -> void:
 	var ids: Array = OS.get_cmdline_user_args()
 	if ids.is_empty():
 		for id: String in GearCatalog.data().get("items", {}):
-			if GearCatalog.has_model(id):
+			if GearCatalog.has_model(id) or _is_clothing(id):
 				ids.append(id)
 	_stage()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
@@ -80,9 +82,26 @@ func _stage() -> void:
 
 
 ## The framed icon of `id` in `tier`.
+## The bones each clothing region's icon is framed by, a margin and (optional) how far it reaches above them (m: a
+## helmet sits over the Head bone's origin).
+const REGION_FRAME := {"torso": [["Hips", "UpperChest", "Neck", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm"], 0.13],
+	"legs": [["Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot"], 0.1],
+	"feet": [["LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"], 0.09],
+	"hands": [["RightLowerArm", "RightHand", "RightMiddleDistal", "RightThumbDistal"], 0.05],
+	"shoulders": [["LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm", "Neck"], 0.09],
+	"headwear": [["Head"], 0.12, 0.2]}
+
+
+static func _is_clothing(id: String) -> bool:
+	var att: Dictionary = GearCatalog.item(id).get("attach", {})
+	return String(att.get("type", "")) == "region" and CharacterParts.has_part(String(att.get("parts", {}).get("masculine", "")))
+
+
 func _icon(id: String, tier: String) -> Image:
 	for c in _pivot.get_children():
 		c.free()
+	if _is_clothing(id):
+		return await _clothing_icon(id, tier)
 	var model := GearCatalog.instantiate(id, tier)
 	_pivot.add_child(model)
 	# weapons: barrel / shaft (-Z) diagonally up-right, seen from their right side; headgear: three-quarter front
@@ -105,6 +124,11 @@ func _icon(id: String, tier: String) -> Image:
 	var centre := _cam.global_transform * ((lo + hi) * 0.5)
 	_cam.global_position = centre + _cam.global_basis.z * 5.0
 	_cam.size = maxf(hi.x - lo.x, hi.y - lo.y) * 1.08
+	return await _finish(tier)
+
+
+## Renders the stage and frames it as the tier's icon.
+func _finish(tier: String) -> Image:
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -116,6 +140,50 @@ func _icon(id: String, tier: String) -> Image:
 	out.blend_rect(shot, Rect2i(0, 0, INNER, INNER), Vector2i(off, off))
 	_rim(out, Item.RARITY_COLORS.get(Item.rarity_from(tier), Color.GRAY))
 	return out
+
+
+## A clothing item's icon: its part on an unseen Frame A in Idle, framed by the bones of its region.
+func _clothing_icon(id: String, tier: String) -> Image:
+	_pivot.basis = Basis.IDENTITY
+	var region := String(GearCatalog.item(id).attach.region)
+	var model := CharacterBuilder.build(CharacterAppearance.default_for("masculine"))
+	var it := Item.from_dict({"item_name": id, "gear_id": id, "slot_type": GearCatalog.item(id).slot, "rarity": tier})
+	CharacterGear.apply(model, {it.slot_type: it})
+	var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+	for p in sk.get_children():
+		if p is MeshInstance3D:
+			p.visible = String(p.name) == "Part_" + region
+	model.rotation.y += deg_to_rad(-30.0)
+	_pivot.add_child(model)
+	var ap := AnimationPlayer.new()
+	_pivot.add_child(ap)
+	ap.root_node = ap.get_path_to(model)
+	ap.add_animation_library(&"", CharacterCatalog.animation_library())
+	ap.play(&"Idle")
+	ap.seek(0.6, true)
+	ap.pause()
+	for i in 3:
+		await process_frame
+	var dir := Vector3(0, -0.2, 1).normalized()           # (the model faces -Z: the camera stands in front, at -Z)
+	_cam.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), -dir * 5.0)
+	var inv := _cam.global_transform.affine_inverse()
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	var frame: Array = REGION_FRAME.get(region, [["Hips"], 0.3])
+	for b: String in frame[0]:
+		var bi := sk.find_bone(b)
+		if bi < 0:
+			continue
+		var p: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(bi).origin)
+		lo = lo.min(p)
+		hi = hi.max(p)
+	lo -= Vector3.ONE * float(frame[1])
+	hi += Vector3.ONE * float(frame[1])
+	if frame.size() > 2:
+		hi.y += float(frame[2])
+	_cam.global_position = _cam.global_transform * ((lo + hi) * 0.5) + _cam.global_basis.z * 5.0
+	_cam.size = maxf(hi.x - lo.x, hi.y - lo.y)
+	return await _finish(tier)
 
 
 ## The icon plate: a dark rounded square, tinted by the rarity, lighter at the top.

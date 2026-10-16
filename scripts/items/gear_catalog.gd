@@ -134,9 +134,10 @@ static func tier_name(tier_id: String) -> String:
 
 
 ## An item's inventory icon: assets/icons/gear/<gear_id>_<tier>.png (tools/build_gear_icons.gd renders one per model
-## and rarity: the model on a dark rounded square tinted by the rarity), or null for an item without a model.
+## and rarity: the model -- or, for clothing, the garment as worn -- on a dark rounded square tinted by the rarity), or
+## null for an item without one.
 static func icon(it: Item) -> Texture2D:
-	if it == null or not has_model(it.gear_id):
+	if it == null or not has(it.gear_id):
 		return null
 	var path := "%s/%s_%s.png" % [ICON_DIR, it.gear_id, tier_for_rarity(it.rarity)]
 	if not _icons.has(path):
@@ -152,20 +153,21 @@ static func instantiate(gear_id: String, tier_id: String) -> Node3D:
 		return null
 	var model := (load(path) as PackedScene).instantiate() as Node3D
 	model.name = gear_id.to_pascal_case()
-	apply_tier(model, tier_id)
+	apply_tier(model, tier_id, bool(item(gear_id).get("ragged", false)))
 	model.set_meta(&"gear_id", gear_id)
 	model.set_meta(&"tier", tier_id)
 	return model
 
 
 ## Swaps the rarity slots (GEAR_Body / GEAR_Trim / GEAR_Glow) under `model` for `tier_id`'s versions; the optional
-## fixed slots (GEAR_Fluid, GEAR_Glass) keep the item's own look.
-static func apply_tier(model: Node3D, tier_id: String) -> void:
+## fixed slots (GEAR_Fluid, GEAR_Glass) keep the item's own look. `ragged` (the levels 1-10 line): rarity stays scrappy
+## -- the trim takes the colour but never glows, the body gets half the tier's tint and shine, no glow.
+static func apply_tier(model: Node3D, tier_id: String, ragged := false) -> void:
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(s) as StandardMaterial3D
 			if base and base.resource_name in RARITY_SLOTS:
-				mi.set_surface_override_material(s, _variant(base, tier_id))
+				mi.set_surface_override_material(s, _variant(base, tier_id, ragged))
 
 
 ## The item's resolved attach settings: the catalog's attach rule (item attach.rule, default "weapon") with the
@@ -266,8 +268,8 @@ static func muzzle(holder: Node) -> Node3D:
 	return holder.find_child(SOCKET_MUZZLE, true, false) as Node3D if holder else null
 
 
-static func _variant(base: StandardMaterial3D, tier_id: String) -> StandardMaterial3D:
-	var key := "%d|%s" % [base.get_instance_id(), tier_id]
+static func _variant(base: StandardMaterial3D, tier_id: String, ragged := false) -> StandardMaterial3D:
+	var key := "%d|%s|%s" % [base.get_instance_id(), tier_id, ragged]
 	if _variants.has(key):
 		return _variants[key]
 	var t := tier(tier_id)
@@ -285,22 +287,23 @@ static func _variant(base: StandardMaterial3D, tier_id: String) -> StandardMater
 			m.metallic = 1.0
 			var b: Dictionary = t.get("body", {})
 			var tint: Array = b.get("tint", [1, 1, 1])
-			m.albedo_color = base.albedo_color * Color(tint[0], tint[1], tint[2])
-			m.roughness = clampf(base.roughness * float(b.get("roughness_scale", 1.0)), 0.0, 1.0)
-			m.metallic = clampf(base.metallic * float(b.get("metallic_scale", 1.0)), 0.0, 1.0)
+			var k := 0.5 if ragged else 1.0
+			m.albedo_color = base.albedo_color * Color(1, 1, 1).lerp(Color(tint[0], tint[1], tint[2]), k)
+			m.roughness = clampf(base.roughness * lerpf(1.0, float(b.get("roughness_scale", 1.0)), k), 0.0, 1.0)
+			m.metallic = clampf(base.metallic * lerpf(1.0, float(b.get("metallic_scale", 1.0)), k), 0.0, 1.0)
 		"GEAR_Trim":
 			var tr: Dictionary = t.get("trim", {})
 			m.albedo_color = _col(tr.get("color", [0.3, 0.3, 0.3]))
 			m.roughness = float(tr.get("roughness", 0.8))
 			m.metallic = float(tr.get("metallic", 0.4))
-			m.emission_enabled = tr.has("emission")
+			m.emission_enabled = tr.has("emission") and not ragged
 			if m.emission_enabled:
 				m.emission = _col(tr.emission)
 				m.emission_energy_multiplier = float(tr.get("emission_energy", 0.5))
 		"GEAR_Glow":
 			var g: Dictionary = t.get("glow", {})
 			m.albedo_color = _col(g.get("color", [0.1, 0.1, 0.1]))
-			m.emission_enabled = float(g.get("energy", 0.0)) > 0.0
+			m.emission_enabled = float(g.get("energy", 0.0)) > 0.0 and not ragged
 			m.emission = _col(g.get("color", [0, 0, 0]))
 			m.emission_energy_multiplier = float(g.get("energy", 0.0))
 	_variants[key] = m

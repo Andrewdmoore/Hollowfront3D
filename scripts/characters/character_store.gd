@@ -25,8 +25,9 @@ static func _roster_path() -> String:
 	return root.path_join("roster.json")
 
 
-## Every character, oldest first. Characters made while the creator offered headwear lose it here (once, saved back):
-## hats and helmets are Headgear items now, and they don't get one.
+## Every character, oldest first. Characters made while the creator offered headwear or outfits are migrated here (once,
+## saved back): hats and helmets are Headgear items now (they don't get one), and clothing is gear -- the look keeps
+## the base layer (undersuit, basic boots) and the class's starter set is equipped on the character's next load.
 static func list() -> Array:
 	var p := _roster_path()
 	if not FileAccess.file_exists(p):
@@ -36,7 +37,10 @@ static func list() -> Array:
 	var changed := false
 	for r: Dictionary in all:
 		var app := appearance_of(r)
-		if app.headwear != "":
+		var old: Dictionary = r.get("appearance", {})
+		var outfit_changed := (CharacterParts.OUTFIT_SLOTS + CharacterParts.OVERLAY_SLOTS).any(func(s: String) -> bool:
+			return String(old.get(s, "")) != String(app.get(s)))
+		if app.headwear != "" or outfit_changed:
 			app.headwear = ""
 			r.appearance = app.to_dict()
 			changed = true
@@ -74,8 +78,9 @@ static func create(name: String, class_id: String, appearance: CharacterAppearan
 		problem = "That look isn't available to players."
 	if problem != "":
 		return {"error": problem}
+	var look := CharacterAppearance.from_dict(appearance.to_dict()).dress_base()     # (clothing is gear: the base layer)
 	var rec := {"id": "c%d%04d" % [int(Time.get_unix_time_from_system()), randi() % 10000], "name": name, "class": class_id,
-		"appearance": appearance.to_dict(), "created": int(Time.get_unix_time_from_system()), "level": 1}
+		"appearance": look.to_dict(), "created": int(Time.get_unix_time_from_system()), "level": 1}
 	var all := list()
 	all.append(rec)
 	_write(all)
@@ -105,8 +110,10 @@ static func save_path(id: String) -> String:
 	return root.path_join("%s.save.json" % id)
 
 
+## The record's look; a look saved while the creator still offered outfits gets the base layer instead (clothing is gear:
+## the character's class starter set is equipped on its next load).
 static func appearance_of(rec: Dictionary) -> CharacterAppearance:
-	return CharacterAppearance.from_dict(rec.get("appearance", {}))
+	return CharacterAppearance.from_dict(rec.get("appearance", {})).dress_base()
 
 
 ## Plays `id`: it becomes `active`, and QuestLog switches to its save.

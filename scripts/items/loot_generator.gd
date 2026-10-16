@@ -21,6 +21,10 @@ extends RefCounted
 ##  - headgear is one of the gear library's headgear items (data/gear_catalog.json items with a "loot" entry: Hard Hat,
 ##    Tactical Helmet, ...): its model (gear_id), its name and its own stat profile (loot.primary / secondaries, Armor
 ##    scaled by loot.armor_scale)
+##  - levels 1-10 (stat_budget.ragged_max_level) drop the ragged line instead: catalog items marked "ragged" -- patched
+##    cloth, scrap plates, tape -- for Chest, Legs, Boots, Gloves, Shoulders and Headgear (their model and name), and the
+##    class weapons (Taped Sidearm, Rebar Cosh, Patchwork Injector: rolled as their weapon_kind); the fancier looks
+##    (the hats, Blades, Rifles ...) come after. A drop asked for by base name keeps it.
 
 ## Chance an enemy drops an item on death. Edit this to change drop rates.
 const DROP_CHANCE: float = 0.4
@@ -101,6 +105,15 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	item.rolled_stats = true
 	var names: Array = BASE_NAMES[item.slot_type] if item.slot_type != "headgear" else headgear_ids()
 	var b: String = base if base != "" else String(names.pick_random()) if not names.is_empty() else "Helm"
+	# levels 1-10: the ragged line's item for the slot (its model, name and, for weapons, its weapon type)
+	var ragged_id := ""
+	if base == "" and level <= int(GearCatalog.stat_budget().get("ragged_max_level", 10)):
+		var rids := ragged_ids(item.slot_type)
+		if not rids.is_empty():
+			ragged_id = String(rids.pick_random())
+			var rg := GearCatalog.item(ragged_id)
+			item.gear_id = ragged_id
+			b = String(rg.get("weapon_kind", rg.get("display_name", b)))
 	var sb := GearCatalog.stat_budget()
 	var tier: Dictionary = sb.get("tiers", {}).get(item.get_rarity_id(), {})
 	var budget := level * float(sb.get("per_level", 1.0)) * float(tier.get("mult", 1.0))
@@ -109,7 +122,10 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	var kind := _profile_kind(item.slot_type, b)
 	var prof: Dictionary = sb.get("profiles", {}).get(kind, {})
 	var armor_scale := 1.0
-	if item.slot_type == "headgear":
+	if item.slot_type == "headgear" and ragged_id != "":
+		prof = GearCatalog.item(ragged_id).get("loot", prof)
+		armor_scale = float(prof.get("armor_scale", 1.0))
+	elif item.slot_type == "headgear":
 		var ids := headgear_ids()
 		var hid := b if ids.has(b) else String(ids.pick_random()) if not ids.is_empty() else ""
 		if hid != "":
@@ -122,7 +138,8 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	# weapons: damage range + speed
 	if item.slot_type == "primary_weapon":
 		if b == "Scrap Injector":
-			item.gear_id = INJECTOR_GEAR_ID
+			if item.gear_id == "":
+				item.gear_id = INJECTOR_GEAR_ID
 			item.apply_catalog_stats()
 		else:
 			GearCatalog.apply_weapon_rule(item, GearCatalog.weapon_kind_for(b), level)
@@ -163,6 +180,9 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 		item.armor += maxf(1.0, roundf(level * float(sb.get("armor_per_level", 2.0)) * slot_w * armor_scale * float(tier.get("mult", 1.0))))
 
 	# name, Relic effect
+	if ragged_id != "":
+		var rg := GearCatalog.item(ragged_id)
+		b = String(rg.get("display_name", b))
 	var prefix := String((RARITY_PREFIXES[r] as Array).pick_random())
 	item.item_name = "%s %s%s" % [prefix, (profile_word + " ") if profile_word != "" else "", b]
 	if r == Item.Rarity.RELIC:
@@ -171,12 +191,23 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	return item
 
 
-## The gear library's headgear items that drop as loot (catalog items in the headgear slot with a "loot" profile).
+## The ragged line's catalog items (levels 1-10 loot) for `slot`.
+static func ragged_ids(slot: String) -> Array:
+	var out := []
+	for id: String in GearCatalog.data().get("items", {}):
+		var it := GearCatalog.item(id)
+		if bool(it.get("ragged", false)) and String(it.get("slot", "")) == slot:
+			out.append(id)
+	return out
+
+
+## The gear library's headgear items that drop as loot (catalog items in the headgear slot with a "loot" profile; the
+## ragged helmet only drops at levels 1-10, through ragged_ids()).
 static func headgear_ids() -> Array:
 	var out := []
 	var items: Dictionary = GearCatalog.data().get("items", {})
 	for id in items:
-		if String(items[id].get("slot", "")) == "headgear" and items[id].has("loot"):
+		if String(items[id].get("slot", "")) == "headgear" and items[id].has("loot") and not items[id].get("ragged", false):
 			out.append(String(id))
 	return out
 

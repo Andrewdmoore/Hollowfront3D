@@ -3,7 +3,11 @@ extends RefCounted
 ## The character creator's part library (data/character_parts.json): body types and their parts, each with a slot and
 ## a class ("player": offered to players; "npc_only": NPC appearances only). Excluded (fantasy) outfits are listed in
 ## the data as a record but have no part entries or files, so nothing can reach them.
-##   outfit parts  torso / legs / feet / back: the packs' outfits (tools/convert_character_parts.gd)
+##   outfit parts  torso / legs / feet / back: the packs' outfits (tools/convert_character_parts.gd): NPC looks only now
+##   clothing      class "base": the plain undersuit and boots players wear where no gear is (base_part()); class
+##                 "gear": parts worn by gear items -- the starter sets, the ragged line (torso / legs / feet, and the
+##                 overlay slots shoulders / hands) -- from the clothing library (tools/blender/gear/build_clothing.py ->
+##                 tools/convert_clothing_parts.gd); "colors": "named" parts say their colour roles by material name
 ##   head pieces   head (a bald face type), hair, facial_hair, brows, scar, eyewear, face_paint, piercing, headwear: the
 ##                 appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd).
 ##                 Pieces with a "face" are fitted to that face type: they follow the face when it changes (fit()).
@@ -11,11 +15,15 @@ extends RefCounted
 
 const PATH := "res://data/character_parts.json"
 const SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear",
-	"torso", "legs", "feet", "back"]
+	"torso", "legs", "feet", "back", "shoulders", "hands"]
 ## Slots every character has a part in (the rest are optional: "" = none / bald).
 const REQUIRED_SLOTS: Array[String] = ["head", "torso", "legs", "feet"]
 const HEAD_SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear"]
 const OUTFIT_SLOTS: Array[String] = ["torso", "legs", "feet", "back"]
+## Body slots a player character always shows the base layer in (when no gear covers them).
+const BASE_SLOTS: Array[String] = ["torso", "legs", "feet"]
+## Gear-only layers over the body (pauldrons, gloves): empty unless gear fills them.
+const OVERLAY_SLOTS: Array[String] = ["shoulders", "hands"]
 ## Head pieces fitted to one face type.
 const FACE_SLOTS: Array[String] = ["facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]
 ## What an empty optional slot is called in the creator.
@@ -69,6 +77,15 @@ static func parts_for(body: String, slot: String, classes: Array = ["player"], f
 		if p.body == body and p.slot == slot and classes.has(p.class) and (face == "" or String(p.get("face", face)) == face):
 			out.append(String(id))
 	return out
+
+
+## The base layer part (class "base": the undersuit, basic boots) of `body` for `slot`, "" if none.
+static func base_part(body: String, slot: String) -> String:
+	for id in data().get("parts", {}):
+		var p: Dictionary = data().parts[id]
+		if p.body == body and p.slot == slot and p.get("class", "") == "base":
+			return String(id)
+	return ""
 
 
 ## The same piece (body, slot, style) fitted to `face`: `id` itself if it has no face or already fits; "" if none.

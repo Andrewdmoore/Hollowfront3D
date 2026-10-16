@@ -1,7 +1,8 @@
 class_name CharacterAppearance
 extends Resource
 ## How a character looks (the character creator's output): body type, a part per slot (CharacterParts ids: a bald face
-## type, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear, then the outfit), tints (the alpha is
+## type, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear, then the outfit -- a player's is the base
+## layer, the undersuit and boots, since clothing is gear; NPC looks wear the packs' outfits), tints (the alpha is
 ## how strongly a tint replaces a part's own colours; 0 = as made -- or, for facial hair and brows, "the hair colour")
 ## and two body sliders (-1..1, gentle bone scaling: CharacterShape). Saved with the character as a plain dictionary
 ## (to_dict / from_dict) so it can move to an online store (Nakama) unchanged; CharacterBuilder turns it into a model.
@@ -41,6 +42,9 @@ const BUILD_RANGE := 0.10
 @export var feet := ""
 ## Optional (only some outfits have a back part); "" = none.
 @export var back := ""
+## Gear overlays (pauldrons, gloves): always "" in a look; gear fills them (CharacterGear).
+@export var shoulders := ""
+@export var hands := ""
 ## Alpha 0 keeps the part's own skin / hair / eye colour.
 @export var skin_tone := Color(1, 1, 1, 0)
 @export var hair_color := Color(1, 1, 1, 0)
@@ -49,6 +53,8 @@ const BUILD_RANGE := 0.10
 ## Alpha 0 = the hair colour.
 @export var brow_color := Color(1, 1, 1, 0)
 @export var eye_color := Color(1, 1, 1, 0)
+## The starter outfit colours (players: the creator's choice tints the class starter set's Cloth_Primary /
+## Cloth_Secondary; NPC looks: the pack outfit's first two colours).
 @export var outfit_primary := Color(1, 1, 1, 0)
 @export var outfit_secondary := Color(1, 1, 1, 0)
 @export var outfit_accent := Color(1, 1, 1, 0)
@@ -58,9 +64,20 @@ const BUILD_RANGE := 0.10
 @export_range(-1.0, 1.0) var build := 0.0
 
 
-## A body type's default look: its template outfit (the pack face, its hair and brows), own colours.
+## A body type's default player look: its template outfit's face, hair and brows, the base layer, own colours.
 static func default_for(body: String) -> CharacterAppearance:
-	return from_outfit(body, CharacterParts.template_outfit(body), false)
+	return from_outfit(body, CharacterParts.template_outfit(body), false).dress_base()
+
+
+## A player look: the base layer (undersuit, basic boots) in the body slots, no back part -- clothing is gear now. Also
+## migrates a look saved when the creator offered outfits. Returns itself.
+func dress_base() -> CharacterAppearance:
+	for slot in CharacterParts.BASE_SLOTS:
+		set(slot, CharacterParts.base_part(body_type, slot))
+	back = ""
+	shoulders = ""
+	hands = ""
+	return self
 
 
 ## A whole outfit of the packs as an appearance (NPCs, tests): every outfit slot from `outfit`, its head split into
@@ -108,8 +125,11 @@ static func random(rng: RandomNumberGenerator, classes: Array = ["player"]) -> C
 	a.face_paint = pick.call("face_paint", 0.15)
 	a.piercing = pick.call("piercing", 0.25)
 	a.headwear = pick.call("headwear", 0.1)
-	for slot in CharacterParts.OUTFIT_SLOTS:
-		a.set(slot, pick.call(slot, 0.5 if slot == "back" else 1.0))
+	if classes.has("npc_only"):                 # NPC looks wear pack outfits; players the base layer
+		for slot in CharacterParts.OUTFIT_SLOTS:
+			a.set(slot, pick.call(slot, 0.5 if slot == "back" else 1.0))
+	else:
+		a.dress_base()
 	a.skin_tone = SKIN_TONES[rng.randi() % SKIN_TONES.size()]
 	a.hair_color = HAIR_COLORS[rng.randi() % HAIR_COLORS.size()]
 	a.facial_hair_color = HAIR_COLORS[rng.randi() % HAIR_COLORS.size()] if rng.randf() < 0.2 else Color(1, 1, 1, 0)
@@ -134,7 +154,7 @@ func is_valid(classes: Array = ["player"]) -> bool:
 				return false
 			continue
 		var p := CharacterParts.part(id)
-		if p.is_empty() or p.body != body_type or p.slot != slot or not classes.has(p.class):
+		if p.is_empty() or p.body != body_type or p.slot != slot or not (classes.has(p.class) or p.class == "base"):
 			return false
 		if p.has("face") and String(p.face) != head:
 			return false

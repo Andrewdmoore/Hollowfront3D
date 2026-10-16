@@ -10,14 +10,19 @@ extends RefCounted
 ##   hair (Hair*), facial_hair (FacialHair*, Moustache: its colour, else the hair colour), brows (Brow, Eyebrows: their
 ##   colour, else the hair colour); an outfit part's other colours are primary / secondary / accent (in order);
 ##   anything else on a head piece keeps its colour (fixed: paint, metal, leather, hats).
+## Clothing parts ("colors": "named": the base layer and gear clothing) say their roles by material name instead:
+## Cloth_Primary* / Cloth_Secondary* take the outfit primary / secondary (the creator's starter outfit colours), Trim the
+## worn item's rarity colour, Patch gets cleaner with its rarity (set_layers' tiers), Skin* the skin tone, the rest keep
+## their colour.
 ## The model is scaled to the roster height and faces -Z, like CharacterCatalog models.
 ##
 ## Hiding (headwear and gear): a headwear piece's "hides" and set_layers()' hides take out "hair" (its "hair_under" --
 ## a buzz cut -- shows instead under a hat, if there was hair), "facial_hair", "face" (the face and everything on it;
 ## "head" means the same) and "headwear" (equipped headgear covers the cosmetic headwear).
 ## Gear layering (CharacterGear drives it): set_layers(model, overrides, hides) puts gear over the creator's choices --
-## overrides: slot -> part id shown instead (a chest piece replacing the torso), or "" to hide that slot -- and
-## set_layers(model, {}, []) restores the appearance exactly.
+## overrides: slot -> part id shown instead (a chest piece replacing the torso), or "" to hide that slot; tiers: slot ->
+## the rarity tier of the item worn there (its Trim / Patch look) -- and set_layers(model, {}, []) restores the
+## appearance exactly.
 
 const SHADER := preload("res://assets/shaders/character_part.gdshader")
 ## Slots "face" hides (the face and what sits on it).
@@ -68,8 +73,8 @@ static func shape_of(model: Node3D) -> CharacterShape:
 
 
 ## Gear over the creator's choices (see the class doc); the same call with {} / [] restores the appearance.
-static func set_layers(model: Node3D, overrides: Dictionary, hides: Array) -> void:
-	model.set_meta(&"layers", {"overrides": overrides.duplicate(), "hides": hides.duplicate()})
+static func set_layers(model: Node3D, overrides: Dictionary, hides: Array, tiers: Dictionary = {}) -> void:
+	model.set_meta(&"layers", {"overrides": overrides.duplicate(), "hides": hides.duplicate(), "tiers": tiers.duplicate()})
 	_sync_parts(model)
 	apply_colors(model)
 
@@ -102,16 +107,24 @@ static func apply_colors(model: Node3D) -> void:
 		"scar": Color(app.skin_tone.r * 0.8 + 0.08, app.skin_tone.g * 0.6, app.skin_tone.b * 0.58, app.skin_tone.a),
 		"primary": app.outfit_primary, "secondary": app.outfit_secondary, "accent": app.outfit_accent,
 	}
+	var tiers: Dictionary = model.get_meta(&"layers", {}).get("tiers", {})
 	for slot in CharacterParts.SLOTS:
 		var p := _part_node(model, slot)
 		if p == null:
 			continue
+		var tier := String(tiers.get(slot, "standard_issue"))
 		for i in p.get_surface_override_material_count():
 			var m := p.get_surface_override_material(i) as ShaderMaterial
 			if m == null:
 				continue
 			var role := String(m.get_meta(&"role", ""))
-			m.set_shader_parameter("tint", colors.get(role, Color(1, 1, 1, 0)))
+			match role:
+				"trim":
+					m.set_shader_parameter("tint", trim_tint(tier))
+				"patch":
+					m.set_shader_parameter("tint", patch_tint(tier))
+				_:
+					m.set_shader_parameter("tint", colors.get(role, Color(1, 1, 1, 0)))
 			if role == "glow":
 				var e: Color = app.eye_color if app.eye_color.a > 0.0 else m.get_meta(&"emission", Color(0.25, 0.9, 1.0))
 				m.set_shader_parameter("emission", e)
@@ -119,6 +132,22 @@ static func apply_colors(model: Node3D) -> void:
 	if shape:
 		shape.height = app.height
 		shape.build = app.build
+
+
+## A clothing Trim surface in `tier`: the rarity's trim colour, muted (worn gear, not fancy); Standard-Issue as made.
+static func trim_tint(tier: String) -> Color:
+	if tier == "standard_issue" or tier == "":
+		return Color(1, 1, 1, 0)
+	var c: Array = GearCatalog.tier(tier).get("trim", {}).get("color", [0.5, 0.5, 0.5])
+	var col := Color(c[0], c[1], c[2]).lerp(Color(0.3, 0.29, 0.27), 0.35)
+	col.a = 0.85
+	return col
+
+
+## A clothing Patch surface in `tier`: cleaner, lighter canvas the rarer the item.
+static func patch_tint(tier: String) -> Color:
+	var i := maxi(0, Item.RARITY_IDS.values().find(tier))
+	return Color(0.62, 0.58, 0.5, 0.12 * i)
 
 
 ## The rest height of `body`'s template outfit (cached).
@@ -168,7 +197,7 @@ static func _sync_parts(model: Node3D) -> void:
 			"facial_hair":
 				visible = visible and not hides.has("facial_hair")
 			"headwear":
-				visible = visible and not hw.is_empty()
+				visible = visible and (not hw.is_empty() or (layers.overrides.has("headwear") and want != ""))
 		if face_hidden and slot in FACE_GROUP:
 			visible = false
 		var cur := _part_node(model, slot)
@@ -201,6 +230,7 @@ static func _make_part(id: String) -> MeshInstance3D:
 	mi.skeleton = NodePath("..")               # skinned to the %GeneralSkeleton it's added under (binds by bone name)
 	mi.set_meta(&"part_id", id)
 	var outfit := String(p.slot) in CharacterParts.OUTFIT_SLOTS
+	var named := String(p.get("colors", "")) == "named"
 	var outfit_index := 0
 	for i in mi.mesh.get_surface_count():
 		var base := mi.mesh.surface_get_material(i) as BaseMaterial3D
@@ -230,6 +260,8 @@ static func _make_part(id: String) -> MeshInstance3D:
 		elif mat_name.begins_with("Hair"):
 			role = "hair"
 			shade = 0.75 if mat_name.contains("Dark") else (0.82 if mat_name.contains("Shaved") else 1.0)
+		elif named:
+			role = "primary" if mat_name.begins_with("Cloth_Primary") else "secondary" if mat_name.begins_with("Cloth_Secondary") 				else {"Trim": "trim", "Patch": "patch"}.get(mat_name, "fixed")
 		elif outfit:
 			role = ["primary", "secondary"][outfit_index] if outfit_index < 2 else "accent"
 			outfit_index += 1

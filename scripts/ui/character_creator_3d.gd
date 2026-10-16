@@ -2,12 +2,14 @@ extends Node3D
 ## The character creator (res://scenes/ui/character_creator_3d.tscn, frontier HUD style): the character turns on a
 ## pedestal in a dim station bay -- drag to rotate it, scroll to zoom in on the face. Left panel, three tabs (prev /
 ## next through the "player" parts only: CharacterParts; colour swatches with a custom picker):
-##   BODY    body type, height and build sliders (gentle bone scaling), skin tone, eye colour
+##   BODY    body type, height and build sliders (gentle bone scaling), skin tone, eye colour, and the starter outfit
+##           colours (primary / secondary: they tint the class's starter set, which the preview wears)
 ##   HEAD    face type, hair (or bald), facial hair (Frame A), brows, scar, eyewear, face paint, piercing (no hats or
 ##           helmets: those are Headgear items, found and equipped in the game);
 ##           hair / facial hair / brow colours (facial hair and brows match the hair unless given their own). Opening it
 ##           zooms in on the face.
-##   OUTFIT  torso, legs, feet, back; outfit primary / secondary / accent tints
+## No clothing choices: clothing is gear (WoW-style). A new character wears the base layer (undersuit, basic boots) and
+## starts in its class's recruit set (data/classes.json starter_outfit), equipped in game.
 ## Right panel: name (letters only), class (Operator / Soldier / Corpsman: its starter weapon in the hand, the
 ## Corpsman's wrist bracer, its base kit), Randomize, Back, Create. The preview plays Idle, and the class's combat idle
 ## for a moment when the class changes. Create saves the character (CharacterStore) and returns to character select.
@@ -18,14 +20,13 @@ signal created(record: Dictionary)
 
 const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const CLASSES := ["operator", "soldier", "corpsman"]
-const TABS := {"body": "BODY", "head": "HEAD", "outfit": "OUTFIT"}
+const TABS := {"body": "BODY", "head": "HEAD"}
 ## tab -> its part slots and colour keys
-const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"],
-	"outfit": ["torso", "legs", "feet", "back"]}
-const TAB_COLORS := {"body": ["skin_tone", "eye_color"], "head": ["hair_color", "facial_hair_color", "brow_color"],
-	"outfit": ["outfit_primary", "outfit_secondary", "outfit_accent"]}
+const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]}
+const TAB_COLORS := {"body": ["skin_tone", "eye_color", "outfit_primary", "outfit_secondary"],
+	"head": ["hair_color", "facial_hair_color", "brow_color"]}
 const COLOR_KEYS := {"skin_tone": "Skin", "eye_color": "Eyes", "hair_color": "Hair", "facial_hair_color": "Facial hair",
-	"brow_color": "Brows", "outfit_primary": "Outfit primary", "outfit_secondary": "Outfit secondary", "outfit_accent": "Outfit accent"}
+	"brow_color": "Brows", "outfit_primary": "Starter outfit: primary", "outfit_secondary": "Starter outfit: secondary"}
 const SLOT_LABELS := {"head": "Face", "hair": "Hair", "facial_hair": "Facial hair", "brows": "Brows", "scar": "Scar",
 	"eyewear": "Eyewear", "face_paint": "Face paint", "piercing": "Piercing", "headwear": "Headwear", "torso": "Torso",
 	"legs": "Legs", "feet": "Feet", "back": "Back"}
@@ -117,7 +118,7 @@ func set_slider(key: String, v: float) -> void:
 		_sliders[key].set_value_no_signal(v)
 
 
-## Shows a tab of the left panel ("body" / "head" / "outfit"); the head tab zooms in on the face.
+## Shows a tab of the left panel ("body" / "head"); the head tab zooms in on the face.
 func show_tab(id: String) -> void:
 	if not TABS.has(id):
 		return
@@ -202,6 +203,10 @@ func _dress_for_class() -> void:
 	for g in model.find_children("HandGrip_*", "", true, false):
 		g.queue_free()
 	var data: Dictionary = PlayerStats.class_table().get(class_id, {})
+	var outfit := {}                         # the class's starter set, tinted by the starter outfit colours
+	for it in PlayerStats.starter_outfit(class_id):
+		outfit[it.slot_type] = it
+	CharacterGear.apply(model, outfit)
 	var sw: Dictionary = data.get("starter_weapon", {})
 	var gid := String(sw.get("gear_id", ""))
 	if GearCatalog.has_model(gid):

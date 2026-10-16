@@ -2,8 +2,10 @@ class_name CharacterGear
 extends RefCounted
 ## Equipped gear on a creator-built character (CharacterBuilder), by the gear catalog's attach rules:
 ##   "bone"    the item's model on a bone (helmets: Socket_Head on Head; back items) as "Gear_<slot>"
-##   "region"  a character part replacing a body region (a chest piece replaces the torso, ...): parts per body type
-##             (no part for the body type = the region shows nothing)
+##   "region"  a character part replacing a body region (a chest piece replaces the torso, legs, boots the feet,
+##             headgear the headwear) or filling an overlay (shoulders: pauldrons, hands: gloves): parts per body type
+##             (no part for the body type = the region shows nothing); the item's rarity tints the part's Trim and
+##             cleans its Patch surfaces (CharacterBuilder tiers)
 ## and hides what the item covers ("hair", "facial_hair", "face", "headwear": a roster NPC's own hat). Headgear also
 ## has fit (a scale per body type about the Head bone, for a piece modelled on the other frame) and hair_under (a hat
 ## shows that hair style, the buzz cut, instead of hiding the hair). apply() always starts from the creator's look, so unequipping
@@ -23,6 +25,7 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 	var slots: Dictionary = equipment.slots if equipment is Equipment else equipment
 	var overrides := {}
 	var hides: Array = []
+	var tiers := {}
 	for slot in slots:
 		var it: Item = slots[slot]
 		if it == null or slot in SKIP_SLOTS or not GearCatalog.has(it.gear_id):
@@ -31,7 +34,9 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 		hides.append_array(att.get("hides", []))
 		match String(att.get("type", "")):
 			"region":
-				overrides[String(att.get("region", ""))] = String(att.get("parts", {}).get(app.body_type, ""))
+				var region := String(att.get("region", ""))
+				overrides[region] = String(att.get("parts", {}).get(app.body_type, ""))
+				tiers[region] = GearCatalog.tier_for_rarity(it.rarity)
 			"bone":
 				var m := GearCatalog.instantiate(it.gear_id, GearCatalog.tier_for_rarity(it.rarity))
 				if m:
@@ -46,4 +51,4 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 			if not buzz.is_empty():
 				overrides["hair"] = buzz[0]          # (shown, not hidden: the hat covers the rest)
 				hides.erase("hair")
-	CharacterBuilder.set_layers(model, overrides, hides)
+	CharacterBuilder.set_layers(model, overrides, hides, tiers)

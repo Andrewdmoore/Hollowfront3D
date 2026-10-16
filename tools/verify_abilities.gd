@@ -926,7 +926,7 @@ func _loot_weapons() -> void:
 	var bad := PackedStringArray()
 	var weapons := 0
 	for i in 400:
-		var it := LootGenerator.generate_item(1 + i % 12)
+		var it := LootGenerator.generate_item(11 + i % 12)        # (levels 1-10 drop the ragged weapons: verify_creator)
 		if it.slot_type != "primary_weapon":
 			continue
 		weapons += 1
@@ -1306,7 +1306,7 @@ func _rarity_and_loot() -> void:
 	var caster := 0
 	for i in 1500:
 		var it := LootGenerator.generate_item(5)
-		injectors += int(it.gear_id == "scrap_injector")
+		injectors += int(it.gear_id in ["scrap_injector", "patchwork_injector"])
 		caster += int(it.slot_type in ["neural_link", "implant"] or it.item_name.ends_with("Focus Orb"))
 	_check(injectors > 0 and caster > 0, "loot includes Scrap Injectors (%d) and caster gear (%d) in 1500 drops" % [injectors, caster])
 

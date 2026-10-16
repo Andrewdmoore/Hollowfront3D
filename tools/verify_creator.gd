@@ -17,6 +17,11 @@ extends SceneTree
 ##    rules, dropped by LootGenerator with their own stats, the old Salvager Helmet saved as the Tactical Helmet
 ##  - gear layering: a hard hat on the Head bone (a buzz cut under it), a vest replacing the torso, a pack on the back;
 ##    taking them off restores the creator's look; a tactical helmet hides the face and the beard, a headset nothing
+##  - clothing is gear: the creator offers no outfit parts (body only: frame, face, hair, beard, brows, details, colours,
+##    sliders, the starter outfit colours); a player look wears the base layer (undersuit, basic boots, both frames);
+##    each class starts in its recruit set (Chest / Legs / Boots items, fitted to both frames, tinted by the starter
+##    colours); the ragged levels 1-10 line (6 armour pieces + 3 class weapons, 5 rarities, scrappy: trim tint, no glow)
+##    drops at levels 1-10 only; characters made with creator outfits are migrated (base layer, starter set)
 ##  - character select: legacy save migration, delete, play
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
@@ -58,7 +63,7 @@ func _run() -> void:
 			"masculine" if id.begins_with("m_") else "feminine", id]))
 	var on_disk := 0
 	for body in CharacterParts.body_types():
-		for dir in ["res://assets/characters/parts/", "res://assets/characters/appearance/"]:
+		for dir in ["res://assets/characters/parts/", "res://assets/characters/appearance/", "res://assets/characters/clothing/"]:
 			on_disk += Array(DirAccess.get_files_at(dir + body)).filter(func(f: String) -> bool: return f.ends_with(".scn")).size()
 	_check(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"]
 			and leaked.is_empty() and on_disk == d.parts.size(),
@@ -70,7 +75,8 @@ func _run() -> void:
 	var bad := 0
 	for i in 500:
 		var a := CharacterAppearance.random(rng)
-		bad += int(not a.is_valid(["player"]) or a.part_ids().any(func(id: String) -> bool: return CharacterParts.part(id).class != "player"))
+		bad += int(not a.is_valid(["player"]) or a.part_ids().any(func(id: String) -> bool: return not CharacterParts.part(id).class in ["player", "base"])
+			or CharacterParts.BASE_SLOTS.any(func(s: String) -> bool: return CharacterParts.part(String(a.get(s))).get("class") != "base"))
 	var picker_ok := true
 	for body in CharacterParts.body_types():
 		for slot in CharacterParts.SLOTS:
@@ -78,10 +84,11 @@ func _run() -> void:
 				picker_ok = picker_ok and CharacterParts.part(id).class == "player" and not excluded_ids.has(id)
 	var npc := CharacterAppearance.from_outfit("masculine", "farmer")
 	_check(bad == 0 and picker_ok and not npc.is_valid(["player"]) and npc.is_valid(["player", "npc_only"]),
-		"500 randomized looks and every picker option: player parts only; an npc_only look (Farmer) isn't valid for a player")
+		"500 randomized looks and every picker option: player parts only (the body slots: the base layer); an npc_only look (Farmer) isn't valid for a player")
 	var refs := _pack_refs()
 	_check(refs.is_empty(), "no committed scene / data file the game loads references assets/packs/ %s" % [refs])
 	await _head_library()
+	await _clothing()
 
 	print("[creator] ---- create -> save -> load")
 	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
@@ -96,13 +103,10 @@ func _run() -> void:
 	creator.set_color("eye_color", CharacterAppearance.EYE_COLORS[3])
 	creator.set_slider("height", 0.6)
 	creator.set_slider("build", -0.4)
-	creator.cycle_part("torso", 3)
-	creator.cycle_part("legs", -1)
-	creator.cycle_part("feet", 1)
 	creator.set_color("skin_tone", CharacterAppearance.SKIN_TONES[4])
 	creator.set_color("hair_color", CharacterAppearance.HAIR_COLORS[7])
 	creator.set_color("outfit_primary", Color(CharacterAppearance.OUTFIT_COLORS[1], 0.85))
-	creator.set_color("outfit_accent", Color(0.9, 0.1, 0.2, 0.85))
+	creator.set_color("outfit_secondary", Color(CharacterAppearance.OUTFIT_COLORS[3], 0.85))
 	var app: CharacterAppearance = creator.appearance
 	var names := {}
 	for n in ["Al", "Thirteenletter", "Abcdefghijklmno", "R2D2", "Mara Lee", "Mara"]:
@@ -143,7 +147,12 @@ func _run() -> void:
 	var loaded_app := CharacterStore.appearance_of(loaded)
 	var rebuilt := CharacterBuilder.build(loaded_app)
 	var same_parts := CharacterParts.SLOTS.all(func(s: String) -> bool: return CharacterBuilder.shown_part(rebuilt, s) == String(app.get(s)))
-	var tint_ok := _tint_of(rebuilt, "torso", "primary").is_equal_approx(app.outfit_primary) and _tint_of(rebuilt, "hair", "hair").is_equal_approx(app.hair_color) \
+	var starter := {}
+	for it in PlayerStats.starter_outfit("corpsman"):
+		starter[it.slot_type] = it
+	CharacterGear.apply(rebuilt, starter)                  # (the starter set, tinted by the starter outfit colours)
+	var tint_ok := _tint_of(rebuilt, "torso", "primary").is_equal_approx(app.outfit_primary) and _tint_of(rebuilt, "legs", "secondary").is_equal_approx(app.outfit_secondary) \
+		and _tint_of(rebuilt, "hair", "hair").is_equal_approx(app.hair_color) \
 		and _tint_of(rebuilt, "brows", "brows").is_equal_approx(app.hair_color) and _tint_of(rebuilt, "head", "eye").is_equal_approx(app.eye_color) \
 		and is_equal_approx(CharacterBuilder.shape_of(rebuilt).height, 0.6) and app.hair != "" and app.eyewear != ""
 	_check(not rec.has("error") and loaded.name == "Mara" and loaded["class"] == "corpsman" and loaded_app.equals(app) and same_parts and tint_ok
@@ -164,9 +173,13 @@ func _run() -> void:
 	var player = scene.get_node("TestPlayer3D")
 	var pmodel := player.get_node("Visual/Model") as Node3D
 	var p_app: CharacterAppearance = player.appearance
-	_check(p_app != null and p_app.equals(app) and CharacterBuilder.shown_part(pmodel, "torso") == app.torso and player.stats.class_id == "corpsman"
+	var ql0 := QuestLog.instance()
+	var dressed_in := [CharacterBuilder.shown_part(pmodel, "torso"), CharacterBuilder.shown_part(pmodel, "legs"), CharacterBuilder.shown_part(pmodel, "feet")]
+	var chest := ql0.gear.get_item("chestplate")
+	_check(p_app != null and p_app.equals(app) and dressed_in == ["f_scrubs_torso", "f_scrubs_legs", "f_scrubs_feet"] and player.stats.class_id == "corpsman"
+			and chest != null and chest.gear_id == "field_scrubs_smock" and ql0.flags.get("starter_outfit:corpsman", false)
 			and pmodel.find_child("CastEmitter", true, false) != null and QuestLog.save_path == CharacterStore.save_path(String(rec.id)),
-		"playing Mara: the player has her look, class and bracer; progress goes to her own save")
+		"playing Mara: her look, class and bracer, dressed in the Field Scrubs (Chest / Legs / Boots items, equipped once) %s; progress goes to her own save" % [dressed_in])
 	var sheet = scene.get_node("CharacterSheet")
 	sheet.toggle()
 	await process_frame
@@ -199,7 +212,8 @@ func _run() -> void:
 	ql.equipment_changed.emit()
 	await process_frame
 	var restored: bool = pmodel.find_child("Gear_headgear", true, false) == null and CharacterBuilder.hair_visible(pmodel) == hair0 \
-		and CharacterParts.SLOTS.all(func(s: String) -> bool: return CharacterBuilder.shown_part(pmodel, s) == String(app.get(s)))
+		and CharacterParts.HEAD_SLOTS.all(func(s: String) -> bool: return CharacterBuilder.shown_part(pmodel, s) == String(app.get(s))) \
+		and CharacterBuilder.shown_part(pmodel, "torso") == app.torso and CharacterBuilder.shown_part(pmodel, "legs") == "f_scrubs_legs"
 	var m_app := CharacterAppearance.default_for("masculine")
 	m_app.facial_hair = CharacterParts.fit("m_facial_hair_full_standard", m_app.head)
 	m_app.headwear = "m_headwear_worker_hardhat"
@@ -236,7 +250,7 @@ func _run() -> void:
 	var m_restore := CharacterBuilder.shown_part(mm, "back") == "" and CharacterBuilder.shown_part(mm, "torso") == m_app.torso
 	mm.free()
 	_check(layered and restored and m_layer and m_restore and hair0,
-		"helmet on the Head bone hides the hair, the vest replaces the torso, the pack goes on the back (Frame A; Frame B has none); unequipped: her own look again")
+		"helmet on the Head bone hides the hair, the vest replaces the torso, the pack goes on the back (Frame A; Frame B has none); unequipped: her own look again (the undersuit under the chest, her scrubs still on the legs)")
 	scene.queue_free()
 	await process_frame
 	current_scene = null
@@ -470,7 +484,7 @@ func _head_library() -> void:
 	creator.cycle_part("head", 1)
 	var refit: bool = creator.appearance.head != face0 and String(creator.appearance.piercing).ends_with(String(CharacterParts.part(creator.appearance.head).style))
 	var hair_opts: Array = creator.options("hair")
-	creator.show_tab("outfit")
+	creator.show_tab("body")
 	_check(zoomed and beard_row_a and not beard_row_b and refit and hair_opts[0] == "" and creator._zoom > 3.0,
 		"creator: the Head tab zooms in on the face; facial hair is offered on Frame A only; a new face refits the pieces; Bald is the first hair option")
 	root.remove_child(creator)
@@ -506,7 +520,7 @@ func _headgear() -> void:
 	var seen := {}
 	var stats_ok := true
 	for i in 300:
-		var it := LootGenerator.generate_item(10, -1, "headgear")
+		var it := LootGenerator.generate_item(12, -1, "headgear")
 		seen[it.gear_id] = true
 		var prof: Dictionary = GearCatalog.item(it.gear_id).get("loot", {})
 		stats_ok = stats_ok and ids.has(it.gear_id) and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
@@ -515,7 +529,7 @@ func _headgear() -> void:
 	var hs := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "comms_headset")
 	var th := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "tactical_helmet")
 	_check(stats_ok and seen.size() == ids.size() and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
-		"headgear drops are those items with their own stats: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
+		"headgear drops (level 11 up) are those items with their own stats: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
 			hh.armor, th.power, th.armor, hs.synapse, hs.armor])
 	var old := Item.from_dict({"item_name": "Hardened Salvager Helmet", "gear_id": "salvager_helmet", "slot_type": "headgear", "rarity": 2, "armor": 9})
 	_check(old.gear_id == "tactical_helmet" and old.item_name == "Hardened Tactical Helmet" and old.armor == 9.0 and old.rarity == 2,
@@ -548,3 +562,120 @@ func _headgear() -> void:
 			and kept.headwear == "f_headwear_scifi_headset",
 		"a character made with creator headwear loses it (saved back, no item given); NPCs keep theirs (Mira's headset)")
 	CharacterStore.delete("cold")
+
+
+## Clothing is gear: the creator, the base layer, the class starter sets, the ragged levels 1-10 line, migration.
+func _clothing() -> void:
+	print("[creator] ---- clothing is gear")
+	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(creator)
+	await process_frame
+	var no_outfit_ui: bool = creator.TABS.keys() == ["body", "head"] and not creator.TAB_SLOTS.values().any(func(slots: Array) -> bool:
+		return slots.any(func(s: String) -> bool: return s in CharacterParts.OUTFIT_SLOTS)) \
+		and creator.TAB_COLORS.body.has("outfit_primary") and creator.TAB_COLORS.body.has("outfit_secondary")
+	var base_looks := true
+	var dressed := {}
+	for body in CharacterParts.body_types():
+		creator.set_body(body)
+		for cls in ["operator", "soldier", "corpsman"]:
+			creator.set_class(cls)
+			await process_frame
+			dressed["%s/%s" % [body, cls]] = CharacterBuilder.shown_part(creator.model, "torso")
+		for i in 5:
+			creator.randomize_look()
+			base_looks = base_looks and CharacterParts.BASE_SLOTS.all(func(s: String) -> bool:
+				return CharacterParts.part(String(creator.appearance.get(s))).get("class") == "base") and creator.appearance.back == ""
+	var prefix := {"masculine": "m_", "feminine": "f_"}
+	var dressed_ok := dressed.keys().all(func(k: String) -> bool:
+		return String(dressed[k]) == "%s%s_torso" % [prefix[k.get_slice("/", 0)], {"operator": "recon", "soldier": "recruit", "corpsman": "scrubs"}[k.get_slice("/", 1)]])
+	root.remove_child(creator)
+	creator.free()
+	_check(no_outfit_ui and base_looks, "the creator sets the body only (tabs Body, Head; the starter outfit colours on the Body tab); every look wears the base layer")
+	_check(dressed_ok, "the creator preview wears each class's starter set on both frames %s" % [dressed.values()])
+
+	# the base layer: undersuit + basic boots on both frames, colours as made (no outfit tint)
+	var base_ok := true
+	for body in CharacterParts.body_types():
+		for slot in CharacterParts.BASE_SLOTS:
+			var id := CharacterParts.base_part(body, slot)
+			var p := CharacterParts.part(id)
+			base_ok = base_ok and id != "" and p.get("colors") == "named" and ResourceLoader.exists(String(p.get("scene", "")))
+	var bm := CharacterBuilder.build(CharacterAppearance.default_for("feminine"))
+	var plain := _tint_of(bm, "torso", "primary") == Color(0, 0, 0, -1)
+	bm.free()
+	_check(base_ok and plain, "base layer: an undersuit, leggings and basic boots on both frames, untinted")
+
+	# starter sets: 3 items per class, a part per frame for each
+	var sets_ok := true
+	var names := []
+	for cls in ["operator", "soldier", "corpsman"]:
+		var outfit := PlayerStats.starter_outfit(cls)
+		names.append(", ".join(outfit.map(func(it: Item) -> String: return it.item_name)))
+		sets_ok = sets_ok and outfit.size() == 3 and outfit.map(func(it: Item) -> String: return it.slot_type) == ["chestplate", "legs", "boots"]
+		for it in outfit:
+			var att := GearCatalog.attach_settings(it.gear_id)
+			sets_ok = sets_ok and att.get("type") == "region" and it.armor == 0.0 and it.rarity == Item.Rarity.STANDARD_ISSUE
+			for body in CharacterParts.body_types():
+				sets_ok = sets_ok and CharacterParts.has_part(String(att.get("parts", {}).get(body, "")))
+	_check(sets_ok, "starter sets (Chest / Legs / Boots, Standard-Issue, cosmetic, fitted to both frames): %s" % " | ".join(names))
+
+	# the ragged line
+	var armour := {"chestplate": "scrap_plate_vest", "legs": "taped_leg_guards", "boots": "scrap_sole_boots", "gloves": "taped_scrap_gloves",
+		"shoulders": "scrap_pauldrons", "headgear": "dented_scrap_helmet"}
+	var weapons := ["taped_sidearm", "rebar_cosh", "patchwork_injector"]
+	var line_ok := true
+	for slot in armour:
+		var it := GearCatalog.item(armour[slot])
+		line_ok = line_ok and it.get("ragged", false) and it.get("slot") == slot and it.get("rarities", []).size() == 5
+		for body in CharacterParts.body_types():
+			line_ok = line_ok and CharacterParts.has_part(String(GearCatalog.attach_settings(armour[slot]).get("parts", {}).get(body, "")))
+	var glow := 0
+	for id in weapons:
+		line_ok = line_ok and GearCatalog.has_model(id) and GearCatalog.item(id).get("ragged", false)
+		var m := GearCatalog.instantiate(id, "relic")
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			for s in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(s) as StandardMaterial3D
+				if mat and mat.emission_enabled and not mat.resource_name.begins_with("GEAR_Fluid"):
+					glow += 1
+		m.free()
+	var trims := ["standard_issue", "field_tested", "relic"].map(func(t: String) -> Color: return CharacterBuilder.trim_tint(t))
+	_check(line_ok and glow == 0 and trims[0].a == 0.0 and trims[1].a > 0.0 and not trims[1].is_equal_approx(trims[2]),
+		"ragged line: %s + %s in 5 rarities on both frames; Relic weapons don't glow; rarity only tints the trim" % [", ".join(armour.values()), ", ".join(weapons)])
+	var low_ok := true
+	var high_ragged := 0
+	for i in 120:
+		for slot in armour:
+			var it := LootGenerator.generate_item(1 + i % 10, -1, slot)
+			low_ok = low_ok and it.gear_id == armour[slot] and it.item_name.ends_with(String(GearCatalog.item(armour[slot]).display_name))
+			var hi := LootGenerator.generate_item(11 + i % 20, -1, slot)
+			high_ragged += int(GearCatalog.item(hi.gear_id).get("ragged", false))
+		var w := LootGenerator.generate_item(1 + i % 10, -1, "primary_weapon")
+		low_ok = low_ok and w.gear_id in weapons and w.weapon_speed > 0.0 and w.weapon_damage_max > 0.0
+		var hw := LootGenerator.generate_item(11 + i % 20, -1, "primary_weapon")
+		high_ragged += int(GearCatalog.item(hw.gear_id).get("ragged", false))
+	var gloved := CharacterBuilder.build(CharacterAppearance.default_for("masculine"))
+	CharacterGear.apply(gloved, {"gloves": Item.from_dict({"item_name": "g", "gear_id": "taped_scrap_gloves", "slot_type": "gloves", "rarity": 2}),
+		"shoulders": Item.from_dict({"item_name": "s", "gear_id": "scrap_pauldrons", "slot_type": "shoulders", "rarity": 4}),
+		"headgear": Item.from_dict({"item_name": "h", "gear_id": "dented_scrap_helmet", "slot_type": "headgear"})})
+	var overlays := CharacterBuilder.shown_part(gloved, "hands") == "m_ragged_hands" and CharacterBuilder.shown_part(gloved, "shoulders") == "m_ragged_shoulders" \
+		and CharacterBuilder.shown_part(gloved, "headwear") == "m_ragged_head" and CharacterBuilder.shown_part(gloved, "hair") in ["", "m_hair_buzz"] \
+		and _tint_of(gloved, "shoulders", "trim").is_equal_approx(CharacterBuilder.trim_tint("relic"))
+	gloved.free()
+	_check(low_ok and high_ragged == 0 and overlays,
+		"levels 1-10 drop the ragged line (every armour slot, the class weapons), never above; gloves and pauldrons show as overlays, the helmet over a buzz cut, the Relic's trim tinted")
+
+	# migration: a character made while the creator offered outfits
+	var old := CharacterAppearance.from_outfit("masculine", "adventurer")
+	old.headwear = ""
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CharacterStore.root))
+	var f := FileAccess.open(CharacterStore.root.path_join("roster.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify([{"id": "cout", "name": "Outfitted", "class": "soldier", "appearance": old.to_dict(), "level": 2}]))
+	f.close()
+	var rec := CharacterStore.get_record("cout")
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(CharacterStore.root.path_join("roster.json")))
+	var look := CharacterStore.appearance_of(rec)
+	_check(look.torso == "m_base_torso" and look.feet == "m_base_feet" and look.back == "" and String(raw[0].appearance.torso) == "m_base_torso"
+			and look.head == old.head and look.hair == old.hair and look.is_valid(),
+		"a character made with a creator outfit keeps its face and hair, wears the base layer (saved back) and gets its starter set in game")
+	CharacterStore.delete("cout")

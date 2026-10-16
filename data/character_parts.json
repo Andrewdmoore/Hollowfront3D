@@ -1,5 +1,5 @@
 {
-	"_about": "Character creator parts, written by tools/convert_character_parts.gd from the Quaternius packs (assets/packs/, not in git; source paths are a record only, the game never reads them). body_types: skeleton scene per body type. outfits: every outfit of both packs with its class (player: the creator offers it; npc_only: NPC appearances only; excluded: fantasy / medieval, never converted) and why. parts: the converted parts (id -> body, slot, outfit, class, scene). extras: pack files that aren't outfits. Appearance: faces, hair, facial hair, brows, scars, eyewear, face paint, piercings and headwear come from the appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd); the packs' outfit heads are split into those pieces (legacy_heads maps the old head ids).",
+	"_about": "Character creator parts, written by tools/convert_character_parts.gd from the Quaternius packs (assets/packs/, not in git; source paths are a record only, the game never reads them). body_types: skeleton scene per body type. outfits: every outfit of both packs with its class (player: the creator offers it; npc_only: NPC appearances only; excluded: fantasy / medieval, never converted) and why. parts: the converted parts (id -> body, slot, outfit, class, scene). extras: pack files that aren't outfits. Appearance: faces, hair, facial hair, brows, scars, eyewear, face paint, piercings and headwear come from the appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd); the packs' outfit heads are split into those pieces (legacy_heads maps the old head ids). Clothing: the base undersuit (class base) and the worn gear (class gear: starter sets, the ragged line) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named).",
 	"body_types": {
 		"feminine": {
 			"display_name": "Frame B",
@@ -472,6 +472,36 @@
 			"outfit": "adventurer",
 			"scene": "res://assets/characters/parts/feminine/f_adventurer_torso.scn",
 			"slot": "torso"
+		},
+		"f_base_feet": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Basic Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_base_feet.scn",
+			"set": "base",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/base_feet.glb"
+		},
+		"f_base_legs": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Undersuit Leggings",
+			"scene": "res://assets/characters/clothing/feminine/f_base_legs.scn",
+			"set": "base",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/base_legs.glb"
+		},
+		"f_base_torso": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Undersuit",
+			"scene": "res://assets/characters/clothing/feminine/f_base_torso.scn",
+			"set": "base",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/base_torso.glb"
 		},
 		"f_brows_arched_sharp": {
 			"body": "feminine",
@@ -1297,6 +1327,126 @@
 			"scene": "res://assets/characters/parts/feminine/f_punk_torso.scn",
 			"slot": "torso"
 		},
+		"f_ragged_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap-Sole Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_feet.scn",
+			"set": "ragged",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/ragged_feet.glb"
+		},
+		"f_ragged_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Gloves",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_hands.scn",
+			"set": "ragged",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/ragged_hands.glb"
+		},
+		"f_ragged_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Dented Scrap Helmet",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_head.scn",
+			"set": "ragged",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/ragged_head.glb"
+		},
+		"f_ragged_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Leg Guards",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_legs.scn",
+			"set": "ragged",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/ragged_legs.glb"
+		},
+		"f_ragged_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Pauldrons",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_shoulders.scn",
+			"set": "ragged",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/ragged_shoulders.glb"
+		},
+		"f_ragged_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Plate Vest",
+			"scene": "res://assets/characters/clothing/feminine/f_ragged_torso.scn",
+			"set": "ragged",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/ragged_torso.glb"
+		},
+		"f_recon_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Wraps",
+			"scene": "res://assets/characters/clothing/feminine/f_recon_feet.scn",
+			"set": "recon_rags",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/recon_feet.glb"
+		},
+		"f_recon_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Trousers",
+			"scene": "res://assets/characters/clothing/feminine/f_recon_legs.scn",
+			"set": "recon_rags",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/recon_legs.glb"
+		},
+		"f_recon_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Jacket",
+			"scene": "res://assets/characters/clothing/feminine/f_recon_torso.scn",
+			"set": "recon_rags",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/recon_torso.glb"
+		},
+		"f_recruit_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_recruit_feet.scn",
+			"set": "recruit_fatigues",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/recruit_feet.glb"
+		},
+		"f_recruit_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Trousers",
+			"scene": "res://assets/characters/clothing/feminine/f_recruit_legs.scn",
+			"set": "recruit_fatigues",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/recruit_legs.glb"
+		},
+		"f_recruit_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Jacket",
+			"scene": "res://assets/characters/clothing/feminine/f_recruit_torso.scn",
+			"set": "recruit_fatigues",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/recruit_torso.glb"
+		},
 		"f_scar_cheek_sharp": {
 			"body": "feminine",
 			"class": "player",
@@ -1411,6 +1561,36 @@
 			"scene": "res://assets/characters/parts/feminine/f_scifi_torso.scn",
 			"slot": "torso"
 		},
+		"f_scrubs_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_scrubs_feet.scn",
+			"set": "field_scrubs",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/scrubs_feet.glb"
+		},
+		"f_scrubs_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Cargo Pants",
+			"scene": "res://assets/characters/clothing/feminine/f_scrubs_legs.scn",
+			"set": "field_scrubs",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/scrubs_legs.glb"
+		},
+		"f_scrubs_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Smock",
+			"scene": "res://assets/characters/clothing/feminine/f_scrubs_torso.scn",
+			"set": "field_scrubs",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/scrubs_torso.glb"
+		},
 		"f_soldier_feet": {
 			"body": "feminine",
 			"class": "player",
@@ -1514,6 +1694,36 @@
 			"outfit": "adventurer",
 			"scene": "res://assets/characters/parts/masculine/m_adventurer_torso.scn",
 			"slot": "torso"
+		},
+		"m_base_feet": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Basic Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_base_feet.scn",
+			"set": "base",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/base_feet.glb"
+		},
+		"m_base_legs": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Undersuit Leggings",
+			"scene": "res://assets/characters/clothing/masculine/m_base_legs.scn",
+			"set": "base",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/base_legs.glb"
+		},
+		"m_base_torso": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Undersuit",
+			"scene": "res://assets/characters/clothing/masculine/m_base_torso.scn",
+			"set": "base",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/base_torso.glb"
 		},
 		"m_beach_feet": {
 			"body": "masculine",
@@ -2679,6 +2889,126 @@
 			"scene": "res://assets/characters/parts/masculine/m_punk_torso.scn",
 			"slot": "torso"
 		},
+		"m_ragged_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap-Sole Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_feet.scn",
+			"set": "ragged",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/ragged_feet.glb"
+		},
+		"m_ragged_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Gloves",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_hands.scn",
+			"set": "ragged",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/ragged_hands.glb"
+		},
+		"m_ragged_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Dented Scrap Helmet",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_head.scn",
+			"set": "ragged",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/ragged_head.glb"
+		},
+		"m_ragged_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Leg Guards",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_legs.scn",
+			"set": "ragged",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/ragged_legs.glb"
+		},
+		"m_ragged_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Pauldrons",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_shoulders.scn",
+			"set": "ragged",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/ragged_shoulders.glb"
+		},
+		"m_ragged_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Plate Vest",
+			"scene": "res://assets/characters/clothing/masculine/m_ragged_torso.scn",
+			"set": "ragged",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/ragged_torso.glb"
+		},
+		"m_recon_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Wraps",
+			"scene": "res://assets/characters/clothing/masculine/m_recon_feet.scn",
+			"set": "recon_rags",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/recon_feet.glb"
+		},
+		"m_recon_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Trousers",
+			"scene": "res://assets/characters/clothing/masculine/m_recon_legs.scn",
+			"set": "recon_rags",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/recon_legs.glb"
+		},
+		"m_recon_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Jacket",
+			"scene": "res://assets/characters/clothing/masculine/m_recon_torso.scn",
+			"set": "recon_rags",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/recon_torso.glb"
+		},
+		"m_recruit_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_recruit_feet.scn",
+			"set": "recruit_fatigues",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/recruit_feet.glb"
+		},
+		"m_recruit_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Trousers",
+			"scene": "res://assets/characters/clothing/masculine/m_recruit_legs.scn",
+			"set": "recruit_fatigues",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/recruit_legs.glb"
+		},
+		"m_recruit_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Jacket",
+			"scene": "res://assets/characters/clothing/masculine/m_recruit_torso.scn",
+			"set": "recruit_fatigues",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/recruit_torso.glb"
+		},
 		"m_scar_cheek_lean": {
 			"body": "masculine",
 			"class": "player",
@@ -2768,6 +3098,36 @@
 			"slot": "scar",
 			"source": "res://assets/gear/appearance/masculine/m_scar_lip_standard.glb",
 			"style": "lip"
+		},
+		"m_scrubs_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_scrubs_feet.scn",
+			"set": "field_scrubs",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/scrubs_feet.glb"
+		},
+		"m_scrubs_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Cargo Pants",
+			"scene": "res://assets/characters/clothing/masculine/m_scrubs_legs.scn",
+			"set": "field_scrubs",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/scrubs_legs.glb"
+		},
+		"m_scrubs_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Smock",
+			"scene": "res://assets/characters/clothing/masculine/m_scrubs_torso.scn",
+			"set": "field_scrubs",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/scrubs_torso.glb"
 		},
 		"m_spacesuit_feet": {
 			"body": "masculine",
