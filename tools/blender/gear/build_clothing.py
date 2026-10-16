@@ -25,13 +25,15 @@ FRONT = Vector((0, -1, 0))
 
 ## body -> piece -> (pack outfit, part suffix): the pack part each piece starts from (fitted per frame)
 SRC = {
-    "masculine": {"base_torso": ("Suit", "Body"), "base_legs": ("Suit", "Legs"), "base_feet": ("Swat", "Feet"),
+    "masculine": {"base_torso": ("Casual2", "Body"), "base_legs": ("Casual2", "Legs"), "base_feet": ("Casual", "Feet"),
+                  "suit_torso": ("Suit", "Body"),
                   "soldier_torso": ("Adventurer", "Body"), "soldier_legs": ("Adventurer", "Legs"), "soldier_feet": ("Adventurer", "Feet"),
                   "corpsman_torso": ("Casual", "Body"), "corpsman_legs": ("Worker", "Legs"), "corpsman_feet": ("Worker", "Feet"),
                   "operator_torso": ("Punk", "Body"), "operator_legs": ("Punk", "Legs"), "operator_feet": ("Punk", "Feet"),
                   "ragged_torso": ("Worker", "Body"), "ragged_legs": ("Casual2", "Legs"), "ragged_feet": ("Adventurer", "Feet"),
                   "hands": ("Suit", "Body"), "head": ("Casual", "Head")},
-    "feminine": {"base_torso": ("Suit", "Body"), "base_legs": ("Suit", "Legs"), "base_feet": ("Soldier", "Feet"),
+    "feminine": {"base_torso": ("Casual", "Body"), "base_legs": ("Casual", "Legs"), "base_feet": ("Casual", "Feet"),
+                 "suit_torso": ("Suit", "Body"),
                  "soldier_torso": ("Adventurer", "Body"), "soldier_legs": ("Soldier", "Legs"), "soldier_feet": ("Adventurer", "Feet"),
                  "corpsman_torso": ("Casual", "Body"), "corpsman_legs": ("Worker", "Legs"), "corpsman_feet": ("Worker", "Feet"),
                  "operator_torso": ("Punk", "Body"), "operator_legs": ("Punk", "Legs"), "operator_feet": ("Punk", "Feet"),
@@ -59,7 +61,7 @@ def add(groups, name, polys):
 SOURCE_OF = {"%s_%s" % (n, p): "%s_%s" % (c, p) for c, n in (("soldier", "recruit"), ("corpsman", "scrubs"), ("operator", "recon"))
              for p in ("torso", "legs", "feet")}
 ## piece -> the SRC entry whose converted pack part gives its skin weights (None: all on the Head bone)
-WEIGHTS_FROM = {"ragged_hands": "hands", "ragged_shoulders": "base_torso", "ragged_head": None}
+WEIGHTS_FROM = {"ragged_hands": "hands", "ragged_shoulders": "suit_torso", "ragged_head": None}
 SUFFIX_SLOT = {"Body": "torso", "Legs": "legs", "Pants": "legs", "Feet": "feet"}
 
 
@@ -110,13 +112,72 @@ def foot_axis(rig, side):
 
 # ---------------------------------------------------------------- base layer
 
+## Where the bare regions reach past their own part (z, m): a skin band round the waist under the torso's hem and one
+## round the ankles under the trousers, so any torso / legs / feet piece -- bare or gear -- overlaps the next one.
+WAIST = {"masculine": (0.97, 1.08), "feminine": (1.09, 1.21)}       # (the band's top is used; it starts at the legs' top)
+ANKLE = (0.07, 0.21)
+SHIN_TOP = 0.46
+UNDER = "Cloth_Secondary_Underwear"
+
+
+def waist_filler(rig, lsrc, extra):
+    """Skin round the waist from below this legs piece's top up to the waist line, just inside whatever surface is
+    there (sunk 12 mm, so creases in tight trousers never let it through): hidden under every torso, it fills the gap
+    under a shorter one."""
+    hips = rig.bones["Hips"][0]
+    pa, pb = Vector((0, hips.y, 0.0)), Vector((0, hips.y, 2.0))     # a vertical axis through the pelvis
+    top = max(v.z for polys in lsrc.values() for p in polys for v in p)
+    add(extra, "Skin", C.slab(C.Surface(part(rig, "base_torso"), lsrc), pa, pb, (top - 0.03) / 2.0, WAIST[rig.body][1] / 2.0,
+                              0, 360, -0.012, 0.0025, nt=4, na=28, closed=True))
+
+
+def shin_filler(rig, fsrc, extra):
+    """Skin round both shins from just under this feet piece's top up to mid-shin, sunk inside the bare leg:
+    trousers that stop short of the feet (made for tall boots) never leave a gap above low boots or bare feet."""
+    legs = part(rig, "base_legs")
+    leg_surf = C.Surface(legs)
+    foot_surf = C.Surface(fsrc)
+    top = max(v.z for polys in fsrc.values() for p in polys for v in p)
+    hem = min(v.z for polys in legs.values() for p in polys for v in p)     # the bare legs' lowest point
+    low = max(ANKLE[0], top - 0.02)                       # (inside a boot it isn't needed, and would poke through)
+    for side in (".L", ".R"):
+        ll = limb(rig, "LowerLeg", side)
+        L = ll[0].z - ll[1].z
+        t = lambda z: (ll[0].z - z) / L
+        if low < hem + 0.012:                              # below the bare legs: sized from the foot's own ankle
+            add(extra, "Skin", C.slab(foot_surf, ll[0], ll[1], t(hem + 0.012), t(low), 0, 360, -0.012, 0.0025,
+                                      nt=2, na=24, closed=True))
+        add(extra, "Skin", C.slab(leg_surf, ll[0], ll[1], t(SHIN_TOP), t(max(low, hem + 0.004)), 0, 360, -0.012, 0.0025,
+                                  nt=6, na=24, closed=True))
+
+
 def base_set(rig):
-    torso = C.recolour(part(rig, "base_torso"), "Undersuit", {"White": "Undersuit_Seam"})
-    publish(rig, "base_torso", "torso", "Undersuit", "base", C.build("base_torso", torso, {}))
-    legs = C.recolour(part(rig, "base_legs"), "Undersuit")
-    publish(rig, "base_legs", "legs", "Undersuit Leggings", "base", C.build("base_legs", legs, {}))
-    feet = C.recolour(part(rig, "base_feet"), "Boot_Basic", {"Grey": "Sole"})
-    publish(rig, "base_feet", "feet", "Basic Boots", "base", C.build("base_feet", feet, {}))
+    """The bare base body (WoW-style), one piece per region: skin (the character's skin tone) and plain underwear --
+    boxer shorts on both frames, a tube top on Frame B. Gear replaces exactly its region."""
+    ta, tb = torso_axis(rig)
+    tsrc = part(rig, "base_torso")
+    torso = C.recolour(tsrc, "Skin")
+    if rig.body == "masculine":
+        C.slim_sleeves(torso, rig)
+    if rig.body == "feminine":                    # the tube top round the chest
+        C.paint(torso, UNDER, lambda c: 1.27 < c.z < 1.4 and abs(c.x) < 0.2)
+    publish(rig, "base_torso", "torso", "Bare Torso", "base", C.build("base_torso", torso, {}))
+
+    lsrc = part(rig, "base_legs")
+    legs = C.recolour(lsrc, "Skin")
+    extra = {}
+    waist_filler(rig, lsrc, extra)
+    # boxer shorts: everything from the waist down to mid-thigh
+    ul = limb(rig, "UpperLeg", ".L")
+    mid_thigh = ul[0].z + (ul[1].z - ul[0].z) * 0.36
+    C.paint(legs, UNDER, lambda c: c.z > mid_thigh)
+    publish(rig, "base_legs", "legs", "Bare Legs", "base", C.build("base_legs", legs, extra))
+
+    fsrc = part(rig, "base_feet")
+    feet = C.recolour(fsrc, "Skin", {"White": "Skin_Dark", "Grey": "Skin_Dark"})
+    extra = {}
+    shin_filler(rig, fsrc, extra)
+    publish(rig, "base_feet", "feet", "Bare Feet", "base", C.build("base_feet", feet, extra))
 
 
 # ---------------------------------------------------------------- starter sets
@@ -149,6 +210,7 @@ def soldier_set(rig):
         patches(surf, ul[0], ul[1], [(0.45, 25 if side == ".L" else -25, 0.12, 40)], extra)
         ll = limb(rig, "LowerLeg", side)
         add(extra, "Padding", C.slab(surf, ll[0], ll[1], 0.0, 0.14, -45, 45, 0.006, 0.012, nt=2, na=3))
+    waist_filler(rig, src, extra)
     publish(rig, "recruit_legs", "legs", "Recruit Fatigue Trousers", "recruit_fatigues", C.build("recruit_legs", legs, extra))
 
     src = part(rig, "soldier_feet")
@@ -158,6 +220,7 @@ def soldier_set(rig):
     for side in (".L", ".R"):
         fa = foot_axis(rig, side)
         patches(surf, fa[0], fa[1], [(0.6, 30, 0.2, 40), (0.3, -40, 0.15, 30)], extra, name="Scuff", lift=0.0015, thick=0.0015)
+    shin_filler(rig, src, extra)
     publish(rig, "recruit_feet", "feet", "Recruit Boots", "recruit_fatigues", C.build("recruit_feet", feet, extra))
 
 
@@ -187,6 +250,7 @@ def corpsman_set(rig):
         ul = limb(rig, "UpperLeg", side)
         ang = C.angle_of(ul[0], ul[1], Vector((1 if side == ".L" else -1, 0, 0)))
         add(extra, "Canvas_Dark", C.slab(surf, ul[0], ul[1], 0.42, 0.62, ang - 22, ang + 22, 0.004, 0.012, nt=2, na=2))  # cargo pocket
+    waist_filler(rig, src, extra)
     publish(rig, "scrubs_legs", "legs", "Field Scrubs Cargo Pants", "field_scrubs", C.build("scrubs_legs", legs, extra))
 
     src = part(rig, "corpsman_feet")
@@ -196,6 +260,7 @@ def corpsman_set(rig):
     for side in (".L", ".R"):
         fa = foot_axis(rig, side)
         patches(surf, fa[0], fa[1], [(0.55, 0, 0.25, 50)], extra, name="Scuff", lift=0.0015, thick=0.0015)
+    shin_filler(rig, src, extra)
     publish(rig, "scrubs_feet", "feet", "Field Scrubs Boots", "field_scrubs", C.build("scrubs_feet", feet, extra))
 
 
@@ -228,6 +293,7 @@ def operator_set(rig):
         ul = limb(rig, "UpperLeg", side)
         add(extra, "Wrap", C.band(surf, ul[0], ul[1], 0.62, 0.035, 0.003, 0.004, wobble=0.003, seed=2))
         patches(surf, ul[0], ul[1], [(0.3, 0, 0.1, 35)], extra)
+    waist_filler(rig, src, extra)
     publish(rig, "recon_legs", "legs", "Recon Rags Trousers", "recon_rags", C.build("recon_legs", legs, extra))
 
     src = part(rig, "operator_feet")
@@ -238,6 +304,7 @@ def operator_set(rig):
         ll = limb(rig, "LowerLeg", side)
         for i, t in enumerate((0.72, 0.8, 0.88)):
             add(extra, "Wrap", C.band(surf, ll[0], ll[1], t, 0.028, 0.003, 0.004, wobble=0.003, seed=i))
+    shin_filler(rig, src, extra)
     publish(rig, "recon_feet", "feet", "Recon Rags Wraps", "recon_rags", C.build("recon_feet", feet, extra))
 
 
@@ -272,6 +339,7 @@ def ragged_set(rig):
             add(extra, "Tape", C.band(surf, ul[0], ul[1], t, 0.03, 0.003, 0.003, wobble=0.002, seed=i))
         add(extra, "Tape", C.band(surf, ll[0], ll[1], 0.45, 0.03, 0.003, 0.003, wobble=0.002, seed=5))
         patches(surf, ul[0], ul[1], [(0.52, 15, 0.12, 40)], extra)
+    waist_filler(rig, src, extra)
     publish(rig, "ragged_legs", "legs", "Taped Leg Guards", "ragged", C.build("ragged_legs", legs, extra))
 
     src = part(rig, "ragged_feet")
@@ -286,6 +354,7 @@ def ragged_set(rig):
         ll = limb(rig, "LowerLeg", side)
         add(extra, "Trim", C.band(surf, ll[0], ll[1], 0.84, 0.025, 0.003, 0.004))
         add(extra, "Strap", C.band(surf, fa[0], fa[1], 0.42, 0.03, 0.003, 0.004, front=UP))
+    shin_filler(rig, src, extra)
     publish(rig, "ragged_feet", "feet", "Scrap-Sole Boots", "ragged", C.build("ragged_feet", feet, extra))
 
     # gloves: a shell over both hands, taped wrists, a knuckle plate
@@ -309,7 +378,7 @@ def ragged_set(rig):
     publish(rig, "ragged_hands", "hands", "Taped Scrap Gloves", "ragged", C.build("ragged_hands", gloves, extra))
 
     # pauldrons: plates over both shoulders, strapped under the arm
-    surf = C.Surface(part(rig, "ragged_torso"), part(rig, "base_torso"))
+    surf = C.Surface(part(rig, "ragged_torso"), part(rig, "suit_torso"))
     extra = {}
     for i, side in enumerate((".L", ".R")):
         u0, u1 = rig.bones["UpperArm" + side]

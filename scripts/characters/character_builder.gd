@@ -168,7 +168,7 @@ static func body_height(body: String) -> float:
 # ------------------------------------------------------------------ parts
 
 ## Makes every slot show what the appearance + layers say: the override part if any, else the appearance's part, minus
-## what headwear / gear hides.
+## what headwear / gear hides. A body region (torso, legs, feet) with nothing in it shows the bare base body's piece.
 static func _sync_parts(model: Node3D) -> void:
 	var app := appearance_of(model)
 	var layers: Dictionary = model.get_meta(&"layers", {"overrides": {}, "hides": []})
@@ -186,6 +186,9 @@ static func _sync_parts(model: Node3D) -> void:
 			if want == "":
 				visible = false
 				want = String(app.get(slot))
+		if slot in CharacterParts.BASE_SLOTS and want == "":       # nothing worn there: the bare base body (NPCs too)
+			want = CharacterParts.base_part(app.body_type, slot)
+			visible = true
 		match slot:
 			"hair":
 				if hides.has("hair"):

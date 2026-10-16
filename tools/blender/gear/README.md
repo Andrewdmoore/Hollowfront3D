@@ -240,8 +240,14 @@ godot --path . --resolution 1920x1080 -s res://tools/melee_grip_check.gd -- res:
 The creator only sets the body. Clothing is gear: Chest, Legs, Boots, Gloves, Shoulders and Headgear items worn over
 a base layer.
 
-- **Base layer**: a plain dark undersuit and basic boots on both frames (part class `base`). A player look always wears
-  it in the torso, legs and feet slots. Gear replaces it slot by slot.
+- **Base layer**: bare base bodies (WoW-style, part class `base`), one piece per region so gear replaces exactly its
+  region. The torso, arms, legs and bare feet are in the character's skin tone. Underwear is plain and dark (tinted by
+  the starter outfit's secondary colour when one is chosen): boxer shorts on both frames, plus a tube top on Frame B,
+  painted onto the body's own faces. Any look (players, and NPCs missing a region) shows these where nothing is worn.
+- **Seams**: every legs piece carries a skin waist filler and every feet piece a skin shin filler. Each is sunk 12 mm
+  under the surface, so it is hidden under anything worn there and only fills the gap a shorter torso or trousers
+  would leave. verify_creator checks every torso / legs / feet pair for overlap, and
+  `clothing_contact_sheet.gd -- base` renders the mixes (assets/renders/gear/base_body_check.png).
 - **Starter sets**: each class starts in its recruit set, real Chest / Legs / Boots items listed in
   `data/classes.json` → `starter_outfit`. They are equipped once into empty slots (QuestLog flag
   `starter_outfit:<class>`), which also migrates characters made before clothing was gear. The sets are Soldier:
@@ -270,6 +276,7 @@ godot --headless --path . --import
 godot --headless --path . -s res://tools/convert_clothing_parts.gd
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- starter res://assets/renders/gear/clothing_starter_sets.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged res://assets/renders/gear/clothing_ragged_line.png
+godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- base res://assets/renders/gear/base_body_check.png
 ```
 
 ## Item icons

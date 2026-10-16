@@ -24,6 +24,9 @@ OUT_DIR = os.path.join(G.GEAR_DIR, "clothing")
 ## Clothing materials: name -> (base colour sRGB, roughness, metallic). Dull, worn frontier colours.
 MATERIALS = {
     "Skin": ((0.89, 0.69, 0.55), 0.85, 0.0),
+    "Skin_Dark": ((0.89, 0.69, 0.55), 0.85, 0.0),       # (the soles of bare feet: the skin tone, shaded)
+    # underwear on the bare base bodies: plain dark neutral, tinted by the starter outfit's secondary colour if chosen
+    "Cloth_Secondary_Underwear": ((0.2, 0.2, 0.21), 0.85, 0.0),
     "Undersuit": ((0.16, 0.17, 0.18), 0.8, 0.0),
     "Undersuit_Seam": ((0.22, 0.23, 0.24), 0.75, 0.0),
     "Boot_Basic": ((0.13, 0.12, 0.11), 0.8, 0.0),
@@ -135,6 +138,55 @@ def recolour(groups, default, mapping=None, drop=None):
         keep = polys if drop is None else [p for p in polys if not drop(sum(p, Vector()) / len(p))]
         out.setdefault(new, []).extend(keep)
     return out
+
+
+def paint(groups, material, pred):
+    """Moves the polygons whose centre passes `pred` into `material` (underwear painted on the body's own faces: it
+    follows the surface exactly, so nothing pokes through). Changes `groups` in place."""
+    moved = []
+    for name in list(groups):
+        keep = []
+        for p in groups[name]:
+            (moved if pred(sum(p, Vector()) / len(p)) else keep).append(p)
+        groups[name] = keep
+    groups.setdefault(material, []).extend(moved)
+
+
+def slim_sleeves(groups, rig, keep=("Skin",)):
+    """Pulls a shirt's sleeves in onto the arms (T-pose: along x): every vertex past the shoulder that isn't bare
+    skin moves towards the arm axis, down to the bare arm's radius further out (+2 mm), fading in over 6 cm from the
+    shoulder -- so a pack shirt recoloured as skin reads as a bare arm, no sleeve hem. Changes `groups` in place."""
+    for side, sx in ((".L", 1.0), (".R", -1.0)):
+        s0 = rig.bones["UpperArm" + side][0]
+        e1 = rig.bones["LowerArm" + side][1]
+        def axis_at(x):
+            t = (x - s0.x) / (e1.x - s0.x)
+            return s0.lerp(e1, max(0.0, min(1.0, t)))
+        def radius(v):
+            a = axis_at(v.x)
+            return ((v.y - a.y) ** 2 + (v.z - a.z) ** 2) ** 0.5
+        cloth = [v for name, polys in groups.items() if not name.startswith(keep) for p in polys for v in p if v.x * sx > abs(s0.x) + 0.02]
+        skin = [v for name, polys in groups.items() if name.startswith(keep) for p in polys for v in p
+                if abs(e1.x) - 0.05 > v.x * sx > abs(s0.x) + 0.02]
+        if not cloth or not skin:
+            continue
+        end = max(v.x * sx for v in cloth)              # the sleeve hem
+        near = [v for v in skin if end < v.x * sx < end + 0.04] or skin
+        target = max(radius(v) for v in near) + 0.002
+        for polys in groups.values():
+            for p in polys:
+                for v in p:
+                    d = v.x * sx - abs(s0.x)
+                    if d <= 0.0 or v.x * sx > end + 0.001:
+                        continue
+                    a = axis_at(v.x)
+                    r = radius(v)
+                    if r <= target:
+                        continue
+                    w = min(1.0, d / 0.06)
+                    k = (r - (r - target) * w) / r
+                    v.y = a.y + (v.y - a.y) * k
+                    v.z = a.z + (v.z - a.z) * k
 
 
 def angle_of(a, b, direction, front=Vector((0, -1, 0))):

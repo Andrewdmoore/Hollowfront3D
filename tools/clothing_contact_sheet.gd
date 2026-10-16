@@ -6,6 +6,9 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged <out.png>
 ##       the ragged levels 1-10 line worn whole (vest, leg guards, boots, gloves, pauldrons, helmet, a ragged weapon) in
 ##       the five rarities, Frame A (top) and Frame B (bottom)
+##   godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- base <out.png>
+##       the bare base bodies (underwear, front and back) and every mix of Chest / Legs / Boots gear over them, Frame A
+##       (top) and Frame B (bottom): the regions must meet without gaps at the waist and ankles (and the neck, wrists)
 ## Every figure plays Idle.
 
 const STARTER_COLORS := {"operator": [Color(0.3, 0.36, 0.42, 0.85), Color(0.72, 0.62, 0.45, 0.85)],
@@ -37,6 +40,25 @@ func _run(mode: String, out: String) -> void:
 					var set_name := String(gear.chestplate.item_name).split(" ")[0] + " " + String(gear.chestplate.item_name).split(" ")[1]
 					cells.append([set_name + (" (back)" if back else ""), app, gear,
 						String(PlayerStats.class_table()[cls].starter_weapon.gear_id), "", back])
+	elif mode == "base":
+		var combos := [["Underwear", []], ["Underwear (back)", []], ["Chest", ["chestplate"]], ["Legs", ["legs"]], ["Boots", ["boots"]],
+			["Chest + Legs", ["chestplate", "legs"]], ["Legs + Boots", ["legs", "boots"]], ["Chest + Boots", ["chestplate", "boots"]]]
+		var sets := {"masculine": "soldier", "feminine": "corpsman"}
+		for body in CharacterParts.body_types():
+			var starter := {}
+			for it in PlayerStats.starter_outfit(sets[body]):
+				starter[it.slot_type] = it
+			for combo: Array in combos:
+				var gear := {}
+				for slot: String in combo[1]:
+					gear[slot] = starter[slot]
+				cells.append([combo[0], CharacterAppearance.default_for(body), gear, "", "", String(combo[0]).ends_with("(back)")])
+			# mixes across sets: a jacket over ragged leg guards and boots; Recon trousers (mid-shin on Frame B) over bare feet
+			var item := func(id: String, slot: String) -> Item: return Item.from_dict({"item_name": id, "gear_id": id, "slot_type": slot})
+			cells.append(["Recruit + ragged", CharacterAppearance.default_for(body), {"chestplate": item.call("recruit_fatigue_jacket", "chestplate"),
+				"legs": item.call("taped_leg_guards", "legs"), "boots": item.call("scrap_sole_boots", "boots")}, "", "", false])
+			cells.append(["Recon, bare feet", CharacterAppearance.default_for(body), {"chestplate": item.call("recon_rags_jacket", "chestplate"),
+				"legs": item.call("recon_rags_trousers", "legs")}, "", "", false])
 	else:
 		for body in CharacterParts.body_types():
 			var i := 0
@@ -46,7 +68,7 @@ func _run(mode: String, out: String) -> void:
 					gear[slot] = Item.from_dict({"item_name": RAGGED[slot], "gear_id": RAGGED[slot], "slot_type": slot, "rarity": tier})
 				cells.append([GearCatalog.tier_name(tier), CharacterAppearance.default_for(body), gear, RAGGED_WEAPONS[i], tier, false])
 				i += 1
-	var cols := 8 if mode == "starter" else 5
+	var cols: int = {"starter": 8, "base": 10}.get(mode, 5)
 	var rows := ceili(float(cells.size()) / cols)
 	var ui := Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,7 +78,9 @@ func _run(mode: String, out: String) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(bg)
 	var title := Label.new()
-	title.text = "Starter sets and base layer: Frame A (top), Frame B (bottom)" if mode == "starter" else "Ragged line (levels 1-10) in five rarities: Frame A (top), Frame B (bottom)"
+	title.text = {"starter": "Starter sets and base layer: Frame A (top), Frame B (bottom)",
+		"base": "Bare base bodies and mixed gear (Recruit Fatigues on Frame A, Field Scrubs on Frame B): Frame A (top), Frame B (bottom)"}.get(mode,
+		"Ragged line (levels 1-10) in five rarities: Frame A (top), Frame B (bottom)")
 	title.position = Vector2(14, 4)
 	title.add_theme_font_size_override(&"font_size", 22)
 	ui.add_child(title)

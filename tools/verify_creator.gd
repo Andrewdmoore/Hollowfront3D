@@ -593,17 +593,69 @@ func _clothing() -> void:
 	_check(no_outfit_ui and base_looks, "the creator sets the body only (tabs Body, Head; the starter outfit colours on the Body tab); every look wears the base layer")
 	_check(dressed_ok, "the creator preview wears each class's starter set on both frames %s" % [dressed.values()])
 
-	# the base layer: undersuit + basic boots on both frames, colours as made (no outfit tint)
+	# the base layer: bare base bodies, one piece per region, skin in the skin tone, plain underwear
 	var base_ok := true
+	var roles := {}
 	for body in CharacterParts.body_types():
 		for slot in CharacterParts.BASE_SLOTS:
 			var id := CharacterParts.base_part(body, slot)
 			var p := CharacterParts.part(id)
 			base_ok = base_ok and id != "" and p.get("colors") == "named" and ResourceLoader.exists(String(p.get("scene", "")))
-	var bm := CharacterBuilder.build(CharacterAppearance.default_for("feminine"))
-	var plain := _tint_of(bm, "torso", "primary") == Color(0, 0, 0, -1)
-	bm.free()
-	_check(base_ok and plain, "base layer: an undersuit, leggings and basic boots on both frames, untinted")
+		var app := CharacterAppearance.default_for(body)
+		app.skin_tone = CharacterAppearance.SKIN_TONES[5]
+		app.outfit_secondary = Color(0.5, 0.2, 0.2, 0.85)
+		var bm := CharacterBuilder.build(app)
+		roles[body] = {}
+		for slot in CharacterParts.BASE_SLOTS:
+			roles[body][slot] = [_tint_of(bm, slot, "skin").is_equal_approx(app.skin_tone), _tint_of(bm, slot, "secondary").is_equal_approx(app.outfit_secondary)]
+		bm.free()
+	# skin everywhere; boxers (on the legs) both frames, a tube top (on the torso) only on Frame B, tinted by the starter secondary
+	var bare_ok: bool = roles.masculine.torso == [true, false] and roles.masculine.legs == [true, true] and roles.masculine.feet == [true, false] \
+		and roles.feminine.torso == [true, true] and roles.feminine.legs == [true, true] and roles.feminine.feet == [true, false]
+	_check(base_ok and bare_ok, "bare base bodies on both frames: torso, legs and feet pieces in the skin tone; Frame A boxers, Frame B tube top and boxers (tinted by the starter outfit's secondary colour) %s" % [roles])
+	# seams: every torso / legs / feet a player can show (bare or gear) overlaps the next region; the faces reach into
+	# every torso at the neck
+	var gaps := []
+	for body in CharacterParts.body_types():
+		var pieces := {"torso": [], "legs": [], "feet": [], "head": []}
+		for id in CharacterParts.data().parts:
+			var p := CharacterParts.part(id)
+			if p.body == body and pieces.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player")):
+				pieces[p.slot].append(id)
+		var span := func(id: String) -> Vector2:
+			var mi := (load(String(CharacterParts.part(id).scene)) as PackedScene).instantiate() as MeshInstance3D
+			var lo := INF
+			var hi := -INF
+			for s in mi.mesh.get_surface_count():
+				for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					if absf(v.x) < 0.0025:          # (the body, not the arms out in the T-pose)
+						lo = minf(lo, v.z)
+						hi = maxf(hi, v.z)
+			mi.free()
+			return Vector2(lo, hi) * 100.0          # (part space is x 0.01: metres)
+		var z := {}
+		for slot in pieces:
+			for id in pieces[slot]:
+				z[id] = span.call(id)
+		for t in pieces.torso:
+			for l in pieces.legs:
+				if z[t].x > z[l].y - 0.005:
+					gaps.append("waist %s/%s" % [t, l])
+			for h in pieces.head:
+				if z[h].x > z[t].y - 0.002:
+					gaps.append("neck %s/%s" % [h, t])
+		for l in pieces.legs:
+			for f in pieces.feet:
+				if z[l].x > z[f].y - 0.005:
+					gaps.append("ankle %s/%s" % [l, f])
+	_check(gaps.is_empty(), "no gaps between regions in any mix of bare and gear pieces (every torso / legs / feet pair overlaps by 5 mm or more at the waist and ankles, the faces reach into every torso at the neck)%s" % (": %s" % [gaps] if not gaps.is_empty() else ""))
+	# NPCs (and any look) with a body region empty show the bare base piece there
+	var npc := CharacterAppearance.from_outfit("masculine", "farmer")
+	npc.legs = ""
+	var nm := CharacterBuilder.build(npc)
+	var npc_ok := CharacterBuilder.shown_part(nm, "legs") == "m_base_legs" and CharacterBuilder.shown_part(nm, "torso") == npc.torso
+	nm.free()
+	_check(npc_ok, "an NPC look without legs shows the bare base legs, its own torso stays")
 
 	# starter sets: 3 items per class, a part per frame for each
 	var sets_ok := true
