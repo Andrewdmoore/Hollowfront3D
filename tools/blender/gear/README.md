@@ -235,6 +235,23 @@ godot --path . --resolution 1920x1080 -s res://tools/melee_grip_check.gd -- res:
    forward in Gun_Shoot / Run_Shoot), and add the item to the Items table at the end of this file.
 8. Run the verify scripts (`tools/verify_abilities.gd` checks the gear library and the socket rule).
 
+## Item icons
+
+Every catalog item with a model gets a 64 x 64 inventory icon per rarity: `assets/icons/gear/<id>_<tier>.png`. Each one
+is the model rendered from one angle per category (weapons diagonal, barrel or striking end to the top right;
+headgear three-quarters from the front) on a dark rounded square tinted by the rarity, with a rarity rim. Rebuild them
+after adding or changing a model, then import:
+
+```
+godot --path . --resolution 1280x720 -s res://tools/build_gear_icons.gd [-- <gear_id> ...]
+godot --headless --path . --import
+```
+
+`GearCatalog.icon(item)` loads the icon for an item's `gear_id` and rarity. Generated Blade / Battle Axe drops take
+their weapon rule's `gear_id`, so they get the model and the icon too. `ItemSlot` (bags, character-sheet gear slots,
+the loot window, quest rewards) shows the icon, and the item tooltip shows it beside the name. Items without a model
+keep the initials plate. The contact sheet of every icon is `assets/renders/gear/icons.png`.
+
 ## Blender Asset Browser
 
 `assets/gear` is registered as the asset library **Hollowfront Gear** (Preferences → File Paths → Asset

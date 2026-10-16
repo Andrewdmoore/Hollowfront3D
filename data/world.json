@@ -1,0 +1,6 @@
+{
+	"_about": "World settings. day_night: the sky clock (scenes/test/DayNightCycle.gd) -- cycle_length_minutes is the real time of one full 24 h day (dawn, day, dusk, night); start_hour the hour a scene starts at. Dev keys [ / ] skip an hour, backslash pauses.",
+	"day_night": {
+		"cycle_length_minutes": 120.0
+	}
+}

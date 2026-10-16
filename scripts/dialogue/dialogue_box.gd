@@ -62,7 +62,7 @@ func _apply_style() -> void:
 	_name_label.add_theme_font_override("font", UIKit.font("head_bold"))
 	_name_label.add_theme_color_override("font_color", UIKit.AMBER)
 	_body_label.add_theme_font_override("font", UIKit.font("medium"))
-	_body_label.add_theme_font_size_override("font_size", 24)
+	_body_label.add_theme_font_size_override("font_size", 17)
 	_body_label.add_theme_color_override("font_color", UIKit.TEXT)
 	for b in [_accept_button, _turn_in_button]:
 		b.add_theme_color_override("font_color", UIKit.AMBER)
@@ -72,9 +72,11 @@ func _apply_style() -> void:
 	(box.get_node("Subtitle") as Label).add_theme_font_override("font", UIKit.font("head"))
 	(box.get_node("Subtitle") as Label).add_theme_color_override("font_color", UIKit.CYAN)
 	(box.get_node("Body") as Label).add_theme_font_override("font", UIKit.font("medium"))
+	for b in [_continue_button, _accept_button, _decline_button, _close_button, _turn_in_button]:
+		b.add_theme_font_size_override("font_size", 15)        # (the compact dialogue box: ~70% of the old one)
 	for b in [_continue_button, _accept_button, _decline_button, _close_button, _turn_in_button, _board_close]:
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 44.0)
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 35.0)
 
 
 func is_open() -> bool:

@@ -1,7 +1,8 @@
 class_name ItemSlot
 extends Panel
-## One bag / loot slot (the 2D bag_slot.gd in the frontier HUD style): a dark well; an item shows as a rarity-rimmed
-## plate with its initials and stack count. Hovering shows the item tooltip (2D tooltip.gd _describe_item(): name in
+## One bag / loot slot (the 2D bag_slot.gd in the frontier HUD style): a dark well; an item shows as its icon (gear with
+## a model: GearCatalog.icon(), the model on a rarity-tinted rounded square) or else a rarity-rimmed plate with its
+## initials, and its stack count. Hovering shows the item tooltip (2D tooltip.gd _describe_item(): name in
 ## its rarity colour, slot type and rarity, stat bonuses, use line, stack, sell value). Emits `pressed` with the mouse
 ## button. Quest items (QuestLog.quest_items, not Items) show with set_quest_item().
 ## Bag slots (index >= 0) are drag sources for the gear slots (GearSlot) and take equipped gear dropped on them
@@ -17,10 +18,18 @@ var _quest_name := ""
 var _quest_count := 0
 var _glyph: Label
 var _count: Label
+var _icon: TextureRect
 
 
 func _init(size_px := 60.0) -> void:
 	custom_minimum_size = Vector2(size_px, size_px)
+	_icon = TextureRect.new()
+	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon.visible = false
+	add_child(_icon)
 	_glyph = UIKit.label("", int(size_px * 0.36), UIKit.TEXT, "head_bold", HORIZONTAL_ALIGNMENT_CENTER)
 	_glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_glyph)
@@ -68,6 +77,16 @@ func _show(item_name: String, col: Color, count: int, filled: bool) -> void:
 	_glyph.text = initials.substr(0, 2).to_upper()
 	_glyph.add_theme_color_override("font_color", col)
 	_count.text = str(count) if count > 1 else ""
+	_icon.texture = GearCatalog.icon(item) if filled and item else null
+	_icon.visible = _icon.texture != null
+	_glyph.visible = not _icon.visible
+	if _icon.visible:                              # the icon brings its own rarity frame
+		add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 9.0, 0.0))
+
+
+## The icon shown (null: the initials plate), for tests.
+func icon_texture() -> Texture2D:
+	return _icon.texture if _icon.visible else null
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -158,7 +177,7 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	lines.append(["Sell: %d Credits" % it.get_sell_value(), UIKit.AMBER_DIM])
 	if hint != "":
 		lines.append([hint, UIKit.TEXT_DIM])
-	return tooltip_lines(it.item_name, it.get_rarity_color(), lines)
+	return tooltip_lines(it.item_name, it.get_rarity_color(), lines, GearCatalog.icon(it))
 
 
 ## "Might" / "Critical Strike" for a stat id.
@@ -205,12 +224,27 @@ static func _player_level() -> int:
 	return int(p.stats.level) if p and p.get("stats") else 1
 
 
-## A title in `color` over [text, colour] lines, sized for 1080p.
-static func tooltip_lines(title: String, color: Color, lines: Array) -> Control:
+## A title in `color` over [text, colour] lines, sized for 1080p; `icon` (an item's) beside the title.
+static func tooltip_lines(title: String, color: Color, lines: Array, icon: Texture2D = null) -> Control:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
 	vb.custom_minimum_size.x = 220
-	vb.add_child(UIKit.label(title, 21, color, "head_bold"))
+	var head := UIKit.label(title, 21, color, "head_bold")
+	if icon:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var tr := TextureRect.new()
+		tr.name = "Icon"
+		tr.texture = icon
+		tr.custom_minimum_size = Vector2(48, 48)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(tr)
+		head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(head)
+		vb.add_child(row)
+	else:
+		vb.add_child(head)
 	for l: Array in lines:
 		vb.add_child(UIKit.label(String(l[0]), 18, l[1], "medium"))
 	return vb

@@ -280,9 +280,19 @@ func _refresh_quest_detail() -> void:
 			_right_content.add_child(_label("  +%.0f XP" % xp, 12, COL_TEXT))
 		if credits > 0:
 			_right_content.add_child(_label("  +%d Credits" % credits, 12, COL_TEXT))
-		if not item.is_empty():
-			_right_content.add_child(_label("  " + String(item.get("item_name", "Unknown Item")), 12,
-					Item.RARITY_COLORS.get(Item.rarity_from(item.get("rarity", "standard_issue")), COL_TEXT)))
+		if not item.is_empty():               # the reward as an item slot: its icon and the full tooltip on hover
+			var it := Item.from_dict(item)
+			var row := HBoxContainer.new()
+			row.name = "RewardItem"
+			row.add_theme_constant_override("separation", 8)
+			var slot := ItemSlot.new(40.0)
+			slot.set_item(it)
+			row.add_child(slot)
+			var l := _label(it.item_name, 12, it.get_rarity_color())
+			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(l)
+			_right_content.add_child(row)
 
 
 func _on_abandon_pressed() -> void:

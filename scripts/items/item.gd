@@ -318,6 +318,8 @@ static func from_dict(data: Dictionary) -> Item:
 	item.apply_catalog_stats()
 	if item.slot_type == "primary_weapon" and item.weapon_speed <= 0.0:
 		item._fill_weapon_stats()
+	if item.gear_id == "" and item.weapon_kind != "":
+		item.gear_id = String(GearCatalog.weapon_rule(item.weapon_kind).get("gear_id", ""))     # (drops saved before)
 	if item.rarity == Rarity.RELIC and item.rolled_stats and item.item_level < PlayerStats.max_level():
 		item._demote_relic()
 	if item.rarity == Rarity.RELIC and item.relic_effect == "" and item.is_gear():

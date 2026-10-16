@@ -16,8 +16,10 @@ const PHASE_DAY: StringName = &"day"
 const PHASE_DUSK: StringName = &"dusk"
 const PHASE_NIGHT: StringName = &"night"
 
-## Real-time length of one full 24 h cycle, in minutes.
-@export var cycle_length_minutes: float = 10.0
+const SETTINGS := "res://data/world.json"
+
+## Real-time length of one full 24 h cycle, in minutes (data/world.json day_night.cycle_length_minutes sets it).
+@export var cycle_length_minutes: float = 120.0
 ## Hour the scene starts at (0 = midnight, 12 = noon).
 @export_range(0.0, 24.0, 0.05) var start_hour: float = 16.5
 @export var paused: bool = false
@@ -69,6 +71,11 @@ var _sky_material: ShaderMaterial
 
 
 func _ready() -> void:
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS)) if FileAccess.file_exists(SETTINGS) else null
+	if cfg is Dictionary:
+		var dn: Dictionary = cfg.get("day_night", {})
+		cycle_length_minutes = float(dn.get("cycle_length_minutes", cycle_length_minutes))
+		start_hour = float(dn.get("start_hour", start_hour))
 	hour = fposmod(start_hour, 24.0)
 	if world_environment and world_environment.environment and world_environment.environment.sky:
 		_sky_material = world_environment.environment.sky.sky_material as ShaderMaterial

@@ -96,6 +96,9 @@ var _channel := 0.0
 var _lmb := false
 var _rmb := false
 var _press_pos := Vector2.ZERO
+## the OS cursor where the button went down (window pixels), put back when the camera lets go: frames left to re-warp
+var _press_window := Vector2i.ZERO
+var _restore_frames := 0
 var _drag_px := 0.0
 var _chord := false
 ## world yaw that movement is relative to while only the left button orbits the camera
@@ -658,11 +661,16 @@ func _process(delta: float) -> void:
 		_button_up(MOUSE_BUTTON_LEFT, false)
 	if _rmb and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_button_up(MOUSE_BUTTON_RIGHT, false)
+	if _restore_frames > 0 and not (_lmb or _rmb):
+		_restore_frames -= 1
+		_restore_cursor()
 
 
 func _button_down(button: MouseButton, pos: Vector2) -> void:
 	if not (_lmb or _rmb):
 		_press_pos = pos
+		_press_window = DisplayServer.mouse_get_position() - DisplayServer.window_get_position()
+		_restore_frames = 0
 		_drag_px = 0.0
 		_chord = false
 		_move_yaw = _pivot.global_rotation.y
@@ -686,9 +694,15 @@ func _button_up(button: MouseButton, can_click := true) -> void:
 		_move_yaw = _pivot.global_rotation.y
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_viewport().warp_mouse(_press_pos)
+	_restore_cursor()
+	_restore_frames = 2       # Windows re-centres a cursor released from capture after this frame: warp again
 	if can_click and not _chord and _drag_px < click_drag_px:
 		_click(button, _press_pos)
+
+
+## The cursor back on the spot where the camera drag started (in OS window pixels, so the canvas stretch can't skew it).
+func _restore_cursor() -> void:
+	DisplayServer.warp_mouse(_press_window)
 
 
 ## Is the camera being turned / orbited with a mouse button?

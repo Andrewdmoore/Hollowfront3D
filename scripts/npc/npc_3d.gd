@@ -82,11 +82,11 @@ func setup(id: String) -> bool:
 	body.add_child(shape)
 	add_child(body)
 
-	_name_label = _label("Name", display_name, height + 0.32, 44, Color(1, 0.85, 0.2))
-	_hint_label = _label("Hint", "[F] Talk", height + 0.12, 32, Color(0.85, 0.95, 1.0))
+	_name_label = _label("Name", display_name, height + 0.26, 30, Color(1, 0.85, 0.2))
+	_hint_label = _label("Hint", "[F] Talk", height + 0.12, 22, Color(0.85, 0.95, 1.0))
 	_hint_label.visible = false
-	_marker = _label("QuestMarker", "!", height + 0.62, 120, Color(1, 0.85, 0.2))
-	_marker.outline_size = 24
+	_marker = _label("QuestMarker", "!", height + 0.5, 84, Color(1, 0.85, 0.2))
+	_marker.outline_size = 18
 	_marker.visible = false
 	add_to_group(&"interactable")
 	return true
@@ -182,7 +182,7 @@ func _label(node_name: String, text: String, y: float, font_size: int, color: Co
 	l.text = text
 	l.position.y = y
 	l.font_size = font_size
-	l.outline_size = 12
+	l.outline_size = 8
 	l.pixel_size = 0.0045
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

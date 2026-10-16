@@ -1,15 +1,19 @@
 class_name CharacterPreview
 extends SubViewportContainer
 ## A small 3D turntable of a character (character sheet, character select): its own world with lights and a camera,
-## the model playing Idle and slowly turning. show_appearance() builds a creator look (with gear layers and the class's
+## the model playing Idle and slowly turning (turn_speed; 0 = still). draggable: drag with the left mouse button to turn
+## it (the character sheet's paper doll). show_appearance() builds a creator look (with gear layers and the class's
 ## starter weapon in hand); show_model() takes any ready model.
 
 @export var turn_speed := 0.35
+@export var draggable := false
 var model: Node3D
 
 var _vp: SubViewport
 var _holder: Node3D
 var _anim: AnimationPlayer
+var _dragging := false
+var _cam: Camera3D
 
 
 func _init() -> void:
@@ -38,11 +42,10 @@ func _init() -> void:
 	rim.light_color = Color(0.55, 0.8, 1.0)
 	rim.light_energy = 0.7
 	_vp.add_child(rim)
-	var cam := Camera3D.new()
-	cam.fov = 28.0
-	cam.position = Vector3(0, 1.0, 4.4)
-	_vp.add_child(cam)
-	cam.look_at_from_position(cam.position, Vector3(0, 0.92, 0))
+	_cam = Camera3D.new()
+	_cam.fov = 28.0
+	_vp.add_child(_cam)
+	set_camera_distance(4.4)
 	_holder = Node3D.new()
 	_vp.add_child(_holder)
 	_anim = AnimationPlayer.new()
@@ -79,5 +82,33 @@ func show_model(m: Node3D) -> void:
 	_anim.play(&"Idle")
 
 
+## How far the camera stands from the character (m): 4.4 shows the whole figure with room around it.
+func set_camera_distance(d: float) -> void:
+	_cam.position = Vector3(0, 0.96 + d * 0.01, d)
+	_cam.look_at_from_position(_cam.position, Vector3(0, 0.92, 0))
+
+
 func _process(delta: float) -> void:
-	_holder.rotate_y(turn_speed * delta)
+	if not _dragging:
+		_holder.rotate_y(turn_speed * delta)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not draggable:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		turn(event.relative.x * 0.012)
+		accept_event()
+
+
+## Turns the model by `radians` about its vertical axis (dragging; tests).
+func turn(radians: float) -> void:
+	_holder.rotate_y(radians)
+
+
+## The model's turn (radians), for tests.
+func yaw() -> float:
+	return _holder.rotation.y

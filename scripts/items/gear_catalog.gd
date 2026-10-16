@@ -21,7 +21,12 @@ const RARITY_SLOTS := ["GEAR_Body", "GEAR_Trim", "GEAR_Glow"]
 const SOCKET_GRIP := "Socket_Grip"
 const SOCKET_MUZZLE := "Socket_Muzzle"
 
+## Item icons (tools/build_gear_icons.gd)
+const ICON_DIR := "res://assets/icons/gear"
+
 static var _data: Dictionary = {}
+## icon path -> Texture2D (or null: none rendered)
+static var _icons: Dictionary = {}
 ## "<material instance id>|<tier>" -> the tier's copy of that material (shared by every model showing it)
 static var _variants: Dictionary = {}
 
@@ -87,6 +92,8 @@ static func apply_weapon_rule(it: Item, kind: String, level: int) -> void:
 	var dmul := float(rules.get("rarity_damage", {}).get(rname, 1.0))
 	var grow := float(rule.get("damage_per_level", 0.5)) * maxi(level - 1, 0)
 	it.weapon_kind = kind if types_has(kind) else "default"
+	if it.gear_id == "":
+		it.gear_id = String(rule.get("gear_id", ""))          # the type's model (Blade, Battle Axe), if it has one
 	it.weapon_damage_min = maxf(1.0, roundf((float(rule.get("damage_min", 5)) + grow) * dmul))
 	it.weapon_damage_max = maxf(it.weapon_damage_min + 1.0, roundf((float(rule.get("damage_max", 7)) + grow) * dmul))
 	it.weapon_damage = (it.weapon_damage_min + it.weapon_damage_max) * 0.5
@@ -124,6 +131,17 @@ static func relic_effect_for(item_name: String) -> String:
 ## "Field-Tested" etc.
 static func tier_name(tier_id: String) -> String:
 	return String(tier(tier_id).get("display_name", tier_id.capitalize()))
+
+
+## An item's inventory icon: assets/icons/gear/<gear_id>_<tier>.png (tools/build_gear_icons.gd renders one per model
+## and rarity: the model on a dark rounded square tinted by the rarity), or null for an item without a model.
+static func icon(it: Item) -> Texture2D:
+	if it == null or not has_model(it.gear_id):
+		return null
+	var path := "%s/%s_%s.png" % [ICON_DIR, it.gear_id, tier_for_rarity(it.rarity)]
+	if not _icons.has(path):
+		_icons[path] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[path]
 
 
 ## The item's model with `tier_id`'s materials (null if the id or its model is missing).

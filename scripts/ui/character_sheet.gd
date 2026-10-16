@@ -2,11 +2,13 @@ class_name CharacterSheet
 extends CanvasLayer
 ## Character sheet (ported from the 2D character_sheet.gd character tab), toggled with C ("toggle_character"; Esc
 ## closes):
-##   gear     the 2D paper doll: Headgear .. Gloves down the left, Belt .. Augment down the right, Weapon / Offhand /
-##            Tool along the bottom (GearSlot: tooltip, right-click unequips, drop bag gear on its slot to equip)
-##   centre   class and level; the primary attributes with what they do (Might +% damage, Reflex +% crit, Vitality
-##            +5 HP each, Synapse), gear bonuses in green; Health, the class resource, crit chance and the weapon;
-##            XP progress and Credits
+##   doll     a WoW-style paper doll: the character large in the middle (CharacterPreview: its creator look wearing the
+##            equipped gear, weapon in hand; drag to turn it), Headgear .. Gloves down the left, Belt .. Augment down
+##            the right, Weapon / Offhand / Tool under it (GearSlot: icon, tooltip, right-click unequips, drop bag gear
+##            on its slot to equip)
+##   stats    beside it: class and level; the primary attributes with what they do (Might +% damage, Reflex +% crit,
+##            Vitality +5 HP each, Synapse), gear bonuses in green; Health, the class resource, crit chance and the
+##            weapon; secondary stats; XP progress and Credits
 ##   right    the bags (the Inventory's slots: right-click uses a consumable or equips gear, drag gear onto a slot)
 ##            and quest items
 ## Equipping or unequipping updates the attributes and everything derived from them (PlayerStats.recompute()).
@@ -14,6 +16,9 @@ extends CanvasLayer
 const BAG_COLUMNS := 5
 const SLOT := 60.0
 const GEAR := 64.0
+## the paper doll's character stage and the stats column (px)
+const DOLL_W := 330.0
+const STATS_W := 440.0
 
 var panel: Control
 var _title: Label
@@ -41,10 +46,10 @@ func _ready() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -690
-	panel.offset_right = 690
-	panel.offset_top = -330
-	panel.offset_bottom = 330
+	panel.offset_left = -710
+	panel.offset_right = 710
+	panel.offset_top = -380
+	panel.offset_bottom = 380
 	panel.visible = false
 	add_child(panel)
 	UIKit.decorate(panel, UIKit.AMBER)
@@ -70,18 +75,49 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 18)
 	vb.add_child(cols)
 
-	# ---- paper doll: left gear column | attributes + weapons row | right gear column
+	# ---- paper doll (WoW-style): gear down both sides of the character, the weapons under it
 	var doll := VBoxContainer.new()
 	doll.add_theme_constant_override("separation", 10)
 	cols.add_child(doll)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 16)
+	top.add_theme_constant_override("separation", 14)
 	doll.add_child(top)
 	top.add_child(_gear_column(Equipment.LEFT))
+	var stage := Panel.new()
+	stage.name = "Stage"
+	stage.custom_minimum_size = Vector2(DOLL_W, 0)
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sb := UIKit.box(Color(0.025, 0.03, 0.035, 0.9), UIKit.METAL_DARK, 1, 8.0, 0.0)
+	stage.add_theme_stylebox_override("panel", sb)
+	top.add_child(stage)
+	# the character itself (its look, equipped gear and weapon): drag to turn it
+	_preview = CharacterPreview.new()
+	_preview.name = "Preview"
+	_preview.turn_speed = 0.0
+	_preview.draggable = true
+	_preview.set_camera_distance(3.95)
+	_preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(_preview)
+	var hint := UIKit.label("drag to turn", 14, UIKit.TEXT_DIM, "medium", HORIZONTAL_ALIGNMENT_CENTER)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -26
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(hint)
+	top.add_child(_gear_column(Equipment.RIGHT))
+	var weapons := HBoxContainer.new()
+	weapons.alignment = BoxContainer.ALIGNMENT_CENTER
+	weapons.add_theme_constant_override("separation", 12)
+	doll.add_child(weapons)
+	for t in Equipment.BOTTOM:
+		weapons.add_child(_gear_slot(t))
+
+	# ---- stats beside the doll: attributes, derived, secondary; experience and Credits below them
+	cols.add_child(VSeparator.new())
 	var centre := VBoxContainer.new()
-	centre.custom_minimum_size.x = 380
+	centre.name = "Stats"
+	centre.custom_minimum_size.x = STATS_W
 	centre.add_theme_constant_override("separation", 4)
-	top.add_child(centre)
+	cols.add_child(centre)
 	centre.add_child(UIKit.label("ATTRIBUTES", 17, UIKit.CYAN, "head"))
 	_attrs = VBoxContainer.new()
 	_attrs.add_theme_constant_override("separation", 1)
@@ -96,37 +132,23 @@ func _ready() -> void:
 	_secondary.name = "Secondary"
 	_secondary.add_theme_constant_override("separation", 1)
 	centre.add_child(_secondary)
-	top.add_child(_gear_column(Equipment.RIGHT))
-	var weapons := HBoxContainer.new()
-	weapons.alignment = BoxContainer.ALIGNMENT_CENTER
-	weapons.add_theme_constant_override("separation", 12)
-	doll.add_child(weapons)
-	for t in Equipment.BOTTOM:
-		weapons.add_child(_gear_slot(t))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	doll.add_child(spacer)
-	doll.add_child(UIKit.label("EXPERIENCE", 17, UIKit.CYAN, "head"))
+	centre.add_child(spacer)
+	centre.add_child(UIKit.label("EXPERIENCE", 17, UIKit.CYAN, "head"))
 	_xp_bar = UIKit.bar(UIKit.AMBER)
 	_xp_bar.custom_minimum_size.y = 16
-	doll.add_child(_xp_bar)
+	centre.add_child(_xp_bar)
 	_xp = UIKit.label("", 17, UIKit.TEXT, "mono")
-	doll.add_child(_xp)
+	centre.add_child(_xp)
 	var cr := HBoxContainer.new()
-	doll.add_child(cr)
+	centre.add_child(cr)
 	var cl := UIKit.label("CREDITS", 20, UIKit.TEXT_DIM, "bold")
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cr.add_child(cl)
 	_credits = UIKit.label("0", 24, UIKit.AMBER, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
 	_credits.name = "Credits"
 	cr.add_child(_credits)
-
-	# ---- the character itself (its look, equipped gear, weapon), turning slowly
-	_preview = CharacterPreview.new()
-	_preview.name = "Preview"
-	_preview.custom_minimum_size = Vector2(230, 0)
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_child(_preview)
 
 	# ---- bags
 	cols.add_child(VSeparator.new())
@@ -182,15 +204,21 @@ func _refresh_preview() -> void:
 	if key == _preview_key:
 		return
 	_preview_key = key
+	var m: Node3D
 	if app:
-		var m := CharacterBuilder.build(app)
+		m = CharacterBuilder.build(app)
 		CharacterGear.apply(m, ql.gear)
-		var w := ql.gear.get_item("primary_weapon")
-		if w and GearCatalog.has_model(w.gear_id):
-			GearCatalog.attach(m, w.gear_id, GearCatalog.tier_for_rarity(w.rarity))
-		_preview.show_model(m)
 	else:
-		_preview.show_model(CharacterCatalog.instantiate_for(String(player.get("character_section"))))
+		m = CharacterCatalog.instantiate_for(String(player.get("character_section")))
+	var w := ql.gear.get_item("primary_weapon")
+	if m and w and GearCatalog.has_model(w.gear_id):
+		GearCatalog.attach(m, w.gear_id, GearCatalog.tier_for_rarity(w.rarity))
+	_preview.show_model(m)
+
+
+## The paper doll's turntable (tests).
+func preview() -> CharacterPreview:
+	return _preview
 
 
 ## The model the preview shows (tests).
