@@ -20,6 +20,9 @@ var _title: Label
 var _attrs: VBoxContainer
 var _derived: VBoxContainer
 var _secondary: VBoxContainer
+var _preview: CharacterPreview
+## What the preview shows now (rebuilt only when it changes).
+var _preview_key := ""
 ## The bag item being hovered: every row shows what equipping it would change (green better, red worse).
 var _compare: Item
 var _xp: Label
@@ -38,8 +41,8 @@ func _ready() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -560
-	panel.offset_right = 560
+	panel.offset_left = -690
+	panel.offset_right = 690
 	panel.offset_top = -330
 	panel.offset_bottom = 330
 	panel.visible = false
@@ -118,6 +121,13 @@ func _ready() -> void:
 	_credits.name = "Credits"
 	cr.add_child(_credits)
 
+	# ---- the character itself (its look, equipped gear, weapon), turning slowly
+	_preview = CharacterPreview.new()
+	_preview.name = "Preview"
+	_preview.custom_minimum_size = Vector2(230, 0)
+	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_child(_preview)
+
 	# ---- bags
 	cols.add_child(VSeparator.new())
 	var right := VBoxContainer.new()
@@ -160,11 +170,40 @@ func credits_text() -> String:
 	return _credits.text
 
 
+## The preview: the player's creator look with its equipped gear and weapon, or its roster model.
+func _refresh_preview() -> void:
+	var player := get_tree().get_first_node_in_group(&"player")
+	if player == null:
+		return
+	var ql := QuestLog.instance()
+	var gear_ids := ql.gear.slots.values().map(func(it: Variant) -> String: return "%s:%d" % [it.gear_id, it.rarity] if it else "-")
+	var app: CharacterAppearance = player.get("appearance")
+	var key := "%s|%s" % [JSON.stringify(app.to_dict()) if app else str(player.get("character_section")), ",".join(gear_ids)]
+	if key == _preview_key:
+		return
+	_preview_key = key
+	if app:
+		var m := CharacterBuilder.build(app)
+		CharacterGear.apply(m, ql.gear)
+		var w := ql.gear.get_item("primary_weapon")
+		if w and GearCatalog.has_model(w.gear_id):
+			GearCatalog.attach(m, w.gear_id, GearCatalog.tier_for_rarity(w.rarity))
+		_preview.show_model(m)
+	else:
+		_preview.show_model(CharacterCatalog.instantiate_for(String(player.get("character_section"))))
+
+
+## The model the preview shows (tests).
+func preview_model() -> Node3D:
+	return _preview.model
+
+
 ## Shows on every stat row what equipping `item` (a bag item) would change; null clears it.
 func compare_with(item: Item) -> void:
 	_compare = item if item and item.is_gear() else null
 	if panel.visible:
 		_fill_stat_rows()
+	_refresh_preview()
 
 
 ## The rows' changes for the item being compared: stat name -> difference ({} when not comparing), for tests.
@@ -220,6 +259,7 @@ func _refresh() -> void:
 		g.refresh()
 
 	_fill_stat_rows()
+	_refresh_preview()
 
 	for c in _bags.get_children():
 		c.queue_free()

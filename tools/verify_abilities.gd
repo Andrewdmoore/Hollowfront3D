@@ -1194,7 +1194,7 @@ func _rarity_and_loot() -> void:
 	var rows_ok := true
 	for id in GearCatalog.data().items:
 		var ws: Dictionary = GearCatalog.item(id).get("weapon_stats", {})
-		rows_ok = rows_ok and ws.keys() == Item.RARITY_IDS.values()
+		rows_ok = rows_ok and (ws.is_empty() or ws.keys() == Item.RARITY_IDS.values())
 	var wr: Dictionary = GearCatalog.data().weapon_rules
 	rows_ok = rows_ok and wr.rarity_damage.keys() == Item.RARITY_IDS.values() and wr.rarity_stat.keys() == Item.RARITY_IDS.values() \
 			and GearCatalog.stat_budget().tiers.keys() == Item.RARITY_IDS.values()

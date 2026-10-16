@@ -9,6 +9,7 @@ extends SceneTree
 ## Import dock: Skeleton3D > Retarget > Bone Map > New BoneMap > SkeletonProfileHumanoid, then Auto Mapping.)
 
 const QUATERNIUS_DIR := "res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX"
+const QUATERNIUS_WOMEN_DIR := "res://assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX"
 
 ## Profile bone -> source bone, Quaternius "Humanoid Rig" skeleton (no animations, standard hierarchy).
 const QUATERNIUS_HUMANOID := {
@@ -30,10 +31,32 @@ const QUATERNIUS_HUMANOID := {
 	"RightUpperLeg": "UpperLeg.R", "RightLowerLeg": "LowerLeg.R", "RightFoot": "Foot.R",
 }
 
+## Profile bone -> source bone, Quaternius "Ultimate Modular Women" Humanoid Rigs skeleton (51 bones: no toes; fingers
+## numbered 1-3, the thumb's first joint is its metacarpal).
+const QUATERNIUS_WOMEN_HUMANOID := {
+	"Root": "Root", "Hips": "Hips", "Spine": "Abdomen", "Chest": "Torso", "UpperChest": "Chest", "Neck": "Neck", "Head": "Head",
+	"LeftShoulder": "Shoulder.L", "LeftUpperArm": "UpperArm.L", "LeftLowerArm": "LowerArm.L", "LeftHand": "Hand.L",
+	"LeftThumbMetacarpal": "Thumb1.L", "LeftThumbProximal": "Thumb2.L", "LeftThumbDistal": "Thumb3.L",
+	"LeftIndexProximal": "Index1.L", "LeftIndexIntermediate": "Index2.L", "LeftIndexDistal": "Index3.L",
+	"LeftMiddleProximal": "Middle1.L", "LeftMiddleIntermediate": "Middle2.L", "LeftMiddleDistal": "Middle3.L",
+	"LeftRingProximal": "Ring1.L", "LeftRingIntermediate": "Ring2.L", "LeftRingDistal": "Ring3.L",
+	"LeftLittleProximal": "Pinky1.L", "LeftLittleIntermediate": "Pinky2.L", "LeftLittleDistal": "Pinky3.L",
+	"RightShoulder": "Shoulder.R", "RightUpperArm": "UpperArm.R", "RightLowerArm": "LowerArm.R", "RightHand": "Hand.R",
+	"RightThumbMetacarpal": "Thumb1.R", "RightThumbProximal": "Thumb2.R", "RightThumbDistal": "Thumb3.R",
+	"RightIndexProximal": "Index1.R", "RightIndexIntermediate": "Index2.R", "RightIndexDistal": "Index3.R",
+	"RightMiddleProximal": "Middle1.R", "RightMiddleIntermediate": "Middle2.R", "RightMiddleDistal": "Middle3.R",
+	"RightRingProximal": "Ring1.R", "RightRingIntermediate": "Ring2.R", "RightRingDistal": "Ring3.R",
+	"RightLittleProximal": "Pinky1.R", "RightLittleIntermediate": "Pinky2.R", "RightLittleDistal": "Pinky3.R",
+	"LeftUpperLeg": "UpperLeg.L", "LeftLowerLeg": "LowerLeg.L", "LeftFoot": "Foot.L",
+	"RightUpperLeg": "UpperLeg.R", "RightLowerLeg": "LowerLeg.R", "RightFoot": "Foot.R",
+}
+
 ## [folder, extension, skeleton node path in the imported scene, bone table, bone map file]
 var PACKS := [
 	[QUATERNIUS_DIR, "fbx", "CharacterArmature/Skeleton3D", QUATERNIUS_HUMANOID,
 		"res://assets/characters/bone_maps/quaternius_humanoid_rig.tres"],
+	[QUATERNIUS_WOMEN_DIR, "fbx", "CharacterArmature/Skeleton3D", QUATERNIUS_WOMEN_HUMANOID,
+		"res://assets/characters/bone_maps/quaternius_women_humanoid_rig.tres"],
 ]
 
 

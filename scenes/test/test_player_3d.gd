@@ -82,6 +82,8 @@ var _dead := false
 var _since_combat := 99.0
 var _face_target_time := 0.0
 var _hand: Node3D
+## The character creator's look when playing a character (CharacterStore.active); null = the roster model.
+var appearance: CharacterAppearance
 ## The class's cast emitter (data/classes.json cast_emitter: the Corpsman's left-wrist nanite bracer): its
 ## Socket_Emitter (where cast_hand spells leave), its glowing GEAR_Fluid materials, and the spell-cast state that
 ## brightens them and holds the channel pose.
@@ -117,7 +119,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_class_id = _start_class()
 	shield = AbsorbShield.new(self)
-	if character_section != "":
+	if not CharacterStore.active.is_empty():
+		set_appearance(CharacterStore.appearance_of(CharacterStore.active))      # the character being played
+		_fit_capsule()
+	elif character_section != "":
 		set_model(CharacterCatalog.model_for(character_section))
 		_fit_capsule()
 	_setup_air_clips()
@@ -143,11 +148,13 @@ func _ready() -> void:
 	_apply_class_look()
 
 
-## The save's class (dev switcher), else the roster's.
+## The save's class (dev switcher), else the character's, else the roster's.
 func _start_class() -> String:
 	var saved := QuestLog.instance().player_class
 	if saved != "" and PlayerStats.class_table().has(saved):
 		return saved
+	if PlayerStats.class_table().has(String(CharacterStore.active.get("class", ""))):
+		return String(CharacterStore.active.class)
 	return String(CharacterCatalog.get_value(character_section, "class", "operator")) if character_section != "" else "operator"
 
 
@@ -507,6 +514,7 @@ func _on_gear_changed() -> void:
 	resource.set_maximum(stats.resource_max)
 	health_changed.emit(health, max_health)
 	_refresh_held()              # a new weapon (or rarity) shows in the hand
+	_apply_gear_visuals()        # armour over the creator's look (or the look back when it comes off)
 
 
 ## Replaces Visual/Model with a catalog model (no-op if it's already that scene, apart from re-fitting it).
@@ -534,6 +542,35 @@ func set_model(model_id: String) -> void:
 	_attach_held_item(model)
 	if stats:
 		_attach_cast_emitter(model)
+
+
+## Replaces Visual/Model with a character built from `app` (the character creator's look), with the held item, cast
+## emitter and equipped gear on it.
+func set_appearance(app: CharacterAppearance) -> void:
+	appearance = app
+	var model := CharacterBuilder.build(app, float(CharacterCatalog.get_value(character_section, "height", 1.8)))
+	if model == null:
+		return
+	var old := _visual.get_node_or_null(^"Model") as Node3D
+	if old:
+		_visual.remove_child(old)
+		old.queue_free()
+	model.name = "Model"
+	_visual.add_child(model)
+	_visual.move_child(model, 0)
+	_anim.root_node = _anim.get_path_to(model)
+	_anim.clear_caches()
+	_attach_held_item(model)
+	if stats:
+		_attach_cast_emitter(model)
+	_apply_gear_visuals()
+
+
+## Equipped armour / helmets / back items over a creator-built model (CharacterGear); roster models have no layers.
+func _apply_gear_visuals() -> void:
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	if model and CharacterBuilder.appearance_of(model):
+		CharacterGear.apply(model, QuestLog.instance().gear)
 
 
 ## [player] held_item from the config (e.g. "pistol") on a BoneAttachment3D, once per model.

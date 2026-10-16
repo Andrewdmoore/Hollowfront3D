@@ -24,7 +24,7 @@ func _ready() -> void:
 		var node: Node3D
 		if String(CharacterCatalog.get_value(section, "role", "")) == "interactable":
 			node = Terminal3D.new()
-		elif CharacterCatalog.model_for(section) != "":
+		elif CharacterCatalog.model_for(section) != "" or CharacterCatalog.get_value(section, "appearance") is Dictionary:
 			node = Npc3D.new()
 		else:
 			continue

@@ -70,6 +70,7 @@ const SLOT_TYPE_NAMES: Dictionary = {
 	"headgear": "Headgear",
 	"neural_link": "Neural Link",
 	"shoulders": "Shoulders",
+	"back": "Back",
 	"chestplate": "Chestplate",
 	"gloves": "Gloves",
 	"belt": "Belt",

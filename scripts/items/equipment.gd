@@ -8,11 +8,11 @@ extends RefCounted
 signal changed
 
 ## Slot type -> label, in the character sheet's order (2D LEFT_SLOTS, RIGHT_SLOTS, BOTTOM_SLOTS).
-const LEFT := ["headgear", "neural_link", "shoulders", "chestplate", "gloves"]
+const LEFT := ["headgear", "neural_link", "shoulders", "back", "chestplate", "gloves"]
 const RIGHT := ["belt", "legs", "boots", "implant", "augment"]
 const BOTTOM := ["primary_weapon", "offhand", "tool"]
 const LABELS := {"headgear": "Headgear", "neural_link": "Neural Link", "shoulders": "Shoulders", "chestplate": "Chest",
-	"gloves": "Gloves", "belt": "Belt", "legs": "Legs", "boots": "Boots", "implant": "Implant", "augment": "Augment",
+	"back": "Back", "gloves": "Gloves", "belt": "Belt", "legs": "Legs", "boots": "Boots", "implant": "Implant", "augment": "Augment",
 	"primary_weapon": "Weapon", "offhand": "Offhand", "tool": "Tool"}
 
 var slots := {}

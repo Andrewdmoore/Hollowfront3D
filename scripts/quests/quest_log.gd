@@ -382,6 +382,27 @@ func load_game() -> void:
 		push_warning("QuestLog: ignoring unreadable save %s" % save_path)
 
 
+## Switches to another save file (a character's, CharacterStore.play()): the in-memory progress is replaced by that
+## file's (empty if it doesn't exist yet); nothing is written or deleted.
+func use_save(path: String) -> void:
+	save_path = path
+	_quests.clear()
+	quest_items.clear()
+	bags.slots.fill(null)
+	for slot in gear.slots:
+		gear.slots[slot] = null
+	bar_layouts.clear()
+	player_class = ""
+	flags.clear()
+	xp = 0.0
+	credits = 0
+	load_game()
+	stats_changed.emit()
+	inventory_changed.emit()
+	equipment_changed.emit()
+	quest_state_changed.emit("")
+
+
 ## Clears all progress (new game) and deletes the save file.
 func reset() -> void:
 	_quests.clear()

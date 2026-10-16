@@ -26,7 +26,7 @@ static func get_value(section: String, key: String, default: Variant = null) -> 
 	var c := config()
 	if c.has_section_key(section, key):
 		return c.get_value(section, key)
-	return c.get_value("defaults", key, default)
+	return c.get_value("defaults", key, default) if c.has_section_key("defaults", key) else default
 
 
 ## Model id configured for a spawn / the player section ("" if none).
@@ -55,6 +55,18 @@ static func instantiate_model(model_id: String, height: float = -1.0) -> Node3D:
 	fit(model, path, height, String(config().get_value("model." + model_id, "forward", "+z")))
 	model.set_meta(&"model_id", model_id)
 	return model
+
+
+## The model for a roster section ([player] / [NPC_*]): its `appearance` (a CharacterAppearance dictionary: a look built
+## from the character creator's parts) if it has one, else its `model` id. Null if neither works.
+static func instantiate_for(section: String, height: float = -1.0) -> Node3D:
+	var app: Variant = get_value(section, "appearance", null)
+	if app is Dictionary:
+		var model := CharacterBuilder.build(CharacterAppearance.from_dict(app), height)
+		if model:
+			model.set_meta(&"model_id", "appearance")
+		return model
+	return instantiate_model(model_for(section), height)
 
 
 ## Scales / turns an instantiated model in place.
@@ -90,6 +102,11 @@ static func attach_held_item(model: Node3D, item_id: String) -> BoneAttachment3D
 
 static func animation_library() -> AnimationLibrary:
 	return load(ANIMATIONS)
+
+
+## Rest-pose height of a model's skinned meshes (CharacterBuilder's body scale).
+static func rest_height_of(model: Node3D) -> float:
+	return _measure_rest_height(model)
 
 
 ## Height of the skinned rest pose (mesh AABBs of skinned imports aren't in skeleton units, e.g. FBX in cm).

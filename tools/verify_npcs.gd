@@ -42,7 +42,8 @@ func _run() -> void:
 		var marker := outpost.find_child(id, true, false) as Node3D
 		var placed := npc.global_position.distance_to(marker.global_position) < 0.01
 		var model: Node3D = npc.get_node("Visual/Model")
-		var model_ok := model.scene_file_path == CharacterCatalog.scene_path(CharacterCatalog.model_for(id))
+		var look: Variant = CharacterCatalog.get_value(id, "appearance")
+		var model_ok := CharacterBuilder.appearance_of(model) != null and CharacterBuilder.appearance_of(model).equals(CharacterAppearance.from_dict(look)) 			if look is Dictionary else model.scene_file_path == CharacterCatalog.scene_path(CharacterCatalog.model_for(id))
 		var idle_ok := npc.current_animation() == npc.idle_animation
 		var held_id := String(CharacterCatalog.get_value(id, "held_item", ""))
 		var held_txt := "-"
@@ -130,7 +131,7 @@ func _run() -> void:
 				and adv != "STUCK" and closed and mouse_ok
 		_all_ok = _all_ok and ok
 		print("[npc] %-10s %s | model=%s idle=%s held=%s placed=%s | wave=%s face_err=%.0fdeg | open=%s name='%s' portrait=%s | %s | closed_on_walk_away=%s" % [
-			id, "OK" if ok else "FAIL", CharacterCatalog.model_for(id), npc.idle_animation, held_txt, placed, waved, face_err, opened,
+			id, "OK" if ok else "FAIL", CharacterCatalog.model_for(id) if CharacterCatalog.model_for(id) != "" else "appearance", npc.idle_animation, held_txt, placed, waved, face_err, opened,
 			npc.display_name, portrait_txt, adv, closed])
 		print("        first line: \"%s\"" % first_line.left(90))
 		print("        mouse: cursor free=%s | left-click selects=%s (frame '%s') | right-click talks=%s" % [free_cursor, selected, frame, talked])

@@ -42,7 +42,7 @@ func setup(id: String) -> bool:
 	role = String(CharacterCatalog.get_value(id, "role", "npc"))
 	idle_animation = String(CharacterCatalog.get_value(id, "idle_animation", "Idle"))
 	pose = String(CharacterCatalog.get_value(id, "pose", "stand"))
-	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for(id))
+	var model := CharacterCatalog.instantiate_for(id)
 	if model == null:
 		return false
 

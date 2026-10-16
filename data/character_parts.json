@@ -1,0 +1,909 @@
+{
+	"_about": "Character creator parts, written by tools/convert_character_parts.gd from the Quaternius packs (assets/packs/, not in git; source paths are a record only, the game never reads them). body_types: skeleton scene per body type. outfits: every outfit of both packs with its class (player: the creator offers it; npc_only: NPC appearances only; excluded: fantasy / medieval, never converted) and why. parts: the converted parts (id -> body, slot, outfit, class, scene). extras: pack files that aren't outfits.",
+	"body_types": {
+		"feminine": {
+			"display_name": "Frame B",
+			"scene": "res://assets/characters/bodies/feminine.scn",
+			"template": "Casual"
+		},
+		"masculine": {
+			"display_name": "Frame A",
+			"scene": "res://assets/characters/bodies/masculine.scn",
+			"template": "Casual"
+		}
+	},
+	"extras": [
+		{
+			"class": "excluded",
+			"file": "Men / Separate Skeletal Meshes / Horse/Horse_Head.fbx",
+			"reason": "a horse-head mask"
+		},
+		{
+			"class": "excluded",
+			"file": "Men / Separate Skeletal Meshes / Weapons/Sword.fbx",
+			"reason": "fantasy sword"
+		},
+		{
+			"class": "excluded",
+			"file": "Women / Separate Skeletal Meshes / Sword.fbx",
+			"reason": "fantasy sword"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Men / Separate Skeletal Meshes / Weapons/Pistol.fbx",
+			"reason": "a weapon: weapons come from the gear library"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Women / Separate Skeletal Meshes / Gun.fbx",
+			"reason": "a weapon: weapons come from the gear library"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Men + Women / Separate Skeletal Meshes / <outfit>/*",
+			"reason": "the same parts on the non-humanoid IK rig: the Humanoid Rig versions are used"
+		}
+	],
+	"outfits": [
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "adventurer",
+			"parts": [
+				"m_adventurer_torso",
+				"m_adventurer_feet",
+				"m_adventurer_head",
+				"m_adventurer_legs",
+				"m_adventurer_back"
+			],
+			"reason": "field gear: rugged shirt, cargo trousers, boots, backpack",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Adventurer.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "npc_only",
+			"outfit": "beach",
+			"parts": [
+				"m_beach_torso",
+				"m_beach_feet",
+				"m_beach_head",
+				"m_beach_legs"
+			],
+			"reason": "modern, but beachwear isn't a frontier look",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Beach.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "casual",
+			"parts": [
+				"m_casual_torso",
+				"m_casual_feet",
+				"m_casual_head",
+				"m_casual_legs"
+			],
+			"reason": "casual hoodie, jeans, sneakers",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Casual.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "casual2",
+			"parts": [
+				"m_casual2_torso",
+				"m_casual2_feet",
+				"m_casual2_head",
+				"m_casual2_legs"
+			],
+			"reason": "casual shirt and jeans",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Casual2.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "npc_only",
+			"outfit": "farmer",
+			"parts": [
+				"m_farmer_torso",
+				"m_farmer_feet",
+				"m_farmer_head",
+				"m_farmer_legs"
+			],
+			"reason": "modern farmhand with straw hat: an NPC look",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Farmer.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "excluded",
+			"outfit": "king",
+			"parts": [
+				"m_king_torso",
+				"m_king_feet",
+				"m_king_head",
+				"m_king_legs"
+			],
+			"reason": "fantasy: crown, plate armour, metal boots",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/King.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "punk",
+			"parts": [
+				"m_punk_torso",
+				"m_punk_feet",
+				"m_punk_head",
+				"m_punk_legs"
+			],
+			"reason": "punk: jacket, mohawk",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Punk.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "spacesuit",
+			"parts": [
+				"m_spacesuit_torso",
+				"m_spacesuit_feet",
+				"m_spacesuit_head",
+				"m_spacesuit_legs"
+			],
+			"reason": "sci-fi spacesuit and helmet",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Spacesuit.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "suit",
+			"parts": [
+				"m_suit_torso",
+				"m_suit_feet",
+				"m_suit_head",
+				"m_suit_legs"
+			],
+			"reason": "business suit",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Suit.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "swat",
+			"parts": [
+				"m_swat_torso",
+				"m_swat_feet",
+				"m_swat_head",
+				"m_swat_legs"
+			],
+			"reason": "tactical armour and visored helmet",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Swat.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "worker",
+			"parts": [
+				"m_worker_torso",
+				"m_worker_feet",
+				"m_worker_head",
+				"m_worker_legs"
+			],
+			"reason": "workwear: hi-vis vest, hard hat",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Worker.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "adventurer",
+			"parts": [
+				"f_adventurer_torso",
+				"f_adventurer_feet",
+				"f_adventurer_head",
+				"f_adventurer_legs"
+			],
+			"reason": "field gear: shirt, shorts over leggings, boots",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Adventurer.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "casual",
+			"parts": [
+				"f_casual_torso",
+				"f_casual_feet",
+				"f_casual_head",
+				"f_casual_legs"
+			],
+			"reason": "casual top, trousers, sneakers",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Casual.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "npc_only",
+			"outfit": "formal",
+			"parts": [
+				"f_formal_torso",
+				"f_formal_feet",
+				"f_formal_head",
+				"f_formal_legs"
+			],
+			"reason": "modern evening dress: not a frontier look",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Formal.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "excluded",
+			"outfit": "medieval",
+			"parts": [
+				"f_medieval_torso",
+				"f_medieval_feet",
+				"f_medieval_head",
+				"f_medieval_legs"
+			],
+			"reason": "fantasy: medieval dress and corset",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Medieval.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "punk",
+			"parts": [
+				"f_punk_torso",
+				"f_punk_feet",
+				"f_punk_head",
+				"f_punk_legs"
+			],
+			"reason": "punk: jacket, dyed hair",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Punk.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "scifi",
+			"parts": [
+				"f_scifi_torso",
+				"f_scifi_feet",
+				"f_scifi_head",
+				"f_scifi_legs"
+			],
+			"reason": "sci-fi bodysuit with armour plates",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/SciFi.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "soldier",
+			"parts": [
+				"f_soldier_torso",
+				"f_soldier_feet",
+				"f_soldier_head",
+				"f_soldier_legs"
+			],
+			"reason": "tactical vest, combat trousers, boots",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Soldier.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "suit",
+			"parts": [
+				"f_suit_torso",
+				"f_suit_feet",
+				"f_suit_head",
+				"f_suit_legs"
+			],
+			"reason": "business suit",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Suit.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "excluded",
+			"outfit": "witch",
+			"parts": [
+				"f_witch_torso",
+				"f_witch_feet",
+				"f_witch_head",
+				"f_witch_legs"
+			],
+			"reason": "fantasy: witch robe and pointed hat",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Witch.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "worker",
+			"parts": [
+				"f_worker_torso",
+				"f_worker_feet",
+				"f_worker_head",
+				"f_worker_legs"
+			],
+			"reason": "workwear: hi-vis vest, hard hat",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Worker.fbx"
+		}
+	],
+	"parts": {
+		"f_adventurer_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Feet",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/feminine/f_adventurer_feet.scn",
+			"slot": "feet"
+		},
+		"f_adventurer_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Head",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/feminine/f_adventurer_head.scn",
+			"slot": "head"
+		},
+		"f_adventurer_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Legs",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/feminine/f_adventurer_legs.scn",
+			"slot": "legs"
+		},
+		"f_adventurer_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Body",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/feminine/f_adventurer_torso.scn",
+			"slot": "torso"
+		},
+		"f_casual_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Feet",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/feminine/f_casual_feet.scn",
+			"slot": "feet"
+		},
+		"f_casual_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Head",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/feminine/f_casual_head.scn",
+			"slot": "head"
+		},
+		"f_casual_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Legs",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/feminine/f_casual_legs.scn",
+			"slot": "legs"
+		},
+		"f_casual_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Body",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/feminine/f_casual_torso.scn",
+			"slot": "torso"
+		},
+		"f_formal_feet": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Feet",
+			"outfit": "formal",
+			"scene": "res://assets/characters/parts/feminine/f_formal_feet.scn",
+			"slot": "feet"
+		},
+		"f_formal_head": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Head",
+			"outfit": "formal",
+			"scene": "res://assets/characters/parts/feminine/f_formal_head.scn",
+			"slot": "head"
+		},
+		"f_formal_legs": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Legs",
+			"outfit": "formal",
+			"scene": "res://assets/characters/parts/feminine/f_formal_legs.scn",
+			"slot": "legs"
+		},
+		"f_formal_torso": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Body",
+			"outfit": "formal",
+			"scene": "res://assets/characters/parts/feminine/f_formal_torso.scn",
+			"slot": "torso"
+		},
+		"f_punk_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Feet",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/feminine/f_punk_feet.scn",
+			"slot": "feet"
+		},
+		"f_punk_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Head",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/feminine/f_punk_head.scn",
+			"slot": "head"
+		},
+		"f_punk_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Legs",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/feminine/f_punk_legs.scn",
+			"slot": "legs"
+		},
+		"f_punk_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Body",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/feminine/f_punk_torso.scn",
+			"slot": "torso"
+		},
+		"f_scifi_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Feet",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/parts/feminine/f_scifi_feet.scn",
+			"slot": "feet"
+		},
+		"f_scifi_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Head",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/parts/feminine/f_scifi_head.scn",
+			"slot": "head"
+		},
+		"f_scifi_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Legs",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/parts/feminine/f_scifi_legs.scn",
+			"slot": "legs"
+		},
+		"f_scifi_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Body",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/parts/feminine/f_scifi_torso.scn",
+			"slot": "torso"
+		},
+		"f_soldier_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Feet",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/parts/feminine/f_soldier_feet.scn",
+			"slot": "feet"
+		},
+		"f_soldier_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Head",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/parts/feminine/f_soldier_head.scn",
+			"slot": "head"
+		},
+		"f_soldier_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Legs",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/parts/feminine/f_soldier_legs.scn",
+			"slot": "legs"
+		},
+		"f_soldier_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Body",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/parts/feminine/f_soldier_torso.scn",
+			"slot": "torso"
+		},
+		"f_suit_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Feet",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/feminine/f_suit_feet.scn",
+			"slot": "feet"
+		},
+		"f_suit_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Head",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/feminine/f_suit_head.scn",
+			"slot": "head"
+		},
+		"f_suit_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Legs",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/feminine/f_suit_legs.scn",
+			"slot": "legs"
+		},
+		"f_suit_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Body",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/feminine/f_suit_torso.scn",
+			"slot": "torso"
+		},
+		"f_worker_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Feet",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/feminine/f_worker_feet.scn",
+			"slot": "feet"
+		},
+		"f_worker_head": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Head",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/feminine/f_worker_head.scn",
+			"slot": "head"
+		},
+		"f_worker_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Legs",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/feminine/f_worker_legs.scn",
+			"slot": "legs"
+		},
+		"f_worker_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Body",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/feminine/f_worker_torso.scn",
+			"slot": "torso"
+		},
+		"m_adventurer_back": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Backpack",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/masculine/m_adventurer_back.scn",
+			"slot": "back"
+		},
+		"m_adventurer_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Feet",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/masculine/m_adventurer_feet.scn",
+			"slot": "feet"
+		},
+		"m_adventurer_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Head",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/masculine/m_adventurer_head.scn",
+			"slot": "head"
+		},
+		"m_adventurer_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Legs",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/masculine/m_adventurer_legs.scn",
+			"slot": "legs"
+		},
+		"m_adventurer_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Body",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/parts/masculine/m_adventurer_torso.scn",
+			"slot": "torso"
+		},
+		"m_beach_feet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Feet",
+			"outfit": "beach",
+			"scene": "res://assets/characters/parts/masculine/m_beach_feet.scn",
+			"slot": "feet"
+		},
+		"m_beach_head": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Head",
+			"outfit": "beach",
+			"scene": "res://assets/characters/parts/masculine/m_beach_head.scn",
+			"slot": "head"
+		},
+		"m_beach_legs": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Legs",
+			"outfit": "beach",
+			"scene": "res://assets/characters/parts/masculine/m_beach_legs.scn",
+			"slot": "legs"
+		},
+		"m_beach_torso": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Body",
+			"outfit": "beach",
+			"scene": "res://assets/characters/parts/masculine/m_beach_torso.scn",
+			"slot": "torso"
+		},
+		"m_casual2_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Feet",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/parts/masculine/m_casual2_feet.scn",
+			"slot": "feet"
+		},
+		"m_casual2_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Head",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/parts/masculine/m_casual2_head.scn",
+			"slot": "head"
+		},
+		"m_casual2_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Legs",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/parts/masculine/m_casual2_legs.scn",
+			"slot": "legs"
+		},
+		"m_casual2_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Body",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/parts/masculine/m_casual2_torso.scn",
+			"slot": "torso"
+		},
+		"m_casual_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Feet",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/masculine/m_casual_feet.scn",
+			"slot": "feet"
+		},
+		"m_casual_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Head",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/masculine/m_casual_head.scn",
+			"slot": "head"
+		},
+		"m_casual_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Legs",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/masculine/m_casual_legs.scn",
+			"slot": "legs"
+		},
+		"m_casual_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Body",
+			"outfit": "casual",
+			"scene": "res://assets/characters/parts/masculine/m_casual_torso.scn",
+			"slot": "torso"
+		},
+		"m_farmer_feet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Feet",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/parts/masculine/m_farmer_feet.scn",
+			"slot": "feet"
+		},
+		"m_farmer_head": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Head",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/parts/masculine/m_farmer_head.scn",
+			"slot": "head"
+		},
+		"m_farmer_legs": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Pants",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/parts/masculine/m_farmer_legs.scn",
+			"slot": "legs"
+		},
+		"m_farmer_torso": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Body",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/parts/masculine/m_farmer_torso.scn",
+			"slot": "torso"
+		},
+		"m_punk_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Feet",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/masculine/m_punk_feet.scn",
+			"slot": "feet"
+		},
+		"m_punk_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Head",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/masculine/m_punk_head.scn",
+			"slot": "head"
+		},
+		"m_punk_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Legs",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/masculine/m_punk_legs.scn",
+			"slot": "legs"
+		},
+		"m_punk_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Body",
+			"outfit": "punk",
+			"scene": "res://assets/characters/parts/masculine/m_punk_torso.scn",
+			"slot": "torso"
+		},
+		"m_spacesuit_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Feet",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/parts/masculine/m_spacesuit_feet.scn",
+			"slot": "feet"
+		},
+		"m_spacesuit_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Head",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/parts/masculine/m_spacesuit_head.scn",
+			"slot": "head"
+		},
+		"m_spacesuit_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Legs",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/parts/masculine/m_spacesuit_legs.scn",
+			"slot": "legs"
+		},
+		"m_spacesuit_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Body",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/parts/masculine/m_spacesuit_torso.scn",
+			"slot": "torso"
+		},
+		"m_suit_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Feet",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/masculine/m_suit_feet.scn",
+			"slot": "feet"
+		},
+		"m_suit_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Head",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/masculine/m_suit_head.scn",
+			"slot": "head"
+		},
+		"m_suit_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Legs",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/masculine/m_suit_legs.scn",
+			"slot": "legs"
+		},
+		"m_suit_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Body",
+			"outfit": "suit",
+			"scene": "res://assets/characters/parts/masculine/m_suit_torso.scn",
+			"slot": "torso"
+		},
+		"m_swat_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Feet",
+			"outfit": "swat",
+			"scene": "res://assets/characters/parts/masculine/m_swat_feet.scn",
+			"slot": "feet"
+		},
+		"m_swat_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Head",
+			"outfit": "swat",
+			"scene": "res://assets/characters/parts/masculine/m_swat_head.scn",
+			"slot": "head"
+		},
+		"m_swat_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Legs",
+			"outfit": "swat",
+			"scene": "res://assets/characters/parts/masculine/m_swat_legs.scn",
+			"slot": "legs"
+		},
+		"m_swat_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Body",
+			"outfit": "swat",
+			"scene": "res://assets/characters/parts/masculine/m_swat_torso.scn",
+			"slot": "torso"
+		},
+		"m_worker_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Feet",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/masculine/m_worker_feet.scn",
+			"slot": "feet"
+		},
+		"m_worker_head": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Head",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/masculine/m_worker_head.scn",
+			"slot": "head"
+		},
+		"m_worker_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Legs",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/masculine/m_worker_legs.scn",
+			"slot": "legs"
+		},
+		"m_worker_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Body",
+			"outfit": "worker",
+			"scene": "res://assets/characters/parts/masculine/m_worker_torso.scn",
+			"slot": "torso"
+		}
+	}
+}
