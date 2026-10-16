@@ -32,6 +32,14 @@ func _initialize() -> void:
 	_run()
 
 
+## The held melee weapon's shaft (Socket_Grip -> Socket_Tip) in the model's frame: (forward, up, right).
+func _shaft(model: Node3D) -> Vector3:
+	var g := (model.find_child("Socket_Grip", true, false) as Node3D).global_position
+	var d := ((model.find_child("Socket_Tip", true, false) as Node3D).global_position - g).normalized()
+	var b := (model.get_parent() as Node3D).global_basis.orthonormalized()
+	return Vector3(d.dot(-b.z), d.dot(b.y), d.dot(b.x))
+
+
 func _check(cond: bool, what: String) -> void:
 	print("[creator]   %s %s" % ["ok  " if cond else "FAIL", what])
 	_ok = _ok and cond
@@ -114,9 +122,17 @@ func _run() -> void:
 	var back_idle := String(anim.current_animation)
 	creator.set_class("soldier")
 	await process_frame
-	var baton: bool = creator.model.find_child("Held_baton", true, false) != null and creator.model.find_child("CastEmitter", true, false) == null
+	var baton: bool = creator.model.find_child("Held_scrap_baton", true, false) != null and creator.model.find_child("CastEmitter", true, false) == null
 	_check(dressed and combat_idle == "Idle_Gun" and back_idle == "Idle" and baton,
 		"class preview: Corpsman holds the Scrap Injector and wears the bracer, plays %s then %s; the Soldier holds the baton" % [combat_idle, back_idle])
+	# the melee hold (attach.melee): through the fist, never backward or sideways like a pin through the hand
+	await create_timer(0.6).timeout
+	var guard := _shaft(creator.model)
+	await create_timer(2.8).timeout
+	var rest := _shaft(creator.model)
+	_check(String(anim.current_animation) == "Idle" and rest.x > 0.3 and rest.y < -0.2 and absf(rest.z) < 0.6 and guard.x > 0.3 and guard.y > 0.3,
+		"Scrap Baton hold: Idle down-forward (fwd %+.2f up %+.2f right %+.2f), Idle_Sword guard up-forward (fwd %+.2f up %+.2f)" % [
+		rest.x, rest.y, rest.z, guard.x, guard.y])
 	creator.set_char_name("Mara")
 	creator.set_class("corpsman")
 	var rec: Dictionary = creator.create(true)

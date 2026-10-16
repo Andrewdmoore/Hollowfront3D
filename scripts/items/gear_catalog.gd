@@ -160,9 +160,10 @@ static func attach_settings(gear_id: String) -> Dictionary:
 	return out
 
 
-## The hand offset as a transform: where the item's grip socket sits in the bone's space.
-static func attach_offset(settings: Dictionary) -> Transform3D:
-	var p: Array = settings.get("position", [0, 0, 0])
+## The hand offset as a transform: where the item's grip socket sits in the bone's space. `body`: the character's body
+## type, for a rule with body_position (body type -> position: the fists of the two frames differ in size).
+static func attach_offset(settings: Dictionary, body := "") -> Transform3D:
+	var p: Array = settings.get("body_position", {}).get(body, settings.get("position", [0, 0, 0]))
 	var r: Array = settings.get("rotation_degrees", [0, 0, 0])
 	var b := Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2])))
 	return Transform3D(b, Vector3(p[0], p[1], p[2]))
@@ -209,7 +210,8 @@ static func attach_model(character: Node3D, model: Node3D, settings: Dictionary,
 	att.name = node_name
 	att.bone_name = bone
 	sk.add_child(att)
-	var offset: Transform3D = offset_override if offset_override is Transform3D else attach_offset(settings)
+	var app := CharacterBuilder.appearance_of(character)
+	var offset: Transform3D = offset_override if offset_override is Transform3D else attach_offset(settings, app.body_type if app else "")
 	model.transform = offset * socket_transform(model, String(settings.get("socket", SOCKET_GRIP))).affine_inverse()
 	att.add_child(model)
 	return att

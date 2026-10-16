@@ -416,7 +416,7 @@ func _soldier() -> void:
 	var w := _ab.weapon()
 	_check(st.class_id == "soldier" and _hud._p_res_name.text == "RAGE" and rage.current == 0.0 and _hud._p_name.text == "Soldier",
 		"F9 switches to the Soldier: Rage starts empty, HUD follows")
-	_check(w != null and w.item_name == "Scrap Baton" and _held() == "Held_baton" and _idle_combat() == "Idle_Sword",
+	_check(w != null and w.item_name == "Scrap Baton" and _held() == "Held_scrap_baton" and _idle_combat() == "Idle_Sword",
 		"Scrap Baton equipped and held (%s), %s stance" % [_held(), _idle_combat()])
 	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == float(st.class_data.base_health) + (15.0 + 2.0 * 6) * 5.0
 			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L7 Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [st.power, _player.max_health, _player._speed_factor])

@@ -1,7 +1,8 @@
 {
-	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": a roster NPC's own hat); fit (headgear): a scale per body type about the Head bone, for a piece modelled on the other frame; hair_under (headgear): the hair style shown under a hat instead of hiding the hair (\"buzz\"); loot (headgear): what a drop of the item rolls (LootGenerator: primary / secondaries from the stat budget, Armor = the slot's armor x armor_scale); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id.",
+	"_about": "Hollowfront gear catalog: which 3D model an item uses and how each rarity looks. One model per item (assets/gear/<category>/<id>.glb, built by tools/blender/gear/build_<id>.py); rarities are material swaps on its three named slots, never separate models: GEAR_Body (worn metal on the palette atlas: tint multiplies the atlas colour, roughness / metallic scale its MR texture), GEAR_Trim (flat accent strips: color, roughness, metallic, optional emission), GEAR_Glow (lights / cells: color and emission energy; 0 = dark). Optional fixed slots GEAR_Fluid (emissive liquid) and GEAR_Glass (translucent glass) keep the item's own look in every rarity. rarities: the five Hollowfront tiers (= Item.Rarity: standard_issue, field_tested, reclaimed, prototype, relic), keyed by id: name, UI colour, look; both Blender (rarity preview materials) and Godot (GearCatalog) read this file. items: id -> display_name, slot (Item slot_type), category (assets/gear subfolder and Asset Browser catalog), model, attach (rule: a named entry of the top-level attach table, default \"weapon\"; any of the rule's keys can be overridden per item), rarities (the tiers it exists in), weapon_stats (every weapon: per tier id -- standard_issue .. relic -- damage_min / damage_max (the auto-attack roll), weapon_speed (s between swings / shots) and its stat bonuses: power (+Might, melee), precision (+Reflex, guns), synapse and healing_power (injectors; healing_power is added flat to every heal); Item.from_dict applies the row for the item's rarity, so better weapons scale up), weapon_type (optional: melee / ranged; default ranged), held_prop (a weapon without a model yet: the [item.*] prop of data/npc_roster.cfg shown in the hand, its model \"\"). attach: the shared attach rules. type \"bone\": a BoneAttachment3D on bone, the model placed so its socket node (Socket_Grip: the palm centre on the handle, -Z barrel / +Y up in Godot) sits at position (m) / rotation_degrees (Godot Euler YXZ) in the bone's space -- one calibrated offset for every weapon (tools/gear_grip_calibration.gd); body_position (optional): a position per body type, for fists of different sizes; the \"melee\" rule (batons, blades, axes: Socket_Grip -Z along the shaft, +Y the leading edge, Socket_Tip at the striking end) runs the shaft through the curled fingers like a held flashlight, the knuckle line tilted 45 deg towards the fingers (tools/melee_grip_check.gd renders it on both frames); grip_pose: the fist the hand's fingers hold while the item is attached (HandGrip: that animation's finger rotations at time); type \"region\": the item shows as a character part replacing a body region of the modular character (region: head / torso / legs / feet / back; parts: body type -> data/character_parts.json part id, none for a body type = the region shows nothing); hides (any type): appearance parts the item covers (\"hair\": the hairstyle; \"facial_hair\": beards for a closed helmet or mask; \"face\": the face and everything on it; \"headwear\": a roster NPC's own hat); fit (headgear): a scale per body type about the Head bone, for a piece modelled on the other frame; hair_under (headgear): the hair style shown under a hat instead of hiding the hair (\"buzz\"); loot (headgear): what a drop of the item rolls (LootGenerator: primary / secondaries from the stat budget, Armor = the slot's armor x armor_scale); unequipping restores the creator's look (CharacterGear). Items reference an entry with their gear_id.",
 	"attach": {
 		"helmet": {"type": "bone", "bone": "Head", "socket": "Socket_Head", "position": [0.0, 0.085, 0.012], "rotation_degrees": [0.0, 180.0, 0.0], "hides": ["hair", "headwear"]},
+		"melee": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "body_position": {"feminine": [-0.0092, 0.1044, 0.0283]}, "rotation_degrees": [48.8, -91.6, 2.9], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}, "trail": {"color": [0.45, 0.85, 1.0], "length": 0.28, "life": 0.22}},
 		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
 	"stat_budget": {
@@ -39,8 +40,8 @@
 		"rarity_damage": {"standard_issue": 1.0, "field_tested": 1.2, "reclaimed": 1.45, "prototype": 1.75, "relic": 2.2},
 		"rarity_stat": {"standard_issue": 1.0, "field_tested": 1.5, "reclaimed": 2.0, "prototype": 3.0, "relic": 4.5},
 		"types": {
-			"Blade": {"weapon_type": "melee", "weapon_speed": 2.4, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "power"},
-			"Battle Axe": {"weapon_type": "melee", "weapon_speed": 3.4, "damage_min": 7, "damage_max": 11, "damage_per_level": 0.8, "stat": "power"},
+			"Blade": {"gear_id": "loot_blade", "weapon_type": "melee", "weapon_speed": 2.4, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "power"},
+			"Battle Axe": {"gear_id": "loot_battle_axe", "weapon_type": "melee", "weapon_speed": 3.4, "damage_min": 7, "damage_max": 11, "damage_per_level": 0.8, "stat": "power"},
 			"Pulse Pistol": {"weapon_type": "ranged", "weapon_speed": 2.2, "damage_min": 4, "damage_max": 6, "damage_per_level": 0.5, "stat": "precision"},
 			"Rifle": {"weapon_type": "ranged", "weapon_speed": 3.0, "damage_min": 8, "damage_max": 11, "damage_per_level": 0.75, "stat": "precision"},
 			"Cannon": {"weapon_type": "ranged", "weapon_speed": 3.6, "damage_min": 10, "damage_max": 15, "damage_per_level": 0.9, "stat": "precision"},
@@ -110,8 +111,8 @@
 			"display_name": "Scrap Baton",
 			"slot": "primary_weapon",
 			"category": "weapons",
-			"model": "",
-			"held_prop": "baton",
+			"model": "res://assets/gear/weapons/scrap_baton.glb",
+			"attach": {"rule": "melee"},
 			"weapon_type": "melee",
 			"weapon_stats": {
 				"standard_issue": {"damage_min": 4, "damage_max": 6, "weapon_speed": 2.8, "power": 1},
@@ -120,7 +121,25 @@
 				"prototype": {"damage_min": 12, "damage_max": 17, "weapon_speed": 2.4, "power": 11},
 				"relic": {"damage_min": 16, "damage_max": 22, "weapon_speed": 2.3, "power": 16}
 			},
-			"rarities": []
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"loot_blade": {
+			"display_name": "Salvaged Blade",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/loot_blade.glb",
+			"attach": {"rule": "melee"},
+			"weapon_type": "melee",
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"loot_battle_axe": {
+			"display_name": "Scrap Battle Axe",
+			"slot": "primary_weapon",
+			"category": "weapons",
+			"model": "res://assets/gear/weapons/loot_battle_axe.glb",
+			"attach": {"rule": "melee"},
+			"weapon_type": "melee",
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
 		},
 		"hard_hat": {
 			"display_name": "Hard Hat",

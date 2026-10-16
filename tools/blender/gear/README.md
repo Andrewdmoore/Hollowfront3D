@@ -135,7 +135,7 @@ speed and damage per second; the character sheet shows the scaled range and DPS.
   statless drops get the same treatment on load: type from the name, level estimated from their biggest stat bonus.
   So no equippable weapon ever lacks damage or speed.
 - `held_prop`: a weapon catalogued for its stats before it has a model (`"model": ""`). The hand shows that
-  `[item.*]` prop from data/npc_roster.cfg instead, e.g. the Scrap Baton.
+  `[item.*]` prop from data/npc_roster.cfg instead.
 
 ## Catalog entry (data/gear_catalog.json → attach, items)
 
@@ -188,6 +188,37 @@ points (forward / up / right). It ends with a `solve args:` line, the suggested 
 offset without editing the catalog. Re-check a new weapon here and on its contact sheet (bottom row: aiming,
 Gun_Shoot). If it looks wrong, move its `Socket_Grip` in Blender. Don't add an offset.
 
+### Melee weapons (attach rule `melee`)
+
+Batons, blades and axes are held differently from guns, so they share their own rule, `attach.melee`. Sockets come from
+`G.add_melee_sockets(item, grip=..., tip=...)`: `Socket_Grip` in the middle of the handle, `Socket_Tip` at the
+striking end (trails and impacts start there). Model them with **+Y along the shaft to the striking end** and **+Z the
+leading edge**. In Godot that is -Z along the shaft and +Y the edge.
+
+- **Hold**: the shaft runs through the curled fingers the way a fist holds a flashlight. It follows the knuckle line
+  (little → index, out of the thumb side), tilted 45° towards the fingers so it crosses the palm diagonally. The edge
+  faces the fingers. It is never along the palm normal: that runs the shaft sideways through the hand like a pin.
+- **Position**: the fist centre, which differs between the frames. `body_position` gives the rule a position per body
+  type (`feminine`: Frame B's smaller hand). `GearCatalog.attach_offset(settings, body)` picks it from the character's
+  appearance.
+- **Result**: in Idle / Walk / Run the weapon hangs down and forward from the fist. Idle_Sword holds it up and forward
+  in a guard. In Sword_Slash the striking end leads the arc.
+- **The clips**: the pack's Idle_Sword was Idle with sword fingers, and Sword_Slash's wind-up turned the thumb backward.
+  `tools/build_melee_stance.gd` gives Idle_Sword a raised guard arm and bends the wrist forward through the wind-up in
+  `assets/animations/humanoid_base.res`. Re-run it after `tools/bake_humanoid_animations.gd`.
+- **Size**: one-handed, about 0.6-0.75 m in the hand, with a grip of about 0.15 m (the Scrap Baton is 0.65 m). The hand
+  bone scales an item by about 0.96.
+- **Check it by eye**, on both frames and in the creator:
+
+```
+godot --path . --resolution 1920x1080 -s res://tools/melee_grip_check.gd -- res://assets/renders/gear/melee_grip_check [gear_id ...]
+```
+
+  It renders Idle, Walk, Run, Idle_Sword and Sword_Slash (wind-up, strike, follow-through) from the side, the front
+  and close on the palm, plus the creator preview (`creator_scrap_baton_<frame>.png` in Idle, `_guard.png` in the
+  combat idle). It flags any pose where the shaft points backward or crosses a hanging forearm sideways, and exits 1
+  if one does. `gear_grip_calibration.gd`'s melee solve prints the rule's offset from the fist.
+
 ## Adding an item
 
 1. Copy `build_scrap_pistol.py` to `build_<id>.py`; set `ID` and `CATEGORY`, then build the parts with
@@ -229,7 +260,9 @@ data/npc_roster.cfg).
 | Id | Contact sheet | Notes |
 |---|---|---|
 | `scrap_pistol` | `assets/renders/gear/weapons_pistol_rarities.png` | Operator starter. 6-8 damage / 2.6 s, +1 Reflex (Standard-Issue) up to 18-24 / 2.1 s, +16 Reflex (Relic). |
-| `scrap_baton` | (no model yet: the baton prop) | Soldier starter, melee. 4-6 / 2.8 s, +1 Might (Standard-Issue) up to 16-22 / 2.3 s, +16 Might (Relic). |
+| `scrap_baton` | `assets/renders/gear/melee_grip_check/scrap_baton_frame_a.png` | Soldier starter, sci-fi riot baton, 0.65 m in the hand, 0.15 m grip. `melee` rule. 4-6 / 2.8 s, +1 Might (Standard-Issue) up to 16-22 / 2.3 s, +16 Might (Relic). |
+| `loot_blade` | `assets/renders/gear/melee_grip_check/loot_blade_frame_a.png` | Every generated "Blade" drop (weapon_rules gear_id): a machete-like scrap blade, edge on +Z. `melee` rule. |
+| `loot_battle_axe` | `assets/renders/gear/melee_grip_check/loot_battle_axe_frame_a.png` | Every generated "Battle Axe" drop: a one-handed haft axe, bit on +Z. `melee` rule. |
 | `scrap_injector` | `assets/renders/gear/weapons_injector_rarities.png` | Corpsman starter dart gun, auto-attack only. Three vials of green fluid on the right (the middle one cracked) in the fixed GEAR_Fluid / GEAR_Glass slots, so they stay green in every rarity. Fires glowing darts from Socket_Muzzle (data/classes.json `projectile`). Shared weapon offset, no override. Per-rarity `weapon_stats`: damage range, speed, +Synapse, +Healing Power. |
 
 ## Headgear (the packs' hats and helmets)

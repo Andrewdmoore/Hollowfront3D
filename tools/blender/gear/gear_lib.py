@@ -273,6 +273,46 @@ def add_socket(ob, name, location, rotation=(0.0, 0.0, 0.0)):
     return e
 
 
+SOCKET_TIP = "Socket_Tip"
+
+
+def add_melee_sockets(ob, grip, tip):
+    """A melee weapon's two sockets. grip: the middle of the handle where the fist closes on it, +Y along the shaft /
+    blade towards the striking end, +Z = the leading edge (the side that hits: an edge, an axe bit). tip: the
+    striking end (same orientation), where swing trails and impact effects start."""
+    return add_socket(ob, SOCKET_GRIP, grip), add_socket(ob, SOCKET_TIP, tip)
+
+
+def publish(item, item_id, category, tags, spacing=0.3):
+    """The usual end of a build: export the item to <category>/<id>.glb, then one Asset Browser entry per rarity
+    (linked duplicates with the rarity's materials on object slots, rendered previews) and save <id>.blend."""
+    out_dir = os.path.join(GEAR_DIR, category)
+    os.makedirs(out_dir, exist_ok=True)
+    export_glb(item, os.path.join(out_dir, item_id + ".glb"))
+    import tempfile
+    previews = tempfile.mkdtemp(prefix="gear_")
+    cat = catalog()
+    info = cat["items"][item_id]
+    for i, r in enumerate(info["rarities"]):
+        rd = cat["rarities"][r]
+        if r == "standard_issue":
+            ob = item
+        else:
+            ob = item.copy()      # no sockets on the preview duplicates: only the exported item carries them
+            ob.name = "%s.%s" % (item_id, r)
+            bpy.context.scene.collection.objects.link(ob)
+            for slot, m in zip(ob.material_slots, rarity_materials(r)):
+                slot.link = "OBJECT"
+                slot.material = m
+        ob.location = (i * spacing, 0, 0)
+        png = os.path.join(previews, ob.name + ".png")
+        render_preview(ob, png)
+        mark_asset(ob, category, list(tags) + [r], "%s (%s): %s" % (info["display_name"], rd["display_name"], rd["look"]), png)
+    item.location = (0, 0, 0)
+    bpy.ops.file.make_paths_relative()
+    save_blend(os.path.join(out_dir, item_id + ".blend"))
+
+
 def add_weapon_sockets(ob, grip, muzzle, grip_rotation=(0.0, 0.0, 0.0)):
     """Every weapon's two sockets. grip: the centre of the handle where the palm wraps it, oriented +Y along the
     barrel / blade and +Z up (the default when the item is modelled that way; `grip_rotation` otherwise).
