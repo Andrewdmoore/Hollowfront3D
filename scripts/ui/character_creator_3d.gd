@@ -1,19 +1,33 @@
 extends Node3D
 ## The character creator (res://scenes/ui/character_creator_3d.tscn, frontier HUD style): the character turns on a
-## pedestal in a dim station bay -- drag to rotate it, scroll to zoom in on the face. Left panel: body type, a part per
-## slot (prev / next through the "player" parts only: CharacterParts), skin / hair / outfit colour swatches with a custom
-## picker. Right panel: name (letters only), class (Operator / Soldier / Corpsman: its starter weapon in the hand, the
+## pedestal in a dim station bay -- drag to rotate it, scroll to zoom in on the face. Left panel, three tabs (prev /
+## next through the "player" parts only: CharacterParts; colour swatches with a custom picker):
+##   BODY    body type, height and build sliders (gentle bone scaling), skin tone, eye colour
+##   HEAD    face type, hair (or bald), facial hair (Frame A), brows, scar, eyewear, face paint, piercing, headwear;
+##           hair / facial hair / brow colours (facial hair and brows match the hair unless given their own). Opening it
+##           zooms in on the face.
+##   OUTFIT  torso, legs, feet, back; outfit primary / secondary / accent tints
+## Right panel: name (letters only), class (Operator / Soldier / Corpsman: its starter weapon in the hand, the
 ## Corpsman's wrist bracer, its base kit), Randomize, Back, Create. The preview plays Idle, and the class's combat idle
 ## for a moment when the class changes. Create saves the character (CharacterStore) and returns to character select.
-## Tests drive it through the same calls the buttons use: set_body(), cycle_part(), set_color(), set_char_name(),
-## set_class(), randomize_look(), create().
+## Tests drive it through the same calls the buttons use: set_body(), cycle_part(), set_color(), set_slider(),
+## show_tab(), set_char_name(), set_class(), randomize_look(), create().
 
 signal created(record: Dictionary)
 
 const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const CLASSES := ["operator", "soldier", "corpsman"]
-const COLOR_KEYS := {"skin_tone": "Skin", "hair_color": "Hair", "outfit_primary": "Outfit primary", "outfit_secondary": "Outfit secondary",
-	"outfit_accent": "Outfit accent"}
+const TABS := {"body": "BODY", "head": "HEAD", "outfit": "OUTFIT"}
+## tab -> its part slots and colour keys
+const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear"],
+	"outfit": ["torso", "legs", "feet", "back"]}
+const TAB_COLORS := {"body": ["skin_tone", "eye_color"], "head": ["hair_color", "facial_hair_color", "brow_color"],
+	"outfit": ["outfit_primary", "outfit_secondary", "outfit_accent"]}
+const COLOR_KEYS := {"skin_tone": "Skin", "eye_color": "Eyes", "hair_color": "Hair", "facial_hair_color": "Facial hair",
+	"brow_color": "Brows", "outfit_primary": "Outfit primary", "outfit_secondary": "Outfit secondary", "outfit_accent": "Outfit accent"}
+const SLOT_LABELS := {"head": "Face", "hair": "Hair", "facial_hair": "Facial hair", "brows": "Brows", "scar": "Scar",
+	"eyewear": "Eyewear", "face_paint": "Face paint", "piercing": "Piercing", "headwear": "Headwear", "torso": "Torso",
+	"legs": "Legs", "feet": "Feet", "back": "Back"}
 const ZOOM_MIN := 1.15
 const ZOOM_MAX := 4.2
 
@@ -31,9 +45,14 @@ var _zoom := 3.6
 var _dragging := false
 var _combat_idle_left := 0.0
 var _rng := RandomNumberGenerator.new()
+var tab := "body"
 # UI
 var _ui: Control
 var _part_labels := {}
+var _part_rows := {}
+var _tab_boxes := {}
+var _tab_buttons := {}
+var _sliders := {}
 var _body_buttons := {}
 var _class_buttons := {}
 var _class_info: Label
@@ -58,24 +77,60 @@ func set_body(body: String) -> void:
 	appearance = CharacterAppearance.default_for(body)
 	for k in COLOR_KEYS:
 		appearance.set(k, keep.get(k))
+	appearance.height = keep.height
+	appearance.build = keep.build
 	_rebuild_model()
 	_refresh_ui()
 
 
-## The next (dir 1) / previous (-1) "player" part for `slot` (back also cycles through "none").
-func cycle_part(slot: String, dir: int) -> void:
-	var opts: Array = CharacterParts.parts_for(appearance.body_type, slot, ["player"])
-	if slot == "back":
+## The "player" options of `slot` for the current body type (and face): optional slots start with "" (none / bald).
+func options(slot: String) -> Array:
+	var opts: Array = CharacterParts.parts_for(appearance.body_type, slot, ["player"], appearance.head if slot in CharacterParts.FACE_SLOTS else "")
+	if not slot in CharacterParts.REQUIRED_SLOTS and not opts.is_empty():
 		opts = [""] + opts
+	return opts
+
+
+## The next (dir 1) / previous (-1) option for `slot`. A new face refits the face-fitted pieces (beards, brows, ...).
+func cycle_part(slot: String, dir: int) -> void:
+	var opts := options(slot)
 	if opts.is_empty():
 		return
 	var i := opts.find(String(appearance.get(slot)))
-	appearance.set(slot, opts[posmod(i + dir, opts.size())])
+	var id := String(opts[posmod(i + dir, opts.size())])
+	if slot == "head":
+		appearance.set_face(id)
+	else:
+		appearance.set(slot, id)
 	CharacterBuilder.set_appearance(model, appearance)
 	_refresh_ui()
 
 
-## A colour for "skin_tone" / "hair_color" / "outfit_*" (outfit alpha 0 = the part's own colours).
+## "height" / "build": -1..1.
+func set_slider(key: String, v: float) -> void:
+	if not key in ["height", "build"]:
+		return
+	appearance.set(key, clampf(v, -1.0, 1.0))
+	CharacterBuilder.apply_colors(model)
+	if _sliders.has(key) and not is_equal_approx(_sliders[key].value, v):
+		_sliders[key].set_value_no_signal(v)
+
+
+## Shows a tab of the left panel ("body" / "head" / "outfit"); the head tab zooms in on the face.
+func show_tab(id: String) -> void:
+	if not TABS.has(id):
+		return
+	var was := tab
+	tab = id
+	if id == "head":
+		set_zoom(ZOOM_MIN + 0.45)
+	elif was == "head":
+		set_zoom(3.6)
+	_refresh_ui()
+
+
+## A colour for any CharacterAppearance.COLOR_FIELDS key (alpha 0 = the part's own colours; facial hair / brows: the
+## hair colour).
 func set_color(key: String, c: Color) -> void:
 	appearance.set(key, c)
 	CharacterBuilder.apply_colors(model)
@@ -331,53 +386,92 @@ func _build_ui() -> void:
 	hint.offset_right = 300
 	_ui.add_child(hint)
 
-	# ---- left: appearance
+	# ---- left: appearance, in tabs
 	var left := _panel(Vector2(28, 80), Vector2(440, 920), UIKit.CYAN)
 	var lv := _vbox(left)
 	lv.add_child(UIKit.label("APPEARANCE", 22, UIKit.CYAN, "head"))
-	lv.add_child(UIKit.label("Body type", 16, UIKit.TEXT_DIM, "bold"))
-	var bodies := HBoxContainer.new()
-	bodies.add_theme_constant_override("separation", 8)
-	lv.add_child(bodies)
-	for body in CharacterParts.body_types():
-		var b := _button(CharacterParts.body_name(body), func() -> void: set_body(body))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	lv.add_child(tabs)
+	for id in TABS:
+		var b := _button(TABS[id], func() -> void: show_tab(id))
 		b.toggle_mode = true
-		b.custom_minimum_size.x = 150
-		bodies.add_child(b)
-		_body_buttons[body] = b
+		b.custom_minimum_size.x = 126
+		tabs.add_child(b)
+		_tab_buttons[id] = b
 	lv.add_child(HSeparator.new())
-	for slot in CharacterParts.SLOTS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		lv.add_child(row)
-		var n := UIKit.label(slot.capitalize(), 18, UIKit.TEXT, "bold")
-		n.custom_minimum_size.x = 70
-		row.add_child(n)
-		row.add_child(_button("<", func() -> void: cycle_part(slot, -1), 40))
-		var pl := UIKit.label("", 17, UIKit.AMBER, "medium", HORIZONTAL_ALIGNMENT_CENTER)
-		pl.custom_minimum_size.x = 220
-		pl.clip_text = true
-		row.add_child(pl)
-		_part_labels[slot] = pl
-		row.add_child(_button(">", func() -> void: cycle_part(slot, 1), 40))
-	lv.add_child(HSeparator.new())
-	for key in COLOR_KEYS:
-		lv.add_child(UIKit.label(COLOR_KEYS[key], 16, UIKit.TEXT_DIM, "bold"))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		lv.add_child(row)
-		var swatches: Array = CharacterAppearance.SKIN_TONES if key == "skin_tone" else (CharacterAppearance.HAIR_COLORS if key == "hair_color" else CharacterAppearance.OUTFIT_COLORS)
-		if key.begins_with("outfit"):
-			row.add_child(_swatch(Color(0.5, 0.5, 0.5, 0.0), func() -> void: set_color(key, Color(1, 1, 1, 0)), "as made"))
-		for c: Color in swatches:
-			var cc := Color(c, 0.85 if key.begins_with("outfit") else 1.0)
-			row.add_child(_swatch(c, func() -> void: set_color(key, cc), ""))
-		var picker := ColorPickerButton.new()
-		picker.custom_minimum_size = Vector2(34, 30)
-		picker.edit_alpha = false
-		picker.tooltip_text = "Custom colour"
-		picker.color_changed.connect(func(c: Color) -> void: set_color(key, Color(c, 0.85 if key.begins_with("outfit") else 1.0)))
-		row.add_child(picker)
+	for id in TABS:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 6)
+		lv.add_child(box)
+		_tab_boxes[id] = box
+		if id == "body":
+			box.add_child(UIKit.label("Body type", 16, UIKit.TEXT_DIM, "bold"))
+			var bodies := HBoxContainer.new()
+			bodies.add_theme_constant_override("separation", 8)
+			box.add_child(bodies)
+			for body in CharacterParts.body_types():
+				var b := _button(CharacterParts.body_name(body), func() -> void: set_body(body))
+				b.toggle_mode = true
+				b.custom_minimum_size.x = 150
+				bodies.add_child(b)
+				_body_buttons[body] = b
+			for key in ["height", "build"]:
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 8)
+				box.add_child(row)
+				var n := UIKit.label(key.capitalize(), 18, UIKit.TEXT, "bold")
+				n.custom_minimum_size.x = 92
+				row.add_child(n)
+				var sl := HSlider.new()
+				sl.min_value = -1.0
+				sl.max_value = 1.0
+				sl.step = 0.05
+				sl.custom_minimum_size = Vector2(290, 30)
+				sl.focus_mode = Control.FOCUS_NONE
+				sl.value_changed.connect(func(v: float) -> void: set_slider(key, v))
+				row.add_child(sl)
+				_sliders[key] = sl
+			box.add_child(HSeparator.new())
+		for slot in TAB_SLOTS[id]:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			box.add_child(row)
+			_part_rows[slot] = row
+			var n := UIKit.label(SLOT_LABELS[slot], 17, UIKit.TEXT, "bold")
+			n.custom_minimum_size.x = 104
+			row.add_child(n)
+			row.add_child(_button("<", func() -> void: cycle_part(slot, -1), 40))
+			var pl := UIKit.label("", 16, UIKit.AMBER, "medium", HORIZONTAL_ALIGNMENT_CENTER)
+			pl.custom_minimum_size.x = 186
+			pl.clip_text = true
+			row.add_child(pl)
+			_part_labels[slot] = pl
+			row.add_child(_button(">", func() -> void: cycle_part(slot, 1), 40))
+		if not TAB_SLOTS[id].is_empty():
+			box.add_child(HSeparator.new())
+		for key in TAB_COLORS[id]:
+			box.add_child(UIKit.label(COLOR_KEYS[key], 16, UIKit.TEXT_DIM, "bold"))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			box.add_child(row)
+			_part_rows[key] = row
+			var swatches: Array = {"skin_tone": CharacterAppearance.SKIN_TONES, "eye_color": CharacterAppearance.EYE_COLORS}.get(key,
+				CharacterAppearance.OUTFIT_COLORS if key.begins_with("outfit") else CharacterAppearance.HAIR_COLORS)
+			var solid: bool = not String(key).begins_with("outfit")
+			if key in ["outfit_primary", "outfit_secondary", "outfit_accent", "eye_color"]:
+				row.add_child(_swatch(Color(0.5, 0.5, 0.5, 0.0), func() -> void: set_color(key, Color(1, 1, 1, 0)), "as made"))
+			elif key in ["facial_hair_color", "brow_color"]:
+				row.add_child(_swatch(Color(0.5, 0.5, 0.5, 0.0), func() -> void: set_color(key, Color(1, 1, 1, 0)), "match the hair", "="))
+			for c: Color in swatches:
+				var cc := Color(c, 1.0 if solid else 0.85)
+				row.add_child(_swatch(c, func() -> void: set_color(key, cc), ""))
+			var picker := ColorPickerButton.new()
+			picker.custom_minimum_size = Vector2(34, 30)
+			picker.edit_alpha = false
+			picker.tooltip_text = "Custom colour"
+			picker.color_changed.connect(func(c: Color) -> void: set_color(key, Color(c, 1.0 if solid else 0.85)))
+			row.add_child(picker)
 
 	# ---- right: identity and class
 	var right := _panel(Vector2(1452, 80), Vector2(440, 920), UIKit.AMBER)
@@ -433,9 +527,20 @@ func _refresh_ui() -> void:
 		return
 	for body in _body_buttons:
 		_body_buttons[body].set_pressed_no_signal(body == appearance.body_type)
+	for id in _tab_boxes:
+		_tab_boxes[id].visible = id == tab
+		_tab_buttons[id].set_pressed_no_signal(id == tab)
 	for slot in _part_labels:
 		var id := String(appearance.get(slot))
-		_part_labels[slot].text = CharacterParts.display_name(id).trim_suffix(" " + slot.capitalize()) if id != "" else "None"
+		_part_labels[slot].text = CharacterParts.display_name(id).trim_suffix(" " + slot.capitalize()) if id != "" \
+			else String(CharacterParts.NONE_LABELS.get(slot, "None"))
+		_part_rows[slot].visible = not options(slot).is_empty()
+	if _part_rows.has("facial_hair_color"):
+		var beards := not options("facial_hair").is_empty()
+		_part_rows["facial_hair_color"].visible = beards
+		_part_rows["facial_hair_color"].get_parent().get_child(_part_rows["facial_hair_color"].get_index() - 1).visible = beards
+	for key in _sliders:
+		_sliders[key].set_value_no_signal(float(appearance.get(key)))
 	for id in _class_buttons:
 		_class_buttons[id].set_pressed_no_signal(id == class_id)
 	var d: Dictionary = PlayerStats.class_table()[class_id]
@@ -476,7 +581,7 @@ func _button(text: String, cb: Callable, width := 0.0) -> Button:
 	return b
 
 
-func _swatch(c: Color, cb: Callable, tip: String) -> Button:
+func _swatch(c: Color, cb: Callable, tip: String, mark := "-") -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(30, 30)
 	b.focus_mode = Control.FOCUS_NONE
@@ -486,7 +591,7 @@ func _swatch(c: Color, cb: Callable, tip: String) -> Button:
 	sb.border_color = UIKit.METAL_LIGHT
 	sb.set_border_width_all(1)
 	if c.a == 0.0:
-		b.text = "-"
+		b.text = mark
 	for s in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(s, sb)
 	b.pressed.connect(cb)

@@ -1,0 +1,2109 @@
+{
+ "_about": "Character appearance pieces, written by tools/blender/gear/build_appearance.py; tools/convert_appearance_parts.gd turns them into parts (data/character_parts.json).",
+ "legacy_heads": {
+  "f_adventurer_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_adventurer",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_casual_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_casual",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_formal_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_formal",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_punk_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_punk",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_scifi_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_scifi",
+   "head": "f_head_standard",
+   "headwear": "f_headwear_scifi_headset"
+  },
+  "f_soldier_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_soldier",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_suit_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_casual",
+   "head": "f_head_standard",
+   "headwear": ""
+  },
+  "f_worker_head": {
+   "brows": "f_brows_original_standard",
+   "facial_hair": "",
+   "hair": "f_hair_pack_worker",
+   "head": "f_head_standard",
+   "headwear": "f_headwear_worker_hardhat"
+  },
+  "m_adventurer_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "m_facial_hair_pack_adventurer_standard",
+   "hair": "m_hair_pack_adventurer",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_beach_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "m_hair_pack_beach",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_casual2_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "m_hair_pack_casual2",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_casual_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "m_hair_pack_casual",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_farmer_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "m_hair_buzz",
+   "head": "m_head_standard",
+   "headwear": "m_headwear_farmer_hat"
+  },
+  "m_punk_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "m_facial_hair_pack_punk_standard",
+   "hair": "m_hair_pack_punk",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_spacesuit_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "",
+   "head": "m_head_standard",
+   "headwear": "m_headwear_spacesuit_helmet"
+  },
+  "m_suit_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "m_hair_pack_suit",
+   "head": "m_head_standard",
+   "headwear": ""
+  },
+  "m_swat_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "",
+   "hair": "",
+   "head": "m_head_standard",
+   "headwear": "m_headwear_swat_helmet"
+  },
+  "m_worker_head": {
+   "brows": "m_brows_original_standard",
+   "facial_hair": "m_facial_hair_mustache_standard",
+   "hair": "m_hair_buzz",
+   "head": "m_head_standard",
+   "headwear": "m_headwear_worker_hardhat"
+  }
+ },
+ "pieces": {
+  "f_brows_arched_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_arched_sharp.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "f_brows_arched_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_arched_soft.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "f_brows_arched_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_arched_standard.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "f_brows_original_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_original_sharp.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 24
+  },
+  "f_brows_original_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_original_soft.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 24
+  },
+  "f_brows_original_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_original_standard.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 24
+  },
+  "f_brows_split_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_split_sharp.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "f_brows_split_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_split_soft.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "f_brows_split_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_split_standard.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "f_brows_stern_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_stern_sharp.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "f_brows_stern_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_stern_soft.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "f_brows_stern_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_stern_standard.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "f_brows_thick_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thick_sharp.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "f_brows_thick_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thick_soft.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "f_brows_thick_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thick_standard.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "f_brows_thin_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thin_sharp.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "f_brows_thin_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thin_soft.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "f_brows_thin_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_brows_thin_standard.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "f_eyewear_eyepatch_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_eyepatch_sharp.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "f_eyewear_eyepatch_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_eyepatch_soft.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "f_eyewear_eyepatch_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_eyepatch_standard.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "f_eyewear_ocular_implant_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_ocular_implant_sharp.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "f_eyewear_ocular_implant_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_ocular_implant_soft.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "f_eyewear_ocular_implant_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_eyewear_ocular_implant_standard.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "f_face_paint_brow_sigil_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_brow_sigil_sharp.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "f_face_paint_brow_sigil_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_brow_sigil_soft.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "f_face_paint_brow_sigil_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_brow_sigil_standard.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "f_face_paint_cheek_marks_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_cheek_marks_sharp.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "f_face_paint_cheek_marks_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_cheek_marks_soft.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "f_face_paint_cheek_marks_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_cheek_marks_standard.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "f_face_paint_chin_lines_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_chin_lines_sharp.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "f_face_paint_chin_lines_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_chin_lines_soft.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "f_face_paint_chin_lines_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_chin_lines_standard.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "f_face_paint_half_mask_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_half_mask_sharp.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 374
+  },
+  "f_face_paint_half_mask_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_half_mask_soft.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 374
+  },
+  "f_face_paint_half_mask_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_half_mask_standard.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 374
+  },
+  "f_face_paint_war_stripe_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_war_stripe_sharp.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "f_face_paint_war_stripe_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_war_stripe_soft.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "f_face_paint_war_stripe_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_face_paint_war_stripe_standard.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "f_hair_bob": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_bob.glb",
+   "name": "Bob",
+   "slot": "hair",
+   "style": "bob",
+   "verts": 1112
+  },
+  "f_hair_braids": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_braids.glb",
+   "name": "Braids",
+   "slot": "hair",
+   "style": "braids",
+   "verts": 1300
+  },
+  "f_hair_buzz": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_buzz.glb",
+   "name": "Buzz Cut",
+   "slot": "hair",
+   "style": "buzz",
+   "verts": 836
+  },
+  "f_hair_dreadlocks": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_dreadlocks.glb",
+   "name": "Dreadlocks",
+   "slot": "hair",
+   "style": "dreadlocks",
+   "verts": 1236
+  },
+  "f_hair_long_tied": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_long_tied.glb",
+   "name": "Long, Tied Back",
+   "slot": "hair",
+   "style": "long_tied",
+   "verts": 903
+  },
+  "f_hair_messy": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_messy.glb",
+   "name": "Messy",
+   "slot": "hair",
+   "style": "messy",
+   "verts": 948
+  },
+  "f_hair_mohawk": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_mohawk.glb",
+   "name": "Mohawk",
+   "slot": "hair",
+   "style": "mohawk",
+   "verts": 865
+  },
+  "f_hair_pack_adventurer": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_adventurer.glb",
+   "name": "Adventurer (Classic)",
+   "slot": "hair",
+   "style": "pack_adventurer",
+   "verts": 141
+  },
+  "f_hair_pack_casual": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_casual.glb",
+   "name": "Casual (Classic)",
+   "slot": "hair",
+   "style": "pack_casual",
+   "verts": 1089
+  },
+  "f_hair_pack_formal": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_formal.glb",
+   "name": "Formal (Classic)",
+   "slot": "hair",
+   "style": "pack_formal",
+   "verts": 1062
+  },
+  "f_hair_pack_punk": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_punk.glb",
+   "name": "Punk (Classic)",
+   "slot": "hair",
+   "style": "pack_punk",
+   "verts": 362
+  },
+  "f_hair_pack_scifi": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_scifi.glb",
+   "name": "Scifi (Classic)",
+   "slot": "hair",
+   "style": "pack_scifi",
+   "verts": 1047
+  },
+  "f_hair_pack_soldier": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_soldier.glb",
+   "name": "Soldier (Classic)",
+   "slot": "hair",
+   "style": "pack_soldier",
+   "verts": 1235
+  },
+  "f_hair_pack_worker": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_pack_worker.glb",
+   "name": "Worker (Classic)",
+   "slot": "hair",
+   "style": "pack_worker",
+   "verts": 757
+  },
+  "f_hair_ponytail": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_ponytail.glb",
+   "name": "Ponytail",
+   "slot": "hair",
+   "style": "ponytail",
+   "verts": 903
+  },
+  "f_hair_short_crop": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_short_crop.glb",
+   "name": "Short Crop",
+   "slot": "hair",
+   "style": "short_crop",
+   "verts": 877
+  },
+  "f_hair_slicked_back": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_slicked_back.glb",
+   "name": "Slicked Back",
+   "slot": "hair",
+   "style": "slicked_back",
+   "verts": 826
+  },
+  "f_hair_top_knot": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_hair_top_knot.glb",
+   "name": "Shaved Sides, Top Knot",
+   "slot": "hair",
+   "style": "top_knot",
+   "verts": 1238
+  },
+  "f_head_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_head_sharp.glb",
+   "name": "Sharp",
+   "slot": "head",
+   "style": "sharp",
+   "verts": 355
+  },
+  "f_head_soft": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_head_soft.glb",
+   "name": "Soft",
+   "slot": "head",
+   "style": "soft",
+   "verts": 355
+  },
+  "f_head_standard": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_head_standard.glb",
+   "name": "Standard",
+   "slot": "head",
+   "style": "standard",
+   "verts": 355
+  },
+  "f_headwear_scifi_headset": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_headwear_scifi_headset.glb",
+   "hides": [],
+   "name": "Comms Headset",
+   "slot": "headwear",
+   "style": "scifi_headset",
+   "verts": 69
+  },
+  "f_headwear_worker_hardhat": {
+   "body": "feminine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/feminine/f_headwear_worker_hardhat.glb",
+   "hair_under": "f_hair_buzz",
+   "hides": [
+    "hair"
+   ],
+   "name": "Hard Hat",
+   "slot": "headwear",
+   "style": "worker_hardhat",
+   "verts": 175
+  },
+  "f_piercing_brow_bar_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_brow_bar_sharp.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "f_piercing_brow_bar_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_brow_bar_soft.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "f_piercing_brow_bar_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_brow_bar_standard.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "f_piercing_ear_hoops_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_hoops_sharp.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "f_piercing_ear_hoops_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_hoops_soft.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "f_piercing_ear_hoops_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_hoops_standard.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "f_piercing_ear_studs_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_studs_sharp.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "f_piercing_ear_studs_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_studs_soft.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "f_piercing_ear_studs_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_ear_studs_standard.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "f_piercing_full_set_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_full_set_sharp.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "f_piercing_full_set_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_full_set_soft.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "f_piercing_full_set_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_full_set_standard.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "f_piercing_nose_ring_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_nose_ring_sharp.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "f_piercing_nose_ring_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_nose_ring_soft.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "f_piercing_nose_ring_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_piercing_nose_ring_standard.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "f_scar_cheek_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_cheek_sharp.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "f_scar_cheek_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_cheek_soft.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "f_scar_cheek_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_cheek_standard.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "f_scar_eye_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_eye_sharp.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "f_scar_eye_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_eye_soft.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "f_scar_eye_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_eye_standard.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "f_scar_lip_sharp": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_sharp",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_lip_sharp.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  },
+  "f_scar_lip_soft": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_soft",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_lip_soft.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  },
+  "f_scar_lip_standard": {
+   "body": "feminine",
+   "class": "player",
+   "face": "f_head_standard",
+   "glb": "res://assets/gear/appearance/feminine/f_scar_lip_standard.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  },
+  "m_brows_arched_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_arched_lean.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "m_brows_arched_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_arched_rugged.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "m_brows_arched_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_arched_standard.glb",
+   "name": "Arched",
+   "slot": "brows",
+   "style": "arched",
+   "verts": 56
+  },
+  "m_brows_original_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_original_lean.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 16
+  },
+  "m_brows_original_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_original_rugged.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 16
+  },
+  "m_brows_original_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_original_standard.glb",
+   "name": "Natural",
+   "slot": "brows",
+   "style": "original",
+   "verts": 16
+  },
+  "m_brows_split_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_split_lean.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "m_brows_split_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_split_rugged.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "m_brows_split_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_split_standard.glb",
+   "name": "Scar-Split",
+   "slot": "brows",
+   "style": "split",
+   "verts": 64
+  },
+  "m_brows_stern_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_stern_lean.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "m_brows_stern_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_stern_rugged.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "m_brows_stern_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_stern_standard.glb",
+   "name": "Stern",
+   "slot": "brows",
+   "style": "stern",
+   "verts": 56
+  },
+  "m_brows_thick_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thick_lean.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "m_brows_thick_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thick_rugged.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "m_brows_thick_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thick_standard.glb",
+   "name": "Thick",
+   "slot": "brows",
+   "style": "thick",
+   "verts": 56
+  },
+  "m_brows_thin_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thin_lean.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "m_brows_thin_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thin_rugged.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "m_brows_thin_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_brows_thin_standard.glb",
+   "name": "Thin",
+   "slot": "brows",
+   "style": "thin",
+   "verts": 56
+  },
+  "m_eyewear_eyepatch_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_eyepatch_lean.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "m_eyewear_eyepatch_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_eyepatch_rugged.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "m_eyewear_eyepatch_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_eyepatch_standard.glb",
+   "name": "Eyepatch",
+   "slot": "eyewear",
+   "style": "eyepatch",
+   "verts": 392
+  },
+  "m_eyewear_ocular_implant_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_ocular_implant_lean.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "m_eyewear_ocular_implant_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_ocular_implant_rugged.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "m_eyewear_ocular_implant_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_eyewear_ocular_implant_standard.glb",
+   "name": "Ocular Implant",
+   "slot": "eyewear",
+   "style": "ocular_implant",
+   "verts": 55
+  },
+  "m_face_paint_brow_sigil_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_brow_sigil_lean.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "m_face_paint_brow_sigil_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_brow_sigil_rugged.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "m_face_paint_brow_sigil_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_brow_sigil_standard.glb",
+   "name": "Brow Sigil",
+   "slot": "face_paint",
+   "style": "brow_sigil",
+   "verts": 18
+  },
+  "m_face_paint_cheek_marks_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_cheek_marks_lean.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "m_face_paint_cheek_marks_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_cheek_marks_rugged.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "m_face_paint_cheek_marks_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_cheek_marks_standard.glb",
+   "name": "Cheek Marks",
+   "slot": "face_paint",
+   "style": "cheek_marks",
+   "verts": 72
+  },
+  "m_face_paint_chin_lines_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_chin_lines_lean.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "m_face_paint_chin_lines_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_chin_lines_rugged.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "m_face_paint_chin_lines_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_chin_lines_standard.glb",
+   "name": "Chin Tattoo",
+   "slot": "face_paint",
+   "style": "chin_lines",
+   "verts": 36
+  },
+  "m_face_paint_half_mask_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_half_mask_lean.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 386
+  },
+  "m_face_paint_half_mask_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_half_mask_rugged.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 386
+  },
+  "m_face_paint_half_mask_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_half_mask_standard.glb",
+   "name": "Half Mask",
+   "slot": "face_paint",
+   "style": "half_mask",
+   "verts": 388
+  },
+  "m_face_paint_war_stripe_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_war_stripe_lean.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "m_face_paint_war_stripe_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_war_stripe_rugged.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "m_face_paint_war_stripe_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_face_paint_war_stripe_standard.glb",
+   "name": "War Stripe",
+   "slot": "face_paint",
+   "style": "war_stripe",
+   "verts": 36
+  },
+  "m_facial_hair_boxed_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_boxed_lean.glb",
+   "name": "Short Boxed Beard",
+   "slot": "facial_hair",
+   "style": "boxed",
+   "verts": 2048
+  },
+  "m_facial_hair_boxed_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_boxed_rugged.glb",
+   "name": "Short Boxed Beard",
+   "slot": "facial_hair",
+   "style": "boxed",
+   "verts": 2040
+  },
+  "m_facial_hair_boxed_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_boxed_standard.glb",
+   "name": "Short Boxed Beard",
+   "slot": "facial_hair",
+   "style": "boxed",
+   "verts": 2098
+  },
+  "m_facial_hair_braided_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_braided_lean.glb",
+   "name": "Braided Beard",
+   "slot": "facial_hair",
+   "style": "braided",
+   "verts": 2472
+  },
+  "m_facial_hair_braided_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_braided_rugged.glb",
+   "name": "Braided Beard",
+   "slot": "facial_hair",
+   "style": "braided",
+   "verts": 2440
+  },
+  "m_facial_hair_braided_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_braided_standard.glb",
+   "name": "Braided Beard",
+   "slot": "facial_hair",
+   "style": "braided",
+   "verts": 2510
+  },
+  "m_facial_hair_full_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_full_lean.glb",
+   "name": "Full Beard",
+   "slot": "facial_hair",
+   "style": "full",
+   "verts": 2320
+  },
+  "m_facial_hair_full_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_full_rugged.glb",
+   "name": "Full Beard",
+   "slot": "facial_hair",
+   "style": "full",
+   "verts": 2288
+  },
+  "m_facial_hair_full_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_full_standard.glb",
+   "name": "Full Beard",
+   "slot": "facial_hair",
+   "style": "full",
+   "verts": 2358
+  },
+  "m_facial_hair_goatee_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_goatee_lean.glb",
+   "name": "Goatee",
+   "slot": "facial_hair",
+   "style": "goatee",
+   "verts": 118
+  },
+  "m_facial_hair_goatee_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_goatee_rugged.glb",
+   "name": "Goatee",
+   "slot": "facial_hair",
+   "style": "goatee",
+   "verts": 112
+  },
+  "m_facial_hair_goatee_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_goatee_standard.glb",
+   "name": "Goatee",
+   "slot": "facial_hair",
+   "style": "goatee",
+   "verts": 122
+  },
+  "m_facial_hair_mustache_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mustache_lean.glb",
+   "name": "Mustache",
+   "slot": "facial_hair",
+   "style": "mustache",
+   "verts": 60
+  },
+  "m_facial_hair_mustache_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mustache_rugged.glb",
+   "name": "Mustache",
+   "slot": "facial_hair",
+   "style": "mustache",
+   "verts": 48
+  },
+  "m_facial_hair_mustache_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mustache_standard.glb",
+   "name": "Mustache",
+   "slot": "facial_hair",
+   "style": "mustache",
+   "verts": 64
+  },
+  "m_facial_hair_mutton_chops_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mutton_chops_lean.glb",
+   "name": "Mutton Chops",
+   "slot": "facial_hair",
+   "style": "mutton_chops",
+   "verts": 1840
+  },
+  "m_facial_hair_mutton_chops_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mutton_chops_rugged.glb",
+   "name": "Mutton Chops",
+   "slot": "facial_hair",
+   "style": "mutton_chops",
+   "verts": 1804
+  },
+  "m_facial_hair_mutton_chops_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_mutton_chops_standard.glb",
+   "name": "Mutton Chops",
+   "slot": "facial_hair",
+   "style": "mutton_chops",
+   "verts": 1848
+  },
+  "m_facial_hair_pack_adventurer_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_adventurer_lean.glb",
+   "name": "Adventurer (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_adventurer",
+   "verts": 528
+  },
+  "m_facial_hair_pack_adventurer_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_adventurer_rugged.glb",
+   "name": "Adventurer (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_adventurer",
+   "verts": 528
+  },
+  "m_facial_hair_pack_adventurer_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_adventurer_standard.glb",
+   "name": "Adventurer (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_adventurer",
+   "verts": 528
+  },
+  "m_facial_hair_pack_punk_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_punk_lean.glb",
+   "name": "Punk (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_punk",
+   "verts": 45
+  },
+  "m_facial_hair_pack_punk_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_punk_rugged.glb",
+   "name": "Punk (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_punk",
+   "verts": 45
+  },
+  "m_facial_hair_pack_punk_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_pack_punk_standard.glb",
+   "name": "Punk (Classic)",
+   "slot": "facial_hair",
+   "style": "pack_punk",
+   "verts": 45
+  },
+  "m_facial_hair_stubble_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_stubble_lean.glb",
+   "name": "Stubble",
+   "slot": "facial_hair",
+   "style": "stubble",
+   "verts": 2320
+  },
+  "m_facial_hair_stubble_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_stubble_rugged.glb",
+   "name": "Stubble",
+   "slot": "facial_hair",
+   "style": "stubble",
+   "verts": 2288
+  },
+  "m_facial_hair_stubble_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_facial_hair_stubble_standard.glb",
+   "name": "Stubble",
+   "slot": "facial_hair",
+   "style": "stubble",
+   "verts": 2358
+  },
+  "m_hair_bob": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_bob.glb",
+   "name": "Bob",
+   "slot": "hair",
+   "style": "bob",
+   "verts": 1100
+  },
+  "m_hair_braids": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_braids.glb",
+   "name": "Braids",
+   "slot": "hair",
+   "style": "braids",
+   "verts": 1312
+  },
+  "m_hair_buzz": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_buzz.glb",
+   "name": "Buzz Cut",
+   "slot": "hair",
+   "style": "buzz",
+   "verts": 848
+  },
+  "m_hair_dreadlocks": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_dreadlocks.glb",
+   "name": "Dreadlocks",
+   "slot": "hair",
+   "style": "dreadlocks",
+   "verts": 1248
+  },
+  "m_hair_long_tied": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_long_tied.glb",
+   "name": "Long, Tied Back",
+   "slot": "hair",
+   "style": "long_tied",
+   "verts": 915
+  },
+  "m_hair_messy": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_messy.glb",
+   "name": "Messy",
+   "slot": "hair",
+   "style": "messy",
+   "verts": 960
+  },
+  "m_hair_mohawk": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_mohawk.glb",
+   "name": "Mohawk",
+   "slot": "hair",
+   "style": "mohawk",
+   "verts": 877
+  },
+  "m_hair_pack_adventurer": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_adventurer.glb",
+   "name": "Adventurer (Classic)",
+   "slot": "hair",
+   "style": "pack_adventurer",
+   "verts": 1203
+  },
+  "m_hair_pack_beach": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_beach.glb",
+   "name": "Beach (Classic)",
+   "slot": "hair",
+   "style": "pack_beach",
+   "verts": 870
+  },
+  "m_hair_pack_casual": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_casual.glb",
+   "name": "Casual (Classic)",
+   "slot": "hair",
+   "style": "pack_casual",
+   "verts": 753
+  },
+  "m_hair_pack_casual2": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_casual2.glb",
+   "name": "Casual II (Classic)",
+   "slot": "hair",
+   "style": "pack_casual2",
+   "verts": 639
+  },
+  "m_hair_pack_punk": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_punk.glb",
+   "name": "Punk (Classic)",
+   "slot": "hair",
+   "style": "pack_punk",
+   "verts": 355
+  },
+  "m_hair_pack_suit": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_pack_suit.glb",
+   "name": "Suit (Classic)",
+   "slot": "hair",
+   "style": "pack_suit",
+   "verts": 999
+  },
+  "m_hair_ponytail": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_ponytail.glb",
+   "name": "Ponytail",
+   "slot": "hair",
+   "style": "ponytail",
+   "verts": 915
+  },
+  "m_hair_short_crop": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_short_crop.glb",
+   "name": "Short Crop",
+   "slot": "hair",
+   "style": "short_crop",
+   "verts": 889
+  },
+  "m_hair_slicked_back": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_slicked_back.glb",
+   "name": "Slicked Back",
+   "slot": "hair",
+   "style": "slicked_back",
+   "verts": 844
+  },
+  "m_hair_top_knot": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_hair_top_knot.glb",
+   "name": "Shaved Sides, Top Knot",
+   "slot": "hair",
+   "style": "top_knot",
+   "verts": 1246
+  },
+  "m_head_lean": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_head_lean.glb",
+   "name": "Lean",
+   "slot": "head",
+   "style": "lean",
+   "verts": 255
+  },
+  "m_head_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_head_rugged.glb",
+   "name": "Rugged",
+   "slot": "head",
+   "style": "rugged",
+   "verts": 255
+  },
+  "m_head_standard": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_head_standard.glb",
+   "name": "Standard",
+   "slot": "head",
+   "style": "standard",
+   "verts": 255
+  },
+  "m_headwear_farmer_hat": {
+   "body": "masculine",
+   "class": "npc_only",
+   "glb": "res://assets/gear/appearance/masculine/m_headwear_farmer_hat.glb",
+   "hair_under": "m_hair_buzz",
+   "hides": [
+    "hair"
+   ],
+   "name": "Straw Hat",
+   "slot": "headwear",
+   "style": "farmer_hat",
+   "verts": 169
+  },
+  "m_headwear_spacesuit_helmet": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_headwear_spacesuit_helmet.glb",
+   "hides": [
+    "hair",
+    "facial_hair",
+    "face"
+   ],
+   "name": "Spacesuit Helmet",
+   "slot": "headwear",
+   "style": "spacesuit_helmet",
+   "verts": 2582
+  },
+  "m_headwear_swat_helmet": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_headwear_swat_helmet.glb",
+   "hides": [
+    "hair",
+    "facial_hair",
+    "face"
+   ],
+   "name": "Tactical Helmet",
+   "slot": "headwear",
+   "style": "swat_helmet",
+   "verts": 1211
+  },
+  "m_headwear_worker_hardhat": {
+   "body": "masculine",
+   "class": "player",
+   "glb": "res://assets/gear/appearance/masculine/m_headwear_worker_hardhat.glb",
+   "hair_under": "m_hair_buzz",
+   "hides": [
+    "hair"
+   ],
+   "name": "Hard Hat",
+   "slot": "headwear",
+   "style": "worker_hardhat",
+   "verts": 175
+  },
+  "m_piercing_brow_bar_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_brow_bar_lean.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "m_piercing_brow_bar_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_brow_bar_rugged.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "m_piercing_brow_bar_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_brow_bar_standard.glb",
+   "name": "Brow Bar",
+   "slot": "piercing",
+   "style": "brow_bar",
+   "verts": 36
+  },
+  "m_piercing_ear_hoops_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_hoops_lean.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "m_piercing_ear_hoops_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_hoops_rugged.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "m_piercing_ear_hoops_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_hoops_standard.glb",
+   "name": "Ear Hoops",
+   "slot": "piercing",
+   "style": "ear_hoops",
+   "verts": 80
+  },
+  "m_piercing_ear_studs_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_studs_lean.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "m_piercing_ear_studs_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_studs_rugged.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "m_piercing_ear_studs_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_ear_studs_standard.glb",
+   "name": "Ear Studs",
+   "slot": "piercing",
+   "style": "ear_studs",
+   "verts": 24
+  },
+  "m_piercing_full_set_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_full_set_lean.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "m_piercing_full_set_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_full_set_rugged.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "m_piercing_full_set_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_full_set_standard.glb",
+   "name": "Full Set",
+   "slot": "piercing",
+   "style": "full_set",
+   "verts": 180
+  },
+  "m_piercing_nose_ring_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_nose_ring_lean.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "m_piercing_nose_ring_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_nose_ring_rugged.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "m_piercing_nose_ring_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_piercing_nose_ring_standard.glb",
+   "name": "Nose Ring",
+   "slot": "piercing",
+   "style": "nose_ring",
+   "verts": 40
+  },
+  "m_scar_cheek_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_cheek_lean.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "m_scar_cheek_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_cheek_rugged.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "m_scar_cheek_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_cheek_standard.glb",
+   "name": "Cheek Scar",
+   "slot": "scar",
+   "style": "cheek",
+   "verts": 32
+  },
+  "m_scar_eye_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_eye_lean.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "m_scar_eye_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_eye_rugged.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "m_scar_eye_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_eye_standard.glb",
+   "name": "Eye Scar",
+   "slot": "scar",
+   "style": "eye",
+   "verts": 20
+  },
+  "m_scar_lip_lean": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_lean",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_lip_lean.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  },
+  "m_scar_lip_rugged": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_rugged",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_lip_rugged.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  },
+  "m_scar_lip_standard": {
+   "body": "masculine",
+   "class": "player",
+   "face": "m_head_standard",
+   "glb": "res://assets/gear/appearance/masculine/m_scar_lip_standard.glb",
+   "name": "Lip Scar",
+   "slot": "scar",
+   "style": "lip",
+   "verts": 16
+  }
+ }
+}

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Screenshots of the character screens (windowed), with their own character store (nothing of the player's touched):
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_screens.gd -- <shot_dir>
-## Writes <shot_dir>/creator.png (the creator: a Corpsman, a set look) and character_select.png (two characters).
+## Writes <shot_dir>/creator.png (the creator's Head tab, zoomed on the face: a Corpsman, a set look), creator_body.png
+## (the Body tab, the whole figure) and character_select.png (two characters).
 
 const STORE := "user://creator_screens_characters"
 
@@ -19,20 +20,30 @@ func _run(dir: String) -> void:
 	root.add_child(creator)
 	await process_frame
 	creator.set_body("feminine")
-	for slot in ["head", "torso", "legs", "feet"]:      # the SciFi outfit
-		for i in 20:
-			if String(creator.appearance.get(slot)).contains("scifi"):
+	var want := {"head": "f_head_sharp", "hair": "f_hair_ponytail", "brows": "f_brows_arched_sharp", "scar": "f_scar_cheek_sharp",
+		"piercing": "f_piercing_ear_studs_sharp", "torso": "f_scifi_torso", "legs": "f_scifi_legs", "feet": "f_scifi_feet"}
+	for slot in want:                                   # through the pickers, like a player would
+		for i in 40:
+			if String(creator.appearance.get(slot)) == want[slot]:
 				break
 			creator.cycle_part(slot, 1)
 	creator.set_color("hair_color", CharacterAppearance.HAIR_COLORS[6])
 	creator.set_color("skin_tone", CharacterAppearance.SKIN_TONES[3])
+	creator.set_color("eye_color", CharacterAppearance.EYE_COLORS[3])
 	creator.set_color("outfit_primary", Color(CharacterAppearance.OUTFIT_COLORS[4], 0.85))
+	creator.set_slider("height", 0.4)
 	creator.set_char_name("Vesna")
 	creator.set_class("corpsman")
+	creator.show_tab("head")
 	for i in 90:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(dir.path_join("creator.png"))
+	creator.show_tab("body")
+	for i in 60:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(dir.path_join("creator_body.png"))
 	creator.create(true)
 	creator.randomize_look()
 	creator.set_char_name("Bram")

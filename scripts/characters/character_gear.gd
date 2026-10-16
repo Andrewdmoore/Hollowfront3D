@@ -4,7 +4,7 @@ extends RefCounted
 ##   "bone"    the item's model on a bone (helmets: Socket_Head on Head; back items) as "Gear_<slot>"
 ##   "region"  a character part replacing a body region (a chest piece replaces the torso, ...): parts per body type
 ##             (no part for the body type = the region shows nothing)
-## and hides ("hair", "head") the parts the item covers. apply() always starts from the creator's look, so unequipping
+## and hides what the item covers ("hair", "facial_hair", "face", "headwear": the cosmetic hat chosen in the creator). apply() always starts from the creator's look, so unequipping
 ## restores it. Weapons (primary_weapon / offhand / tool) are the player's held items, not handled here.
 
 const SKIP_SLOTS := ["primary_weapon", "offhand", "tool"]

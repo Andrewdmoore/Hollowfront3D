@@ -1,14 +1,25 @@
 class_name CharacterParts
 extends RefCounted
-## The character creator's part library (data/character_parts.json, written by tools/convert_character_parts.gd):
-## body types and their converted parts, each with a slot (head / torso / legs / feet / back) and a class ("player":
-## offered to players; "npc_only": NPC appearances only). Excluded (fantasy) outfits are listed in the data as a record
-## but have no part entries or files, so nothing can reach them.
+## The character creator's part library (data/character_parts.json): body types and their parts, each with a slot and
+## a class ("player": offered to players; "npc_only": NPC appearances only). Excluded (fantasy) outfits are listed in
+## the data as a record but have no part entries or files, so nothing can reach them.
+##   outfit parts  torso / legs / feet / back: the packs' outfits (tools/convert_character_parts.gd)
+##   head pieces   head (a bald face type), hair, facial_hair, brows, scar, eyewear, face_paint, piercing, headwear: the
+##                 appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd).
+##                 Pieces with a "face" are fitted to that face type: they follow the face when it changes (fit()).
+## legacy_heads maps the packs' old whole outfit heads (m_casual_head ...) onto pieces, for old saves and roster entries.
 
 const PATH := "res://data/character_parts.json"
-const SLOTS: Array[String] = ["head", "torso", "legs", "feet", "back"]
-## Slots every character has a part in (back is optional).
+const SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear",
+	"torso", "legs", "feet", "back"]
+## Slots every character has a part in (the rest are optional: "" = none / bald).
 const REQUIRED_SLOTS: Array[String] = ["head", "torso", "legs", "feet"]
+const HEAD_SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear"]
+const OUTFIT_SLOTS: Array[String] = ["torso", "legs", "feet", "back"]
+## Head pieces fitted to one face type.
+const FACE_SLOTS: Array[String] = ["facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]
+## What an empty optional slot is called in the creator.
+const NONE_LABELS := {"hair": "Bald", "brows": "None", "facial_hair": "Clean-Shaven"}
 
 static var _data: Dictionary = {}
 
@@ -48,15 +59,34 @@ static func has_part(id: String) -> bool:
 	return data().get("parts", {}).has(id)
 
 
-## Part ids for `body` / `slot` whose class is in `classes`, in data order.
-static func parts_for(body: String, slot: String, classes: Array = ["player"]) -> Array[String]:
+## Part ids for `body` / `slot` whose class is in `classes`, in data order; with `face`, only pieces fitted to that face
+## (or to none).
+static func parts_for(body: String, slot: String, classes: Array = ["player"], face := "") -> Array[String]:
 	var out: Array[String] = []
 	var parts: Dictionary = data().get("parts", {})
 	for id in parts:
 		var p: Dictionary = parts[id]
-		if p.body == body and p.slot == slot and classes.has(p.class):
+		if p.body == body and p.slot == slot and classes.has(p.class) and (face == "" or String(p.get("face", face)) == face):
 			out.append(String(id))
 	return out
+
+
+## The same piece (body, slot, style) fitted to `face`: `id` itself if it has no face or already fits; "" if none.
+static func fit(id: String, face: String) -> String:
+	var p := part(id)
+	if p.is_empty() or not p.has("face") or String(p.face) == face:
+		return id if not p.is_empty() else ""
+	var parts: Dictionary = data().get("parts", {})
+	for other in parts:
+		var q: Dictionary = parts[other]
+		if q.body == p.body and q.slot == p.slot and q.get("style") == p.get("style") and String(q.get("face", "")) == face:
+			return String(other)
+	return ""
+
+
+## How an old whole outfit head (m_casual_head ...) maps onto pieces: {head, hair, brows, facial_hair, headwear}.
+static func legacy_head(id: String) -> Dictionary:
+	return data().get("legacy_heads", {}).get(id, {})
 
 
 ## Every outfit id (as the pack names it, lower case) of `body` in `classes`.
@@ -68,16 +98,28 @@ static func outfits_for(body: String, classes: Array = ["player"]) -> Array[Stri
 	return out
 
 
-## The part of `outfit` for `slot` on `body` ("" if that outfit has none).
+## The part of `outfit` for an outfit slot on `body` ("" if that outfit has none).
 static func outfit_part(body: String, outfit: String, slot: String) -> String:
 	for id in data().get("parts", {}):
 		var p: Dictionary = data().parts[id]
-		if p.body == body and p.outfit == outfit and p.slot == slot:
+		if p.body == body and p.get("outfit", "") == outfit and p.slot == slot:
 			return String(id)
 	return ""
 
 
-## "Spacesuit Head" for a part id.
+## The old head id of `outfit` on `body` (a legacy_heads key), "" if none.
+static func outfit_head(body: String, outfit: String) -> String:
+	for id in data().get("legacy_heads", {}):
+		if String(id).ends_with("_%s_head" % outfit) and part(String(data().legacy_heads[id].get("head", ""))).get("body", "") == body:
+			return String(id)
+	return ""
+
+
+## A part's display name: the piece's own ("Short Crop") or "Spacesuit Torso" for outfit parts.
 static func display_name(id: String) -> String:
 	var p := part(id)
-	return "%s %s" % [String(p.get("outfit", id)).capitalize(), String(p.get("slot", "")).capitalize()] if not p.is_empty() else "None"
+	if p.is_empty():
+		return "None"
+	if p.has("name"):
+		return String(p.name)
+	return "%s %s" % [String(p.get("outfit", id)).capitalize(), String(p.get("slot", "")).capitalize()]

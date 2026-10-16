@@ -240,3 +240,42 @@ class data places them.
 | Prop | Build | Notes |
 |---|---|---|
 | `assets/props/class/nanite_bracer.glb` | `build_nanite_bracer.py` | The Corpsman's left-wrist nanite emitter (data/classes.json `corpsman.cast_emitter`). `Socket_Wrist` is aligned to LeftLowerArm (80% of the way to the wrist, housing on the back of the forearm). `Socket_Emitter` is the lens where every Corpsman spell (effect_source `cast_hand`) leaves. Its GEAR_Fluid glows `glow_idle`, rising to `glow_casting` while a cast bar runs. Attached by `GearCatalog.attach_prop()`. |
+
+## Appearance library (character heads)
+
+The character creator's heads are built the same way, tagged as appearance assets instead of gear. Each piece is a
+static mesh in the packs' character space, and the converter skins it onto the frames:
+
+```
+tools/blender/gear/
+  appearance_lib.py         pack head import / split by material and island, radial shells, tubes, blobs, decals
+  build_appearance.py       every piece of both frames (needs the Quaternius packs in assets/packs/)
+assets/gear/appearance/
+  <body>.blend              the source: every piece as an asset (catalog Appearance/<Slot>, tags hollowfront-appearance,
+                            the slot, the frame, the style)
+  <body>/<id>.glb           each piece alone (+Y up, flat-shaded, role-named materials)
+  manifest.json             pieces (slot, style, display name, class, the face it fits, hides) + legacy_heads
+tools/convert_appearance_parts.gd   skins the GLBs: assets/characters/appearance/<body>/<id>.scn + data/character_parts.json
+```
+
+| Slot | Pieces | Notes |
+|---|---|---|
+| `head` | 3 bald face types per frame | The pack face split from its hair. Frame B's open scalp is closed with a cranium shaped like Frame A's skull. Two variants per frame are shaped with gaussian bumps (jaw, cheekbones, brow, nose, chin). |
+| `hair` | buzz cut, short crop, slicked back, mohawk, shaved sides + top knot, ponytail, long tied back, braids, dreadlocks, bob, messy + the packs' own | Radial shells over every face of the frame (so they fit them all), solidified, plus tubes / blobs. Bald = no piece. |
+| `facial_hair` | Frame A: stubble, full, short boxed, goatee, mustache, mutton chops, braided + the pack's | One per face type. |
+| `brows`, `scar`, `eyewear`, `face_paint`, `piercing` | brows ×6, cheek / eye / lip scars, eyepatch, ocular implant (Glow lens), 5 paint decals, 5 piercing sets | One per face type. Decals are strips projected onto the face from the front. |
+| `headwear` | the packs' hard hats, straw hat (NPC), spacesuit and tactical helmets, comms headset | `hides`: hair (a buzz cut shows under hats), facial hair, the face. |
+
+Material names are the roles Godot tints (CharacterBuilder): `Skin*`, `Eye`, `Hair*`, `FacialHair*`, `Brow`, `Scar`,
+`Glow`. Every other name keeps its colour.
+
+Build, import, convert, check:
+
+```
+blender -b --factory-startup --python tools/blender/gear/build_appearance.py [-- --preview <dir>]
+godot --headless --path . --import
+godot --headless --path . -s res://tools/convert_appearance_parts.gd
+godot --headless --path . -s res://tools/verify_creator.gd
+godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- hair|beards|faces <out.png>
+```
+

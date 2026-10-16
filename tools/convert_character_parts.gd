@@ -13,6 +13,8 @@ extends SceneTree
 ## "excluded" (fantasy / medieval: crowns, armour, witches, robes, swords, masks) -- never converted.
 ## Run with the packs on disk, after tools/setup_character_import.gd + --import (the humanoid BoneMaps):
 ##   godot --headless --path . -s res://tools/convert_character_parts.gd   then   godot --headless --path . --import
+## The outfits' heads aren't converted here: tools/blender/gear/build_appearance.py splits them into faces, hair and
+## headwear, and tools/convert_appearance_parts.gd (run after this) adds those to data/character_parts.json.
 
 const MEN := "res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/"
 const WOMEN := "res://assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/"
@@ -98,6 +100,8 @@ func _initialize() -> void:
 			outfit.parts.append(id)
 			if cls == "excluded":
 				continue                      # never converted
+			if slot == "head":
+				continue                      # split into appearance pieces (faces, hair, ...): convert_appearance_parts.gd
 			var part := MeshInstance3D.new()
 			part.name = id
 			part.mesh = mi.mesh

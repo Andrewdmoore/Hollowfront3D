@@ -2,18 +2,26 @@ class_name CharacterBuilder
 extends RefCounted
 ## Builds a character model from a CharacterAppearance: the body type's skeleton scene (assets/characters/bodies/,
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
-## ("Part_<slot>" under the skeleton, from assets/characters/parts/). Every part surface gets a tintable shader material
-## (assets/shaders/character_part.gdshader) made from its original flat colour; its role comes from the colour's name:
-## skin (Skin*), hair (Hair*, Eyebrows, Moustache), fixed (Eye, Visor, and a head part's other colours: eyes, lips,
-## hats) or outfit (the rest of a torso / legs / feet / back part, in order: primary, secondary, accent). The model is scaled to the roster height and faces -Z, like CharacterCatalog models.
+## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
+## and the outfit; CharacterParts) and a CharacterShape (the height / build sliders as bone scaling). Every part surface
+## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
+## role comes from the colour's name:
+##   skin (Skin*), scar (Scar: the skin tone, reddened), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
+##   hair (Hair*), facial_hair (FacialHair*, Moustache: its colour, else the hair colour), brows (Brow, Eyebrows: their
+##   colour, else the hair colour); an outfit part's other colours are primary / secondary / accent (in order);
+##   anything else on a head piece keeps its colour (fixed: paint, metal, leather, hats).
+## The model is scaled to the roster height and faces -Z, like CharacterCatalog models.
 ##
+## Hiding (headwear and gear): a headwear piece's "hides" and set_layers()' hides take out "hair" (its "hair_under" --
+## a buzz cut -- shows instead under a hat, if there was hair), "facial_hair", "face" (the face and everything on it;
+## "head" means the same) and "headwear" (equipped headgear covers the cosmetic headwear).
 ## Gear layering (CharacterGear drives it): set_layers(model, overrides, hides) puts gear over the creator's choices --
-## overrides: slot -> part id shown instead (a chest piece replacing the torso), or "" to hide that slot; hides:
-## "hair" (helmets) / "head" -- and set_layers(model, {}, []) restores the appearance exactly.
+## overrides: slot -> part id shown instead (a chest piece replacing the torso), or "" to hide that slot -- and
+## set_layers(model, {}, []) restores the appearance exactly.
 
 const SHADER := preload("res://assets/shaders/character_part.gdshader")
-const FIXED := ["Eye", "Visor"]
-const HAIR := ["Eyebrows", "Moustache"]
+## Slots "face" hides (the face and what sits on it).
+const FACE_GROUP: Array[String] = ["head", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]
 
 ## body type -> rest height of its template outfit (the scale every look of that body type gets)
 static var _body_height := {}
@@ -29,6 +37,10 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	var model := (load(path) as PackedScene).instantiate() as Node3D
 	model.set_meta(&"appearance", app)
 	model.set_meta(&"layers", {"overrides": {}, "hides": []})
+	var shape := CharacterShape.new()
+	shape.name = "CharacterShape"
+	model.get_node("%GeneralSkeleton").add_child(shape)
+	shape.owner = model
 	_sync_parts(model)
 	apply_colors(model)
 	if height <= 0.0:
@@ -37,8 +49,8 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	return model
 
 
-## Shows `app` on an existing model of the same body type (parts swapped where they differ, colours applied). A different
-## body type needs a new model (build()).
+## Shows `app` on an existing model of the same body type (parts swapped where they differ, colours and sliders
+## applied). A different body type needs a new model (build()).
 static func set_appearance(model: Node3D, app: CharacterAppearance) -> void:
 	model.set_meta(&"appearance", app)
 	_sync_parts(model)
@@ -47,6 +59,12 @@ static func set_appearance(model: Node3D, app: CharacterAppearance) -> void:
 
 static func appearance_of(model: Node3D) -> CharacterAppearance:
 	return model.get_meta(&"appearance") if model and model.has_meta(&"appearance") else null
+
+
+## The model's height / build modifier.
+static func shape_of(model: Node3D) -> CharacterShape:
+	var sk := model.get_node_or_null("%GeneralSkeleton") if model else null
+	return sk.get_node_or_null("CharacterShape") as CharacterShape if sk else null
 
 
 ## Gear over the creator's choices (see the class doc); the same call with {} / [] restores the appearance.
@@ -62,22 +80,28 @@ static func shown_part(model: Node3D, slot: String) -> String:
 	return String(p.get_meta(&"part_id", "")) if p and p.visible else ""
 
 
-## Is hair showing on the head part?
+## Is the character's own hair showing (not hidden, not swapped for the hair worn under a hat)?
 static func hair_visible(model: Node3D) -> bool:
-	var head := _part_node(model, "head")
-	if head == null or not head.visible:
-		return false
-	for i in head.get_surface_override_material_count():
-		var m := head.get_surface_override_material(i) as ShaderMaterial
-		if m and m.get_meta(&"role", "") == "hair" and float(m.get_shader_parameter("hidden")) < 0.5:
-			return true
-	return false
+	var app := appearance_of(model)
+	return app != null and app.hair != "" and shown_part(model, "hair") == app.hair
 
 
-## Skin / hair / outfit tints of the model's appearance on every part surface (and gear hides).
+static func facial_hair_visible(model: Node3D) -> bool:
+	var app := appearance_of(model)
+	return app != null and app.facial_hair != "" and shown_part(model, "facial_hair") == app.facial_hair
+
+
+## Tints of the model's appearance on every part surface, and the body sliders.
 static func apply_colors(model: Node3D) -> void:
 	var app := appearance_of(model)
-	var hides: Array = model.get_meta(&"layers", {}).get("hides", [])
+	var hair := app.hair_color
+	var colors := {
+		"skin": app.skin_tone, "hair": hair, "eye": app.eye_color,
+		"facial_hair": app.facial_hair_color if app.facial_hair_color.a > 0.0 else hair,
+		"brows": app.brow_color if app.brow_color.a > 0.0 else hair,
+		"scar": Color(app.skin_tone.r * 0.8 + 0.08, app.skin_tone.g * 0.6, app.skin_tone.b * 0.58, app.skin_tone.a),
+		"primary": app.outfit_primary, "secondary": app.outfit_secondary, "accent": app.outfit_accent,
+	}
 	for slot in CharacterParts.SLOTS:
 		var p := _part_node(model, slot)
 		if p == null:
@@ -86,22 +110,15 @@ static func apply_colors(model: Node3D) -> void:
 			var m := p.get_surface_override_material(i) as ShaderMaterial
 			if m == null:
 				continue
-			var tint := Color(1, 1, 1, 0)
-			match String(m.get_meta(&"role", "")):
-				"skin":
-					tint = app.skin_tone
-				"hair":
-					tint = app.hair_color
-				"primary":
-					tint = app.outfit_primary
-				"secondary":
-					tint = app.outfit_secondary
-				"accent":
-					tint = app.outfit_accent
-			m.set_shader_parameter("tint", tint)
-			m.set_shader_parameter("hidden", 1.0 if m.get_meta(&"role", "") == "hair" and hides.has("hair") else 0.0)
-		if slot == "head":
-			p.visible = not hides.has("head") and p.visible
+			var role := String(m.get_meta(&"role", ""))
+			m.set_shader_parameter("tint", colors.get(role, Color(1, 1, 1, 0)))
+			if role == "glow":
+				var e: Color = app.eye_color if app.eye_color.a > 0.0 else m.get_meta(&"emission", Color(0.25, 0.9, 1.0))
+				m.set_shader_parameter("emission", e)
+	var shape := shape_of(model)
+	if shape:
+		shape.height = app.height
+		shape.build = app.build
 
 
 ## The rest height of `body`'s template outfit (cached).
@@ -121,11 +138,17 @@ static func body_height(body: String) -> float:
 
 # ------------------------------------------------------------------ parts
 
-## Makes every slot show what the appearance + layers say: the override part if any, else the appearance's part.
+## Makes every slot show what the appearance + layers say: the override part if any, else the appearance's part, minus
+## what headwear / gear hides.
 static func _sync_parts(model: Node3D) -> void:
 	var app := appearance_of(model)
 	var layers: Dictionary = model.get_meta(&"layers", {"overrides": {}, "hides": []})
 	var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+	var hides: Array = layers.hides.duplicate()
+	var hw := CharacterParts.part(app.headwear) if app.headwear != "" and not hides.has("headwear") \
+		and not layers.overrides.has("headwear") else {}
+	hides.append_array(hw.get("hides", []))
+	var face_hidden := hides.has("face") or hides.has("head")
 	for slot in CharacterParts.SLOTS:
 		var want := String(app.get(slot))
 		var visible := true
@@ -134,6 +157,20 @@ static func _sync_parts(model: Node3D) -> void:
 			if want == "":
 				visible = false
 				want = String(app.get(slot))
+		match slot:
+			"hair":
+				if hides.has("hair"):
+					var under := String(hw.get("hair_under", ""))
+					if want != "" and under != "" and not layers.hides.has("hair") and not face_hidden:
+						want = under                # (hair under a hat: the buzz cut)
+					else:
+						visible = false
+			"facial_hair":
+				visible = visible and not hides.has("facial_hair")
+			"headwear":
+				visible = visible and not hw.is_empty()
+		if face_hidden and slot in FACE_GROUP:
+			visible = false
 		var cur := _part_node(model, slot)
 		if cur and String(cur.get_meta(&"part_id", "")) != want:
 			sk.remove_child(cur)
@@ -163,6 +200,7 @@ static func _make_part(id: String) -> MeshInstance3D:
 	var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
 	mi.skeleton = NodePath("..")               # skinned to the %GeneralSkeleton it's added under (binds by bone name)
 	mi.set_meta(&"part_id", id)
+	var outfit := String(p.slot) in CharacterParts.OUTFIT_SLOTS
 	var outfit_index := 0
 	for i in mi.mesh.get_surface_count():
 		var base := mi.mesh.surface_get_material(i) as BaseMaterial3D
@@ -177,12 +215,28 @@ static func _make_part(id: String) -> MeshInstance3D:
 		if mat_name.begins_with("Skin"):
 			role = "skin"
 			shade = 0.85 if mat_name.contains("Dark") else 1.0
-		elif mat_name.begins_with("Hair") or HAIR.has(mat_name):
+		elif mat_name == "Scar":
+			role = "scar"
+		elif mat_name == "Eye":
+			role = "eye"
+		elif mat_name == "Glow":
+			role = "glow"
+		elif mat_name.begins_with("FacialHair") or mat_name == "Moustache":
+			role = "facial_hair"
+			shade = 0.8 if mat_name.contains("Stubble") else 1.0
+		elif mat_name == "Brow" or mat_name == "Eyebrows":
+			role = "brows"
+			shade = 0.8
+		elif mat_name.begins_with("Hair"):
 			role = "hair"
-			shade = 0.75 if mat_name == "Eyebrows" else 1.0
-		elif not FIXED.has(mat_name) and String(p.slot) != "head":    # (a head's other colours: eyes, lips, hats stay)
+			shade = 0.75 if mat_name.contains("Dark") else (0.82 if mat_name.contains("Shaved") else 1.0)
+		elif outfit:
 			role = ["primary", "secondary"][outfit_index] if outfit_index < 2 else "accent"
 			outfit_index += 1
+		if base and base.emission_enabled:
+			m.set_meta(&"emission", base.emission)
+			m.set_shader_parameter("emission", base.emission)
+			m.set_shader_parameter("emission_energy", maxf(base.emission_energy_multiplier, 1.0) * 1.5)
 		m.set_shader_parameter("shade", shade)
 		m.set_meta(&"role", role)
 		m.resource_name = "%s:%s" % [mat_name, role]
