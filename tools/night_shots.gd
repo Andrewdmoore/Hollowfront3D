@@ -22,13 +22,18 @@ const OLD_NIGHT := {
 }
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "night_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	_run(args[0] if args.size() > 0 else "user://", args.size() > 1 and args[1] == "before")
 
 
 func _run(shot_dir: String, before: bool) -> void:
-	QuestLog.save_path = "user://night_shots.json"
 	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene

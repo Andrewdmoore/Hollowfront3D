@@ -33,8 +33,7 @@ extends SceneTree
 ## Socket_Grip sits on the shared weapon offset in the RightHand, a HandGrip closes the fingers, and shots leave from
 ## its Socket_Muzzle.
 
-const SAVE := "user://verify_abilities_save.json"
-const SETTINGS := "user://verify_abilities_settings.cfg"
+const SAVE := "user://test_runs/verify_abilities/save.json"
 const SPEED := 2.0
 const SPOT := Vector3(33.5, 0, 8)
 
@@ -49,9 +48,13 @@ var _interrupts: Array[String] = []
 var _last := ""         # the warning a _press() produced
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
-	GameSettings.path = SETTINGS
+	if not TestEnv.start(self, "verify_abilities"):
+		return
 	_run()
 
 
@@ -161,11 +164,12 @@ func _run() -> void:
 	var hits: Array[float] = []
 	var amounts: Array[float] = []
 	var last_hp: float = drone.health
-	var t0 := Time.get_ticks_msec()
-	while hits.size() < 3 and Time.get_ticks_msec() - t0 < 12000:
+	var t := 0.0                                   # (game time: physics ticks)
+	while hits.size() < 3 and t < 12.0 * SPEED:
 		await physics_frame
+		t += TestEnv.tick()
 		if drone.health < last_hp:
-			hits.append((Time.get_ticks_msec() - t0) / 1000.0 * SPEED)
+			hits.append(t)
 			amounts.append(last_hp - drone.health)
 			last_hp = drone.health
 	var gaps := PackedStringArray()
@@ -1078,8 +1082,8 @@ func _secondary_stats() -> void:
 	_ab.set_cooldown(rail, 0.0)
 	await _wait(1.1)
 	var landed: Array[float] = []                  # (lambdas capture locals by value: collect into an array)
-	var t0 := Time.get_ticks_msec()
-	var done := func(_a: Ability) -> void: landed.append((Time.get_ticks_msec() - t0) / 1000.0 * SPEED)
+	var t := [0.0]                                 # (game time: physics ticks, counted below)
+	var done := func(_a: Ability) -> void: landed.append(t[0])
 	_ab.cast_finished.connect(done)
 	_player.resource.set_current(100.0)
 	_ab.gcd_remaining = 0.0
@@ -1087,6 +1091,7 @@ func _secondary_stats() -> void:
 	_ab.try_use_ability(1)
 	for i in 200:
 		await physics_frame
+		t[0] += TestEnv.tick()
 		if not landed.is_empty():
 			break
 	_ab.cast_finished.disconnect(done)

@@ -144,7 +144,7 @@ func _studio(gear_id: String, tier: String) -> Node3D:
 
 ## The player model aiming the item (Gun_Shoot at its first frame, before the recoil), framed on the hand.
 func _in_hand(gear_id: String, tier: String) -> Node3D:
-	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for("player"))
+	var model := CharacterBuilder.build(CharacterAppearance.default_for("masculine"))      # (the current default character)
 	var holder := Node3D.new()
 	holder.add_child(model)
 	var att := GearCatalog.attach(model, gear_id, tier)

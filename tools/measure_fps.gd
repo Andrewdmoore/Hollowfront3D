@@ -16,7 +16,13 @@ const PATH := [
 ]
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "measure_fps", "operator", false):
+		return
 	_run()
 
 

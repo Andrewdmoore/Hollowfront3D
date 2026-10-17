@@ -8,7 +8,8 @@ extends SceneTree
 ## Angles: weapons lie diagonally, the striking end / barrel to the top right, turned a little towards the camera;
 ## headgear is seen three-quarters from the front, a little from above. Clothing (attach type region: the starter sets,
 ## the ragged line) has no model of its own: it is worn by an unseen Frame A in Idle -- only its part shows -- and
-## framed by the bones it covers (a glove: the right hand), three-quarters from the front.
+## framed by the bones it covers (a glove: the right hand), three-quarters from the front. The part's skin surfaces (the
+## bare arms out of a sleeve, the hands below a cuff) are not drawn: the icon shows the gear only.
 
 const OUT_DIR := "res://assets/icons/gear"
 const SHEET := "res://assets/renders/gear/icons.png"
@@ -153,6 +154,8 @@ func _clothing_icon(id: String, tier: String) -> Image:
 	for p in sk.get_children():
 		if p is MeshInstance3D:
 			p.visible = String(p.name) == "Part_" + region
+			if p.visible:
+				_hide_skin(p)
 	model.rotation.y += deg_to_rad(-30.0)
 	_pivot.add_child(model)
 	var ap := AnimationPlayer.new()
@@ -184,6 +187,20 @@ func _clothing_icon(id: String, tier: String) -> Image:
 	_cam.global_position = _cam.global_transform * ((lo + hi) * 0.5) + _cam.global_basis.z * 5.0
 	_cam.size = maxf(hi.x - lo.x, hi.y - lo.y)
 	return await _finish(tier)
+
+
+## Stops `mi`'s skin surfaces drawing (the converter gives every clothing piece the body's skin under it).
+func _hide_skin(mi: MeshInstance3D) -> void:
+	var none := ShaderMaterial.new()
+	none.shader = Shader.new()
+	none.shader.code = "shader_type spatial;
+render_mode unshaded;
+void fragment() { discard; }
+"
+	for i in mi.mesh.get_surface_count():
+		var m := mi.get_surface_override_material(i)
+		if m and m.get_meta(&"role", "") == "skin":
+			mi.set_surface_override_material(i, none)
 
 
 ## The icon plate: a dark rounded square, tinted by the rarity, lighter at the top.

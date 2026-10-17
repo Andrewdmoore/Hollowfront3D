@@ -7,7 +7,7 @@ extends SceneTree
 ##  2. Other objective types: reach-location (walk into the Perimeter's Edge Area3D, alias frontier_far_edge), collect (walk over Tamsin's
 ##     sporeleaf pickups, turn in to Tamsin), talk-to and deliver (test-only quests).
 
-const SAVE := "user://verify_quests_save.json"
+const SAVE := "user://test_runs/verify_quests/save.json"
 
 var _ok := true
 var _scene: Node3D
@@ -17,8 +17,13 @@ var _hud
 var _ql: QuestLog
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
+	if not TestEnv.start(self, "verify_quests"):
+		return
 	if FileAccess.file_exists(SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	_run()

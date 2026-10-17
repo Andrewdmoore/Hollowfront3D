@@ -13,7 +13,13 @@ const STRETCHES := [["gate -> starter camps", 0.0, 100.0], ["road -> Supply Camp
 	["Supply Camp -> Perimeter's Edge", 175.0, 1000.0]]
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "measure_fps_zone", "operator", false):
+		return
 	_run()
 
 

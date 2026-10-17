@@ -56,6 +56,13 @@ FITTED = {}
 UNFITTED = ("head", "face_ref")
 ## How far gear cloth stays out of the body (m): boots sit closer
 MARGIN = {"Feet": 0.005}
+## body -> piece -> (how far (m) its jacket hem comes down before fitting, over how much of the jacket): Frame B's
+## pack jackets end above every trouser waistband at the back and sides, leaving a strip of skin (and its Punk top is a
+## crop top: the recon jacket comes down to the waistband like the others)
+HEM_DROP = {"feminine": {"soldier_torso": (0.045, 0.07), "ragged_torso": (0.045, 0.07), "operator_torso": (0.14, 0.13)}}
+## body -> piece -> (outer, inner) pack materials of a layered top: fit() pushes the inner layer further out than the
+## outer one where the body widens, so the outer one is pushed back over it (Frame B's recon vest over its lowered top)
+LAYERS = {"feminine": {"operator_torso": ("Black", "Pink")}}
 
 
 def part(rig, key):
@@ -63,10 +70,106 @@ def part(rig, key):
     outfit, suffix = SRC[rig.body][key]
     if key in UNFITTED:
         return rig.part(outfit, suffix)
-    k = (rig.body, outfit, suffix)
+    drop = HEM_DROP.get(rig.body, {}).get(key)
+    k = (rig.body, outfit, suffix, drop)
     if k not in FITTED:
-        FITTED[k] = BL.fit(rig.part(outfit, suffix), BODY[rig.body], margin=MARGIN.get(suffix, 0.007))
+        src = rig.part(outfit, suffix)
+        if drop:
+            src = lower_hem(src, rig.bones["Hips"][0], *drop)
+        FITTED[k] = BL.fit(src, BODY[rig.body], margin=MARGIN.get(suffix, 0.007))
+        if drop:
+            # a lowered hem hangs over the boxers' waistband (pushed out over the torso's bottom: base_body_lib.contain),
+            # which fit() (the body's proxy lofts) doesn't see; it clears the sculpted lower back too
+            hips = rig.bones["Hips"][0]
+            under = [p for slot in ("legs", "torso") for polys in BODY[rig.body].slot_polys(slot).values() for p in polys]
+            push_out(FITTED[k], under, hips, 0.006, hips.z + 0.25)
+        if key in LAYERS.get(rig.body, {}):
+            outer, inner = LAYERS[rig.body][key]
+            hips = rig.bones["Hips"][0]
+            push_out(FITTED[k], FITTED[k][inner], hips, 0.004, rig.bones["Neck"][0].z, names=(outer,))
     return FITTED[k]
+
+
+def push_out(groups, under, centre, margin, z1, names=None, passes=3):
+    """Moves the vertices of `groups` ({material: polygons}; only the `names` materials, if given) between `centre`'s
+    height and `z1` out from the vertical axis through `centre` until they're `margin` outside the outermost surface of
+    `under` (polygons) on their line -- each vertex, and each polygon's centre (a big face's corners can sit clear of
+    a curve its middle cuts through: its corners move with it). Changes `groups` in place (shared vertices move
+    once a pass)."""
+    tree = BL.Body._tree(under)
+
+    def need(v):
+        """(outward direction, how far v must move out along it) or None."""
+        if not centre.z < v.z < z1 or abs(v.x - centre.x) > 0.25:
+            return None
+        out_dir = Vector((v.x - centre.x, v.y - centre.y, 0.0))
+        if out_dir.length < 1e-6:
+            return None
+        out_dir.normalize()
+        hit = tree.ray_cast(v + out_dir * 0.1, -out_dir, 0.2)[0]            # (from outside in: the outermost)
+        if hit is None:
+            return None
+        d = (v - hit).dot(out_dir)
+        return (out_dir, margin - d) if d < margin else None
+
+    polys = [p for name, ps in groups.items() if names is None or name in names for p in ps]
+    for _ in range(passes):
+        push = {}
+        def want(u, n):
+            if id(u) not in push or push[id(u)][1] < n[1]:
+                push[id(u)] = (u, n[1], n[0])
+        for p in polys:
+            for v in p:
+                n = need(v)
+                if n:
+                    want(v, n)
+            n = need(sum(p, Vector()) / len(p))
+            if n:
+                for v in p:
+                    want(v, n)
+        if not push:
+            break
+        for u, amount, out_dir in push.values():
+            u += out_dir * amount
+
+
+def lower_hem(groups, centre, drop, zone, flare=0.016, sectors=24):
+    """A copy of a jacket ({material: polygons}) with its hem `drop` under its lowest point, level all round: round the
+    vertical axis through `centre`, in each sector the cloth's lowest point (the hem there) moves down to that level,
+    fading out over `zone` above it, so the bottom of the jacket stretches rather than a band being added, flaring
+    out by up to `flare` (it hangs over the boxers' waistband; fit() then takes it out over the hips). A level hem
+    leaves no notch for patch_holes to fill with cloth under the boxers. Skin below the hem (the pack's own, dropped
+    later) moves with it."""
+    def sector(v):
+        return int((math.degrees(math.atan2(v.x - centre.x, -(v.y - centre.y))) % 360.0) / 360.0 * sectors) % sectors
+    hem = [math.inf] * sectors
+    for name, polys in groups.items():
+        if name.startswith(C.SKIN_NAMES):
+            continue
+        for p in polys:
+            for v in p:
+                if abs(v.x - centre.x) < 0.25:              # (the body, not the T-posed arms)
+                    i = sector(v)
+                    hem[i] = min(hem[i], v.z)
+    lowest = min(hem)
+    hem = [h if h < math.inf else lowest for h in hem]
+    out = {}
+    for name, polys in groups.items():
+        out[name] = []
+        for p in polys:
+            q = []
+            for v in p:
+                v = v.copy()
+                if abs(v.x - centre.x) < 0.25:
+                    h = hem[sector(v)]
+                    w = min(max(1.0 - (v.z - h) / zone, 0.0), 1.0)
+                    v.z -= (h - lowest + drop) * w
+                    out_dir = Vector((v.x - centre.x, v.y - centre.y, 0.0))
+                    if out_dir.length > 1e-6:
+                        v += out_dir.normalized() * flare * w
+                q.append(v)
+            out[name].append(q)
+    return out
 
 
 def dress(rig, slot, groups, extra):

@@ -16,7 +16,13 @@ const SHOTS := [
 ]
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "glow_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	_run(args[0] if args.size() > 0 else "user://", args[1] if args.size() > 1 else "shot")
 

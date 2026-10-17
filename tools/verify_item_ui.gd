@@ -9,17 +9,22 @@ extends SceneTree
 ## compact one. Screenshots (shot_dir): item_ui_sheet.png, item_ui_bags_tooltip.png, item_ui_loot_tooltip.png,
 ## item_ui_quest_reward.png.
 
-const SAVE := "user://verify_item_ui_save.json"
+const SAVE := "user://test_runs/verify_item_ui/save.json"
 
 var _ok := true
 var _scene: Node3D
 var _shots := ""
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "verify_item_ui"):
+		return
 	var a := OS.get_cmdline_user_args()
 	_shots = a[0] if a.size() > 0 else ""
-	QuestLog.save_path = SAVE
 	if FileAccess.file_exists(SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	_run.call_deferred()

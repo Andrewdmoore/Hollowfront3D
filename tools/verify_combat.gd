@@ -8,7 +8,7 @@ extends SceneTree
 ## respawn at gate. Also the free cursor: right-button drag turns camera + character, left-button drag orbits the
 ## camera alone, both buttons run forward, the cursor comes back.
 
-const SAVE := "user://verify_combat_save.json"
+const SAVE := "user://test_runs/verify_combat/save.json"
 const SPEED := 3.0
 
 var _ok := true
@@ -18,8 +18,13 @@ var _ql: QuestLog
 var _tgt: Targeting
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
+	if not TestEnv.start(self, "verify_combat"):
+		return
 	_run()
 
 

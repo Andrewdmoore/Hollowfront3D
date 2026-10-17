@@ -53,14 +53,19 @@ func _flat_spot(space: PhysicsDirectSpaceState3D, player: Node3D) -> Vector3:
 	return best
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "base_body_ingame"):
+		return
 	var a := OS.get_cmdline_user_args()
 	_run(a[0] if a.size() > 0 else "res://assets/renders/gear/base_body_v2_ingame", a[1] if a.size() > 1 else "shot")
 
 
 func _run(dir: String, tag: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-	QuestLog.save_path = "user://base_body_ingame.json"
 	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene

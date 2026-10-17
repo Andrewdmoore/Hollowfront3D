@@ -66,7 +66,7 @@ var _name_error: Label
 
 
 func _ready() -> void:
-	_rng.randomize()
+	_rng.seed = randi()                 # (from the global RNG: random in game, repeatable when a check seeds it)
 	_build_stage()
 	_build_ui()
 	_rebuild_model()

@@ -4,10 +4,16 @@ extends SceneTree
 ## Writes <shot_dir>/creator.png (the creator's Head tab, zoomed on the face: a Corpsman, a set look), creator_body.png
 ## (the Body tab, the whole figure) and character_select.png (two characters).
 
-const STORE := "user://creator_screens_characters"
+const STORE := "user://test_runs/creator_screens/characters"
+
+
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
 
 
 func _initialize() -> void:
+	if not TestEnv.start(self, "creator_screens", ""):
+		return
 	var a := OS.get_cmdline_user_args()
 	_run(a[0] if a.size() > 0 else "user://")
 

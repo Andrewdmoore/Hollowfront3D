@@ -96,7 +96,7 @@ func _run(gear_id: String, out: String, offset) -> void:
 
 ## The player model in `anim` at `t` holding the item; registers the camera to aim once posed.
 func _pose(gear_id: String, anim: String, t: float, offset, side: bool, models: Array) -> Node3D:
-	var model := CharacterCatalog.instantiate_model(CharacterCatalog.model_for("player"))
+	var model := CharacterBuilder.build(CharacterAppearance.default_for("masculine"))      # (the current default character)
 	var holder := Node3D.new()
 	holder.add_child(model)
 	var att := GearCatalog.attach(model, gear_id, "standard_issue", offset)

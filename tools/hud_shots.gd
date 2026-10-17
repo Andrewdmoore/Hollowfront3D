@@ -4,14 +4,19 @@ extends SceneTree
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/hud_shots.gd -- <shot_dir> [suffix]
 ## Writes <shot_dir>/hud_station<suffix>.png, hud_combat<suffix>.png, hud_dialogue<suffix>.png.
 
-const SAVE := "user://hud_shots_save.json"
+const SAVE := "user://test_runs/hud_shots/save.json"
 
 var _scene: Node3D
 var _player: Node3D
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
+	if not TestEnv.start(self, "hud_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	_run(args[0] if args.size() > 0 else "user://", args[1] if args.size() > 1 else "")
 

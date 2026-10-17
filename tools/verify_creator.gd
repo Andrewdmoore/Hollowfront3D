@@ -30,13 +30,19 @@ extends SceneTree
 ##  - character select: legacy save migration, delete, play
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
-const STORE := "user://verify_creator_characters"
-const LEGACY := "user://verify_creator_legacy_save.json"
+const STORE := "user://test_runs/verify_creator/characters"
+const LEGACY := "user://test_runs/verify_creator/legacy_save.json"
 
 var _ok := true
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "verify_creator", ""):
+		return
 	CharacterStore.root = STORE
 	_clean()
 	_run()
@@ -825,6 +831,8 @@ func _base_body_v2() -> void:
 		heights[body] = snappedf(CharacterBuilder.body_height(body), 0.001)
 	_check(heights.values().all(func(h: float) -> bool: return h > 1.6 and h < 2.0), "the v2 bodies' rest height (with the default face): %s m" % [heights])
 	var seams := _seams()
+	for sm in seams:
+		print("[creator]     ", sm)
 	_check(seams.is_empty(), "every torso / legs / feet / gloves piece (bare or gear) meets its neighbours and every face: no gap, no skin through the gear at the waist, ankles, wrists and neck, neutral and at every Muscle / Body Fat extreme%s" % (
 		": %d seams, e.g. %s" % [seams.size(), seams.slice(0, 12)] if not seams.is_empty() else ""))
 
@@ -869,7 +877,8 @@ func _tris(id: String, muscle: float, fat: float) -> Array:
 ## Seam problems: every torso / legs / feet / gloves piece a player can show (bare or gear) against its neighbours and
 ## the faces, at neutral and the four Muscle / Body Fat corners; rays from inside out round each seam: one that hits
 ## nothing is a gap; one whose outermost hit is skin or underwear with gear cloth just under it (1.5 cm) is skin
-## through the gear (and at the neck, the torso's skin outside the face's).
+## through the gear (and at the neck, the torso's skin outside the face's); between a gear jacket and gear trousers
+## (from 6 cm under the bare torso's bottom up 14 cm) any skin outermost is a strip showing between hem and waistband.
 func _seams() -> Array:
 	var out := []
 	for body in CharacterParts.body_types():
@@ -907,6 +916,12 @@ func _seams() -> Array:
 				for l in by_slot.legs:
 					out.append_array(_ring_check("waist %s %s/%s" % [tag, t, l], [t, l], ext, Vector3(0, spine.y, 0), ZUP,
 						[lo + 0.005, (lo + hi) * 0.5, hi - 0.005], 24))
+					# a gear jacket over gear trousers: no skin between the hem and the waistband, anywhere round
+					if CharacterParts.part(t).class == "gear" and CharacterParts.part(l).class == "gear":
+						var band := []
+						for k in 15:
+							band.append(lo - 0.06 + k * 0.01)
+						out.append_array(_ring_check("hem %s %s/%s" % [tag, t, l], [t, l], ext, Vector3(0, spine.y, 0), ZUP, band, 24, "", true))
 				for f in by_slot.head:
 					if ext == Vector2.ZERO or f == by_slot.head[0]:
 						out.append_array(_ring_check("neck %s %s/%s" % [tag, t, f], [t, f], ext, Vector3(neck.x, neck.y, 0), ZUP,
@@ -927,14 +942,17 @@ func _seams() -> Array:
 ## distance along it) in `n` directions, against the parts `ids` at the shape `ext`: gaps (no hit) and skin through
 ## gear (the outermost hit is a body surface with gear 0-1.5 cm under it; with `inner_part`, also that part's body
 ## surface just outside another part's -- the torso's neck outside the face's -- instead). One problem string per
-## seam, or none.
-func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: Vector3, stations: Array, n: int, inner_part := "") -> Array:
+## seam, or none. With `bare`, any ray whose outermost hit is a body surface counts (skin showing between two gear
+## pieces).
+func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: Vector3, stations: Array, n: int, inner_part := "",
+		bare := false) -> Array:
 	var parts := []
 	for id: String in ids:
 		parts.append([id, _tris(id, ext.x, ext.y)])
 	var gaps := 0
 	var pokes := 0
 	var first := ""
+	var at := []                                         # (with `bare`: the stations skin shows at)
 	var vertical := axis == ZUP
 	for st: float in stations:
 		var o := Vector3(center.x, center.y, st) if vertical else center + axis * st
@@ -964,7 +982,12 @@ func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: 
 				continue
 			hits.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 			var top: Array = hits[0]
-			if top[1]:
+			if top[1] and bare:
+				pokes += 1
+				if not at.has(st):
+					at.append(st)
+				first = "%.3f/%d %s skin showing" % [st, rad_to_deg(ang), top[2]] if first == "" else first
+			elif top[1]:
 				for hh: Array in hits.slice(1):
 					if top[0] - hh[0] > 0.015:
 						break
@@ -975,4 +998,5 @@ func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: 
 						break
 	if gaps == 0 and pokes == 0:
 		return []
-	return ["%s: %d gap(s), %d poke(s) (first at %s)" % [what, gaps, pokes, first]]
+	return ["%s: %d gap(s), %d poke(s) (first at %s%s)" % [what, gaps, pokes, first,
+		"; skin at %s" % ", ".join(at.map(func(z: float) -> String: return "%.2f" % z)) if not at.is_empty() else ""]]

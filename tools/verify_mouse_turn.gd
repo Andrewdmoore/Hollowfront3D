@@ -6,12 +6,18 @@ extends SceneTree
 ## Run at a window size the 1920x1080 canvas is stretched to (1280x720 = x0.667), so a viewport / window pixel mix-up
 ## shows too.
 
-const SAVE := "user://verify_mouse_turn_save.json"
+const SAVE := "user://test_runs/verify_mouse_turn/save.json"
 
 var _ok := true
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "verify_mouse_turn"):
+		return
 	_run.call_deferred()
 
 
@@ -21,7 +27,6 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	QuestLog.save_path = SAVE                   # (never the player's save)
 	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene

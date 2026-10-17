@@ -6,7 +6,13 @@ var _shot_dir := ""
 var _ok := true
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "verify_atmosphere"):
+		return
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_shot_dir = args[0]

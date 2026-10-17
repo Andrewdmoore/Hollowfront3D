@@ -17,8 +17,7 @@ extends SceneTree
 ## finales), slow out-of-combat regen with its food hook, the save migration, and camp pulls.
 ## Prints time-to-kill and remaining health for every fight; each fight is seeded, so runs repeat.
 
-const SAVE := "user://verify_balance_save.json"
-const SETTINGS := "user://verify_balance_settings.cfg"
+const SAVE := "user://test_runs/verify_balance/save.json"
 const SPEED := 4.0
 const LEVEL := 7
 const EARLY_LEVEL := 3
@@ -58,9 +57,13 @@ var _results: Array = []
 var _single_ttk := {}
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
-	GameSettings.path = SETTINGS
+	if not TestEnv.start(self, "verify_balance"):
+		return
 	_run()
 
 

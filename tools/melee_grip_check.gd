@@ -23,7 +23,13 @@ var _snap: Dictionary = {}
 var _bad := 0
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "melee_grip_check", ""):
+		return
 	var a := OS.get_cmdline_user_args()
 	var out := a[0] if a.size() > 0 else "user://melee_grip_check"
 	var ids: Array = []
@@ -203,7 +209,7 @@ func _item_length(att: Node3D) -> float:
 ## The creator scene itself: Soldier, `body`, zoomed to the whole figure: <base>_guard.png in the combat idle the
 ## creator plays when the class is picked, <base>.png back in Idle.
 func _creator(body: String, base: String) -> void:
-	CharacterStore.root = "user://melee_grip_check_characters"
+	CharacterStore.root = TestEnv.dir().path_join("characters")
 	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
 	root.add_child(creator)
 	await process_frame

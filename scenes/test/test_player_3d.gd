@@ -12,14 +12,16 @@ extends CharacterBody3D
 ## (QuestLog.gear; the class's starter weapon is equipped when the weapon slot is empty); the class resource
 ## (Focus / Rage / Energy) is a ResourcePool; the AbilitySystem child ("Abilities") holds the bar, casts, cooldowns,
 ## buffs, DoTs and auto-attack. Taking damage or moving interrupts a cast; an absorb shield (AbsorbShield) soaks
-## damage first. The class also picks the held item (the weapon's gear model, else a prop: baton), the combat stance
+## damage first. The class also picks the held item (the weapon's gear model, else the class's held_item: the pistol
+## prop, the Scrap Baton), the combat stance
 ## clip, the attack animation (shoot / melee), the projectile (tracer / dart), the cast emitter (the Corpsman's
 ## left-wrist nanite bracer: cast_hand spells hold a channel pose through the cast bar, then leave from it as bolts and
 ## nanite streams; it glows brighter while casting) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
-## The character model is the single child Visual/Model. At startup it is (re)built from the [player] section of
-## data/npc_roster.cfg via CharacterCatalog, so changing models is a config edit; any humanoid-retargeted model
-## plays the shared library on the AnimationTree.
+## The character model is the single child Visual/Model. At startup it is built from the played character's look
+## (CharacterStore.active), else from the [player] section of data/npc_roster.cfg: a catalog model if it names one,
+## else the current default look of its body; any humanoid-retargeted model plays the shared library on the
+## AnimationTree.
 
 ## Ground speeds. The shared Walk / Run clips cover ~1.31 / ~2.85 m/s at 1.8 m scale;
 ## playback is sped up to match, so keep these within ~0.6-1.8x of the clip speeds to avoid skating.
@@ -125,8 +127,11 @@ func _ready() -> void:
 	if not CharacterStore.active.is_empty():
 		set_appearance(CharacterStore.appearance_of(CharacterStore.active))      # the character being played
 		_fit_capsule()
-	elif character_section != "":
+	elif CharacterCatalog.model_for(character_section) != "":
 		set_model(CharacterCatalog.model_for(character_section))
+		_fit_capsule()
+	elif character_section != "":                                                    # (the current default look)
+		set_appearance(CharacterAppearance.default_for(String(CharacterCatalog.get_value(character_section, "body", "masculine"))))
 		_fit_capsule()
 	_setup_air_clips()
 	_anim.active = true
@@ -270,7 +275,7 @@ func muzzle_position() -> Vector3:
 ## AbilitySystem callback for every attack. `effect_source` (the ability's): cast_hand = a spell -- the cast
 ## animation, the emitter flares and an energy bolt flies from it (the left hand) to the target; otherwise the
 ## animation (`animation`, else the class's attack_animation: shoot = gun shot with a tracer, or a glowing dart when
-## the class has a dart projectile; melee = baton swing with sparks on the target; cast = cast with a beam) with
+## the class has a dart projectile; melee = a weapon swing with sparks on the target; cast = cast with a beam) with
 ## shots leaving from the weapon's Socket_Muzzle. Turns to face the target.
 func on_shot(target: Node, is_ability: bool, color := Color(), animation := "", effect_source := "weapon_muzzle") -> void:
 	_since_combat = 0.0
@@ -506,7 +511,8 @@ func _on_progress_changed() -> void:
 		health_changed.emit(health, max_health)
 
 
-## New game (QuestLog.reset()): back to level 1 with the starter weapon, the default bar and a fresh resource.
+## New game (QuestLog.reset()): back to level 1 with the starter weapon and starter outfit, the default bar and a
+## fresh resource.
 func _on_progress_reset() -> void:
 	var start := _start_class()
 	if start != stats.class_id:
@@ -515,6 +521,8 @@ func _on_progress_reset() -> void:
 		_apply_class_look()
 		class_changed.emit()
 	_equip_starter_weapon()
+	_equip_starter_outfit()
+	_apply_gear_visuals()
 	stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear)
 	max_health = stats.max_health
 	health = max_health

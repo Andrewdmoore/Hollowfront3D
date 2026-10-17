@@ -78,9 +78,12 @@ static func fit(model: Node3D, path: String, height: float, forward: String = "+
 
 
 ## Puts held item `item_id` ([item.<id>] in the config) on a catalog model: a BoneAttachment3D on the item's bone
-## (default RightHand) of %GeneralSkeleton, with the item scene as its child. Returns the attachment, or null.
+## (default RightHand) of %GeneralSkeleton, with the item scene as its child. A gear catalog id with a model (the
+## Scrap Baton) is attached as that gear, Standard-Issue. Returns the attachment, or null.
 static func attach_held_item(model: Node3D, item_id: String) -> BoneAttachment3D:
 	var section := "item." + item_id
+	if not config().has_section(section) and GearCatalog.has_model(item_id):
+		return GearCatalog.attach(model, item_id, "standard_issue")
 	var path := String(config().get_value(section, "scene", ""))
 	if path == "" or not ResourceLoader.exists(path):
 		push_error("CharacterCatalog: unknown held item '%s' (scene '%s')" % [item_id, path])

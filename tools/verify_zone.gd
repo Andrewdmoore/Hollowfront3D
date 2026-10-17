@@ -7,7 +7,7 @@ extends SceneTree
 ## tougher further out, camps and roamers), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
 ## zone map (M), and the zone-wide atmosphere (dust pool, smoke, beacon pulses).
 
-const SAVE := "user://verify_zone_save.json"
+const SAVE := "user://test_runs/verify_zone/save.json"
 const GATE := Vector3(33.5, 0.05, 8.0)
 const CAMP_AREAS := {"SupplyCamp": 4, "MiningRig": 3, "Foundry": 4, "SensorArray": 4}
 
@@ -18,8 +18,13 @@ var _ql: QuestLog
 var _messages: Array[String] = []
 
 
+## Sandboxed (never the player's saves), a fresh test character from the current data, a fixed clock and a seeded RNG
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
-	QuestLog.save_path = SAVE
+	if not TestEnv.start(self, "verify_zone"):
+		return
 	_run()
 
 
