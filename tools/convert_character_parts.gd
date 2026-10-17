@@ -20,6 +20,7 @@ const MEN := "res://assets/packs/Characters/Ultimate Modular Men- Feb 2022/Human
 const WOMEN := "res://assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/"
 const PARTS_DIR := "res://assets/characters/parts"
 const BODIES_DIR := "res://assets/characters/bodies"
+const FixSkeletons := preload("res://tools/fix_body_skeletons.gd")
 const OUT_JSON := "res://data/character_parts.json"
 
 ## body id -> [display name, pack dir, template outfit (whose skeleton becomes the body), id prefix]
@@ -77,6 +78,7 @@ func _initialize() -> void:
 		for mi in tpl.find_children("*", "MeshInstance3D", true, false):
 			mi.get_parent().remove_child(mi)
 			mi.free()
+		FixSkeletons.fix(tpl.get_node("%GeneralSkeleton"))     # (Frame B's thighs hang off Root in the pack: onto Hips)
 		var body_path := "%s/%s.scn" % [BODIES_DIR, body]
 		failed += int(not _save(tpl, body_path))
 		out.body_types[body] = {"display_name": b[0], "scene": body_path, "template": String(b[2])}

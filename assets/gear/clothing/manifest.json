@@ -1,12 +1,13 @@
 {
-	"_about": "Clothing pieces built by tools/blender/gear/build_clothing.py (pack character space); tools/convert_clothing_parts.gd turns them into character parts.",
+	"_about": "Clothing pieces built by tools/blender/gear/build_clothing.py (pack character space): the v2 bare base bodies and the gear refitted to them; tools/convert_clothing_parts.gd turns them into character parts (weights_from \"body\": the frame's body_ref.json).",
 	"pieces": {
 		"m_base_torso": {
 			"body": "masculine",
 			"slot": "torso",
 			"name": "Bare Torso",
 			"set": "base",
-			"weights_from": "m_casual2_torso",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/masculine/base_torso.glb"
 		},
 		"m_base_legs": {
@@ -14,7 +15,8 @@
 			"slot": "legs",
 			"name": "Bare Legs",
 			"set": "base",
-			"weights_from": "m_casual2_legs",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/masculine/base_legs.glb"
 		},
 		"m_base_feet": {
@@ -22,7 +24,8 @@
 			"slot": "feet",
 			"name": "Bare Feet",
 			"set": "base",
-			"weights_from": "m_casual_feet",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/masculine/base_feet.glb"
 		},
 		"m_recruit_torso": {
@@ -30,7 +33,8 @@
 			"slot": "torso",
 			"name": "Recruit Fatigue Jacket",
 			"set": "recruit_fatigues",
-			"weights_from": "m_adventurer_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recruit_torso.glb"
 		},
 		"m_recruit_legs": {
@@ -38,7 +42,8 @@
 			"slot": "legs",
 			"name": "Recruit Fatigue Trousers",
 			"set": "recruit_fatigues",
-			"weights_from": "m_adventurer_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recruit_legs.glb"
 		},
 		"m_recruit_feet": {
@@ -46,7 +51,8 @@
 			"slot": "feet",
 			"name": "Recruit Boots",
 			"set": "recruit_fatigues",
-			"weights_from": "m_adventurer_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recruit_feet.glb"
 		},
 		"m_scrubs_torso": {
@@ -54,7 +60,8 @@
 			"slot": "torso",
 			"name": "Field Scrubs Smock",
 			"set": "field_scrubs",
-			"weights_from": "m_casual_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/scrubs_torso.glb"
 		},
 		"m_scrubs_legs": {
@@ -62,7 +69,8 @@
 			"slot": "legs",
 			"name": "Field Scrubs Cargo Pants",
 			"set": "field_scrubs",
-			"weights_from": "m_worker_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/scrubs_legs.glb"
 		},
 		"m_scrubs_feet": {
@@ -70,7 +78,8 @@
 			"slot": "feet",
 			"name": "Field Scrubs Boots",
 			"set": "field_scrubs",
-			"weights_from": "m_worker_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/scrubs_feet.glb"
 		},
 		"m_recon_torso": {
@@ -78,7 +87,8 @@
 			"slot": "torso",
 			"name": "Recon Rags Jacket",
 			"set": "recon_rags",
-			"weights_from": "m_punk_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recon_torso.glb"
 		},
 		"m_recon_legs": {
@@ -86,7 +96,8 @@
 			"slot": "legs",
 			"name": "Recon Rags Trousers",
 			"set": "recon_rags",
-			"weights_from": "m_punk_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recon_legs.glb"
 		},
 		"m_recon_feet": {
@@ -94,7 +105,8 @@
 			"slot": "feet",
 			"name": "Recon Rags Wraps",
 			"set": "recon_rags",
-			"weights_from": "m_punk_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/recon_feet.glb"
 		},
 		"m_ragged_torso": {
@@ -102,7 +114,8 @@
 			"slot": "torso",
 			"name": "Scrap Plate Vest",
 			"set": "ragged",
-			"weights_from": "m_worker_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_torso.glb"
 		},
 		"m_ragged_legs": {
@@ -110,7 +123,8 @@
 			"slot": "legs",
 			"name": "Taped Leg Guards",
 			"set": "ragged",
-			"weights_from": "m_casual2_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_legs.glb"
 		},
 		"m_ragged_feet": {
@@ -118,7 +132,8 @@
 			"slot": "feet",
 			"name": "Scrap-Sole Boots",
 			"set": "ragged",
-			"weights_from": "m_adventurer_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_feet.glb"
 		},
 		"m_ragged_hands": {
@@ -126,7 +141,8 @@
 			"slot": "hands",
 			"name": "Taped Scrap Gloves",
 			"set": "ragged",
-			"weights_from": "m_suit_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_hands.glb"
 		},
 		"m_ragged_shoulders": {
@@ -134,7 +150,8 @@
 			"slot": "shoulders",
 			"name": "Scrap Pauldrons",
 			"set": "ragged",
-			"weights_from": "m_suit_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_shoulders.glb"
 		},
 		"m_ragged_head": {
@@ -143,6 +160,7 @@
 			"name": "Dented Scrap Helmet",
 			"set": "ragged",
 			"weights_from": "",
+			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_head.glb"
 		},
 		"f_base_torso": {
@@ -150,7 +168,8 @@
 			"slot": "torso",
 			"name": "Bare Torso",
 			"set": "base",
-			"weights_from": "f_casual_torso",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/feminine/base_torso.glb"
 		},
 		"f_base_legs": {
@@ -158,7 +177,8 @@
 			"slot": "legs",
 			"name": "Bare Legs",
 			"set": "base",
-			"weights_from": "f_casual_legs",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/feminine/base_legs.glb"
 		},
 		"f_base_feet": {
@@ -166,7 +186,8 @@
 			"slot": "feet",
 			"name": "Bare Feet",
 			"set": "base",
-			"weights_from": "f_casual_feet",
+			"weights_from": "body",
+			"base": true,
 			"glb": "res://assets/gear/clothing/feminine/base_feet.glb"
 		},
 		"f_recruit_torso": {
@@ -174,7 +195,8 @@
 			"slot": "torso",
 			"name": "Recruit Fatigue Jacket",
 			"set": "recruit_fatigues",
-			"weights_from": "f_adventurer_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recruit_torso.glb"
 		},
 		"f_recruit_legs": {
@@ -182,7 +204,8 @@
 			"slot": "legs",
 			"name": "Recruit Fatigue Trousers",
 			"set": "recruit_fatigues",
-			"weights_from": "f_soldier_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recruit_legs.glb"
 		},
 		"f_recruit_feet": {
@@ -190,7 +213,8 @@
 			"slot": "feet",
 			"name": "Recruit Boots",
 			"set": "recruit_fatigues",
-			"weights_from": "f_adventurer_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recruit_feet.glb"
 		},
 		"f_scrubs_torso": {
@@ -198,7 +222,8 @@
 			"slot": "torso",
 			"name": "Field Scrubs Smock",
 			"set": "field_scrubs",
-			"weights_from": "f_casual_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/scrubs_torso.glb"
 		},
 		"f_scrubs_legs": {
@@ -206,7 +231,8 @@
 			"slot": "legs",
 			"name": "Field Scrubs Cargo Pants",
 			"set": "field_scrubs",
-			"weights_from": "f_worker_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/scrubs_legs.glb"
 		},
 		"f_scrubs_feet": {
@@ -214,7 +240,8 @@
 			"slot": "feet",
 			"name": "Field Scrubs Boots",
 			"set": "field_scrubs",
-			"weights_from": "f_worker_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/scrubs_feet.glb"
 		},
 		"f_recon_torso": {
@@ -222,7 +249,8 @@
 			"slot": "torso",
 			"name": "Recon Rags Jacket",
 			"set": "recon_rags",
-			"weights_from": "f_punk_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recon_torso.glb"
 		},
 		"f_recon_legs": {
@@ -230,7 +258,8 @@
 			"slot": "legs",
 			"name": "Recon Rags Trousers",
 			"set": "recon_rags",
-			"weights_from": "f_punk_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recon_legs.glb"
 		},
 		"f_recon_feet": {
@@ -238,7 +267,8 @@
 			"slot": "feet",
 			"name": "Recon Rags Wraps",
 			"set": "recon_rags",
-			"weights_from": "f_punk_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/recon_feet.glb"
 		},
 		"f_ragged_torso": {
@@ -246,7 +276,8 @@
 			"slot": "torso",
 			"name": "Scrap Plate Vest",
 			"set": "ragged",
-			"weights_from": "f_worker_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_torso.glb"
 		},
 		"f_ragged_legs": {
@@ -254,7 +285,8 @@
 			"slot": "legs",
 			"name": "Taped Leg Guards",
 			"set": "ragged",
-			"weights_from": "f_casual_legs",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_legs.glb"
 		},
 		"f_ragged_feet": {
@@ -262,7 +294,8 @@
 			"slot": "feet",
 			"name": "Scrap-Sole Boots",
 			"set": "ragged",
-			"weights_from": "f_worker_feet",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_feet.glb"
 		},
 		"f_ragged_hands": {
@@ -270,7 +303,8 @@
 			"slot": "hands",
 			"name": "Taped Scrap Gloves",
 			"set": "ragged",
-			"weights_from": "f_suit_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_hands.glb"
 		},
 		"f_ragged_shoulders": {
@@ -278,7 +312,8 @@
 			"slot": "shoulders",
 			"name": "Scrap Pauldrons",
 			"set": "ragged",
-			"weights_from": "f_suit_torso",
+			"weights_from": "body",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_shoulders.glb"
 		},
 		"f_ragged_head": {
@@ -287,6 +322,7 @@
 			"name": "Dented Scrap Helmet",
 			"set": "ragged",
 			"weights_from": "",
+			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_head.glb"
 		}
 	}

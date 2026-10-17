@@ -2,6 +2,7 @@
 // original flat colour. The appearance tints it: skin, hair, facial hair, brow and eye surfaces take their colour,
 // outfit surfaces blend towards the outfit's primary / secondary / accent tint (tint.a = how far, 0 = the part's own
 // colour). Glowing surfaces (an ocular implant's lens) emit `emission`. `hidden` removes the surface.
+// The vertex colour multiplies in: the bare base bodies' painted muscle shading (white on every other part).
 shader_type spatial;
 
 uniform vec4 base_color : source_color = vec4(1.0);
@@ -17,7 +18,7 @@ void fragment() {
 	if (hidden > 0.5) {
 		discard;
 	}
-	ALBEDO = mix(base_color.rgb, tint.rgb * shade, tint.a);
+	ALBEDO = mix(base_color.rgb, tint.rgb * shade, tint.a) * COLOR.rgb;
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	EMISSION = emission.rgb * emission_energy;

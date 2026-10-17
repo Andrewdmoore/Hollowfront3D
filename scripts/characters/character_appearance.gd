@@ -4,7 +4,8 @@ extends Resource
 ## type, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear, then the outfit -- a player's is the base
 ## layer, the undersuit and boots, since clothing is gear; NPC looks wear the packs' outfits), tints (the alpha is
 ## how strongly a tint replaces a part's own colours; 0 = as made -- or, for facial hair and brows, "the hair colour")
-## and two body sliders (-1..1, gentle bone scaling: CharacterShape). Saved with the character as a plain dictionary
+## and four body sliders (-1..1): height and build (gentle bone scaling: CharacterShape), muscle and body fat (the
+## body's shape keys, which every body gear piece shares: CharacterBuilder). Saved with the character as a plain dictionary
 ## (to_dict / from_dict) so it can move to an online store (Nakama) unchanged; CharacterBuilder turns it into a model.
 ## from_dict also reads the looks saved before heads were split into pieces (an old outfit head id -> its pieces).
 
@@ -62,6 +63,10 @@ const BUILD_RANGE := 0.10
 @export_range(-1.0, 1.0) var height := 0.0
 ## -1 (slight) .. 1 (broad).
 @export_range(-1.0, 1.0) var build := 0.0
+## -1 (lean) .. 1 (muscular): the body's Muscle_Lean / Muscle_Bulk shape keys.
+@export_range(-1.0, 1.0) var muscle := 0.0
+## -1 (slim) .. 1 (heavier): the body's Fat_Slim / Fat_Heavy shape keys.
+@export_range(-1.0, 1.0) var body_fat := 0.0
 
 
 ## A body type's default player look: its template outfit's face, hair and brows, the base layer, own colours.
@@ -141,6 +146,8 @@ static func random(rng: RandomNumberGenerator, classes: Array = ["player"]) -> C
 		a.set(k, c)
 	a.height = snappedf(rng.randf_range(-0.8, 0.8), 0.05)
 	a.build = snappedf(rng.randf_range(-0.8, 0.8), 0.05)
+	a.muscle = snappedf(rng.randf_range(-0.7, 0.7), 0.05)
+	a.body_fat = snappedf(rng.randf_range(-0.7, 0.5), 0.05)
 	return a
 
 
@@ -158,7 +165,7 @@ func is_valid(classes: Array = ["player"]) -> bool:
 			return false
 		if p.has("face") and String(p.face) != head:
 			return false
-	return absf(height) <= 1.0 and absf(build) <= 1.0
+	return absf(height) <= 1.0 and absf(build) <= 1.0 and absf(muscle) <= 1.0 and absf(body_fat) <= 1.0
 
 
 func part_ids() -> Array[String]:
@@ -170,7 +177,7 @@ func part_ids() -> Array[String]:
 
 
 func to_dict() -> Dictionary:
-	var d := {"body_type": body_type, "height": height, "build": build}
+	var d := {"body_type": body_type, "height": height, "build": build, "muscle": muscle, "body_fat": body_fat}
 	for slot in CharacterParts.SLOTS:
 		d[slot] = String(get(slot))
 	for k in COLOR_FIELDS:
@@ -194,6 +201,8 @@ static func from_dict(d: Dictionary) -> CharacterAppearance:
 		a.set(k, Color(c[0], c[1], c[2], c[3] if c.size() > 3 else 1.0))
 	a.height = clampf(float(d.get("height", 0.0)), -1.0, 1.0)
 	a.build = clampf(float(d.get("build", 0.0)), -1.0, 1.0)
+	a.muscle = clampf(float(d.get("muscle", 0.0)), -1.0, 1.0)          # (looks saved before the sliders: the neutral body)
+	a.body_fat = clampf(float(d.get("body_fat", 0.0)), -1.0, 1.0)
 	return a
 
 

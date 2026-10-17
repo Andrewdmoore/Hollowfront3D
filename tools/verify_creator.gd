@@ -22,6 +22,11 @@ extends SceneTree
 ##    each class starts in its recruit set (Chest / Legs / Boots items, fitted to both frames, tinted by the starter
 ##    colours); the ragged levels 1-10 line (6 armour pieces + 3 class weapons, 5 rarities, scrappy: trim tint, no glow)
 ##    drops at levels 1-10 only; characters made with creator outfits are migrated (base layer, starter set)
+##  - the v2 base bodies: the game's base parts are the v2 sculpt (skinned on the shared skeleton, Frame B's thighs on
+##    its Hips like Frame A's, painted shading, the faces' skin), with the Muscle / Body Fat shape keys every body gear
+##    piece shares; the creator's Muscle and Body Fat sliders drive them and save with the look (older looks load
+##    neutral); every torso / legs / feet / gloves piece meets its neighbours and the faces with no gap and no skin
+##    through the gear at the waist, ankles, wrists and neck, at the slider extremes too
 ##  - character select: legacy save migration, delete, play
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
@@ -89,6 +94,7 @@ func _run() -> void:
 	_check(refs.is_empty(), "no committed scene / data file the game loads references assets/packs/ %s" % [refs])
 	await _head_library()
 	await _clothing()
+	await _base_body_v2()
 
 	print("[creator] ---- create -> save -> load")
 	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
@@ -731,3 +737,242 @@ func _clothing() -> void:
 			and look.head == old.head and look.hair == old.hair and look.is_valid(),
 		"a character made with a creator outfit keeps its face and hair, wears the base layer (saved back) and gets its starter set in game")
 	CharacterStore.delete("cout")
+
+
+## The v2 base bodies: rig, shading, shape keys, the creator's Muscle / Body Fat sliders and saves, and how every body
+## piece meets its neighbours (_seams) at the slider extremes.
+func _base_body_v2() -> void:
+	print("[creator] ---- v2 base bodies")
+	var shapes := ["Muscle_Bulk", "Muscle_Lean", "Fat_Heavy", "Fat_Slim"]
+	var rig := {}
+	for body in CharacterParts.body_types():
+		var r := {"ok": true}
+		for slot in CharacterParts.BASE_SLOTS:
+			var mi := (load(String(CharacterParts.part(CharacterParts.base_part(body, slot)).scene)) as PackedScene).instantiate() as MeshInstance3D
+			var m := mi.mesh as ArrayMesh
+			var names := []
+			for i in m.get_blend_shape_count():
+				names.append(String(m.get_blend_shape_name(i)))
+			var shaded := 0
+			var bad_w := 0
+			var skin_mat := false
+			for si in m.get_surface_count():
+				var a := m.surface_get_arrays(si)
+				var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+				for i in c.size():
+					shaded += int(c[i].r < 0.97)
+					var t := w[i * 4] + w[i * 4 + 1] + w[i * 4 + 2] + w[i * 4 + 3]
+					bad_w += int(absf(t - 1.0) > 0.01)
+				skin_mat = skin_mat or String(m.surface_get_material(si).resource_name).begins_with("Skin")
+			mi.free()
+			r[slot] = [names == shapes, shaded > 0, bad_w == 0, skin_mat]
+			r.ok = r.ok and names == shapes and shaded > 0 and bad_w == 0 and skin_mat
+		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
+		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
+		r.thighs = ["LeftUpperLeg", "RightUpperLeg"].all(func(n: String) -> bool: return sk.get_bone_name(sk.get_bone_parent(sk.find_bone(n))) == "Hips")
+		b.free()
+		rig[body] = r
+	_check(rig.values().all(func(r: Dictionary) -> bool: return r.ok and r.thighs),
+		"the base parts are the v2 bodies on both frames: skinned (weights sum to 1), the painted shading as vertex colours, the faces' Skin material, the Muscle / Body Fat shape keys; Frame B's thighs hang off its Hips like Frame A's %s" % [rig])
+	# gear shares the shape keys
+	var gear_shapes := true
+	for id in CharacterParts.data().parts:
+		var p := CharacterParts.part(id)
+		if p.get("class") == "gear" and String(p.slot) in ["torso", "legs", "feet", "hands", "shoulders"]:
+			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
+			gear_shapes = gear_shapes and mi.mesh.get_blend_shape_count() == 4
+			mi.free()
+	_check(gear_shapes, "every body gear piece (starter sets, the ragged line, gloves, pauldrons) carries the body's shape keys")
+	# the sliders: saved with the look (older looks load neutral), the creator drives the shape keys on body and gear
+	var app := CharacterAppearance.default_for("masculine")
+	app.muscle = 0.7
+	app.body_fat = -0.4
+	var back := CharacterAppearance.from_dict(app.to_dict())
+	var old := app.to_dict()
+	old.erase("muscle")
+	old.erase("body_fat")
+	var neutral := CharacterAppearance.from_dict(old)
+	CharacterStore.root = STORE
+	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(creator)
+	await process_frame
+	creator.set_body("masculine")
+	creator.set_slider("muscle", 1.0)
+	creator.set_slider("body_fat", -1.0)
+	var bm: Node3D = creator.model
+	var tp := bm.get_node("%GeneralSkeleton/Part_torso") as MeshInstance3D
+	var bulk := tp.get_blend_shape_value(tp.find_blend_shape_by_name("Muscle_Bulk"))
+	var slim := tp.get_blend_shape_value(tp.find_blend_shape_by_name("Fat_Slim"))
+	var gear := {}
+	for it in PlayerStats.starter_outfit("soldier"):
+		gear[it.slot_type] = it
+	CharacterGear.apply(bm, gear)
+	var gp := bm.get_node("%GeneralSkeleton/Part_legs") as MeshInstance3D
+	var gear_bulk := gp.get_blend_shape_value(gp.find_blend_shape_by_name("Muscle_Bulk"))
+	var gear_id := CharacterBuilder.shown_part(bm, "legs")
+	var sliders: Array = creator._sliders.keys()
+	root.remove_child(creator)
+	creator.free()
+	_check(is_equal_approx(back.muscle, 0.7) and is_equal_approx(back.body_fat, -0.4) and neutral.muscle == 0.0 and neutral.body_fat == 0.0
+			and neutral.is_valid() and sliders == ["height", "build", "muscle", "body_fat"] and bulk == 1.0 and slim == 1.0 and gear_bulk == 1.0
+			and gear_id == "m_recruit_legs",
+		"Muscle and Body Fat: creator sliders %s, saved with the look (an older save loads neutral), driving the shape keys on the body (Muscle_Bulk %.1f, Fat_Slim %.1f) and on the gear over it (%s: Muscle_Bulk %.1f)" % [
+			sliders, bulk, slim, gear_id, gear_bulk])
+	# the mesh height (CharacterBuilder.body_height measures the parts' rest pose: the scale every look gets)
+	var heights := {}
+	for body in CharacterParts.body_types():
+		heights[body] = snappedf(CharacterBuilder.body_height(body), 0.001)
+	_check(heights.values().all(func(h: float) -> bool: return h > 1.6 and h < 2.0), "the v2 bodies' rest height (with the default face): %s m" % [heights])
+	var seams := _seams()
+	_check(seams.is_empty(), "every torso / legs / feet / gloves piece (bare or gear) meets its neighbours and every face: no gap, no skin through the gear at the waist, ankles, wrists and neck, neutral and at every Muscle / Body Fat extreme%s" % (
+		": %d seams, e.g. %s" % [seams.size(), seams.slice(0, 12)] if not seams.is_empty() else ""))
+
+
+## Rest-pose triangles of a part at a shape (Muscle / Body Fat), in metres (Blender axes: x right, y back, z up), with
+## a flag per triangle: body surface (skin, underwear) or not (gear). Cached.
+var _tri_cache := {}
+## Up in the triangles' (Blender) axes
+const ZUP := Vector3(0, 0, 1)
+func _tris(id: String, muscle: float, fat: float) -> Array:
+	var key := "%s %.1f %.1f" % [id, muscle, fat]
+	if _tri_cache.has(key):
+		return _tri_cache[key]
+	var mi := (load(String(CharacterParts.part(id).scene)) as PackedScene).instantiate() as MeshInstance3D
+	var m := mi.mesh as ArrayMesh
+	var w := {"Muscle_Bulk": maxf(muscle, 0.0), "Muscle_Lean": maxf(-muscle, 0.0), "Fat_Heavy": maxf(fat, 0.0), "Fat_Slim": maxf(-fat, 0.0)}
+	var pts := PackedVector3Array()
+	var body := PackedByteArray()
+	for si in m.get_surface_count():
+		var a := m.surface_get_arrays(si)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		if m.get_blend_shape_count() > 0:
+			var bs := m.surface_get_blend_shape_arrays(si)
+			for k in m.get_blend_shape_count():
+				var f: float = w.get(String(m.get_blend_shape_name(k)), 0.0)
+				if f > 0.0:
+					var d: PackedVector3Array = bs[k][Mesh.ARRAY_VERTEX]
+					for i in v.size():
+						v[i] += d[i] * f
+		var mat := String(m.surface_get_material(si).resource_name)
+		var is_body := 1 if mat.begins_with("Skin") or mat == "Cloth_Secondary_Underwear" else 0
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			for j in 3:
+				pts.append(v[idx[t + j]] * 100.0)
+			body.append(is_body)
+	mi.free()
+	_tri_cache[key] = [pts, body]
+	return _tri_cache[key]
+
+
+## Seam problems: every torso / legs / feet / gloves piece a player can show (bare or gear) against its neighbours and
+## the faces, at neutral and the four Muscle / Body Fat corners; rays from inside out round each seam: one that hits
+## nothing is a gap; one whose outermost hit is skin or underwear with gear cloth just under it (1.5 cm) is skin
+## through the gear (and at the neck, the torso's skin outside the face's).
+func _seams() -> Array:
+	var out := []
+	for body in CharacterParts.body_types():
+		var by_slot := {"torso": [], "legs": [], "feet": [], "hands": [""], "head": []}
+		for id in CharacterParts.data().parts:
+			var p := CharacterParts.part(id)
+			if p.body == body and by_slot.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player")):
+				by_slot[p.slot].append(id)
+		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
+		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
+		var at := func(bone: String) -> Vector3:                  # (a bone's rest position, Blender axes)
+			var o := sk.get_bone_global_rest(sk.find_bone(bone)).origin
+			return Vector3(o.x, -o.z, o.y)
+		var neck: Vector3 = at.call("Neck")
+		var spine: Vector3 = at.call("Spine")
+		var hands := [at.call("LeftHand"), at.call("RightHand")]
+		var ankles := [at.call("LeftFoot"), at.call("RightFoot")]
+		b.free()
+		# the waist band: from the bare torso's bottom to the bare legs' top; the neck: just under the bare torso's top
+		var bt: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"), 0.0, 0.0)[0]
+		var bl: PackedVector3Array = _tris(CharacterParts.base_part(body, "legs"), 0.0, 0.0)[0]
+		var lo := INF
+		var hi := -INF
+		for q in bt:
+			if absf(q.x) < 0.15:
+				lo = minf(lo, q.z)
+		for q in bl:
+			hi = maxf(hi, q.z)
+		var top := -INF                                      # (the bare torso's neck top: tucked inside the faces' neck)
+		for q in bt:
+			top = maxf(top, q.z)
+		for ext in [Vector2(0, 0), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
+			var tag := "%s m%+d f%+d" % [body.left(1), ext.x, ext.y]
+			for t in by_slot.torso:
+				for l in by_slot.legs:
+					out.append_array(_ring_check("waist %s %s/%s" % [tag, t, l], [t, l], ext, Vector3(0, spine.y, 0), ZUP,
+						[lo + 0.005, (lo + hi) * 0.5, hi - 0.005], 24))
+				for f in by_slot.head:
+					if ext == Vector2.ZERO or f == by_slot.head[0]:
+						out.append_array(_ring_check("neck %s %s/%s" % [tag, t, f], [t, f], ext, Vector3(neck.x, neck.y, 0), ZUP,
+							[top - 0.01, top - 0.004], 24, t))
+				for g in by_slot.hands:
+					for h: Vector3 in hands:
+						out.append_array(_ring_check("wrist %s %s/%s" % [tag, t, g], [t] + ([g] if g != "" else []), ext,
+							Vector3(0, h.y, h.z), Vector3(signf(h.x), 0, 0), [absf(h.x) - 0.03, absf(h.x) - 0.005, absf(h.x) + 0.02], 16))
+			for l in by_slot.legs:
+				for f in by_slot.feet:
+					for a: Vector3 in ankles:
+						out.append_array(_ring_check("ankle %s %s/%s" % [tag, l, f], [l, f], ext, Vector3(a.x, a.y, 0), ZUP,
+							[0.08, 0.12, 0.16], 16))
+	return out
+
+
+## Rays out from an axis (through `center`, along `axis`) at each of `stations` (heights; along a sideways axis, the
+## distance along it) in `n` directions, against the parts `ids` at the shape `ext`: gaps (no hit) and skin through
+## gear (the outermost hit is a body surface with gear 0-1.5 cm under it; with `inner_part`, also that part's body
+## surface just outside another part's -- the torso's neck outside the face's -- instead). One problem string per
+## seam, or none.
+func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: Vector3, stations: Array, n: int, inner_part := "") -> Array:
+	var parts := []
+	for id: String in ids:
+		parts.append([id, _tris(id, ext.x, ext.y)])
+	var gaps := 0
+	var pokes := 0
+	var first := ""
+	var vertical := axis == ZUP
+	for st: float in stations:
+		var o := Vector3(center.x, center.y, st) if vertical else center + axis * st
+		var along := o.dot(axis)
+		# (only the triangles crossing this station's plane)
+		var near := []
+		for pr: Array in parts:
+			var pts: PackedVector3Array = pr[1][0]
+			var flags: PackedByteArray = pr[1][1]
+			for t in flags.size():
+				var a := pts[t * 3].dot(axis)
+				var bb := pts[t * 3 + 1].dot(axis)
+				var c := pts[t * 3 + 2].dot(axis)
+				if minf(minf(a, bb), c) <= along + 0.001 and maxf(maxf(a, bb), c) >= along - 0.001:
+					near.append([pts[t * 3], pts[t * 3 + 1], pts[t * 3 + 2], flags[t] == 1, pr[0]])
+		for i in n:
+			var ang := TAU * i / n
+			var dir := Vector3(sin(ang), -cos(ang), 0) if vertical else Vector3(0, -cos(ang), sin(ang))
+			var hits := []                                   # [distance, body surface?, part]
+			for tr: Array in near:
+				var h: Variant = Geometry3D.ray_intersects_triangle(o, dir, tr[0], tr[1], tr[2])
+				if h != null:
+					hits.append([(h as Vector3).distance_to(o), tr[3], tr[4]])
+			if hits.is_empty():
+				gaps += 1
+				first = "%.3f/%d" % [st, rad_to_deg(ang)] if first == "" else first
+				continue
+			hits.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			var top: Array = hits[0]
+			if top[1]:
+				for hh: Array in hits.slice(1):
+					if top[0] - hh[0] > 0.015:
+						break
+					# (at the neck a collar may sit into it: only the torso's skin outside the face's counts)
+					if (inner_part == "" and not hh[1]) or (inner_part != "" and top[2] == inner_part and hh[1] and hh[2] != inner_part):
+						pokes += 1
+						first = "%.3f/%d %s over %s (%.1f cm)" % [st, rad_to_deg(ang), top[2], hh[2], (top[0] - hh[0]) * 100.0] if first == "" else first
+						break
+	if gaps == 0 and pokes == 0:
+		return []
+	return ["%s: %d gap(s), %d poke(s) (first at %s)" % [what, gaps, pokes, first]]

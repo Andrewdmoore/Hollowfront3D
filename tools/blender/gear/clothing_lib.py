@@ -1,7 +1,7 @@
 ## Helpers for the clothing library (tools/blender/gear/build_clothing.py): wearable gear made from the packs' outfit
 ## parts, in the packs' character space (Blender world metres, +Z up, the character facing -Y, T-pose rest).
-## tools/convert_clothing_parts.gd skins every piece to the body's skeleton by the nearest vertex of the body's pack
-## parts, so a piece only has to sit on the body in this rest pose.
+## tools/convert_clothing_parts.gd skins every piece to the body's skeleton from the v2 base body's weights
+## (base_body_lib.py), so a piece only has to sit on the body in this rest pose.
 ##
 ##  - Rig: one frame's pack outfit parts ({part: {material: polygons}}) and bone heads / tails, imported from the FBX
 ##  - recolour(): the pack part with its materials renamed onto the clothing roles (MATERIALS below)
@@ -23,8 +23,8 @@ OUT_DIR = os.path.join(G.GEAR_DIR, "clothing")
 
 ## Clothing materials: name -> (base colour sRGB, roughness, metallic). Dull, worn frontier colours.
 MATERIALS = {
-    "Skin": ((0.89, 0.69, 0.55), 0.85, 0.0),
-    "Skin_Dark": ((0.89, 0.69, 0.55), 0.85, 0.0),       # (the soles of bare feet: the skin tone, shaded)
+    "Skin": ((0.8078, 0.6784, 0.5255), 0.85, 0.0),      # (the faces' own skin colour: body and head match as made)
+    "Skin_Dark": ((0.8078, 0.6784, 0.5255), 0.85, 0.0),  # (shaded darker by CharacterBuilder)
     # underwear on the bare base bodies: plain dark neutral, tinted by the starter outfit's secondary colour if chosen
     "Cloth_Secondary_Underwear": ((0.2, 0.2, 0.21), 0.85, 0.0),
     "Undersuit": ((0.16, 0.17, 0.18), 0.8, 0.0),

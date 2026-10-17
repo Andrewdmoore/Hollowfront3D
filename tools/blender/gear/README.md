@@ -240,14 +240,21 @@ godot --path . --resolution 1920x1080 -s res://tools/melee_grip_check.gd -- res:
 The creator only sets the body. Clothing is gear: Chest, Legs, Boots, Gloves, Shoulders and Headgear items worn over
 a base layer.
 
-- **Base layer**: bare base bodies (WoW-style, part class `base`), one piece per region so gear replaces exactly its
-  region. The torso, arms, legs and bare feet are in the character's skin tone. Underwear is plain and dark (tinted by
-  the starter outfit's secondary colour when one is chosen): boxer shorts on both frames, plus a tube top on Frame B,
-  painted onto the body's own faces. Any look (players, and NPCs missing a region) shows these where nothing is worn.
-- **Seams**: every legs piece carries a skin waist filler and every feet piece a skin shin filler. Each is sunk 12 mm
-  under the surface, so it is hidden under anything worn there and only fills the gap a shorter torso or trousers
-  would leave. verify_creator checks every torso / legs / feet pair for overlap, and
-  `clothing_contact_sheet.gd -- base` renders the mixes (assets/renders/gear/base_body_check.png).
+- **Base layer**: the v2 bare base bodies (`base_body_lib.py`: sculpted procedurally, part class `base`), one piece
+  per region so gear replaces exactly its region: torso (with the arms and hands), legs (the pelvis with the
+  underwear) and feet. Skin is the faces' own Skin colour (so the skin tone tints body and head alike) with painted
+  muscle shading as vertex colours; underwear is plain and dark (tinted by the starter outfit's secondary colour):
+  boxers on both frames, a tube top on Frame B. Any look (players, and NPCs missing a region) shows these where
+  nothing is worn. The library also makes the skin weights (smooth blends across every joint) and the creator's
+  Muscle / Body Fat shape keys (Muscle_Bulk / Muscle_Lean / Fat_Heavy / Fat_Slim), written to
+  `assets/gear/clothing/<body>/body_ref.json` for the converter.
+- **Gear over the v2 bodies**: every pack outfit part is subdivided and pushed out of the body (`base_body_lib.fit`)
+  before the details go on; its own pack skin is dropped, and the base body's skin for that region is added wherever
+  the piece leaves it showing (`covered`: bare arms, hands, the neck, a strip under every hem), cloth-coloured where it
+  shows through a hole in the cloth (`patch_holes`). So every region meets its neighbours with the body's own skin --
+  no fillers. verify_creator ray-checks every torso / legs / feet / gloves mix against its neighbours and the faces (no
+  gap, no skin through gear) at the Muscle / Body Fat extremes; `clothing_contact_sheet.gd -- base` and `-- gearfit`
+  render the mixes (assets/renders/gear/base_body_check.png, base_body_v2_gearfit.png).
 - **Starter sets**: each class starts in its recruit set, real Chest / Legs / Boots items listed in
   `data/classes.json` → `starter_outfit`. They are equipped once into empty slots (QuestLog flag
   `starter_outfit:<class>`), which also migrates characters made before clothing was gear. The sets are Soldier:
@@ -262,9 +269,11 @@ a base layer.
   outfit parts, in pack space (T-pose, metres). It recolours the pack mesh onto named materials and adds surface-
   conforming slabs placed by ray casts round the bone axes: patches, scrap plates, padding, tape and wraps, armbands,
   bolts. Gloves are a shell pushed out over the hands, pauldrons are plates over the shoulders, and the helmet is a
-  dome. `tools/convert_clothing_parts.gd` then skins each piece to the body skeleton: every vertex takes the weights of
-  its pack part's vertex at that spot, or the nearest one for the added details. The output goes to
-  `assets/characters/clothing/<body>/` and `data/character_parts.json` (`colors: named`).
+  dome. `tools/convert_clothing_parts.gd` then skins each piece to the body skeleton from `body_ref.json`: the base
+  pieces (and the body skin in gear) take the body's own weights, shape keys and shading; gear cloth blends the weights
+  and shape keys of the nearest body vertices facing its way and swells at least as far as the body under it, so it
+  moves and reshapes with the body (blend shapes, which CharacterBuilder drives from the creator's sliders). The output
+  goes to `assets/characters/clothing/<body>/` and `data/character_parts.json` (`colors: named`).
 - **Material roles** (by name): `Skin*` takes the skin tone, `Cloth_Primary*` / `Cloth_Secondary*` the starter
   colours, `Trim` the rarity's trim colour (muted), `Patch` gets cleaner with rarity, and everything else keeps its
   colour.
@@ -277,6 +286,9 @@ godot --headless --path . -s res://tools/convert_clothing_parts.gd
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- starter res://assets/renders/gear/clothing_starter_sets.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged res://assets/renders/gear/clothing_ragged_line.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- base res://assets/renders/gear/base_body_check.png
+godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- gearfit res://assets/renders/gear/base_body_v2_gearfit.png
+godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd          (the bare bodies through 9 clips)
+blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, shapes sheet)
 ```
 
 ## Item icons

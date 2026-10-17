@@ -3,7 +3,9 @@ extends RefCounted
 ## Builds a character model from a CharacterAppearance: the body type's skeleton scene (assets/characters/bodies/,
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
 ## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
-## and the outfit; CharacterParts) and a CharacterShape (the height / build sliders as bone scaling). Every part surface
+## and the outfit; CharacterParts) and a CharacterShape (the height / build sliders as bone scaling;
+## the muscle / body fat sliders drive the body shape keys -- blend shapes Muscle_Bulk / Muscle_Lean / Fat_Heavy /
+## Fat_Slim -- on every part that has them: the bare base bodies and every body gear piece). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
 ## role comes from the colour's name:
 ##   skin (Skin*), scar (Scar: the skin tone, reddened), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
@@ -96,7 +98,7 @@ static func facial_hair_visible(model: Node3D) -> bool:
 	return app != null and app.facial_hair != "" and shown_part(model, "facial_hair") == app.facial_hair
 
 
-## Tints of the model's appearance on every part surface, and the body sliders.
+## Tints of the model's appearance on every part surface, and the body sliders (bone scaling, shape keys).
 static func apply_colors(model: Node3D) -> void:
 	var app := appearance_of(model)
 	var hair := app.hair_color
@@ -132,6 +134,16 @@ static func apply_colors(model: Node3D) -> void:
 	if shape:
 		shape.height = app.height
 		shape.build = app.build
+	var keys := {"Muscle_Bulk": maxf(app.muscle, 0.0), "Muscle_Lean": maxf(-app.muscle, 0.0),
+		"Fat_Heavy": maxf(app.body_fat, 0.0), "Fat_Slim": maxf(-app.body_fat, 0.0)}
+	for slot in CharacterParts.SLOTS:
+		var p := _part_node(model, slot)
+		if p == null or p.mesh == null or p.mesh.get_blend_shape_count() == 0:
+			continue
+		for k in keys:
+			var i := p.find_blend_shape_by_name(k)
+			if i >= 0:
+				p.set_blend_shape_value(i, clampf(keys[k], 0.0, 1.0))
 
 
 ## A clothing Trim surface in `tier`: the rarity's trim colour, muted (worn gear, not fancy); Standard-Issue as made.
