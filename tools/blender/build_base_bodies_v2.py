@@ -14,10 +14,11 @@
 ## read at the game's camera distance. The skin is the default head's own Skin material (read from its GLB), so
 ## body and head are one colour.
 ## Writes assets/characters/base_bodies/base_bodies_v2.blend and two review renders:
-##   assets/renders/gear/base_body_v2_stage1b.png        front / side / back / three-quarter of both frames, the
+##   assets/renders/gear/base_body_v2_stage1c.png        front / side / back / three-quarter of both frames, the
 ##                                                        CURRENT base bodies (as committed) beside the new ones
-##   assets/renders/gear/base_body_v2_stage1b_torso.png  the torsos as the game camera sees them (4 m away, 70 deg
-##                                                        field of view, 1080p), cropped and shown at 2x
+##   assets/renders/gear/base_body_v2_stage1c_lower.png  as the game camera sees them (4 m away, 70 deg field of
+##                                                        view, 1080p), cropped and shown at 2x: the torsos (front,
+##                                                        3/4, back) and from the waist down (side, back)
 ## both with the default heads (face, hair, brows).
 ## Run (the packs must be in assets/packs/):
 ##   blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py
@@ -30,8 +31,8 @@ import clothing_lib as C
 
 REPO = G.REPO
 OUT_BLEND = os.path.join(REPO, "assets", "characters", "base_bodies", "base_bodies_v2.blend")
-OUT_PNG = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1b.png")
-OUT_TORSO = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1b_torso.png")
+OUT_PNG = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1c.png")
+OUT_TORSO = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1c_lower.png")
 UNDER = (0.2, 0.2, 0.21)
 FRONT = Vector((0, -1, 0))
 UP = Vector((0, 0, 1))
@@ -336,11 +337,11 @@ def hand(fr, side):
 ## mass, inner thigh, the teardrop over the knee, kneecaps, a two-headed calf. Frame B: LEG_B of it, toned.
 LEG = [
     (-0.12, 0.055, 0.055, 0.06, ()),
-    (0.05, 0.106, 0.1, 0.104, (("in", 90, 0.5, 0.008), ("", 180, 0.6, 0.008))),
+    (0.05, 0.106, 0.1, 0.096, (("in", 90, 0.5, 0.008), ("", 180, 0.6, 0.004))),
     (0.25, 0.104, 0.102, 0.096, (("", 0, 0.6, 0.016), ("in", 90, 0.5, 0.014))),
     (0.45, 0.095, 0.098, 0.088, (("", 0, 0.6, 0.017), ("in", 90, 0.5, 0.011))),
     (0.65, 0.082, 0.087, 0.075, (("", 0, 0.6, 0.013), ("in", 45, 0.4, 0.013))),
-    (0.82, 0.066, 0.074, 0.062, (("in", 40, 0.4, 0.014),)),
+    (0.82, 0.06, 0.074, 0.062, (("in", 40, 0.4, 0.014),)),
     (0.93, 0.058, 0.064, 0.056, (("", 0, 0.35, 0.012),)),           # kneecap
     (0.98, 0.055, 0.06, 0.055, (("", 0, 0.35, 0.01),)),
     (1.04, 0.052, 0.05, 0.056, ()),
@@ -352,12 +353,19 @@ LEG = [
     (1.9, 0.034, 0.035, 0.036, ()),
 ]
 LEG_B = {"thigh": (0.96, 0.95, 1.0), "lower": 0.86, "bumps": 0.55}
+## The thighs' outline in front view (t: (outer x, inner x), m from the midline), replacing the table's width: Frame
+## A's outer line runs straight from the compact pelvis (no wider than the waist) down to the knee, its mass to the
+## front quad and the inner thigh; Frame B's keeps her hip curve, flush with the pelvis (no flare).
+THIGH = {
+    "masculine": {-0.12: (0.118, 0.03), 0.05: (0.145, 0.006), 0.25: (0.152, 0.014), 0.45: (0.16, 0.03), 0.65: (0.168, 0.048)},
+    "feminine": {-0.12: (0.11, 0.03), 0.05: (0.172, 0.006), 0.25: (0.168, 0.012), 0.45: (0.158, 0.026), 0.65: (0.15, 0.04)},
+}
 ## pelvis with the boxers: z, half-width, front, back, glute bump; a fold under the glutes
 PELVIS = {
-    "masculine": [(0.855, 0.165, 0.085, 0.1, 0.008), (0.89, 0.188, 0.092, 0.112, 0.024), (0.94, 0.196, 0.098, 0.118, 0.026),
-                  (0.99, 0.186, 0.1, 0.112, 0.014), (1.025, 0.152, 0.103, 0.098, 0.0), (1.055, 0.146, 0.106, 0.095, 0.0)],
-    "feminine": [(0.92, 0.145, 0.074, 0.1, 0.01), (0.96, 0.17, 0.086, 0.118, 0.026), (1.0, 0.176, 0.09, 0.124, 0.028),
-                 (1.05, 0.168, 0.09, 0.12, 0.012), (1.11, 0.126, 0.084, 0.092, 0.0), (1.15, 0.114, 0.081, 0.084, 0.0)],
+    "masculine": [(0.86, 0.118, 0.07, 0.078, 0.0), (0.9, 0.142, 0.088, 0.094, 0.012), (0.95, 0.145, 0.094, 0.102, 0.016),
+                  (0.99, 0.143, 0.098, 0.1, 0.008), (1.025, 0.149, 0.103, 0.1, 0.0), (1.055, 0.151, 0.106, 0.1, 0.0)],
+    "feminine": [(0.92, 0.14, 0.074, 0.094, 0.008), (0.96, 0.165, 0.086, 0.108, 0.022), (1.0, 0.174, 0.09, 0.114, 0.024),
+                 (1.05, 0.168, 0.09, 0.112, 0.01), (1.11, 0.126, 0.084, 0.092, 0.0), (1.15, 0.114, 0.081, 0.084, 0.0)],
 }
 BOXER_THIGH = 0.33
 
@@ -384,6 +392,10 @@ def legs(fr):
                 else:
                     kw = kf = kbk = LEG_B["lower"]
                 kbump = LEG_B["bumps"]
+            if t in THIGH[fr.body]:
+                outer, inner = THIGH[fr.body][t]
+                c = Vector((sgn * (outer + inner) / 2, c.y, c.z))
+                W, kw = (outer - inner) / 2, 1.0
             bb = []
             for (kind, deg, spread, amt) in bumps:
                 ang = math.radians(deg)
@@ -696,7 +708,9 @@ def torso_sheet(groups, tmp):
     chest height, 70 deg vertical field of view at 1920 x 1080; the torso cropped and tiled at 2x (nearest), so the
     sheet shows exactly the pixels a player sees."""
     sc = bpy.context.scene
-    views = [("front", 0.0), ("3/4", 35.0), ("back", 180.0)]
+    # (view, turn, the camera's aim height): the torso, then the waist down
+    shots = [[("front", 0.0, 1.3), ("3/4", 35.0, 1.3), ("back", 180.0, 1.3)],
+             [("side, waist down", 90.0, 0.42), ("back, waist down", 180.0, 0.42)]]
     cam = bpy.data.objects.new("GameCam", bpy.data.cameras.new("GameCam"))
     sc.collection.objects.link(cam)
     cam.data.sensor_fit = "VERTICAL"
@@ -706,20 +720,21 @@ def torso_sheet(groups, tmp):
     cw, ch = 300, 330                 # the crop round the torso (px at 1080p)
     tiles = []
     for (row, cols) in groups:
+      for views in shots:
         line = []
-        for vname, deg in views:
+        for vname, deg, aim in views:
             for (name, objs) in cols:
                 view = bpy.data.collections.new("Shot")
                 sc.collection.children.link(view)
                 for c in bpy.data.collections:
                     c.hide_render = c.name != "Shot"
                 figure(view, objs, (0, 0, 0), deg, "S")
-                target = Vector((0, 0, 1.3))
+                target = Vector((0, 0, aim))
                 d = Vector((0, -1, 0.42)).normalized()
                 cam.location = target + d * 4.0
                 cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
                 lab = label("%s %s, %s" % (row, name, vname), Vector((0, 0.232, -1.0)), 0.02, view, rot=(0, 0, 0), parent=cam)
-                path = os.path.join(tmp, "shot_%d.png" % len(tiles + line))
+                path = os.path.join(tmp, "shot_%d_%d.png" % (len(tiles), len(line)))
                 sc.render.filepath = path
                 bpy.ops.render.render(write_still=True)
                 img = bpy.data.images.load(path)
@@ -735,7 +750,7 @@ def torso_sheet(groups, tmp):
     gap = 12
     th, tw = tiles[0][0].shape[0], tiles[0][0].shape[1]
     H = len(tiles) * th + (len(tiles) + 1) * gap
-    W = len(tiles[0]) * tw + (len(tiles[0]) + 1) * gap
+    W = max(len(l) for l in tiles) * tw + (max(len(l) for l in tiles) + 1) * gap
     sheet = np.zeros((H, W, 4), dtype=np.float32)
     sheet[..., :3] = 0.03
     sheet[..., 3] = 1.0
