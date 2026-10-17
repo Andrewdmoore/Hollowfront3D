@@ -10,10 +10,14 @@ extends SceneTree
 ##                                                  vertex; the skin at the top of the neck takes the face's weights there
 ##                                                  (it tucks inside the faces' neck, so it must move with it)
 ##                                                - gear (weights_from "body") does the same where it carries the body's
-##                                                  own skin (bare arms, hands, the neck), and elsewhere blends the
-##                                                  weights and shape keys of the nearest body vertices facing the same
-##                                                  way, so cloth moves and reshapes with the body under it
-##                                                - headwear (weights_from "") rides the Head bone
+##                                                  own skin (bare arms, hands, the neck) and where it was made from the
+##                                                  body's own surface (the piece's pins: garment vertex -> the body
+##                                                  vertex it came from), and elsewhere blends the weights and shape keys
+##                                                  of the nearest body vertices facing the same way, so cloth moves and
+##                                                  reshapes with the body under it
+##                                                - headwear (weights_from "") rides the Head bone; pauldrons
+##                                                  (weights_from "upper_arms") ride each side's UpperArm bone (with the
+##                                                  body's shape keys)
 ##   data/character_parts.json                    the pieces as parts: slot, name, set, class ("base": the bare body shown
 ##                                                where no gear is worn; "gear": worn by gear items), colors "named"
 ##                                                (CharacterBuilder reads roles from the material names)
@@ -188,6 +192,11 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 		if String(skin.get_bind_name(i)) == "Head":
 			head = i
 	var on_head := String(piece.get("weights_from", "body")) == ""
+	var on_arms := String(piece.get("weights_from", "body")) == "upper_arms"
+	var arm := {}                                    # (+x: the left side)
+	for i in skin.get_bind_count():
+		if String(skin.get_bind_name(i)) in ["LeftUpperArm", "RightUpperArm"]:
+			arm[String(skin.get_bind_name(i))] = i
 	var base := bool(piece.get("base", false))
 	var shapes: Array = [] if on_head else ref.shapes
 	var smesh: Mesh = (src[0] as MeshInstance3D).mesh
@@ -206,6 +215,11 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 		for i in v.size():
 			var k := _key(Vector3(v[i].x, -v[i].z, v[i].y) * 0.01)
 			smooth_n[k] = (smooth_n.get(k, Vector3.ZERO) as Vector3) + Vector3(n[i].x, -n[i].z, n[i].y)
+	# pinned vertices (made from the body's own surface): mesh position -> the body vertex (mesh position) it came from
+	var pins := {}
+	if String(piece.get("pins", "")) != "":
+		for e: Array in JSON.parse_string(FileAccess.get_file_as_string(String(piece.pins))):
+			pins[_key(Vector3(e[0], e[1], e[2]) * 0.01)] = _key(Vector3(e[3], e[4], e[5]) * 0.01)
 	var cache := {}
 	for si in smesh.get_surface_count():
 		var arr := smesh.surface_get_arrays(si)
@@ -238,9 +252,10 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				continue
 			var pk := _key(p)
 			var sn: Vector3 = (smooth_n[pk] as Vector3).normalized()
+			var pinned: Variant = ref.exact.get(pins[pk]) if pins.has(pk) else null
 			if not cache.has(pk):
 				var hit: Variant = ref.exact.get(pk)
-				cache[pk] = [[int(hit), 1.0]] if hit != null else _nearest(ref, p, sn, base)
+				cache[pk] = [[int(hit), 1.0]] if hit != null else [[int(pinned), 1.0]] if pinned != null else _nearest(ref, p, sn, base)
 			var mix: Array = cache[pk]
 			if not cache.has(pk + Vector3i(0, 0, 1 << 30)):
 				cache[pk + Vector3i(0, 0, 1 << 30)] = _under(ref, p, sn) if mix.size() > 1 else []
@@ -250,7 +265,7 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				bones[i * 4] = head
 				weights[i * 4] = 1.0
 				continue
-			if mix.size() == 1:
+			if mix.size() == 1 and pinned == null:         # (the body's own skin: its painted shading; not on cloth)
 				var k: int = mix[0][0]
 				colors[i] = Color(ref.shade[k], ref.shade[k], ref.shade[k])
 			var acc := {}
@@ -285,6 +300,10 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				if j < pairs.size():
 					bones[i * 4 + j] = int(pairs[j][0])
 					weights[i * 4 + j] = float(pairs[j][1]) / sum
+			if on_arms:                     # (rigid on its side's upper arm; the shape keys as the body's under it)
+				for j in 4:
+					bones[i * 4 + j] = int(arm["LeftUpperArm" if p.x > 0.0 else "RightUpperArm"]) if j == 0 else 0
+					weights[i * 4 + j] = 1.0 if j == 0 else 0.0
 		var out := []
 		out.resize(Mesh.ARRAY_MAX)
 		out[Mesh.ARRAY_VERTEX] = verts

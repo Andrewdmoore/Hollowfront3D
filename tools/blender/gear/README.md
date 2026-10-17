@@ -249,8 +249,17 @@ a base layer.
   nothing is worn. The library also makes the skin weights (smooth blends across every joint) and the creator's
   Muscle / Body Fat shape keys (Muscle_Bulk / Muscle_Lean / Fat_Heavy / Fat_Slim), written to
   `assets/gear/clothing/<body>/body_ref.json` for the converter.
-- **Gear over the v2 bodies**: every pack outfit part is subdivided and pushed out of the body (`base_body_lib.fit`)
-  before the details go on; its own pack skin is dropped, and the base body's skin for that region is added wherever
+- **Body-made garments**: the jackets, vests, shirts and trousers of every set (and the Recon Rags whole) are made
+  from the frame's own body surface (`thick_shell` in `build_clothing.py`): the body's polygons offset out along its
+  normals, an outer and a reversed inner skin with a rim along every open edge -- closed and double-sided, following
+  this frame's chest, hips and limbs exactly, never a pack outfit fitted from outside (Frame B's pack jacket had no
+  back; pack trousers folded into shards at the thighs). "Torn" is only small notches along hems and sleeve ends.
+  Each piece's `<id>.pins.json` maps every such vertex to the body vertex it came from, and the converter gives it
+  exactly that vertex's weights and shape keys (the nearest body vertices can be on the other thigh). Scarves, wraps,
+  tape, straps and knee panels are shells too (a band cast round one leg bridges to the other); trouser hems flare
+  over the boots. Pauldrons ride each side's UpperArm bone rigidly (`weights_from: "upper_arms"`).
+- **Gear over the v2 bodies**: the remaining pack outfit parts (boots, the scrubs smock) are subdivided and pushed out
+  of the body (`base_body_lib.fit`) before the details go on; its own pack skin is dropped, and the base body's skin for that region is added wherever
   the piece leaves it showing (`covered`: bare arms, hands, the neck, a strip under every hem), cloth-coloured where it
   shows through a hole in the cloth (`patch_holes`). So every region meets its neighbours with the body's own skin --
   no fillers. verify_creator ray-checks every torso / legs / feet / gloves mix against its neighbours and the faces (no
@@ -288,6 +297,11 @@ godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- ragged res://assets/renders/gear/clothing_ragged_line.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- base res://assets/renders/gear/base_body_check.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- gearfit res://assets/renders/gear/base_body_v2_gearfit.png
+godot --path . --resolution 1280x720 -s res://tools/gear_fit_audit.gd   (every starter set and the ragged line, both frames,
+                                                                    front / side / back / three-quarter: assets/renders/gear/fit_audit/)
+godot --headless --path . -s res://tools/verify_gear_fit.gd [-- <debug_dir>]
+                                                                    (every piece, both frames, rest pose and Idle, 8 views:
+                                                                    holes, inverted faces, spikes, floating pieces)
 godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd          (the bare bodies through 9 clips)
 godot --path . --resolution 1920x1080 -s res://tools/base_body_ingame.gd -- res://assets/renders/gear/base_body_v2_ingame <tag>
                                                                     (in the outpost, day and dusk, game camera + close-ups)
