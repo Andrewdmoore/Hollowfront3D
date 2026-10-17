@@ -14,30 +14,49 @@ extends SceneTree
 ##                                                  vertex it came from), and elsewhere blends the weights of the nearest
 ##                                                  body vertices facing the same way, so cloth moves with the body
 ##                                                - headwear (weights_from "") rides the Head bone; pauldrons
-##                                                  (weights_from "upper_arms") ride each side's UpperArm bone
+##                                                  (weights_from "upper_arms") ride each side's UpperArm bone;
+##                                                  NPC accessories (weights_from "bone:<Bone>") ride that humanoid bone
+##                                                  rigidly; skirts -- coat tails, aprons -- (weights_from
+##                                                  "skirt:<Bone>") ride it at the waistband and take more and more of
+##                                                  the nearest body vertices' weights towards the hem (SKIRT_FOLLOW),
+##                                                  so a thigh swung forward carries the cloth instead of poking through
 ##   data/character_parts.json                    the pieces as parts: slot, name, set, class ("base": the bare body shown
-##                                                where no gear is worn; "gear": worn by gear items), colors "named"
+##                                                where no gear is worn; "gear": worn by gear items; "npc_gear": the named
+##                                                NPCs' own garments and accessories, from assets/gear/npc/manifest.json
+##                                                (tools/blender/gear/build_npc_gear.py): never player loot), colors "named"
 ##                                                (CharacterBuilder reads roles from the material names)
 ## The pieces are modelled in the packs' Blender space (metres, +Z up); a part's mesh space is that x 0.01 with +Z up,
 ## so mesh = (x, -z, y) of the glTF (+Y up) position x 0.01. Run after the GLBs are imported:
 ##   godot --headless --path . --import   then   godot --headless --path . -s res://tools/convert_clothing_parts.gd
 
 const MANIFEST := "res://assets/gear/clothing/manifest.json"
+const NPC_MANIFEST := "res://assets/gear/npc/manifest.json"
 const REF := "res://assets/gear/clothing/%s/body_ref.json"
 const OUT_DIR := "res://assets/characters/clothing"
+const NPC_OUT_DIR := "res://assets/characters/npc"
 const PARTS_JSON := "res://data/character_parts.json"
 const PARTS_DIR := "res://assets/characters/parts"
 ## the spatial grid's cell (mesh units: 3 cm) for the nearest-vertex searches
 const CELL := 0.0003
 ## how many body vertices a gear vertex blends
 const NEAREST := 6
+## how much of the legs' weights a skirt's hem takes (0 at its waistband)
+const SKIRT_FOLLOW := 0.85
+## a skirt's weights are sampled on a grid this fine (mesh units: 5 cm), the same for its outer and inner skins and for
+## the whole of a small detail on it (a pocket, a stain), so the cloth bends as one
+const SKIRT_GRID := 0.0005
 
 
 func _initialize() -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	var npc_ids := []
+	if FileAccess.file_exists(NPC_MANIFEST):
+		var npc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NPC_MANIFEST))
+		npc_ids = npc.pieces.keys()
+		man.pieces.merge(npc.pieces)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PARTS_JSON))
 	for id in data.parts.keys():                        # earlier conversions
-		if String(data.parts[id].get("class", "")) in ["base", "gear"]:
+		if String(data.parts[id].get("class", "")) in ["base", "gear", "npc_gear"]:
 			data.parts.erase(id)
 	var refs := {}
 	var failed := 0
@@ -50,13 +69,13 @@ func _initialize() -> void:
 		if not refs.has(body):
 			refs[body] = _body_ref(data, body)
 		var mi := _convert(id, piece, refs[body])
-		var path := "%s/%s/%s.scn" % [OUT_DIR, body, id]
+		var path := "%s/%s/%s.scn" % [OUT_DIR if not id in npc_ids else NPC_OUT_DIR, body, id]
 		if mi == null or not _save(mi, path):
 			failed += 1
 			continue
 		data.parts[id] = {"body": body, "slot": slot, "name": piece.name, "set": piece.set,
-			"class": "base" if piece.set == "base" else "gear", "colors": "named", "scene": path, "source": piece.glb}
-	data._about = String(data._about).split(" Clothing:")[0] + " Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); one neutral body per frame (no shape keys)."
+			"class": "base" if piece.set == "base" else "npc_gear" if id in npc_ids else "gear", "colors": "named", "scene": path, "source": piece.glb}
+	data._about = String(data._about).split(" Clothing:")[0] + " Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line; class npc_gear: the named NPCs' own garments and accessories, slot accessory: CharacterAppearance.accessories) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); one neutral body per frame (no shape keys)."
 	var f := FileAccess.open(PARTS_JSON, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
@@ -185,12 +204,29 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 			head = i
 	var on_head := String(piece.get("weights_from", "body")) == ""
 	var on_arms := String(piece.get("weights_from", "body")) == "upper_arms"
+	var rigid := -1                                  # (an accessory's bone: "bone:<Bone>" / "skirt:<Bone>")
+	var skirt := String(piece.get("weights_from", "")).begins_with("skirt:")
+	if String(piece.get("weights_from", "")).begins_with("bone:") or skirt:
+		var want := String(piece.weights_from).get_slice(":", 1)
+		for i in skin.get_bind_count():
+			if String(skin.get_bind_name(i)) == want:
+				rigid = i
+		if rigid < 0:
+			push_error("%s: no bone %s in the skin" % [id, want])
+			scene.free()
+			return null
 	var arm := {}                                    # (+x: the left side)
 	for i in skin.get_bind_count():
 		if String(skin.get_bind_name(i)) in ["LeftUpperArm", "RightUpperArm"]:
 			arm[String(skin.get_bind_name(i))] = i
 	var base := bool(piece.get("base", false))
 	var smesh: Mesh = (src[0] as MeshInstance3D).mesh
+	var z_top := -INF                                # (a skirt's waistband and hem heights, mesh space: +Z up)
+	var z_bot := INF
+	for si in smesh.get_surface_count():
+		for q: Vector3 in smesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+			z_top = maxf(z_top, q.y * 0.01)
+			z_bot = minf(z_bot, q.y * 0.01)
 	var mesh := ArrayMesh.new()
 	var off := 0                                     # (vertices of the body this piece doesn't sit on: none expected)
 	# the flat-shaded GLB splits a corner per face: its smooth normal (all faces there) and one answer per position, so
@@ -230,17 +266,26 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 			verts[i] = p
 			norms[i] = nn
 			colors[i] = Color.WHITE
-			if on_head:
-				bones[i * 4] = head
+			if on_head or (rigid >= 0 and not skirt):
+				bones[i * 4] = head if on_head else rigid
 				weights[i * 4] = 1.0
 				continue
 			var pk := _key(p)
 			var sn: Vector3 = (smooth_n[pk] as Vector3).normalized()
+			var sp := p                         # (where a skirt vertex samples its weights: its grid point)
+			if skirt:
+				sp = (p / SKIRT_GRID).round() * SKIRT_GRID
+				pk = _key(sp)
+				sn = Vector3.ZERO
 			var pinned: Variant = ref.exact.get(pins[pk]) if pins.has(pk) else null
 			if not cache.has(pk):
 				var hit: Variant = ref.exact.get(pk)
-				cache[pk] = [[int(hit), 1.0]] if hit != null else [[int(pinned), 1.0]] if pinned != null else _nearest(ref, p, sn, base)
+				cache[pk] = [[int(hit), 1.0]] if hit != null else [[int(pinned), 1.0]] if pinned != null else _nearest(ref, sp, sn, base)
 			var mix: Array = cache[pk]
+			if mix.is_empty() and skirt:                # (out of reach of the body: rigid on the skirt's bone)
+				bones[i * 4] = rigid
+				weights[i * 4] = 1.0
+				continue
 			if mix.is_empty():
 				off += 1
 				bones[i * 4] = head
@@ -250,9 +295,13 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				var k: int = mix[0][0]
 				colors[i] = Color(ref.shade[k], ref.shade[k], ref.shade[k])
 			var acc := {}
+			var follow := 1.0
+			if skirt:                       # (the waistband on its bone, the hem with the legs)
+				follow = SKIRT_FOLLOW * clampf((z_top - p.z) / maxf(z_top - z_bot, 1e-4), 0.0, 1.0)
+				acc[rigid] = 1.0 - follow
 			for kw: Array in mix:
 				var k: int = kw[0]
-				var w: float = kw[1]
+				var w: float = kw[1] * follow
 				for j in 4:
 					var bw: float = ref.weights[k * 4 + j]
 					if bw > 0.0:
@@ -347,7 +396,7 @@ func _save(root: Node, path: String) -> bool:
 	root.free()
 	var err := ResourceSaver.save(ps, path, ResourceSaver.FLAG_BUNDLE_RESOURCES | ResourceSaver.FLAG_COMPRESS)
 	var outside := Array(ResourceLoader.get_dependencies(path)).filter(func(d: String) -> bool:
-		return d.to_lower().contains("assets/packs") or d.contains(".godot/") or d.contains("assets/gear/clothing"))
+		return d.to_lower().contains("assets/packs") or d.contains(".godot/") or d.contains("assets/gear/clothing") or d.contains("assets/gear/npc"))
 	if err != OK or not outside.is_empty():
 		push_error("%s: err %d, outside deps %s" % [path, err, outside])
 		return false

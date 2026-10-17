@@ -552,18 +552,24 @@ def ragged_set(rig):
     publish(rig, "ragged_head", "headwear", "Dented Scrap Helmet", "ragged", C.build("ragged_head", {}, extra))
 
 
-for body in ("masculine", "feminine"):
-    BODY[body] = BL.Body(BL.Frame(body))          # (resets the scene)
-    rig = C.Rig(body)
-    rig.part("Casual", "Body")           # (the first import also reads the bones)
-    base_set(rig)
-    soldier_set(rig)
-    corpsman_set(rig)
-    operator_set(rig)
-    ragged_set(rig)
-os.makedirs(C.OUT_DIR, exist_ok=True)
-with open(os.path.join(C.OUT_DIR, "manifest.json"), "w") as f:
-    json.dump({"_about": "Clothing pieces built by tools/blender/gear/build_clothing.py (pack character space): the v2 bare "
-               "base bodies and the gear refitted to them; tools/convert_clothing_parts.gd turns them into character parts "
-               "(weights_from \"body\": the frame's body_ref.json).", "pieces": pieces}, f, indent="\t")
-print("[clothing] %d pieces -> %s" % (len(pieces), C.OUT_DIR))
+def main():
+    for body in ("masculine", "feminine"):
+        BODY[body] = BL.Body(BL.Frame(body))          # (resets the scene)
+        rig = C.Rig(body)
+        rig.part("Casual", "Body")           # (the first import also reads the bones)
+        base_set(rig)
+        soldier_set(rig)
+        corpsman_set(rig)
+        operator_set(rig)
+        ragged_set(rig)
+    os.makedirs(C.OUT_DIR, exist_ok=True)
+    with open(os.path.join(C.OUT_DIR, "manifest.json"), "w") as f:
+        json.dump({"_about": "Clothing pieces built by tools/blender/gear/build_clothing.py (pack character space): the v2 bare "
+                   "base bodies and the gear refitted to them; tools/convert_clothing_parts.gd turns them into character parts "
+                   "(weights_from \"body\": the frame's body_ref.json).", "pieces": pieces}, f, indent="\t")
+    print("[clothing] %d pieces -> %s" % (len(pieces), C.OUT_DIR))
+
+
+# (tools/blender/gear/build_npc_gear.py imports this file for its garment helpers)
+if __name__ == "__main__":
+    main()

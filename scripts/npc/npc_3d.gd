@@ -4,7 +4,10 @@ extends Node3D
 ## waves the first time the player walks up, F or a right-click opens its dialogue (Interaction / DialogueBox).
 ## Built by NpcSpawner from data/npc_roster.cfg; the node's own -Z is the NPC's resting facing.
 ## Roster pose="sit": the NPC sits (SitPoseModifier; the spawn empty is on the seat) and keeps facing its table
-## instead of turning to the player.
+## instead of turning to the player. Roster stance (NpcPoseModifier: "tablet", "hand_on_hip"): a signature stance over
+## the idle. Roster cast_emitter (a class id): that class's cast emitter prop on the model (Iri wears the Corpsman's
+## nanite bracer). The look itself -- face, hair, colours, the NPC's own garments and accessories -- is the roster
+## appearance (CharacterBuilder).
 ## A friendly target for support abilities: it has health (it never takes damage today, but heals restore it, so a
 ## Corpsman can practise on the station's people), takes absorb shields, and is in the "allies" group with the
 ## party members to come.
@@ -17,6 +20,7 @@ var display_name := ""
 var role := "npc"
 var idle_animation := "Idle"
 var pose := "stand"
+var stance := ""
 var interact_range := 3.0
 ## Dialogue closes by itself beyond this distance.
 var conversation_range := 5.0
@@ -42,6 +46,7 @@ func setup(id: String) -> bool:
 	role = String(CharacterCatalog.get_value(id, "role", "npc"))
 	idle_animation = String(CharacterCatalog.get_value(id, "idle_animation", "Idle"))
 	pose = String(CharacterCatalog.get_value(id, "pose", "stand"))
+	stance = String(CharacterCatalog.get_value(id, "stance", ""))
 	var model := CharacterCatalog.instantiate_for(id)
 	if model == null:
 		return false
@@ -54,6 +59,11 @@ func setup(id: String) -> bool:
 	var held := String(CharacterCatalog.get_value(id, "held_item", ""))
 	if held != "":
 		CharacterCatalog.attach_held_item(model, held)
+	var emitter := String(CharacterCatalog.get_value(id, "cast_emitter", ""))
+	if emitter != "":
+		var settings: Dictionary = PlayerStats.class_table().get(emitter, {}).get("cast_emitter", {})
+		if not settings.is_empty():
+			GearCatalog.attach_prop(model, settings, "CastEmitter")
 	_anim = AnimationPlayer.new()
 	_anim.name = "AnimationPlayer"
 	_visual.add_child(_anim)
@@ -68,6 +78,11 @@ func setup(id: String) -> bool:
 		sit.name = "SitPose"
 		sit.anchor = self
 		model.get_node("%GeneralSkeleton").add_child(sit)
+	elif stance in NpcPoseModifier.STANCES:
+		var sp := NpcPoseModifier.new()
+		sp.name = "Stance"
+		sp.stance = stance
+		model.get_node("%GeneralSkeleton").add_child(sp)
 
 	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	var body := StaticBody3D.new()

@@ -307,6 +307,50 @@ godot --path . --resolution 1920x1080 -s res://tools/base_body_ingame.gd -- res:
 blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, a review sheet)
 ```
 
+## NPC gear (the named NPCs' own looks)
+
+Each named NPC is a creator look (face type, hair, facial hair, brows, details, colours; no mouth) wearing their own
+NPC gear: part class `npc_gear`, never a catalog item, never loot, never offered by the creator. `build_npc_gear.py`
+builds it on the NPC's frame the way `build_clothing.py` builds clothing (it imports that file's helpers):
+
+- **Garments** (slots `torso` / `legs`): technician jacket, warden coat, field-medic coat, recon shirt, fishing vest,
+  blouse with apron bib, bar vest, layered trader coat and each NPC's trousers. They are `thick_shell`s of the body's
+  own polygons, closed and pinned, and take the body's weights like the starter sets. Boots come from the gear sets.
+- **Accessories** (slot `accessory`, `CharacterAppearance.accessories`, NPC looks only): rigid pieces skinned to one
+  SkeletonProfileHumanoid bone (`weights_from: "bone:<Bone>"`), so they ride that bone on any body with the profile.
+  Head pieces are fitted to the NPC's own face and hair GLBs. Body pieces are fitted to the frame's cross-sections
+  (support distances: belts, holsters, pouches, packs, rifles).
+- **Skirts** (coat tails, aprons; `"skirt:<Bone>"`): on the Hips at the waistband, taking more of the nearest leg
+  weights towards the hem (`SKIRT_FOLLOW`). A thigh swung forward in an idle then carries the cloth instead of poking
+  through. Weights are sampled on a 5 cm grid, so the outer skin, the inner skin and small details on them bend as one.
+- `data/npc_roster.cfg` holds each full look (`appearance` with `accessories`), plus an optional `stance`
+  (`scripts/npc/npc_pose_modifier.gd`: `tablet`, `hand_on_hip`) and `cast_emitter` (a class whose emitter prop the
+  NPC wears: Iri has the Corpsman's nanite bracer).
+
+| NPC | Frame | Garments | Accessories (bone) | Silhouette |
+|---|---|---|---|---|
+| Tech-Adept Mira Sennit | B | technician jacket (hi-vis bands), work trousers | headset with boom mic (Head), tool belt with pouches and wrench (Hips), data tablet (LeftHand) | headset cups, tablet held up (`tablet` stance) |
+| Warden Kael Drauggr | A | warden coat with chest plate and gorget, armoured trousers | three-lame pauldron (LeftShoulder), gun belt and holstered sidearm (Hips) | one huge shoulder |
+| Lifewright Iri Calloway | B | field-medic coat with a green-cross armband, scrub trousers | coat tails to the knee (Hips, skirt), med pouch (Hips); nanite bracer | long open coat, ponytail |
+| Deadeye Cyrus Vane | A | recon shirt with chest rig, trousers with thigh straps | long rifle slung across the back (UpperChest), targeting visor (Head) | barrel over the left shoulder, hand on hip |
+| Pip | A | shirt under a patched fishing vest with lures, patched trousers | battered cap (Head), fishing rod (UpperChest), wicker creel (Hips) | rod tip far over the right shoulder, cap |
+| Old Tamsin | B | blouse with rolled sleeves and apron bib, trousers | apron skirt (Hips, skirt), ladle (Hips), bun (Head; Hair* takes the hair colour) | bun on the crown, long apron |
+| Barkeep Hollis Crane | A | shirt with rolled sleeves under a bar vest, trousers | bar towel over the right shoulder (UpperChest), dark half apron (Hips, skirt) | top knot, towel, half apron |
+| Trader Sol | B | layered trader coat with scarf and sash, trousers | coat tails (Hips, skirt), goggles pushed up (Head), frame pack with wares (UpperChest) | towering pack, poles, lantern |
+
+```
+blender -b --factory-startup --python tools/blender/gear/build_npc_gear.py [-- mira kael ...]
+godot --headless --path . --import
+godot --headless --path . -s res://tools/convert_clothing_parts.gd
+godot --path . --resolution 1920x1080 -s res://tools/npc_renders.gd     (assets/renders/npcs/: lineup, silhouettes,
+                                                                    turnarounds, face close-ups)
+godot --path . --resolution 1920x1080 -s res://tools/verify_npcs.gd [-- res://assets/renders/npcs/ingame]
+```
+
+`verify_npcs` checks each look against the roster: no mouth, the NPC's own garments, every accessory on its bone (a
+bone both frames have), the stances and the bracer. It also renders flat-black silhouettes from the front and the side
+and requires every pair to differ in at least 15% of their combined outline.
+
 ## Item icons
 
 Every catalog item with a model gets a 64 x 64 inventory icon per rarity: `assets/icons/gear/<id>_<tier>.png`. Each one

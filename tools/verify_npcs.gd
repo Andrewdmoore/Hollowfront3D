@@ -6,8 +6,18 @@ extends SceneTree
 ## Then the mouse (free cursor, WoW-style): left-click on the NPC selects it (friendly target frame), right-click
 ## talks to it. Then the Wanted Board terminal: F opens the placeholder panel, walking away closes it, right-click
 ## opens it too.
+## Before that, the named NPCs' looks (_looks): each built from the roster's full appearance (the creator's head pieces,
+## no mouth anywhere, its own NPC gear -- class npc_gear, never player loot -- and accessories), every accessory skinned
+## to the humanoid bone its manifest names (bones both frames have: they carry over to other bodies), the stances (Mira
+## holds her tablet up, Cyrus's hand is on his hip), Iri's nanite bracer, and every silhouette distinct: flat black
+## renders from the front and the side, compared pair by pair (windowed runs only).
 
 const ORDER := ["NPC_Mira", "NPC_Pip", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Tamsin", "NPC_Vendor"]
+## The named NPCs with their own looks
+const NAMED := ["NPC_Mira", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Pip", "NPC_Tamsin", "NPC_Bartender", "NPC_Vendor"]
+const NPC_MANIFEST := "res://assets/gear/npc/manifest.json"
+## Two silhouettes differ in at least this share of their combined outline (front + side)
+const SILHOUETTE_DIFF := 0.15
 
 var _shot_dir := ""
 var _all_ok := true
@@ -38,6 +48,7 @@ func _run() -> void:
 	var outpost := scene.get_node("Outpost")
 	var hub := Interaction.instance()
 	print("[npcs] spawned=%d %s" % [spawner.spawned.size(), spawner.spawned.keys()])
+	await _looks(spawner)
 
 	for id in ORDER:
 		var npc: Npc3D = spawner.spawned.get(id)
@@ -64,8 +75,8 @@ func _run() -> void:
 				held_txt = "%s@%s(off %.3fm)" % [held_id, att.bone_name, off]
 			else:
 				held_txt = "MISSING " + held_id
-		if _shot_dir != "" and held_id != "":
-			await _closeup(scene, npc, "npc_%s_%s" % [id.trim_prefix("NPC_").to_lower(), held_id])
+		if _shot_dir != "":                  # (each NPC where it stands in the outpost, in the game's light)
+			await _closeup(scene, npc, "npc_%s%s" % [id.trim_prefix("NPC_").to_lower(), ("_" + held_id) if held_id != "" else ""])
 		# walk up: stand 2 m from the NPC (front if free, else a side / behind), camera looking at it
 		var fwd := _free_dir(scene, npc, player, 2.0)
 		player.global_position = npc.global_position + fwd * 2.0 + Vector3.UP * 0.05
@@ -182,7 +193,178 @@ func _run() -> void:
 		print("[board] NPC_WantedBoard %s | opened=%s closed_on_walk_away=%s right-click opens=%s" % ["OK" if board_ok else "FAIL", opened, closed, clicked])
 	print("[npcs] all ok: ", _all_ok)
 	QuestLog.instance().reset()
-	quit()
+	quit(0 if _all_ok else 1)
+
+
+## The named NPCs' looks (see the file doc).
+func _looks(spawner: NpcSpawner) -> void:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NPC_MANIFEST)).pieces
+	var bodies := {}
+	for b in CharacterParts.body_types():
+		var m := (load(CharacterParts.body_scene(b)) as PackedScene).instantiate()
+		var sk := m.get_node("%GeneralSkeleton") as Skeleton3D
+		var names := []
+		for i in sk.get_bone_count():
+			names.append(sk.get_bone_name(i))
+		bodies[b] = names
+		m.free()
+	for id: String in NAMED:
+		var npc: Npc3D = spawner.spawned.get(id)
+		if npc == null:
+			_fail("%s not spawned" % id)
+			continue
+		var model: Node3D = npc.get_node("Visual/Model")
+		var look: Variant = CharacterCatalog.get_value(id, "appearance")
+		var app := CharacterBuilder.appearance_of(model)
+		var problems := []
+		if not look is Dictionary or app == null or not app.equals(CharacterAppearance.from_dict(look)) or String(CharacterCatalog.get_value(id, "model", "")) != "":
+			problems.append("not built from its roster appearance")
+		elif not app.is_valid(["player", "npc_only", "gear", "npc_gear"]):
+			problems.append("invalid look")
+		else:
+			for slot in ["torso", "legs"]:
+				if String(CharacterParts.part(String(app.get(slot))).get("class")) != "npc_gear":
+					problems.append("%s isn't its own NPC gear" % slot)
+			if app.accessories.is_empty():
+				problems.append("no accessories")
+		# no mouth on any piece
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var mat := mi.mesh.surface_get_material(i)
+				if mat and (mat.resource_name.begins_with("Mouth") or mat.resource_name.begins_with("Lip")):
+					problems.append("a mouth on %s" % mi.name)
+		# accessories: shown, skinned to their bone only, a bone both frames have
+		var accs := []
+		for acc_id: String in (app.accessories if app else []):
+			var node := model.get_node("%GeneralSkeleton").get_node_or_null("Acc_" + acc_id) as MeshInstance3D
+			var wf := String(man.get(acc_id, {}).get("weights_from", ""))
+			var bone := wf.get_slice(":", 1)
+			if node == null or not node.visible or not (wf.begins_with("bone:") or wf.begins_with("skirt:")):
+				problems.append("%s missing / not a bone accessory" % acc_id)
+				continue
+			var rigid := _rigid_on(node, bone, wf.begins_with("skirt:"))
+			var both := true
+			for names: Array in bodies.values():
+				both = both and bone in names
+			if not rigid or not both:
+				problems.append("%s not riding %s (rigid %s, on both frames %s)" % [acc_id, bone, rigid, both])
+			accs.append("%s@%s" % [acc_id.trim_prefix(app.body_type.left(1) + "_npc_"), bone])
+		# stance / bracer
+		var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+		await sk.skeleton_updated
+		var hips := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hips")).origin
+		var hand := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin
+		var extra := ""
+		match id:
+			"NPC_Mira":
+				extra = "tablet held up (hand %.2f m over the hips)" % (hand.y - hips.y)
+				if sk.get_node_or_null("Stance") == null or hand.y - hips.y < 0.2:
+					problems.append("the tablet isn't held up")
+			"NPC_Cyrus":
+				extra = "hand on hip (%.2f m from the hips)" % hand.distance_to(hips)
+				if sk.get_node_or_null("Stance") == null or hand.distance_to(hips) > 0.35:
+					problems.append("the hand isn't on the hip")
+			"NPC_Iri":
+				var em := model.find_child("CastEmitter", true, false) as BoneAttachment3D
+				extra = "bracer on %s" % (em.bone_name if em else "-")
+				if em == null or em.bone_name != "LeftLowerArm":
+					problems.append("no nanite bracer")
+		var ok := problems.is_empty()
+		_all_ok = _all_ok and ok
+		print("[look] %s %s | %s %s | %s %s" % [id, "OK" if ok else "FAIL", app.body_type if app else "-", accs, extra, problems if not ok else ""])
+	# silhouettes (windowed only: headless renders nothing)
+	if DisplayServer.get_name() == "headless":
+		print("[look] silhouettes: skipped (headless)")
+		return
+	var masks := {}
+	for id: String in NAMED:
+		masks[id] = await _silhouette(spawner.spawned[id])
+	var worst := [1.0, ""]
+	for i in NAMED.size():
+		for j in range(i + 1, NAMED.size()):
+			var a: PackedByteArray = masks[NAMED[i]]
+			var b: PackedByteArray = masks[NAMED[j]]
+			var both := 0
+			var either := 0
+			for k in a.size():
+				both += int(a[k] == 1 and b[k] == 1)
+				either += int(a[k] == 1 or b[k] == 1)
+			var diff := 1.0 - float(both) / maxf(either, 1.0)
+			print("[look]   silhouette %s / %s differ %.0f%%" % [NAMED[i], NAMED[j], diff * 100.0])
+			if diff < worst[0]:
+				worst = [diff, "%s / %s" % [NAMED[i], NAMED[j]]]
+	var sil_ok: bool = worst[0] >= SILHOUETTE_DIFF
+	_all_ok = _all_ok and sil_ok
+	print("[look] silhouettes %s: the closest pair (%s) still differs in %.0f%% of their outlines (>= %.0f%%)" % [
+		"OK" if sil_ok else "FAIL", worst[1], worst[0] * 100.0, SILHOUETTE_DIFF * 100.0])
+
+
+## Every vertex of an accessory on `bone` alone (a skirt: its waistband at least).
+func _rigid_on(mi: MeshInstance3D, bone: String, skirt: bool) -> bool:
+	var top := -INF
+	var on_top := true
+	var all_on := true
+	for si in mi.mesh.get_surface_count():
+		for q: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+			top = maxf(top, q.z)
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bi: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var bw: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		for i in v.size():
+			var on := String(mi.skin.get_bind_name(bi[i * 4])) == bone and bw[i * 4] > 0.999
+			all_on = all_on and on
+			if v[i].z > top - 1e-5:
+				on_top = on_top and String(mi.skin.get_bind_name(bi[i * 4])) == bone and bw[i * 4] > 0.95
+	return on_top if skirt else all_on
+
+
+## A flat black mask of the NPC from the front and the side (64 x 112 each), in its idle.
+func _silhouette(npc: Npc3D) -> PackedByteArray:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(64, 112)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.WHITE
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	root.add_child(vp)
+	var copy := Npc3D.new()
+	copy.setup(npc.npc_id)
+	for l in ["Name", "Hint", "QuestMarker"]:
+		(copy.get_node(l) as Node3D).visible = false
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	vp.add_child(copy)
+	for mi: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = black
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.6
+	vp.add_child(cam)
+	var out := PackedByteArray()
+	for view in [0.0, PI * 0.5]:
+		copy.get_node("Visual").rotation.y = view
+		cam.look_at_from_position(Vector3(0, 1.15, -6), Vector3(0, 1.15, 0))
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		for y in img.get_height():
+			for x in img.get_width():
+				out.append(1 if img.get_pixel(x, y).r < 0.5 else 0)
+	for mi: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = null
+	copy.queue_free()
+	await process_frame
+	vp.queue_free()
+	await process_frame
+	return out
 
 
 ## First direction (front, left, right, back of the NPC) where a player capsule fits on a floor at `dist`.

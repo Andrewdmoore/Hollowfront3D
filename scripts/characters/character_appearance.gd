@@ -8,6 +8,8 @@ extends Resource
 ## (to_dict / from_dict) so it can move to an online store (Nakama) unchanged; CharacterBuilder turns it into a model.
 ## from_dict also reads the looks saved before heads were split into pieces (an old outfit head id -> its pieces), and
 ## drops the height / build / muscle / body fat a look saved while the creator had body sliders (SLIDER_KEYS).
+## NPC looks also carry accessories: their own rigid pieces (part class "npc_gear", slot "accessory": headsets, belts,
+## slung rifles, packs...), each skinned to one humanoid bone; players never have any (saved only when there are some).
 
 const SKIN_TONES: Array[Color] = [Color(1.0, 0.86, 0.74), Color(0.96, 0.78, 0.62), Color(0.87, 0.66, 0.5), Color(0.74, 0.53, 0.38),
 	Color(0.58, 0.4, 0.28), Color(0.42, 0.28, 0.19), Color(0.3, 0.2, 0.14)]
@@ -45,6 +47,8 @@ const SLIDER_KEYS: Array[String] = ["height", "build", "muscle", "body_fat"]
 ## Gear overlays (pauldrons, gloves): always "" in a look; gear fills them (CharacterGear).
 @export var shoulders := ""
 @export var hands := ""
+## NPC looks only: accessory part ids (slot "accessory"), shown as well as every slot's part.
+@export var accessories: Array[String] = []
 ## Alpha 0 keeps the part's own skin / hair / eye colour.
 @export var skin_tone := Color(1, 1, 1, 0)
 @export var hair_color := Color(1, 1, 1, 0)
@@ -65,14 +69,15 @@ static func default_for(body: String) -> CharacterAppearance:
 	return from_outfit(body, CharacterParts.template_outfit(body), false).dress_base()
 
 
-## A player look: the base layer (undersuit, basic boots) in the body slots, no back part -- clothing is gear now. Also
-## migrates a look saved when the creator offered outfits. Returns itself.
+## A player look: the base layer (undersuit, basic boots) in the body slots, no back part -- clothing is gear now -- and
+## no NPC accessories. Also migrates a look saved when the creator offered outfits. Returns itself.
 func dress_base() -> CharacterAppearance:
 	for slot in CharacterParts.BASE_SLOTS:
 		set(slot, CharacterParts.base_part(body_type, slot))
 	back = ""
 	shoulders = ""
 	hands = ""
+	accessories.clear()
 	return self
 
 
@@ -152,6 +157,10 @@ func is_valid(classes: Array = ["player"]) -> bool:
 			return false
 		if p.has("face") and String(p.face) != head:
 			return false
+	for id in accessories:
+		var p := CharacterParts.part(id)
+		if p.is_empty() or p.body != body_type or p.slot != "accessory" or not classes.has(p.class):
+			return false
 	return true
 
 
@@ -160,6 +169,7 @@ func part_ids() -> Array[String]:
 	for slot in CharacterParts.SLOTS:
 		if String(get(slot)) != "":
 			out.append(String(get(slot)))
+	out.append_array(accessories)
 	return out
 
 
@@ -170,6 +180,8 @@ func to_dict() -> Dictionary:
 	for k in COLOR_FIELDS:
 		var c: Color = get(k)
 		d[k] = [c.r, c.g, c.b, c.a]
+	if not accessories.is_empty():
+		d["accessories"] = accessories.duplicate()
 	return d
 
 
@@ -186,6 +198,8 @@ static func from_dict(d: Dictionary) -> CharacterAppearance:
 	for k in COLOR_FIELDS:
 		var c: Array = d.get(k, [1, 1, 1, 0])
 		a.set(k, Color(c[0], c[1], c[2], c[3] if c.size() > 3 else 1.0))
+	for id: Variant in d.get("accessories", []):
+		a.accessories.append(String(id))
 	return a                                   # (any saved SLIDER_KEYS are dropped: the neutral body)
 
 

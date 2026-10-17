@@ -3,7 +3,8 @@ extends RefCounted
 ## Builds a character model from a CharacterAppearance: the body type's skeleton scene (assets/characters/bodies/,
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
 ## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
-## and the outfit; CharacterParts) and RelaxedHands (free hands' fingers gently curled); every body is its frame's
+## and the outfit; CharacterParts), one "Acc_<id>" per accessory (an NPC look's rigid pieces, each skinned to one
+## humanoid bone) and RelaxedHands (free hands' fingers gently curled); every body is its frame's
 ## neutral one (no body sliders, no shape keys). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
 ## role comes from the colour's name:
@@ -102,8 +103,13 @@ static func apply_colors(model: Node3D) -> void:
 		"primary": app.outfit_primary, "secondary": app.outfit_secondary, "accent": app.outfit_accent,
 	}
 	var tiers: Dictionary = model.get_meta(&"layers", {}).get("tiers", {})
+	var nodes := {}
 	for slot in CharacterParts.SLOTS:
-		var p := _part_node(model, slot)
+		nodes[slot] = _part_node(model, slot)
+	for p in accessory_nodes(model):
+		nodes[p.name] = p
+	for slot: String in nodes:
+		var p: MeshInstance3D = nodes[slot]
 		if p == null:
 			continue
 		var tier := String(tiers.get(slot, "standard_issue"))
@@ -206,6 +212,29 @@ static func _sync_parts(model: Node3D) -> void:
 				cur.owner = model
 		if cur:
 			cur.visible = visible
+	# the accessories: one part each, kept in step with the look
+	for old in accessory_nodes(model):
+		if not String(old.get_meta(&"part_id", "")) in app.accessories:
+			sk.remove_child(old)
+			old.free()
+	for id in app.accessories:
+		if sk.get_node_or_null("Acc_" + id) == null:
+			var acc := _make_part(id)
+			if acc:
+				acc.name = "Acc_" + id
+				sk.add_child(acc)
+				acc.owner = model
+
+
+## The accessory parts on a model (Acc_<id>), in the look's order.
+static func accessory_nodes(model: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var sk := model.get_node_or_null("%GeneralSkeleton")
+	if sk:
+		for c in sk.get_children():
+			if c is MeshInstance3D and String(c.name).begins_with("Acc_"):
+				out.append(c)
+	return out
 
 
 static func _part_node(model: Node3D, slot: String) -> MeshInstance3D:

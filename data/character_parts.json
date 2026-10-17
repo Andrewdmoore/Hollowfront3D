@@ -1,5 +1,5 @@
 {
-	"_about": "Character creator parts, written by tools/convert_character_parts.gd from the Quaternius packs (assets/packs/, not in git; source paths are a record only, the game never reads them). body_types: skeleton scene per body type. outfits: every outfit of both packs with its class (player: the creator offers it; npc_only: NPC appearances only; excluded: fantasy / medieval, never converted) and why. parts: the converted parts (id -> body, slot, outfit, class, scene). extras: pack files that aren't outfits. Appearance: faces, hair, facial hair, brows, scars, eyewear, face paint, piercings and headwear come from the appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd); the packs' outfit heads are split into those pieces (legacy_heads maps the old head ids). Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); one neutral body per frame (no shape keys).",
+	"_about": "Character creator parts, written by tools/convert_character_parts.gd from the Quaternius packs (assets/packs/, not in git; source paths are a record only, the game never reads them). body_types: skeleton scene per body type. outfits: every outfit of both packs with its class (player: the creator offers it; npc_only: NPC appearances only; excluded: fantasy / medieval, never converted) and why. parts: the converted parts (id -> body, slot, outfit, class, scene). extras: pack files that aren't outfits. Appearance: faces, hair, facial hair, brows, scars, eyewear, face paint, piercings and headwear come from the appearance library (tools/blender/gear/build_appearance.py -> tools/convert_appearance_parts.gd); the packs' outfit heads are split into those pieces (legacy_heads maps the old head ids). Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line; class npc_gear: the named NPCs' own garments and accessories, slot accessory: CharacterAppearance.accessories) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); one neutral body per frame (no shape keys).",
 	"body_types": {
 		"feminine": {
 			"display_name": "Frame B",
@@ -1152,6 +1152,196 @@
 			"slot": "headwear",
 			"source": "res://assets/gear/appearance/feminine/f_headwear_worker_hardhat.glb",
 			"style": "worker_hardhat"
+		},
+		"f_npc_iri_coat": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Field-Medic Coat",
+			"scene": "res://assets/characters/npc/feminine/f_npc_iri_coat.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/feminine/npc_iri_coat.glb"
+		},
+		"f_npc_iri_coat_tails": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Field-Medic Coat (tails)",
+			"scene": "res://assets/characters/npc/feminine/f_npc_iri_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_iri_coat_tails.glb"
+		},
+		"f_npc_iri_medpouch": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Med Pouch",
+			"scene": "res://assets/characters/npc/feminine/f_npc_iri_medpouch.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_iri_medpouch.glb"
+		},
+		"f_npc_iri_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Scrub Trousers",
+			"scene": "res://assets/characters/npc/feminine/f_npc_iri_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/feminine/npc_iri_trousers.glb"
+		},
+		"f_npc_mira_headset": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Comms Headset",
+			"scene": "res://assets/characters/npc/feminine/f_npc_mira_headset.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_mira_headset.glb"
+		},
+		"f_npc_mira_jacket": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Technician Jacket",
+			"scene": "res://assets/characters/npc/feminine/f_npc_mira_jacket.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/feminine/npc_mira_jacket.glb"
+		},
+		"f_npc_mira_tablet": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Data Tablet",
+			"scene": "res://assets/characters/npc/feminine/f_npc_mira_tablet.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_mira_tablet.glb"
+		},
+		"f_npc_mira_toolbelt": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Belt",
+			"scene": "res://assets/characters/npc/feminine/f_npc_mira_toolbelt.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_mira_toolbelt.glb"
+		},
+		"f_npc_mira_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Work Trousers",
+			"scene": "res://assets/characters/npc/feminine/f_npc_mira_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/feminine/npc_mira_trousers.glb"
+		},
+		"f_npc_sol_coat": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Layered Trader Coat",
+			"scene": "res://assets/characters/npc/feminine/f_npc_sol_coat.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/feminine/npc_sol_coat.glb"
+		},
+		"f_npc_sol_coat_tails": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Layered Trader Coat (tails)",
+			"scene": "res://assets/characters/npc/feminine/f_npc_sol_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_sol_coat_tails.glb"
+		},
+		"f_npc_sol_goggles": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Pushed-Up Goggles",
+			"scene": "res://assets/characters/npc/feminine/f_npc_sol_goggles.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_sol_goggles.glb"
+		},
+		"f_npc_sol_pack": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Trader's Frame Pack",
+			"scene": "res://assets/characters/npc/feminine/f_npc_sol_pack.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_sol_pack.glb"
+		},
+		"f_npc_sol_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Trader Trousers",
+			"scene": "res://assets/characters/npc/feminine/f_npc_sol_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/feminine/npc_sol_trousers.glb"
+		},
+		"f_npc_tamsin_apron": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Apron",
+			"scene": "res://assets/characters/npc/feminine/f_npc_tamsin_apron.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_tamsin_apron.glb"
+		},
+		"f_npc_tamsin_blouse": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Cook's Blouse and Apron",
+			"scene": "res://assets/characters/npc/feminine/f_npc_tamsin_blouse.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/feminine/npc_tamsin_blouse.glb"
+		},
+		"f_npc_tamsin_bun": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Hair Bun",
+			"scene": "res://assets/characters/npc/feminine/f_npc_tamsin_bun.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_tamsin_bun.glb"
+		},
+		"f_npc_tamsin_ladle": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ladle",
+			"scene": "res://assets/characters/npc/feminine/f_npc_tamsin_ladle.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_tamsin_ladle.glb"
+		},
+		"f_npc_tamsin_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Cook's Trousers",
+			"scene": "res://assets/characters/npc/feminine/f_npc_tamsin_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/feminine/npc_tamsin_trousers.glb"
 		},
 		"f_piercing_brow_bar_sharp": {
 			"body": "feminine",
@@ -2714,6 +2904,176 @@
 			"slot": "headwear",
 			"source": "res://assets/gear/appearance/masculine/m_headwear_worker_hardhat.glb",
 			"style": "worker_hardhat"
+		},
+		"m_npc_cyrus_rifle": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Long Rifle",
+			"scene": "res://assets/characters/npc/masculine/m_npc_cyrus_rifle.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_cyrus_rifle.glb"
+		},
+		"m_npc_cyrus_shirt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Recon Shirt",
+			"scene": "res://assets/characters/npc/masculine/m_npc_cyrus_shirt.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_cyrus_shirt.glb"
+		},
+		"m_npc_cyrus_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Recon Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_cyrus_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_cyrus_trousers.glb"
+		},
+		"m_npc_cyrus_visor": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Targeting Visor",
+			"scene": "res://assets/characters/npc/masculine/m_npc_cyrus_visor.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_cyrus_visor.glb"
+		},
+		"m_npc_hollis_apron": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Apron",
+			"scene": "res://assets/characters/npc/masculine/m_npc_hollis_apron.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_hollis_apron.glb"
+		},
+		"m_npc_hollis_towel": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Towel",
+			"scene": "res://assets/characters/npc/masculine/m_npc_hollis_towel.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_hollis_towel.glb"
+		},
+		"m_npc_hollis_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_hollis_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_hollis_trousers.glb"
+		},
+		"m_npc_hollis_vest": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Vest",
+			"scene": "res://assets/characters/npc/masculine/m_npc_hollis_vest.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_hollis_vest.glb"
+		},
+		"m_npc_kael_coat": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Coat",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kael_coat.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_kael_coat.glb"
+		},
+		"m_npc_kael_holster": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Holstered Sidearm",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kael_holster.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_kael_holster.glb"
+		},
+		"m_npc_kael_pauldron": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Pauldron",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kael_pauldron.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_kael_pauldron.glb"
+		},
+		"m_npc_kael_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kael_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_kael_trousers.glb"
+		},
+		"m_npc_pip_cap": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Battered Cap",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_cap.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_cap.glb"
+		},
+		"m_npc_pip_creel": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Wicker Creel",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_creel.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_creel.glb"
+		},
+		"m_npc_pip_rod": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Fishing Rod",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_rod.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_rod.glb"
+		},
+		"m_npc_pip_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_pip_trousers.glb"
+		},
+		"m_npc_pip_vest": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Fishing Vest",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_vest.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_pip_vest.glb"
 		},
 		"m_piercing_brow_bar_lean": {
 			"body": "masculine",

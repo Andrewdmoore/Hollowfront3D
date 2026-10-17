@@ -28,7 +28,8 @@ static func _roster_path() -> String:
 ## Every character, oldest first. Characters made while the creator offered headwear, outfits or body sliders are
 ## migrated here (once, saved back): hats and helmets are Headgear items now (they don't get one), clothing is gear --
 ## the look keeps the base layer (undersuit, basic boots) and the class's starter set is equipped on the character's
-## next load -- and every body is its frame's neutral one (saved height / build / muscle / body fat cleared).
+## next load -- and every body is its frame's neutral one (saved height / build / muscle / body fat cleared); NPC
+## accessories never stay on a player look.
 static func list() -> Array:
 	var p := _roster_path()
 	if not FileAccess.file_exists(p):
@@ -42,7 +43,7 @@ static func list() -> Array:
 		var outfit_changed := (CharacterParts.OUTFIT_SLOTS + CharacterParts.OVERLAY_SLOTS).any(func(s: String) -> bool:
 			return String(old.get(s, "")) != String(app.get(s)))
 		var sliders := CharacterAppearance.SLIDER_KEYS.any(func(k: String) -> bool: return old.has(k))
-		if app.headwear != "" or outfit_changed or sliders:
+		if app.headwear != "" or outfit_changed or sliders or old.has("accessories"):
 			app.headwear = ""
 			r.appearance = app.to_dict()
 			changed = true

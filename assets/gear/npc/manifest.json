@@ -1,0 +1,365 @@
+{
+	"_about": "NPC gear built by tools/blender/gear/build_npc_gear.py (pack character space): each named NPC's own garments (weights_from \"body\") and rigid accessories (weights_from \"bone:<Bone>\"); tools/convert_clothing_parts.gd turns them into character parts of class npc_gear.",
+	"pieces": {
+		"f_npc_iri_coat": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_iri_coat.glb",
+			"name": "Field-Medic Coat",
+			"pins": "res://assets/gear/npc/feminine/npc_iri_coat.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_npc_iri_coat_tails": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_iri_coat_tails.glb",
+			"name": "Field-Medic Coat (tails)",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "skirt:Hips"
+		},
+		"f_npc_iri_medpouch": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_iri_medpouch.glb",
+			"name": "Med Pouch",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"f_npc_iri_trousers": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_iri_trousers.glb",
+			"name": "Scrub Trousers",
+			"pins": "res://assets/gear/npc/feminine/npc_iri_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_npc_mira_headset": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_mira_headset.glb",
+			"name": "Comms Headset",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"f_npc_mira_jacket": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_mira_jacket.glb",
+			"name": "Technician Jacket",
+			"pins": "res://assets/gear/npc/feminine/npc_mira_jacket.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_npc_mira_tablet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_mira_tablet.glb",
+			"name": "Data Tablet",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:LeftHand"
+		},
+		"f_npc_mira_toolbelt": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_mira_toolbelt.glb",
+			"name": "Tool Belt",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"f_npc_mira_trousers": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_mira_trousers.glb",
+			"name": "Work Trousers",
+			"pins": "res://assets/gear/npc/feminine/npc_mira_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_npc_sol_coat": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_sol_coat.glb",
+			"name": "Layered Trader Coat",
+			"pins": "res://assets/gear/npc/feminine/npc_sol_coat.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_npc_sol_coat_tails": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_sol_coat_tails.glb",
+			"name": "Layered Trader Coat (tails)",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "skirt:Hips"
+		},
+		"f_npc_sol_goggles": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_sol_goggles.glb",
+			"name": "Pushed-Up Goggles",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"f_npc_sol_pack": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_sol_pack.glb",
+			"name": "Trader's Frame Pack",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"f_npc_sol_trousers": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_sol_trousers.glb",
+			"name": "Trader Trousers",
+			"pins": "res://assets/gear/npc/feminine/npc_sol_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_npc_tamsin_apron": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_tamsin_apron.glb",
+			"name": "Apron",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "skirt:Hips"
+		},
+		"f_npc_tamsin_blouse": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_tamsin_blouse.glb",
+			"name": "Cook's Blouse and Apron",
+			"pins": "res://assets/gear/npc/feminine/npc_tamsin_blouse.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_npc_tamsin_bun": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_tamsin_bun.glb",
+			"name": "Hair Bun",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"f_npc_tamsin_ladle": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_tamsin_ladle.glb",
+			"name": "Ladle",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"f_npc_tamsin_trousers": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_tamsin_trousers.glb",
+			"name": "Cook's Trousers",
+			"pins": "res://assets/gear/npc/feminine/npc_tamsin_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_cyrus_rifle": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_cyrus_rifle.glb",
+			"name": "Long Rifle",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_cyrus_shirt": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_cyrus_shirt.glb",
+			"name": "Recon Shirt",
+			"pins": "res://assets/gear/npc/masculine/npc_cyrus_shirt.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_npc_cyrus_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_cyrus_trousers.glb",
+			"name": "Recon Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_cyrus_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_cyrus_visor": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_cyrus_visor.glb",
+			"name": "Targeting Visor",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_hollis_apron": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_hollis_apron.glb",
+			"name": "Bar Apron",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "skirt:Hips"
+		},
+		"m_npc_hollis_towel": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_hollis_towel.glb",
+			"name": "Bar Towel",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_hollis_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_hollis_trousers.glb",
+			"name": "Bar Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_hollis_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_hollis_vest": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_hollis_vest.glb",
+			"name": "Bar Vest",
+			"pins": "res://assets/gear/npc/masculine/npc_hollis_vest.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_npc_kael_coat": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kael_coat.glb",
+			"name": "Warden Coat",
+			"pins": "res://assets/gear/npc/masculine/npc_kael_coat.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_npc_kael_holster": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kael_holster.glb",
+			"name": "Holstered Sidearm",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"m_npc_kael_pauldron": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kael_pauldron.glb",
+			"name": "Warden Pauldron",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:LeftShoulder"
+		},
+		"m_npc_kael_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kael_trousers.glb",
+			"name": "Warden Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_kael_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_pip_cap": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_cap.glb",
+			"name": "Battered Cap",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_pip_creel": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_creel.glb",
+			"name": "Wicker Creel",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"m_npc_pip_rod": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_rod.glb",
+			"name": "Fishing Rod",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_pip_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_trousers.glb",
+			"name": "Patched Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_pip_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_pip_vest": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_vest.glb",
+			"name": "Patched Fishing Vest",
+			"pins": "res://assets/gear/npc/masculine/npc_pip_vest.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		}
+	}
+}

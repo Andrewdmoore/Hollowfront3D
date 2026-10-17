@@ -207,7 +207,7 @@ func _run() -> void:
 	for id in ["NPC_Mira", "NPC_Iri", "NPC_Tamsin"]:
 		var m: Node3D = npcs[id].get_node("Visual/Model") if npcs.has(id) else null
 		var a := CharacterBuilder.appearance_of(m) if m else null
-		if a and a.body_type == "feminine" and a.is_valid(["player", "npc_only"]) and not bool(CharacterCatalog.get_value(id, "placeholder", false)):
+		if a and a.body_type == "feminine" and a.is_valid(["player", "npc_only", "gear", "npc_gear"]) and not bool(CharacterCatalog.get_value(id, "placeholder", false)):
 			women.append(id)
 	_check(women.size() == 3, "Mira, Iri and Tamsin are built from women's parts, no longer placeholders (%s)" % ", ".join(women))
 
@@ -541,8 +541,8 @@ func _headgear() -> void:
 	var cleared := CharacterStore.appearance_of(listed)
 	var kept := CharacterAppearance.from_dict(CharacterCatalog.get_value("NPC_Mira", "appearance", {}))
 	_check(cleared.headwear == "" and cleared.is_valid() and String(raw[0].appearance.headwear) == "" and int(listed.level) == 4
-			and kept.headwear == "f_headwear_scifi_headset",
-		"a character made with creator headwear loses it (saved back, no item given); NPCs keep theirs (Mira's headset)")
+			and kept.accessories.has("f_npc_mira_headset") and not kept.is_valid(["player"]),
+		"a character made with creator headwear loses it (saved back, no item given); NPCs keep their own pieces (Mira's headset, an NPC accessory no player look may carry)")
 	CharacterStore.delete("cold")
 
 
