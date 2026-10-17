@@ -68,7 +68,7 @@ func _initialize() -> void:
 ## the skin new parts bind with (the body's pack torso part's: every bone of the skeleton).
 func _body_ref(data: Dictionary, body: String) -> Dictionary:
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REF % body))
-	var out := {"pts": PackedVector3Array(), "nrm": PackedVector3Array(), "shade": PackedFloat32Array(), "bones": PackedInt32Array(),
+	var out := {"pts": PackedVector3Array(), "nrm": PackedVector3Array(), "part": PackedStringArray(), "shade": PackedFloat32Array(), "bones": PackedInt32Array(),
 		"weights": PackedFloat32Array(), "deltas": {}, "shapes": raw.shapes, "exact": {}, "grid": {}, "skin": null}
 	for id in data.parts:
 		var p: Dictionary = data.parts[id]
@@ -104,6 +104,7 @@ func _body_ref(data: Dictionary, body: String) -> Dictionary:
 		var p := Vector3(v.p[0], v.p[1], v.p[2]) * 0.01
 		out.pts.append(p)
 		out.nrm.append(Vector3(v.n[0], v.n[1], v.n[2]))
+		out.part.append(String(v.get("part", "")))
 		out.shade.append(float(v.s))
 		for j in 4:
 			if j < v.w.size() and pack_bind.has(String(v.w[j][0])):
@@ -343,8 +344,8 @@ func _cell(p: Vector3) -> Vector3i:
 
 
 ## [[ref vertex, weight], ...]: a base piece's own vertex (the nearest: its position only differs by rounding), else
-## the NEAREST body vertices facing the same way as the gear's surface there (inverse distance weights); [] if no body
-## vertex is within reach.
+## the NEAREST body vertices facing the same way as the gear's surface there, on the body part the nearest of them is
+## on (inverse distance weights); [] if no body vertex is within reach.
 func _nearest(ref: Dictionary, p: Vector3, n: Vector3, base: bool) -> Array:
 	var c := _cell(p)
 	var pts: PackedVector3Array = ref.pts
@@ -365,6 +366,11 @@ func _nearest(ref: Dictionary, p: Vector3, n: Vector3, base: bool) -> Array:
 		if base or float(found[0][1]) < 2e-6:
 			return [[found[0][0], 1.0]]
 		var facing := found.filter(func(e: Array) -> bool: return nrm[e[0]].dot(n) > 0.0)
+		if facing.size() >= 2:              # (the body part the nearest of them is on: a sleeve follows the arm, not the torso)
+			var part: String = ref.part[facing[0][0]]
+			var same := facing.filter(func(e: Array) -> bool: return ref.part[e[0]] == part)
+			if same.size() >= 2:
+				facing = same
 		var use: Array = (facing if facing.size() >= 2 else found).slice(0, NEAREST)
 		var out: Array = []
 		for e: Array in use:

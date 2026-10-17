@@ -353,26 +353,28 @@ def torso(fr):
 # ---------------------------------------------------------------- arms
 
 ## Arms, along the bones (t: 0 shoulder joint .. 1 elbow .. 2 wrist; negative = into the torso): half-height (up /
-## down), front depth, back depth, bumps (0 = front). Frame A: thick, muscular; Frame B: ARM_B of it, toned. The
-## deltoid is broad front-to-back and only a little higher than the shoulder's edge, so it caps over it smoothly.
+## down), front depth, back depth, bumps (0 = front). Round sections (ARM_SIDES, nearly circular) tapering from the
+## deltoid to the elbow to the wrist, the biceps / triceps / forearm as soft bulges -- no flat faces. Frame A: thick,
+## muscular; Frame B: ARM_B of it, toned. The deltoid caps over the shoulder's edge.
 ARM = [
-    (-0.3, 0.04, 0.045, 0.045, ()),
-    (-0.15, 0.046, 0.058, 0.058, ()),
-    (0.02, 0.05, 0.066, 0.066, ()),
-    (0.2, 0.05, 0.064, 0.062, ()),
-    (0.38, 0.05, 0.062, 0.06, ((0.0, 0.55, 0.01), (math.pi, 0.6, 0.008))),       # biceps / triceps
-    (0.58, 0.048, 0.06, 0.058, ((0.0, 0.5, 0.012), (math.pi, 0.6, 0.008))),
-    (0.78, 0.043, 0.05, 0.052, ((math.pi, 0.6, 0.006),)),
-    (0.96, 0.037, 0.041, 0.044, ((math.pi, 0.35, 0.006),)),                       # elbow
-    (1.12, 0.042, 0.046, 0.044, ((math.radians(60), 0.6, 0.006),)),              # forearm
-    (1.35, 0.039, 0.042, 0.039, ()),
-    (1.6, 0.032, 0.036, 0.032, ()),
-    (1.85, 0.025, 0.031, 0.028, ()),
-    (2.0, 0.021, 0.029, 0.026, ()),                                                 # wrist
-    (2.04, 0.02, 0.028, 0.025, ()),
+    (-0.3, 0.04, 0.043, 0.043, ()),
+    (-0.15, 0.047, 0.051, 0.051, ()),
+    (0.02, 0.054, 0.058, 0.058, ()),                                                 # deltoid
+    (0.2, 0.052, 0.055, 0.054, ()),
+    (0.38, 0.049, 0.051, 0.05, ((0.0, 0.7, 0.009), (math.pi, 0.75, 0.008))),       # biceps / triceps
+    (0.58, 0.047, 0.049, 0.048, ((0.0, 0.65, 0.01), (math.pi, 0.75, 0.007))),
+    (0.78, 0.043, 0.044, 0.045, ((math.pi, 0.75, 0.005),)),
+    (0.96, 0.037, 0.038, 0.04, ((math.pi, 0.45, 0.005),)),                          # elbow
+    (1.12, 0.04, 0.042, 0.04, ((math.radians(60), 0.8, 0.006),)),                  # forearm
+    (1.35, 0.037, 0.039, 0.036, ()),
+    (1.6, 0.031, 0.033, 0.03, ()),
+    (1.85, 0.025, 0.027, 0.024, ()),
+    (2.0, 0.021, 0.024, 0.021, ()),                                                 # wrist
+    (2.04, 0.02, 0.023, 0.02, ()),
 ]
 ARM_B = (0.8, 0.5)               # Frame B: size, muscle bumps (of Frame A's ARM_A)
 ARM_A = 1.08                     # Frame A: the table's size, a fit soldier at the neutral shape
+ARM_SIDES = 14
 
 
 def arm(fr, side):
@@ -397,14 +399,24 @@ def arm(fr, side):
         fore = smooth(0.95, 1.1, t) * (1 - smooth(1.6, 1.95, t))
         s = 1 + upper * (0.17 * m + 0.18 * fp - 0.1 * fn) + fore * (0.1 * m + 0.09 * fp - 0.06 * fn)
         kbump = max(0.0, (1 + 0.8 * m) * (1 - 0.5 * fp))
-        rings.append(section(c + up * lift, up, fwd, W * k * s, F * k * s, B * k * s, 12, p=2.2,
+        rings.append(section(c + up * lift, up, fwd, W * k * s, F * k * s, B * k * s, ARM_SIDES, p=2.05,
                              bumps=[(an, sp, am * k * kb * kbump) for (an, sp, am) in bumps]))
     return [(p, "arm" + side) for p in loft(rings)]
 
 
 # ---------------------------------------------------------------- hands
 
-HAND_SIZE = {"masculine": 1.22, "feminine": 1.2}      # cross-sections vs the first sculpt (~20 % larger hands)
+HAND_SIZE = {"masculine": 1.06, "feminine": 1.06}     # cross-sections vs the first sculpt (Frame B: x 0.9 more)
+## The hand drawn in towards the wrist (the pack rig's hand bones are long): its joints at this fraction of the bones'
+## distance from the wrist, so the hand is about a face long; the fingers are weighted along these drawn-in joints.
+HAND_LEN = 0.84
+
+
+def hand_chain(fr, f, side):
+    """A finger's bones and its drawn-in joints (HAND_LEN towards the wrist)."""
+    names, pts = fr.chain(f, side)
+    wr = fr.bone("Hand" + side)[0]
+    return names, [wr + (p - wr) * HAND_LEN for p in pts]
 
 
 def hand_frame(fr, side):
@@ -412,14 +424,14 @@ def hand_frame(fr, side):
     sgn = 1.0 if side == ".L" else -1.0
     wr = fr.bone("Hand" + side)[0]
     S = HAND_SIZE[fr.body] * (1.0 if fr.A else 0.9)
-    fy = {f: fr.chain(f, side)[1][0].y for f in ("Index", "Middle", "Ring", "Pinky")}
-    kx = sum(abs(fr.chain(f, side)[1][0].x) for f in fy) / 4 * sgn
+    fy = {f: hand_chain(fr, f, side)[1][0].y for f in ("Index", "Middle", "Ring", "Pinky")}
+    kx = sum(abs(hand_chain(fr, f, side)[1][0].x) for f in fy) / 4 * sgn
     return sgn, wr, S, fy, kx
 
 
 def hand(fr, side):
-    """Palm from the wrist past the knuckles (knuckle ridges on the back, a thenar pad under the thumb), four fingers
-    in loose groups along their bones (tips a little past the bone ends), a three-part thumb."""
+    """Palm from the wrist past the knuckles (a thick palm, the back of the hand arched, knuckle ridges, a thenar pad
+    under the thumb), four fingers in loose groups along their (drawn-in) bones, a three-part thumb."""
     sgn, wr, S, fy, kx = hand_frame(fr, side)
     r_f = 0.0105 * S
     half_w = abs(fy["Index"] - fy["Pinky"]) / 2 + r_f * 1.05
@@ -430,9 +442,12 @@ def hand(fr, side):
     for t, wf, th in ((-0.04, 0.66, 0.85), (0.2, 0.82, 0.95), (0.45, 0.95, 1.0), (0.75, 1.0, 0.98), (1.0, 1.0, 0.9), (1.07, 0.96, 0.72)):
         x = wr.x + (kx - wr.x) * t
         c = Vector((x, cy + 0.008 * (1 - t), wr.z + 0.001))
-        pts = section(c, UP, FRONT, 0.0165 * S * th, half_w * wf, half_w * wf, 10, p=3.2)
+        pts = section(c, UP, FRONT, 0.02 * S * th, half_w * wf, half_w * wf, 10, p=2.5)
         out = []
         for q in pts:
+            # the back of the hand arches (highest over the middle knuckles)
+            if q.z > c.z:
+                q = q + UP * 0.004 * S * gauss((q.y - cy) / (half_w * wf), 0.65) * smooth(0.0, 0.3, t)
             # knuckle ridges on the back of the hand
             if q.z > c.z and 0.9 <= t <= 1.0:
                 q = q + UP * 0.0035 * max(gauss(q.y - fy[f], 0.008) for f in fy)
@@ -443,7 +458,7 @@ def hand(fr, side):
         rings.append(out)
     out_polys += [(p, "palm" + side) for p in loft(rings)]
     for f in ("Index", "Middle", "Ring", "Pinky"):
-        _, js = fr.chain(f, side)
+        _, js = hand_chain(fr, f, side)
         tip = js[-1] + (js[-1] - js[-2]).normalized() * 0.008 * S
         pts = [js[0] - ax * 0.014] + js[1:] + [tip]
         rings = []
@@ -454,7 +469,7 @@ def hand(fr, side):
             r = r_f * (1 - 0.22 * t) * (0.88 if f == "Pinky" else 1.0)
             rings.append(section(p, up, a.cross(up).normalized(), r * 0.92, r, r, 6, p=2.4))
         out_polys += [(p, f + side) for p in loft(rings, cap_start=False)]
-    _, js = fr.chain("Thumb", side)
+    _, js = hand_chain(fr, "Thumb", side)
     base = js[0].lerp(wr, 0.4)
     tip = js[-1] + (js[-1] - js[-2]).normalized() * 0.006 * S
     pts = [base, js[0].lerp(base, 0.4)] + js[1:] + [tip]
@@ -616,6 +631,14 @@ def feet(fr):
 
 
 # ---------------------------------------------------------------- the whole body
+
+def loft_of(tag):
+    """The body part a loft tag belongs to (what gear over it follows): torso, arm.L / .R, hand.L / .R, leg.L / .R,
+    pelvis, foot.L / .R."""
+    if tag.startswith(("palm", "Index", "Middle", "Ring", "Pinky", "Thumb")):
+        return "hand" + tag[-2:]
+    return tag
+
 
 def slot_of(tag):
     """The body region (CharacterParts.BASE_SLOTS) a loft tag belongs to."""
@@ -830,7 +853,7 @@ def chain_weights(v, names, pts, before, before_reach=0.012):
 
 
 def finger_weights(fr, v, f, side):
-    names, pts = fr.chain(f, side)
+    names, pts = hand_chain(fr, f, side)
     return chain_weights(v, names, pts, "Hand" + side, 0.014 if f != "Thumb" else 0.03)
 
 
@@ -844,7 +867,7 @@ def palm_weights(fr, v, side):
     wf = smooth(0.82, 1.08, tp) * 0.6
     fingers = {fr.chain(near[0][1], side)[0][0]: k0, fr.chain(near[1][1], side)[0][0]: 1 - k0}
     # the thumb's root swells the palm: a little of its first bone there
-    th = fr.chain("Thumb", side)[1][0]
+    th = hand_chain(fr, "Thumb", side)[1][0]
     wt = 0.35 * gauss((v - th).length, 0.016)
     wl = (1 - smooth(-0.06, 0.1, tp)) * 0.45                  # the wrist end shares with the forearm
     hand = {"Hand" + side: 1.0}
@@ -1108,6 +1131,7 @@ class Body:
         for d in self.verts.values():
             p, n = d["pos"], d["normal"]
             verts.append({"p": [round(p.x, 6), round(p.y, 6), round(p.z, 6)], "n": [round(n.x, 4), round(n.y, 4), round(n.z, 4)],
+                          "part": loft_of(d["tag"]),
                           "s": round(d["shade"], 4), "neck": d["neck"], "w": [[b, round(x, 5)] for b, x in d["weights"]],
                           "d": {s: [round(c, 6) for c in d["deltas"][s]] for s in SHAPES}})
         return {"bones": bones, "shapes": list(SHAPES), "verts": verts}
@@ -1143,7 +1167,7 @@ def subdivide(groups, max_edge=0.03, levels=2):
     return groups
 
 
-def fit(groups, body, margin=0.007, iterations=4):
+def fit(groups, body, margin=0.007, iterations=4, snug=0.012):
     """{material: polygons} pushed out of the body (its proxy lofts, a little inflated) by `margin` where they sit
     inside it or closer than that -- a pack outfit made for the pack's body, refitted to this one. The outfit is
     subdivided first (subdivide()), and the push is smoothed over its own connectivity (so it moves as cloth, not as
@@ -1170,18 +1194,28 @@ def fit(groups, body, margin=0.007, iterations=4):
     disp = [Vector() for _ in verts]
 
     def push_needed():
-        """Per vertex: the push out of every loft it's inside or within `margin` of (None: clear of them all)."""
+        """Per vertex: the push out of every loft it's inside or within `margin` of (None: clear of them all); round
+        an arm (the nearest loft, clearly nearer than the torso), a pull in to `snug` if the cloth hangs further out
+        (sleeves wrap the arm, centred on it, no step where the arm comes out)."""
         need = []
         for i, v in enumerate(verts):
             p = v + disp[i]
             total = None
-            for tree in body.proxy.values():
+            near = {}
+            for tag, tree in body.proxy.items():
                 loc, n, _, dist = tree.find_nearest(p, 0.25)
                 if loc is None:
                     continue
                 d = (p - loc).dot(n)
+                near[tag] = (dist, d, n)
                 if d < margin:
                     total = (total or Vector()) + n * (margin - d)
+            if snug and total is None and near:
+                tag = min(near, key=lambda t: near[t][0])
+                torso = near.get("torso", (1.0,))[0]
+                dist, d, n = near[tag]
+                if tag.startswith("arm") and dist < torso - 0.015 and snug < d < 0.06:
+                    total = n * (snug - d)
             need.append(total)
         return need
 

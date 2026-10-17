@@ -3,7 +3,8 @@ extends RefCounted
 ## Builds a character model from a CharacterAppearance: the body type's skeleton scene (assets/characters/bodies/,
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
 ## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
-## and the outfit; CharacterParts) and a CharacterShape (the height / build sliders as bone scaling;
+## and the outfit; CharacterParts), RelaxedHands (free hands' fingers gently curled) and a CharacterShape (the height /
+## build sliders as bone scaling;
 ## the muscle / body fat sliders drive the body shape keys -- blend shapes Muscle_Bulk / Muscle_Lean / Fat_Heavy /
 ## Fat_Slim -- on every part that has them: the bare base bodies and every body gear piece). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
@@ -48,6 +49,10 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	shape.name = "CharacterShape"
 	model.get_node("%GeneralSkeleton").add_child(shape)
 	shape.owner = model
+	var relax := RelaxedHands.new()                # (before any HandGrip: a held item's fist still wins)
+	relax.name = "RelaxedHands"
+	model.get_node("%GeneralSkeleton").add_child(relax)
+	relax.owner = model
 	_sync_parts(model)
 	apply_colors(model)
 	if height <= 0.0:
