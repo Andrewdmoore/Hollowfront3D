@@ -11,8 +11,7 @@ extends SceneTree
 ##       (top) and Frame B (bottom): the regions must meet without gaps at the waist and ankles (and the neck, wrists)
 ##   godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- gearfit <out.png>
 ##       the gear fitted to the v2 base bodies: bare, each starter set and the ragged line whole, each region alone, mixes
-##       across sets; each frame neutral and at both slider extremes (height, build, muscle and body fat all +1 / all -1);
-##       a window-sized sheet per frame, Frame A above Frame B
+##       across sets, on each frame's neutral body; a window-sized sheet per frame, Frame A above Frame B
 ## Every figure plays Idle.
 
 const STARTER_COLORS := {"operator": [Color(0.3, 0.36, 0.42, 0.85), Color(0.72, 0.62, 0.45, 0.85)],
@@ -78,13 +77,8 @@ func _run(mode: String, out: String) -> void:
 			["Boots only", {"boots": sets.operator.boots}], ["Vest + gloves", {"chestplate": ragged.chestplate, "gloves": ragged.gloves,
 			"shoulders": ragged.shoulders}], ["Mixed", {"chestplate": sets.operator.chestplate, "legs": ragged.legs, "boots": sets.corpsman.boots}]]
 		for body in CharacterParts.body_types():
-			for ext in [0.0, 1.0, -1.0]:
-				for look: Array in looks:
-					var app := CharacterAppearance.default_for(body)
-					for k in ["height", "build", "muscle", "body_fat"]:
-						app.set(k, ext)
-					var tag: String = {0.0: "", 1.0: " (all +1)", -1.0: " (all -1)"}[ext]
-					cells.append([String(look[0]) + tag, app, look[1], "", "", false])
+			for look: Array in looks:
+				cells.append([String(look[0]), CharacterAppearance.default_for(body), look[1], "", "", false])
 	else:
 		for body in CharacterParts.body_types():
 			var i := 0
@@ -94,10 +88,10 @@ func _run(mode: String, out: String) -> void:
 					gear[slot] = Item.from_dict({"item_name": RAGGED[slot], "gear_id": RAGGED[slot], "slot_type": slot, "rarity": tier})
 				cells.append([GearCatalog.tier_name(tier), CharacterAppearance.default_for(body), gear, RAGGED_WEAPONS[i], tier, false])
 				i += 1
-	var cols: int = {"starter": 8, "base": 10, "gearfit": 10}.get(mode, 5)
+	var cols: int = {"starter": 8, "base": 10, "gearfit": 5}.get(mode, 5)
 	var title: String = {"starter": "Starter sets and base layer: Frame A (top), Frame B (bottom)",
 		"base": "Bare base bodies and mixed gear (Recruit Fatigues on Frame A, Field Scrubs on Frame B): Frame A (top), Frame B (bottom)",
-		"gearfit": "Gear on the v2 base bodies (rows: neutral, every slider +1, every slider -1)"}.get(mode,
+		"gearfit": "Gear on the v2 base bodies"}.get(mode,
 		"Ragged line (levels 1-10) in five rarities: Frame A (top), Frame B (bottom)")
 	if mode != "gearfit":
 		(await _sheet(cells, cols, title)).save_png(out)

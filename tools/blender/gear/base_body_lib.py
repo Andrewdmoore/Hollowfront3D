@@ -1,6 +1,6 @@
 ## The v2 bare base bodies, as a library: the sculpt (approved in tools/blender/build_base_bodies_v2.py's review
-## renders, stages 1-1c), its skin weights on the shared humanoid skeleton, the creator's body shape keys and the smooth
-## proxy the worn gear is fitted to. tools/blender/gear/build_clothing.py publishes the bodies through the clothing
+## renders, stages 1-1c), its skin weights on the shared humanoid skeleton and the smooth proxy the worn gear is fitted
+## to. Each frame has one neutral body (the creator has no body sliders, the bodies and gear no shape keys). tools/blender/gear/build_clothing.py publishes the bodies through the clothing
 ## pipeline (tools/convert_clothing_parts.gd skins them in Godot) and refits every body gear piece to them.
 ##
 ## Both frames in the packs' character space (Blender metres, +Z up, facing -Y, T-pose) on the pack rig's own joints.
@@ -10,15 +10,12 @@
 ## planes (torso_relief) and painted as vertex shading (shade(): a multiplier on the skin colour).
 ##
 ## Body(fr) builds a frame:
-##   pieces    {"Torso" | "Arms" | "Hands" | "Legs" | "Feet": [(polygon, material, tag), ...]} at the neutral shape
-##   variant   the same polygons (same order, same corners) at the shape keys' extremes: Muscle_Bulk (muscle +1),
-##             Muscle_Lean (-1), Fat_Heavy (body fat +1), Fat_Slim (-1) -- shape key = variant - neutral
+##   pieces    {"Torso" | "Arms" | "Hands" | "Legs" | "Feet": [(polygon, material, tag), ...]}
 ##   weights() up to 4 (pack bone, weight) per vertex, from the polygon's tag (which loft: torso, arm.L, finger, ...)
 ##             and the vertex position: smooth blends across every joint (torso_weights, arm_weights, ...)
 ##   proxy     BVHs of the neutral body's lofts (torso, each arm, hand, leg and foot, the pelvis), 2 mm inflated: what gear
 ##             cloth is pushed out of (fit()); solid: the same, as sculpted (buried(): a vertex inside another loft)
-## Shape keys fade out at the neck (the faces' neck stays met), the wrists and the ankles (hands and feet keep their
-## size), so a key never opens a seam between the pieces or at the head.
+## (Var keeps the sculpt's muscle / fat parameters: always the neutral body.)
 import bpy, bmesh, glob, json, math, os
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -29,7 +26,6 @@ import clothing_lib as C
 FRONT = Vector((0, -1, 0))
 UP = Vector((0, 0, 1))
 X = Vector((1, 0, 0))
-SHAPES = {"Muscle_Bulk": (1.0, 0.0), "Muscle_Lean": (-1.0, 0.0), "Fat_Heavy": (0.0, 1.0), "Fat_Slim": (0.0, -1.0)}
 ## The base pieces a body region's part is made of (CharacterParts.BASE_SLOTS)
 SLOT_PIECES = {"torso": ("Torso", "Arms", "Hands"), "legs": ("Legs",), "feet": ("Feet",)}
 TUBE = (1.27, 1.395)
@@ -259,7 +255,7 @@ TORSO = {
 ## extra ring heights so the relief's edges land on rings (ab grooves, the pec shelf, collarbones, shoulder blades)
 TORSO_EDGES = {"masculine": [1.105, 1.17, 1.235, 1.288, 1.298, 1.32, 1.43, 1.448, 1.456],
                "feminine": [1.27, 1.282, 1.395, 1.4, 1.428, 1.444]}
-## the shape keys round the torso: the belly / waist band's centre, the chest band (z0, z1)
+## the sculpt's muscle / fat parameters round the torso (Var: always neutral now): the belly / waist band's centre, the chest band (z0, z1)
 BELLY = {"masculine": 1.11, "feminine": 1.17}
 CHEST_BAND = {"masculine": (1.22, 1.3), "feminine": (1.26, 1.32)}
 
@@ -980,10 +976,6 @@ class Body:
         self.fr = fr
         Var.set()
         self.pieces = generate(fr)
-        self.variant = {}
-        for name, (m, f) in SHAPES.items():
-            Var.set(m, f)
-            self.variant[name] = generate(fr)
         self._orient()
         # the fitting proxy: each loft on its own (a union would leave the lofts' buried surfaces -- the thighs' tops
         # in the pelvis -- for cloth to settle on inside the body), 2 mm inflated
@@ -995,7 +987,7 @@ class Body:
                 lofts.setdefault(tag, []).append(p)
         self.proxy = {tag: self._tree(polys, inflate=0.002) for tag, polys in lofts.items()}
         self.solid = {tag: self._tree(polys) for tag, polys in lofts.items()}
-        # per vertex (keyed by the neutral position): tag, piece, weights, shade, shape deltas, neck (meets the face)
+        # per vertex (keyed by its position): tag, piece, weights, shade, neck (meets the face)
         self.verts = {}
         for piece, polys in self.pieces.items():
             for i, (poly, tag) in enumerate(polys):
@@ -1003,8 +995,7 @@ class Body:
                     k = key(v)
                     if k in self.verts:
                         continue
-                    deltas = {s: self.variant[s][piece][i][0][j] - v for s in SHAPES}
-                    self.verts[k] = {"pos": v.copy(), "tag": tag, "piece": piece, "deltas": deltas,
+                    self.verts[k] = {"pos": v.copy(), "tag": tag, "piece": piece,
                                      "shade": shade(fr.body, piece, v), "neck": piece == "Torso" and v.z >= fr.join - 0.003}
         for d in self.verts.values():
             d["weights"] = weights_of(fr, d["pos"], d["tag"])
@@ -1041,7 +1032,7 @@ class Body:
 
     def _orient(self):
         """Every polygon wound facing out (the lofts' winding depends on their axes): each piece's faces made
-        consistent and outward, the neutral polygons and the variants' reversed to match."""
+        consistent and outward."""
         for piece, polys in self.pieces.items():
             bm = bmesh.new()
             index = {}
@@ -1068,9 +1059,6 @@ class Body:
                     n += poly[a].cross(poly[(a + 1) % len(poly)])
                 if n.dot(f.normal) < 0:
                     polys[i] = (list(reversed(poly)), polys[i][1])
-                    for sname in self.variant:
-                        vp = self.variant[sname][piece][i]
-                        self.variant[sname][piece][i] = (list(reversed(vp[0])), vp[1])
             bm.free()
 
     def _normals(self):
@@ -1113,28 +1101,26 @@ class Body:
                 return True
         return False
 
-    def slot_polys(self, slot, variant=None):
-        """{material: polygons} of a body region's base part (SLOT_PIECES), at the neutral shape or a variant."""
+    def slot_polys(self, slot):
+        """{material: polygons} of a body region's base part (SLOT_PIECES)."""
         out = {}
-        src = self.pieces if variant is None else self.variant[variant]
         for piece in SLOT_PIECES[slot]:
             mf = mat_of(self.fr, piece)
-            for (poly, tag), (p0, _) in zip(src[piece], self.pieces[piece]):
-                out.setdefault(mf(sum(p0, Vector()) / len(p0)), []).append(poly)
+            for poly, tag in self.pieces[piece]:
+                out.setdefault(mf(sum(poly, Vector()) / len(poly)), []).append(poly)
         return out
 
     def ref(self):
         """The body's reference for tools/convert_clothing_parts.gd: the pack bones' heads (to find the skeleton's
-        bones) and per vertex: position, normal, shade, neck flag, weights by pack bone, shape key deltas."""
+        bones) and per vertex: position, normal, shade, neck flag, weights by pack bone."""
         bones = {n: [round(h.x, 6), round(h.y, 6), round(h.z, 6)] for n, (h, t) in self.fr.b.items()}
         verts = []
         for d in self.verts.values():
             p, n = d["pos"], d["normal"]
             verts.append({"p": [round(p.x, 6), round(p.y, 6), round(p.z, 6)], "n": [round(n.x, 4), round(n.y, 4), round(n.z, 4)],
                           "part": loft_of(d["tag"]),
-                          "s": round(d["shade"], 4), "neck": d["neck"], "w": [[b, round(x, 5)] for b, x in d["weights"]],
-                          "d": {s: [round(c, 6) for c in d["deltas"][s]] for s in SHAPES}})
-        return {"bones": bones, "shapes": list(SHAPES), "verts": verts}
+                          "s": round(d["shade"], 4), "neck": d["neck"], "w": [[b, round(x, 5)] for b, x in d["weights"]]})
+        return {"bones": bones, "verts": verts}
 
 
 # ---------------------------------------------------------------- fitting gear to the body

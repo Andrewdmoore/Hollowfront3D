@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- parts <out.png>
 ##       every "player" outfit of each body type, assembled from its parts (one row per body type), playing Idle
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- random <out.png> [seed]
-##       6 randomized player characters (CharacterAppearance.random), name tags with their parts
+##       6 randomized player characters (CharacterAppearance.random): 3 male, 3 female, name tags with their parts
 ##   godot --path . --resolution 1920x1080 -s res://tools/creator_renders.gd -- gear <out.png>
 ##       gear layering per body type: as created, Hard Hat (bone, a buzz cut under it), Field Vest (replaces the torso),
 ##       Field Pack (back), all three
@@ -65,10 +65,14 @@ func _run(mode: String, out: String, rng_seed: int) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = rng_seed
 		var row: Array = []
-		for i in 6:
+		var per := {"masculine": 0, "feminine": 0}
+		while row.size() < 6:                          # (3 male, 3 female)
 			var app := CharacterAppearance.random(rng)
+			if per[app.body_type] >= 3:
+				continue
+			per[app.body_type] += 1
 			var parts := app.part_ids().map(func(id: String) -> String: return CharacterParts.display_name(id))
-			row.append([app, "%s\n%s" % [CharacterParts.body_name(app.body_type), "\n".join(parts)]])
+			row.append([app, "%s\n%s" % [CharacterParts.body_label(app.body_type), "\n".join(parts)]])
 		rows.append(row)
 	var widest := 0
 	for row: Array in rows:

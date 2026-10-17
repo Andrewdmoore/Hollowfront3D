@@ -4,8 +4,8 @@ extends SceneTree
 ##  - the old primitive baton prop (assets/props/held/baton.tscn, [item.baton], held_item "baton"): the Soldier holds the
 ##    gear catalog's Scrap Baton; the Corpsman's Scrap MedStaff and the placeholder Salvager Helmet (the "cone"): only
 ##    Item's migration tables may name them; the old base bodies: the player is built from the v2 base parts (no whole
-##    pack model on [player]), every base part is the v2 build (its Muscle / Body Fat shape keys), base_bodies/ holds
-##    only the v2 source
+##    pack model on [player]), every base part is the v2 build (the clothing library's base piece, skinned from the
+##    frame's body_ref.json, no shape keys), base_bodies/ holds only the v2 source
 ##  - data, scenes, scripts and assets (not the packs) are searched, and the file names under assets/
 ##  - saves: a save written before these were retired (an equipped Scrap MedStaff, a Salvager Helmet, a Scrap Baton
 ##    saved without its gear_id) loads as the current items and saves back without them; every test save left in
@@ -26,7 +26,6 @@ const RETIRED := {
 const SEARCH := ["res://data", "res://scenes", "res://scripts", "res://assets"]
 const SKIP := ["res://assets/packs"]
 const TEXT := ["json", "cfg", "tscn", "tres", "gd", "gdshader", "import", "md"]
-const V2_SHAPES := ["Muscle_Bulk", "Muscle_Lean", "Fat_Heavy", "Fat_Slim"]
 
 var _ok := true
 
@@ -76,12 +75,11 @@ func _run() -> void:
 	for body in CharacterParts.body_types():
 		for slot in CharacterParts.BASE_SLOTS:
 			var id := CharacterParts.base_part(body, slot)
-			var mi := (load(String(CharacterParts.part(id).scene)) as PackedScene).instantiate() as MeshInstance3D
-			var names := []
-			for i in mi.mesh.get_blend_shape_count():
-				names.append(String(mi.mesh.get_blend_shape_name(i)))
+			var p := CharacterParts.part(id)
+			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
+			var keys: int = mi.mesh.get_blend_shape_count()
 			mi.free()
-			v2[id] = names == V2_SHAPES
+			v2[id] = String(p.get("source", "")) == "res://assets/gear/clothing/%s/base_%s.glb" % [body, slot] and keys == 0 				and FileAccess.file_exists("res://assets/gear/clothing/%s/body_ref.json" % body)
 	var sources := Array(DirAccess.get_files_at("res://assets/characters/base_bodies")).filter(func(f: String) -> bool:
 		return not f.ends_with(".import"))
 	_check(CharacterCatalog.model_for("player") == "" and v2.values().all(func(x: bool) -> bool: return x) and sources == ["base_bodies_v2.blend"],

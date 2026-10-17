@@ -3,14 +3,11 @@ extends RefCounted
 ## Builds a character model from a CharacterAppearance: the body type's skeleton scene (assets/characters/bodies/,
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
 ## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
-## and the outfit; CharacterParts), RelaxedHands (free hands' fingers gently curled) and a CharacterShape (the height /
-## build sliders as bone scaling;
-## the muscle / body fat sliders drive the body shape keys -- blend shapes Muscle_Bulk / Muscle_Lean / Fat_Heavy /
-## Fat_Slim -- on every part that has them: the bare base bodies and every body gear piece). Every part surface
+## and the outfit; CharacterParts) and RelaxedHands (free hands' fingers gently curled); every body is its frame's
+## neutral one (no body sliders, no shape keys). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
 ## role comes from the colour's name:
-##   skin (Skin*), scar (Scar: the skin tone, reddened), lip (Lip: the skin tone, darker and warmer), mouth (Mouth: the
-##   skin tone, dark), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
+##   skin (Skin*), scar (Scar: the skin tone, reddened), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
 ##   hair (Hair*), facial_hair (FacialHair*, Moustache: its colour, else the hair colour), brows (Brow, Eyebrows: their
 ##   colour, else the hair colour); an outfit part's other colours are primary / secondary / accent (in order);
 ##   anything else on a head piece keeps its colour (fixed: paint, metal, leather, hats).
@@ -46,10 +43,6 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	var model := (load(path) as PackedScene).instantiate() as Node3D
 	model.set_meta(&"appearance", app)
 	model.set_meta(&"layers", {"overrides": {}, "hides": []})
-	var shape := CharacterShape.new()
-	shape.name = "CharacterShape"
-	model.get_node("%GeneralSkeleton").add_child(shape)
-	shape.owner = model
 	var relax := RelaxedHands.new()                # (before any HandGrip: a held item's fist still wins)
 	relax.name = "RelaxedHands"
 	model.get_node("%GeneralSkeleton").add_child(relax)
@@ -62,8 +55,7 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	return model
 
 
-## Shows `app` on an existing model of the same body type (parts swapped where they differ, colours and sliders
-## applied). A different body type needs a new model (build()).
+## Shows `app` on an existing model of the same body type (parts swapped where they differ, colours applied). A different body type needs a new model (build()).
 static func set_appearance(model: Node3D, app: CharacterAppearance) -> void:
 	model.set_meta(&"appearance", app)
 	_sync_parts(model)
@@ -72,12 +64,6 @@ static func set_appearance(model: Node3D, app: CharacterAppearance) -> void:
 
 static func appearance_of(model: Node3D) -> CharacterAppearance:
 	return model.get_meta(&"appearance") if model and model.has_meta(&"appearance") else null
-
-
-## The model's height / build modifier.
-static func shape_of(model: Node3D) -> CharacterShape:
-	var sk := model.get_node_or_null("%GeneralSkeleton") if model else null
-	return sk.get_node_or_null("CharacterShape") as CharacterShape if sk else null
 
 
 ## Gear over the creator's choices (see the class doc); the same call with {} / [] restores the appearance.
@@ -104,7 +90,7 @@ static func facial_hair_visible(model: Node3D) -> bool:
 	return app != null and app.facial_hair != "" and shown_part(model, "facial_hair") == app.facial_hair
 
 
-## Tints of the model's appearance on every part surface, and the body sliders (bone scaling, shape keys).
+## Tints of the model's appearance on every part surface.
 static func apply_colors(model: Node3D) -> void:
 	var app := appearance_of(model)
 	var hair := app.hair_color
@@ -113,9 +99,6 @@ static func apply_colors(model: Node3D) -> void:
 		"facial_hair": app.facial_hair_color if app.facial_hair_color.a > 0.0 else hair,
 		"brows": app.brow_color if app.brow_color.a > 0.0 else hair,
 		"scar": Color(app.skin_tone.r * 0.8 + 0.08, app.skin_tone.g * 0.6, app.skin_tone.b * 0.58, app.skin_tone.a),
-		# the lips a little darker and warmer than the skin; the mouth's line dark
-		"lip": Color(app.skin_tone.r * 0.86 + 0.04, app.skin_tone.g * 0.62, app.skin_tone.b * 0.6, app.skin_tone.a),
-		"mouth": Color(app.skin_tone.r * 0.3, app.skin_tone.g * 0.18, app.skin_tone.b * 0.18, app.skin_tone.a),
 		"primary": app.outfit_primary, "secondary": app.outfit_secondary, "accent": app.outfit_accent,
 	}
 	var tiers: Dictionary = model.get_meta(&"layers", {}).get("tiers", {})
@@ -139,20 +122,6 @@ static func apply_colors(model: Node3D) -> void:
 			if role == "glow":
 				var e: Color = app.eye_color if app.eye_color.a > 0.0 else m.get_meta(&"emission", Color(0.25, 0.9, 1.0))
 				m.set_shader_parameter("emission", e)
-	var shape := shape_of(model)
-	if shape:
-		shape.height = app.height
-		shape.build = app.build
-	var keys := {"Muscle_Bulk": maxf(app.muscle, 0.0), "Muscle_Lean": maxf(-app.muscle, 0.0),
-		"Fat_Heavy": maxf(app.body_fat, 0.0), "Fat_Slim": maxf(-app.body_fat, 0.0)}
-	for slot in CharacterParts.SLOTS:
-		var p := _part_node(model, slot)
-		if p == null or p.mesh == null or p.mesh.get_blend_shape_count() == 0:
-			continue
-		for k in keys:
-			var i := p.find_blend_shape_by_name(k)
-			if i >= 0:
-				p.set_blend_shape_value(i, clampf(keys[k], 0.0, 1.0))
 
 
 ## A clothing Trim surface in `tier`: the rarity's trim colour, muted (worn gear, not fancy); Standard-Issue as made.
@@ -271,10 +240,6 @@ static func _make_part(id: String) -> MeshInstance3D:
 			shade = 0.85 if mat_name.contains("Dark") else 1.0
 		elif mat_name == "Scar":
 			role = "scar"
-		elif mat_name == "Lip":
-			role = "lip"
-		elif mat_name == "Mouth":
-			role = "mouth"
 		elif mat_name == "Eye":
 			role = "eye"
 		elif mat_name == "Glow":

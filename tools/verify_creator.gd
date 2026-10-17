@@ -8,8 +8,8 @@ extends SceneTree
 ##    NPC looks only (the creator offers none; old characters lose theirs);
 ##    face-fitted pieces exist for every face type and follow the face when it changes; the old outfit heads map onto
 ##    pieces (old saves load)
-##  - tints and sliders: facial hair / brows follow the hair colour unless given their own, the eye colour (and the
-##    implant's glow), height and build as bone scaling that holds steady frame to frame
+##  - tints: facial hair / brows follow the hair colour unless given their own, the eye colour (and the implant's
+##    glow)
 ##  - create -> save -> load: the creator's look (parts, skin / hair / outfit tints), name rules, class, the starter
 ##    weapon in hand and the Corpsman's bracer, the class's combat idle on a class change
 ##  - in game: the played character's look on the player, its character sheet preview, the NPC women built from parts
@@ -18,16 +18,17 @@ extends SceneTree
 ##  - gear layering: a hard hat on the Head bone (a buzz cut under it), a vest replacing the torso, a pack on the back;
 ##    taking them off restores the creator's look; a tactical helmet hides the face and the beard, a headset nothing
 ##  - clothing is gear: the creator offers no outfit parts (body only: frame, face, hair, beard, brows, details, colours,
-##    sliders, the starter outfit colours); a player look wears the base layer (undersuit, basic boots, both frames);
+##    the starter outfit colours); a player look wears the base layer (undersuit, basic boots, both frames);
 ##    each class starts in its recruit set (Chest / Legs / Boots items, fitted to both frames, tinted by the starter
 ##    colours); the ragged levels 1-10 line (6 armour pieces + 3 class weapons, 5 rarities, scrappy: trim tint, no glow)
 ##    drops at levels 1-10 only; characters made with creator outfits are migrated (base layer, starter set)
 ##  - the v2 base bodies: the game's base parts are the v2 sculpt (skinned on the shared skeleton, Frame B's thighs on
-##    its Hips like Frame A's, painted shading, the faces' skin), with the Muscle / Body Fat shape keys every body gear
-##    piece shares; the creator's Muscle and Body Fat sliders drive them and save with the look (older looks load
-##    neutral); every torso / legs / feet / gloves piece meets its neighbours and the faces with no gap and no skin
-##    through the gear at the waist, ankles, wrists and neck, at the slider extremes too
-##  - head pieces: every face type's nose stands out, lips and a mouth line, the skin under the jaw shades like the neck;
+##    its Hips like Frame A's, painted shading, the faces' skin); one neutral body per frame: no body sliders, no shape
+##    keys on any body or gear part, looks and characters saved with slider values load and save back neutral; every
+##    torso / legs / feet / gloves piece meets its neighbours and the faces with no gap and no skin through the gear at
+##    the waist, ankles, wrists and neck
+##  - head pieces: every face type's nose stands out, no mouth (the clean no-mouth style), the skin under the jaw
+##    shades like the neck;
 ##    no light leaks between the head pieces (every face type x every hairstyle and fitted piece, 8 views); the creator
 ##    shows the body types as male / female icon buttons, never "Frame A / B"
 ##  - character select: legacy save migration, delete, play
@@ -117,8 +118,6 @@ func _run() -> void:
 	creator.cycle_part("piercing", 1)
 	creator.cycle_part("eyewear", 2)
 	creator.set_color("eye_color", CharacterAppearance.EYE_COLORS[3])
-	creator.set_slider("height", 0.6)
-	creator.set_slider("build", -0.4)
 	creator.set_color("skin_tone", CharacterAppearance.SKIN_TONES[4])
 	creator.set_color("hair_color", CharacterAppearance.HAIR_COLORS[7])
 	creator.set_color("outfit_primary", Color(CharacterAppearance.OUTFIT_COLORS[1], 0.85))
@@ -170,10 +169,10 @@ func _run() -> void:
 	var tint_ok := _tint_of(rebuilt, "torso", "primary").is_equal_approx(app.outfit_primary) and _tint_of(rebuilt, "legs", "secondary").is_equal_approx(app.outfit_secondary) \
 		and _tint_of(rebuilt, "hair", "hair").is_equal_approx(app.hair_color) \
 		and _tint_of(rebuilt, "brows", "brows").is_equal_approx(app.hair_color) and _tint_of(rebuilt, "head", "eye").is_equal_approx(app.eye_color) \
-		and is_equal_approx(CharacterBuilder.shape_of(rebuilt).height, 0.6) and app.hair != "" and app.eyewear != ""
+		and app.hair != "" and app.eyewear != ""
 	_check(not rec.has("error") and loaded.name == "Mara" and loaded["class"] == "corpsman" and loaded_app.equals(app) and same_parts and tint_ok
 			and dup.has("error") and npc_look.has("error"),
-		"Create saves Mara (Corpsman: %s face, %s, %s); loaded back: the same pieces, tints and sliders; 'mara' again is refused (%s), an npc_only look too (%s)" % [
+		"Create saves Mara (Corpsman: %s face, %s, %s); loaded back: the same pieces and tints; 'mara' again is refused (%s), an npc_only look too (%s)" % [
 			CharacterParts.display_name(app.head), CharacterParts.display_name(app.hair), CharacterParts.display_name(app.eyewear), dup.get("error"), npc_look.get("error")])
 	rebuilt.queue_free()
 	root.remove_child(creator)
@@ -436,7 +435,7 @@ func _head_library() -> void:
 	_check(npc.head == "f_head_standard" and npc.hair == "f_hair_pack_scifi" and npc.headwear == "f_headwear_scifi_headset" and npc.is_valid(["player", "npc_only"]),
 		"a look saved with the old SciFi head loads as the SciFi hair + headset on the standard face")
 	await _headgear()
-	# tints, glow and sliders on a model
+	# tints and glow on a model
 	var t := CharacterAppearance.default_for("masculine")
 	t.facial_hair = CharacterParts.fit("m_facial_hair_full_standard", t.head)
 	t.eyewear = CharacterParts.fit("m_eyewear_ocular_implant_standard", t.head)
@@ -451,39 +450,6 @@ func _head_library() -> void:
 	var glow := _glow_of(m)
 	_check(matches and own and _tint_of(m, "head", "eye").is_equal_approx(t.eye_color) and glow.is_equal_approx(t.eye_color),
 		"facial hair and brows match the hair until given their own colour; eyes and the implant's lens take the eye colour")
-	root.add_child(m)
-	var ap := AnimationPlayer.new()
-	m.add_child(ap)
-	ap.root_node = ap.get_path_to(m)
-	ap.add_animation_library(&"", CharacterCatalog.animation_library())
-	ap.play(&"Idle")
-	var sk := m.get_node("%GeneralSkeleton") as Skeleton3D
-	var probe := func() -> Array:
-		await process_frame
-		await sk.skeleton_updated              # (the pose with the modifiers applied)
-		var head := sk.get_bone_global_pose(sk.find_bone("Head")).origin
-		var l := sk.get_bone_global_pose(sk.find_bone("LeftUpperArm")).origin
-		var r := sk.get_bone_global_pose(sk.find_bone("RightUpperArm")).origin
-		var hb := sk.get_bone_global_pose(sk.find_bone("Head")).basis
-		return [head.y, l.distance_to(r), hb.get_scale().x]
-	ap.seek(0.0, true)
-	var base: Array = await probe.call()
-	t.height = 1.0
-	t.build = 1.0
-	CharacterBuilder.apply_colors(m)
-	ap.seek(0.0, true)
-	var big: Array = await probe.call()
-	for i in 20:
-		await process_frame
-	ap.seek(0.0, true)
-	var later: Array = await probe.call()
-	var tall := float(big[0]) / float(base[0])
-	var wide := float(big[1]) / float(base[1])
-	var head_scale := float(big[2]) / float(base[2])
-	_check(absf(tall - 1.06) < 0.01 and wide > 1.05 and absf(head_scale - 1.06) < 0.02 and absf(float(later[0]) - float(big[0])) < 0.0005
-			and absf(float(later[1]) - float(big[1])) < 0.0005,
-		"height +1: the head %.1f%% higher (+6%% target), build +1: shoulders %.1f%% wider, the head only the height's scale (x%.3f); steady over 20 frames" % [
-			(tall - 1.0) * 100.0, (wide - 1.0) * 100.0, head_scale])
 	m.queue_free()
 	await process_frame
 	# the creator's head tab
@@ -749,11 +715,10 @@ func _clothing() -> void:
 	CharacterStore.delete("cout")
 
 
-## The v2 base bodies: rig, shading, shape keys, the creator's Muscle / Body Fat sliders and saves, and how every body
-## piece meets its neighbours (_seams) at the slider extremes.
+## The v2 base bodies: rig and shading; one neutral body per frame (no sliders, no shape keys; saved slider values are
+## dropped); how every body piece meets its neighbours (_seams).
 func _base_body_v2() -> void:
 	print("[creator] ---- v2 base bodies")
-	var shapes := ["Muscle_Bulk", "Muscle_Lean", "Fat_Heavy", "Fat_Slim"]
 	var rig := {}
 	for body in CharacterParts.body_types():
 		var r := {"ok": true}
@@ -776,59 +741,53 @@ func _base_body_v2() -> void:
 					bad_w += int(absf(t - 1.0) > 0.01)
 				skin_mat = skin_mat or String(m.surface_get_material(si).resource_name).begins_with("Skin")
 			mi.free()
-			r[slot] = [names == shapes, shaded > 0, bad_w == 0, skin_mat]
-			r.ok = r.ok and names == shapes and shaded > 0 and bad_w == 0 and skin_mat
+			r[slot] = [names.is_empty(), shaded > 0, bad_w == 0, skin_mat]
+			r.ok = r.ok and names.is_empty() and shaded > 0 and bad_w == 0 and skin_mat
 		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
 		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
 		r.thighs = ["LeftUpperLeg", "RightUpperLeg"].all(func(n: String) -> bool: return sk.get_bone_name(sk.get_bone_parent(sk.find_bone(n))) == "Hips")
 		b.free()
 		rig[body] = r
 	_check(rig.values().all(func(r: Dictionary) -> bool: return r.ok and r.thighs),
-		"the base parts are the v2 bodies on both frames: skinned (weights sum to 1), the painted shading as vertex colours, the faces' Skin material, the Muscle / Body Fat shape keys; Frame B's thighs hang off its Hips like Frame A's %s" % [rig])
-	# gear shares the shape keys
-	var gear_shapes := true
+		"the base parts are the v2 bodies on both frames: skinned (weights sum to 1), the painted shading as vertex colours, the faces' Skin material, no shape keys; Frame B's thighs hang off its Hips like Frame A's %s" % [rig])
+	# no shape keys on any part (body gear, heads and their pieces)
+	var keyed := []
 	for id in CharacterParts.data().parts:
 		var p := CharacterParts.part(id)
-		if p.get("class") == "gear" and String(p.slot) in ["torso", "legs", "feet", "hands", "shoulders"]:
+		if String(p.get("scene", "")).begins_with("res://assets/characters/clothing") or String(p.get("scene", "")).begins_with("res://assets/characters/appearance"):
 			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
-			gear_shapes = gear_shapes and mi.mesh.get_blend_shape_count() == 4
+			if mi.mesh.get_blend_shape_count() > 0:
+				keyed.append(id)
 			mi.free()
-	_check(gear_shapes, "every body gear piece (starter sets, the ragged line, gloves, pauldrons) carries the body's shape keys")
-	# the sliders: saved with the look (older looks load neutral), the creator drives the shape keys on body and gear
-	var app := CharacterAppearance.default_for("masculine")
-	app.muscle = 0.7
-	app.body_fat = -0.4
-	var back := CharacterAppearance.from_dict(app.to_dict())
-	var old := app.to_dict()
-	old.erase("muscle")
-	old.erase("body_fat")
-	var neutral := CharacterAppearance.from_dict(old)
+	_check(keyed.is_empty(), "no body, gear or head part carries shape keys (one neutral body per frame) %s" % [keyed])
+	# no sliders: a look saved with slider values loads neutral and saves without them; so does a saved character
+	var old := CharacterAppearance.default_for("masculine").to_dict()
+	for k in CharacterAppearance.SLIDER_KEYS:
+		old[k] = 0.7
+	var loaded := CharacterAppearance.from_dict(old)
+	var clean := loaded.to_dict()
+	var dropped := CharacterAppearance.SLIDER_KEYS.all(func(k: String) -> bool: return not clean.has(k) and not k in loaded)
 	CharacterStore.root = STORE
+	for r: Dictionary in CharacterStore.list():
+		CharacterStore.delete(String(r.id))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(STORE))
+	var rf := FileAccess.open(STORE.path_join("roster.json"), FileAccess.WRITE)
+	rf.store_string(JSON.stringify([{"id": "cslid", "name": "Slim", "class": "operator", "appearance": old, "created": 0, "level": 1}]))
+	rf.close()
+	CharacterStore.list()
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORE.path_join("roster.json")))
+	var saved: Dictionary = raw[0].appearance if raw is Array and not raw.is_empty() else {}
+	var migrated := not saved.is_empty() and CharacterAppearance.SLIDER_KEYS.all(func(k: String) -> bool: return not saved.has(k))
+	CharacterStore.delete("cslid")
 	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
 	root.add_child(creator)
 	await process_frame
-	creator.set_body("masculine")
-	creator.set_slider("muscle", 1.0)
-	creator.set_slider("body_fat", -1.0)
-	var bm: Node3D = creator.model
-	var tp := bm.get_node("%GeneralSkeleton/Part_torso") as MeshInstance3D
-	var bulk := tp.get_blend_shape_value(tp.find_blend_shape_by_name("Muscle_Bulk"))
-	var slim := tp.get_blend_shape_value(tp.find_blend_shape_by_name("Fat_Slim"))
-	var gear := {}
-	for it in PlayerStats.starter_outfit("soldier"):
-		gear[it.slot_type] = it
-	CharacterGear.apply(bm, gear)
-	var gp := bm.get_node("%GeneralSkeleton/Part_legs") as MeshInstance3D
-	var gear_bulk := gp.get_blend_shape_value(gp.find_blend_shape_by_name("Muscle_Bulk"))
-	var gear_id := CharacterBuilder.shown_part(bm, "legs")
-	var sliders: Array = creator._sliders.keys()
+	var sliders := creator.find_children("*", "HSlider", true, false).size()
+	var no_api := not creator.has_method("set_slider")
 	root.remove_child(creator)
 	creator.free()
-	_check(is_equal_approx(back.muscle, 0.7) and is_equal_approx(back.body_fat, -0.4) and neutral.muscle == 0.0 and neutral.body_fat == 0.0
-			and neutral.is_valid() and sliders == ["height", "build", "muscle", "body_fat"] and bulk == 1.0 and slim == 1.0 and gear_bulk == 1.0
-			and gear_id == "m_recruit_legs",
-		"Muscle and Body Fat: creator sliders %s, saved with the look (an older save loads neutral), driving the shape keys on the body (Muscle_Bulk %.1f, Fat_Slim %.1f) and on the gear over it (%s: Muscle_Bulk %.1f)" % [
-			sliders, bulk, slim, gear_id, gear_bulk])
+	_check(dropped and migrated and loaded.is_valid() and sliders == 0 and no_api,
+		"no body sliders: the creator shows none (%d), a look saved with height / build / muscle / body fat loads neutral and saves without them, and a saved character's roster entry is cleaned (written back once)" % sliders)
 	# the mesh height (CharacterBuilder.body_height measures the parts' rest pose: the scale every look gets)
 	var heights := {}
 	for body in CharacterParts.body_types():
@@ -837,35 +796,25 @@ func _base_body_v2() -> void:
 	var seams := _seams()
 	for sm in seams:
 		print("[creator]     ", sm)
-	_check(seams.is_empty(), "every torso / legs / feet / gloves piece (bare or gear) meets its neighbours and every face: no gap, no skin through the gear at the waist, ankles, wrists and neck, neutral and at every Muscle / Body Fat extreme%s" % (
+	_check(seams.is_empty(), "every torso / legs / feet / gloves piece (bare or gear) meets its neighbours and every face: no gap, no skin through the gear at the waist, ankles, wrists and neck%s" % (
 		": %d seams, e.g. %s" % [seams.size(), seams.slice(0, 12)] if not seams.is_empty() else ""))
 
 
-## Rest-pose triangles of a part at a shape (Muscle / Body Fat), in metres (Blender axes: x right, y back, z up), with
-## a flag per triangle: body surface (skin, underwear) or not (gear). Cached.
+## Rest-pose triangles of a part, in metres (Blender axes: x right, y back, z up), with a flag per triangle: body
+## surface (skin, underwear) or not (gear). Cached.
 var _tri_cache := {}
 ## Up in the triangles' (Blender) axes
 const ZUP := Vector3(0, 0, 1)
-func _tris(id: String, muscle: float, fat: float) -> Array:
-	var key := "%s %.1f %.1f" % [id, muscle, fat]
-	if _tri_cache.has(key):
-		return _tri_cache[key]
+func _tris(id: String) -> Array:
+	if _tri_cache.has(id):
+		return _tri_cache[id]
 	var mi := (load(String(CharacterParts.part(id).scene)) as PackedScene).instantiate() as MeshInstance3D
 	var m := mi.mesh as ArrayMesh
-	var w := {"Muscle_Bulk": maxf(muscle, 0.0), "Muscle_Lean": maxf(-muscle, 0.0), "Fat_Heavy": maxf(fat, 0.0), "Fat_Slim": maxf(-fat, 0.0)}
 	var pts := PackedVector3Array()
 	var body := PackedByteArray()
 	for si in m.get_surface_count():
 		var a := m.surface_get_arrays(si)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		if m.get_blend_shape_count() > 0:
-			var bs := m.surface_get_blend_shape_arrays(si)
-			for k in m.get_blend_shape_count():
-				var f: float = w.get(String(m.get_blend_shape_name(k)), 0.0)
-				if f > 0.0:
-					var d: PackedVector3Array = bs[k][Mesh.ARRAY_VERTEX]
-					for i in v.size():
-						v[i] += d[i] * f
 		var mat := String(m.surface_get_material(si).resource_name)
 		var is_body := 1 if mat.begins_with("Skin") or mat == "Cloth_Secondary_Underwear" else 0
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -874,12 +823,12 @@ func _tris(id: String, muscle: float, fat: float) -> Array:
 				pts.append(v[idx[t + j]] * 100.0)
 			body.append(is_body)
 	mi.free()
-	_tri_cache[key] = [pts, body]
-	return _tri_cache[key]
+	_tri_cache[id] = [pts, body]
+	return _tri_cache[id]
 
 
 ## Seam problems: every torso / legs / feet / gloves piece a player can show (bare or gear) against its neighbours and
-## the faces, at neutral and the four Muscle / Body Fat corners; rays from inside out round each seam: one that hits
+## the faces; rays from inside out round each seam: one that hits
 ## nothing is a gap; one whose outermost hit is skin or underwear with gear cloth just under it (1.5 cm) is skin
 ## through the gear (and at the neck, the torso's skin outside the face's); between a gear jacket and gear trousers
 ## (from 6 cm under the bare torso's bottom up 14 cm) any skin outermost is a strip showing between hem and waistband.
@@ -902,8 +851,8 @@ func _seams() -> Array:
 		var ankles := [at.call("LeftFoot"), at.call("RightFoot")]
 		b.free()
 		# the waist band: from the bare torso's bottom to the bare legs' top; the neck: just under the bare torso's top
-		var bt: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"), 0.0, 0.0)[0]
-		var bl: PackedVector3Array = _tris(CharacterParts.base_part(body, "legs"), 0.0, 0.0)[0]
+		var bt: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"))[0]
+		var bl: PackedVector3Array = _tris(CharacterParts.base_part(body, "legs"))[0]
 		var lo := INF
 		var hi := -INF
 		for q in bt:
@@ -914,45 +863,43 @@ func _seams() -> Array:
 		var top := -INF                                      # (the bare torso's neck top: tucked inside the faces' neck)
 		for q in bt:
 			top = maxf(top, q.z)
-		for ext in [Vector2(0, 0), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
-			var tag := "%s m%+d f%+d" % [body.left(1), ext.x, ext.y]
-			for t in by_slot.torso:
-				for l in by_slot.legs:
-					out.append_array(_ring_check("waist %s %s/%s" % [tag, t, l], [t, l], ext, Vector3(0, spine.y, 0), ZUP,
-						[lo + 0.005, (lo + hi) * 0.5, hi - 0.005], 24))
-					# a gear jacket over gear trousers: no skin between the hem and the waistband, anywhere round
-					if CharacterParts.part(t).class == "gear" and CharacterParts.part(l).class == "gear":
-						var band := []
-						for k in 15:
-							band.append(lo - 0.06 + k * 0.01)
-						out.append_array(_ring_check("hem %s %s/%s" % [tag, t, l], [t, l], ext, Vector3(0, spine.y, 0), ZUP, band, 24, "", true))
-				for f in by_slot.head:
-					if ext == Vector2.ZERO or f == by_slot.head[0]:
-						out.append_array(_ring_check("neck %s %s/%s" % [tag, t, f], [t, f], ext, Vector3(neck.x, neck.y, 0), ZUP,
-							[top - 0.01, top - 0.004], 24, t))
-				for g in by_slot.hands:
-					for h: Vector3 in hands:
-						out.append_array(_ring_check("wrist %s %s/%s" % [tag, t, g], [t] + ([g] if g != "" else []), ext,
-							Vector3(0, h.y, h.z), Vector3(signf(h.x), 0, 0), [absf(h.x) - 0.03, absf(h.x) - 0.005, absf(h.x) + 0.02], 16))
+		var tag: String = String(body).left(1)
+		for t in by_slot.torso:
 			for l in by_slot.legs:
-				for f in by_slot.feet:
-					for a: Vector3 in ankles:
-						out.append_array(_ring_check("ankle %s %s/%s" % [tag, l, f], [l, f], ext, Vector3(a.x, a.y, 0), ZUP,
-							[0.08, 0.12, 0.16], 16))
+				out.append_array(_ring_check("waist %s %s/%s" % [tag, t, l], [t, l], Vector3(0, spine.y, 0), ZUP,
+					[lo + 0.005, (lo + hi) * 0.5, hi - 0.005], 24))
+				# a gear jacket over gear trousers: no skin between the hem and the waistband, anywhere round
+				if CharacterParts.part(t).class == "gear" and CharacterParts.part(l).class == "gear":
+					var band := []
+					for k in 15:
+						band.append(lo - 0.06 + k * 0.01)
+					out.append_array(_ring_check("hem %s %s/%s" % [tag, t, l], [t, l], Vector3(0, spine.y, 0), ZUP, band, 24, "", true))
+			for f in by_slot.head:
+				out.append_array(_ring_check("neck %s %s/%s" % [tag, t, f], [t, f], Vector3(neck.x, neck.y, 0), ZUP,
+					[top - 0.01, top - 0.004], 24, t))
+			for g in by_slot.hands:
+				for h: Vector3 in hands:
+					out.append_array(_ring_check("wrist %s %s/%s" % [tag, t, g], [t] + ([g] if g != "" else []),
+						Vector3(0, h.y, h.z), Vector3(signf(h.x), 0, 0), [absf(h.x) - 0.03, absf(h.x) - 0.005, absf(h.x) + 0.02], 16))
+		for l in by_slot.legs:
+			for f in by_slot.feet:
+				for a: Vector3 in ankles:
+					out.append_array(_ring_check("ankle %s %s/%s" % [tag, l, f], [l, f], Vector3(a.x, a.y, 0), ZUP,
+						[0.08, 0.12, 0.16], 16))
 	return out
 
 
 ## Rays out from an axis (through `center`, along `axis`) at each of `stations` (heights; along a sideways axis, the
-## distance along it) in `n` directions, against the parts `ids` at the shape `ext`: gaps (no hit) and skin through
+## distance along it) in `n` directions, against the parts `ids`: gaps (no hit) and skin through
 ## gear (the outermost hit is a body surface with gear 0-1.5 cm under it; with `inner_part`, also that part's body
 ## surface just outside another part's -- the torso's neck outside the face's -- instead). One problem string per
 ## seam, or none. With `bare`, any ray whose outermost hit is a body surface counts (skin showing between two gear
 ## pieces).
-func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: Vector3, stations: Array, n: int, inner_part := "",
+func _ring_check(what: String, ids: Array, center: Vector3, axis: Vector3, stations: Array, n: int, inner_part := "",
 		bare := false) -> Array:
 	var parts := []
 	for id: String in ids:
-		parts.append([id, _tris(id, ext.x, ext.y)])
+		parts.append([id, _tris(id)])
 	var gaps := 0
 	var pokes := 0
 	var first := ""
@@ -1011,33 +958,33 @@ func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: 
 ## "rendered" from 8 angles with back faces culled like the part shader: a ray that meets a piece's back face and then
 ## nothing (or something 2 cm further on) is light leaking through a gap between pieces or a missing / flipped face
 ## (counted in patches: a lone pixel is a ray grazing a thin strand's tip).
-## Also: every face type's nose stands out (tip vs the cheeks beside it, at least the pack faces' ~1.6 cm), each face
-## has lips and a darker mouth line, the skin under the jaw carries the neck's normals (no dark ring at the join),
+## Also: every face type's nose stands out (tip vs the cheeks beside it, at least the pack faces' ~1.6 cm), no face
+## has a mouth (the clean no-mouth style), the skin under the jaw carries the neck's normals (no dark ring at the join),
 ## and the creator shows the body types as male / female icon buttons (their names on hover, never "Frame A / B").
 const LEAK_STEP := 0.005
 const LEAK_MAX := 2                         # px per look (a grazing ray at a silhouette)
 ## the nose's bottom height per frame (the tip sits just above it)
 const NOSE_BOTTOM := {"masculine": 1.637, "feminine": 1.63}
 func _head_seams() -> void:
-	print("[creator] ---- head pieces: noses, mouths, the neck join, light leaks")
+	print("[creator] ---- head pieces: noses, no mouths, the neck join, light leaks")
 	var noses := {}
 	var mouths := {}
 	var jaws := {}
 	var leaks := []
 	var looks := 0
 	for body in CharacterParts.body_types():
-		var neck: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"), 0.0, 0.0)[0]
+		var neck: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"))[0]
 		for face: String in CharacterParts.data().parts:
 			var fp := CharacterParts.part(face)
 			if fp.body != body or fp.slot != "head" or fp.get("class") != "player":
 				continue
-			var head: PackedVector3Array = _tris(face, 0.0, 0.0)[0]
+			var head: PackedVector3Array = _tris(face)[0]
 			noses[face] = snappedf(_nose_projection(head, NOSE_BOTTOM[body]) * 100.0, 0.1)
 			var mi := (load(String(fp.scene)) as PackedScene).instantiate() as MeshInstance3D
 			var mats := []
 			for si in mi.mesh.get_surface_count():
 				mats.append(String(mi.mesh.surface_get_material(si).resource_name))
-			mouths[face] = "Lip" in mats and "Mouth" in mats
+			mouths[face] = not ("Lip" in mats or "Mouth" in mats)
 			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, NOSE_BOTTOM[body] - 0.028)
 			mi.free()
 			var pieces := [""]
@@ -1046,24 +993,17 @@ func _head_seams() -> void:
 				if p.body == body and p.get("class") == "player" and (p.slot == "hair" or String(p.get("face", "")) == face):
 					pieces.append(id)
 			for id: String in pieces:
-				var n := await _leak_pixels([head, neck] + ([_tris(id, 0.0, 0.0)[0]] if id != "" else []))
+				var n := await _leak_pixels([head, neck] + ([_tris(id)[0]] if id != "" else []))
 				looks += 1
 				if n > LEAK_MAX:
 					leaks.append("%s + %s: %d px" % [face, id if id != "" else "bald", n])
 	_check(noses.values().all(func(cm: float) -> bool: return cm >= 1.6),
 		"every face type's nose stands out (tip over the cheeks beside it, cm; the pack faces' were ~1.6): %s" % [noses])
-	_check(mouths.values().all(func(ok: bool) -> bool: return ok), "every face type has lips and a mouth line (Lip / Mouth surfaces) %s" % [mouths])
+	_check(mouths.values().all(func(ok: bool) -> bool: return ok), "no face type has a mouth (no Lip / Mouth surfaces: the face's own skin there) %s" % [mouths])
 	_check(jaws.values().all(func(f: float) -> bool: return f >= 0.5),
 		"the skin under every jaw shades like the neck under it (share of its faces with the neck's normals) %s" % [jaws])
 	_check(leaks.is_empty(), "%d looks (every face type x every hairstyle, bald, and every piece fitted to the face), 8 views each: no light leaking between head pieces%s" % [
 		looks, (": %s" % [leaks]) if not leaks.is_empty() else ""])
-	# the lip / mouth tints: the lips darker than the skin, the mouth darker still
-	var app := CharacterAppearance.default_for("feminine")
-	var m := CharacterBuilder.build(app)
-	var lip := _tint_of(m, "head", "lip")
-	var mouth := _tint_of(m, "head", "mouth")
-	m.free()
-	_check(lip.v < app.skin_tone.v and mouth.v < lip.v * 0.6, "lips tinted darker and warmer than the skin (%s), the mouth line dark (%s)" % [lip, mouth])
 	# the creator's body type buttons: icons, their names on hover
 	CharacterStore.root = STORE
 	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()

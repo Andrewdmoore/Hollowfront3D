@@ -3,11 +3,11 @@ extends Resource
 ## How a character looks (the character creator's output): body type, a part per slot (CharacterParts ids: a bald face
 ## type, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear, then the outfit -- a player's is the base
 ## layer, the undersuit and boots, since clothing is gear; NPC looks wear the packs' outfits), tints (the alpha is
-## how strongly a tint replaces a part's own colours; 0 = as made -- or, for facial hair and brows, "the hair colour")
-## and four body sliders (-1..1): height and build (gentle bone scaling: CharacterShape), muscle and body fat (the
-## body's shape keys, which every body gear piece shares: CharacterBuilder). Saved with the character as a plain dictionary
+## how strongly a tint replaces a part's own colours; 0 = as made -- or, for facial hair and brows, "the hair colour").
+## Every character has its frame's one neutral body (no body sliders). Saved with the character as a plain dictionary
 ## (to_dict / from_dict) so it can move to an online store (Nakama) unchanged; CharacterBuilder turns it into a model.
-## from_dict also reads the looks saved before heads were split into pieces (an old outfit head id -> its pieces).
+## from_dict also reads the looks saved before heads were split into pieces (an old outfit head id -> its pieces), and
+## drops the height / build / muscle / body fat a look saved while the creator had body sliders (SLIDER_KEYS).
 
 const SKIN_TONES: Array[Color] = [Color(1.0, 0.86, 0.74), Color(0.96, 0.78, 0.62), Color(0.87, 0.66, 0.5), Color(0.74, 0.53, 0.38),
 	Color(0.58, 0.4, 0.28), Color(0.42, 0.28, 0.19), Color(0.3, 0.2, 0.14)]
@@ -21,9 +21,8 @@ const OUTFIT_COLORS: Array[Color] = [Color(0.55, 0.27, 0.15), Color(0.35, 0.4, 0
 	Color(0.15, 0.45, 0.45), Color(0.92, 0.45, 0.12), Color(0.16, 0.16, 0.17), Color(0.85, 0.84, 0.8)]
 const COLOR_FIELDS: Array[String] = ["skin_tone", "hair_color", "facial_hair_color", "brow_color", "eye_color", "outfit_primary",
 	"outfit_secondary", "outfit_accent"]
-## How far the sliders scale (CharacterShape): height +-6 %, build +-10 % across the shoulders / chest / hips.
-const HEIGHT_RANGE := 0.06
-const BUILD_RANGE := 0.10
+## The body sliders a look could carry once (dropped on load: every body is its frame's neutral one).
+const SLIDER_KEYS: Array[String] = ["height", "build", "muscle", "body_fat"]
 
 @export var body_type := "masculine"
 ## A bald face type (required).
@@ -59,14 +58,6 @@ const BUILD_RANGE := 0.10
 @export var outfit_primary := Color(1, 1, 1, 0)
 @export var outfit_secondary := Color(1, 1, 1, 0)
 @export var outfit_accent := Color(1, 1, 1, 0)
-## -1 (shorter) .. 1 (taller).
-@export_range(-1.0, 1.0) var height := 0.0
-## -1 (slight) .. 1 (broad).
-@export_range(-1.0, 1.0) var build := 0.0
-## -1 (lean) .. 1 (muscular): the body's Muscle_Lean / Muscle_Bulk shape keys.
-@export_range(-1.0, 1.0) var muscle := 0.0
-## -1 (slim) .. 1 (heavier): the body's Fat_Slim / Fat_Heavy shape keys.
-@export_range(-1.0, 1.0) var body_fat := 0.0
 
 
 ## A body type's default player look: its template outfit's face, hair and brows, the base layer, own colours.
@@ -113,7 +104,7 @@ func set_face(face: String) -> void:
 
 ## A random look from the parts in `classes` (the creator's Randomize: "player" only): any body type and face, hair
 ## (sometimes bald), facial hair on most Frame A faces, brows, now and then a scar / eyewear / paint / piercing (and
-## headwear, for NPC classes), the outfit (back: half the time), swatch colours, outfit tints half the time, gentle body sliders.
+## headwear, for NPC classes), the outfit (back: half the time), swatch colours, outfit tints half the time.
 static func random(rng: RandomNumberGenerator, classes: Array = ["player"]) -> CharacterAppearance:
 	var a := CharacterAppearance.new()
 	var bodies := CharacterParts.body_types()
@@ -144,15 +135,11 @@ static func random(rng: RandomNumberGenerator, classes: Array = ["player"]) -> C
 		var c: Color = OUTFIT_COLORS[rng.randi() % OUTFIT_COLORS.size()]
 		c.a = 0.85 if rng.randf() < 0.5 else 0.0
 		a.set(k, c)
-	a.height = snappedf(rng.randf_range(-0.8, 0.8), 0.05)
-	a.build = snappedf(rng.randf_range(-0.8, 0.8), 0.05)
-	a.muscle = snappedf(rng.randf_range(-0.7, 0.7), 0.05)
-	a.body_fat = snappedf(rng.randf_range(-0.7, 0.5), 0.05)
 	return a
 
 
 ## Every part exists, belongs to the body type, the right slot and (face-fitted pieces) the face, and its class is in
-## `classes` (players: "player"); the sliders are in range.
+## `classes` (players: "player").
 func is_valid(classes: Array = ["player"]) -> bool:
 	for slot in CharacterParts.SLOTS:
 		var id := String(get(slot))
@@ -165,7 +152,7 @@ func is_valid(classes: Array = ["player"]) -> bool:
 			return false
 		if p.has("face") and String(p.face) != head:
 			return false
-	return absf(height) <= 1.0 and absf(build) <= 1.0 and absf(muscle) <= 1.0 and absf(body_fat) <= 1.0
+	return true
 
 
 func part_ids() -> Array[String]:
@@ -177,7 +164,7 @@ func part_ids() -> Array[String]:
 
 
 func to_dict() -> Dictionary:
-	var d := {"body_type": body_type, "height": height, "build": build, "muscle": muscle, "body_fat": body_fat}
+	var d := {"body_type": body_type}
 	for slot in CharacterParts.SLOTS:
 		d[slot] = String(get(slot))
 	for k in COLOR_FIELDS:
@@ -199,11 +186,7 @@ static func from_dict(d: Dictionary) -> CharacterAppearance:
 	for k in COLOR_FIELDS:
 		var c: Array = d.get(k, [1, 1, 1, 0])
 		a.set(k, Color(c[0], c[1], c[2], c[3] if c.size() > 3 else 1.0))
-	a.height = clampf(float(d.get("height", 0.0)), -1.0, 1.0)
-	a.build = clampf(float(d.get("build", 0.0)), -1.0, 1.0)
-	a.muscle = clampf(float(d.get("muscle", 0.0)), -1.0, 1.0)          # (looks saved before the sliders: the neutral body)
-	a.body_fat = clampf(float(d.get("body_fat", 0.0)), -1.0, 1.0)
-	return a
+	return a                                   # (any saved SLIDER_KEYS are dropped: the neutral body)
 
 
 func equals(other: CharacterAppearance) -> bool:

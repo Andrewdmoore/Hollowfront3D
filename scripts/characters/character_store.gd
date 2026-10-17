@@ -25,9 +25,10 @@ static func _roster_path() -> String:
 	return root.path_join("roster.json")
 
 
-## Every character, oldest first. Characters made while the creator offered headwear or outfits are migrated here (once,
-## saved back): hats and helmets are Headgear items now (they don't get one), and clothing is gear -- the look keeps
-## the base layer (undersuit, basic boots) and the class's starter set is equipped on the character's next load.
+## Every character, oldest first. Characters made while the creator offered headwear, outfits or body sliders are
+## migrated here (once, saved back): hats and helmets are Headgear items now (they don't get one), clothing is gear --
+## the look keeps the base layer (undersuit, basic boots) and the class's starter set is equipped on the character's
+## next load -- and every body is its frame's neutral one (saved height / build / muscle / body fat cleared).
 static func list() -> Array:
 	var p := _roster_path()
 	if not FileAccess.file_exists(p):
@@ -40,7 +41,8 @@ static func list() -> Array:
 		var old: Dictionary = r.get("appearance", {})
 		var outfit_changed := (CharacterParts.OUTFIT_SLOTS + CharacterParts.OVERLAY_SLOTS).any(func(s: String) -> bool:
 			return String(old.get(s, "")) != String(app.get(s)))
-		if app.headwear != "" or outfit_changed:
+		var sliders := CharacterAppearance.SLIDER_KEYS.any(func(k: String) -> bool: return old.has(k))
+		if app.headwear != "" or outfit_changed or sliders:
 			app.headwear = ""
 			r.appearance = app.to_dict()
 			changed = true

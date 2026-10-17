@@ -688,7 +688,7 @@
    "name": "Sharp",
    "slot": "head",
    "style": "sharp",
-   "verts": 368
+   "verts": 337
   },
   "f_head_soft": {
    "body": "feminine",
@@ -697,7 +697,7 @@
    "name": "Soft",
    "slot": "head",
    "style": "soft",
-   "verts": 370
+   "verts": 339
   },
   "f_head_standard": {
    "body": "feminine",
@@ -706,7 +706,7 @@
    "name": "Standard",
    "slot": "head",
    "style": "standard",
-   "verts": 366
+   "verts": 335
   },
   "f_headwear_scifi_headset": {
    "body": "feminine",
@@ -1479,7 +1479,7 @@
    "name": "Goatee",
    "slot": "facial_hair",
    "style": "goatee",
-   "verts": 118
+   "verts": 122
   },
   "m_facial_hair_mustache_lean": {
    "body": "masculine",
@@ -1509,7 +1509,7 @@
    "name": "Mustache",
    "slot": "facial_hair",
    "style": "mustache",
-   "verts": 60
+   "verts": 64
   },
   "m_facial_hair_mutton_chops_lean": {
    "body": "masculine",
@@ -1539,7 +1539,7 @@
    "name": "Mutton Chops",
    "slot": "facial_hair",
    "style": "mutton_chops",
-   "verts": 1844
+   "verts": 1848
   },
   "m_facial_hair_pack_adventurer_lean": {
    "body": "masculine",
@@ -1791,7 +1791,7 @@
    "name": "Lean",
    "slot": "head",
    "style": "lean",
-   "verts": 272
+   "verts": 245
   },
   "m_head_rugged": {
    "body": "masculine",
@@ -1800,7 +1800,7 @@
    "name": "Rugged",
    "slot": "head",
    "style": "rugged",
-   "verts": 272
+   "verts": 245
   },
   "m_head_standard": {
    "body": "masculine",
@@ -1809,7 +1809,7 @@
    "name": "Standard",
    "slot": "head",
    "style": "standard",
-   "verts": 272
+   "verts": 245
   },
   "m_headwear_farmer_hat": {
    "body": "masculine",

@@ -2,22 +2,19 @@ extends SceneTree
 ## Clothing parts: turns the clothing library (assets/gear/clothing/<body>/<id>.glb + manifest.json + the frame's
 ## body_ref.json, built by tools/blender/gear/build_clothing.py) into committed, skinned character parts:
 ##   assets/characters/clothing/<body>/<id>.scn   a MeshInstance3D skinned to the body's %GeneralSkeleton (bound by bone
-##                                                name, like assets/characters/parts/), with the body shape keys
-##                                                (blend shapes Muscle_Bulk / Muscle_Lean / Fat_Heavy / Fat_Slim:
-##                                                CharacterBuilder drives them from the creator's Muscle and Body Fat):
-##                                                - the bare base pieces ("base": true) take the v2 body's own weights,
-##                                                  shape keys and painted shading (vertex colours) exactly, vertex by
+##                                                name, like assets/characters/parts/); no shape keys (one neutral body
+##                                                per frame):
+##                                                - the bare base pieces ("base": true) take the v2 body's own weights
+##                                                  and painted shading (vertex colours) exactly, vertex by
 ##                                                  vertex; the skin at the top of the neck takes the face's weights there
 ##                                                  (it tucks inside the faces' neck, so it must move with it)
 ##                                                - gear (weights_from "body") does the same where it carries the body's
 ##                                                  own skin (bare arms, hands, the neck) and where it was made from the
 ##                                                  body's own surface (the piece's pins: garment vertex -> the body
-##                                                  vertex it came from), and elsewhere blends the weights and shape keys
-##                                                  of the nearest body vertices facing the same way, so cloth moves and
-##                                                  reshapes with the body under it
+##                                                  vertex it came from), and elsewhere blends the weights of the nearest
+##                                                  body vertices facing the same way, so cloth moves with the body
 ##                                                - headwear (weights_from "") rides the Head bone; pauldrons
-##                                                  (weights_from "upper_arms") ride each side's UpperArm bone (with the
-##                                                  body's shape keys)
+##                                                  (weights_from "upper_arms") ride each side's UpperArm bone
 ##   data/character_parts.json                    the pieces as parts: slot, name, set, class ("base": the bare body shown
 ##                                                where no gear is worn; "gear": worn by gear items), colors "named"
 ##                                                (CharacterBuilder reads roles from the material names)
@@ -59,7 +56,7 @@ func _initialize() -> void:
 			continue
 		data.parts[id] = {"body": body, "slot": slot, "name": piece.name, "set": piece.set,
 			"class": "base" if piece.set == "base" else "gear", "colors": "named", "scene": path, "source": piece.glb}
-	data._about = String(data._about).split(" Clothing:")[0] + " Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); body pieces carry the Muscle / Body Fat blend shapes."
+	data._about = String(data._about).split(" Clothing:")[0] + " Clothing: the bare base bodies (class base: the v2 sculpt, tools/blender/gear/base_body_lib.py) and the worn gear refitted to them (class gear: starter sets, the ragged line) come from the clothing library (tools/blender/gear/build_clothing.py -> tools/convert_clothing_parts.gd); their materials name their colour roles (colors: named); one neutral body per frame (no shape keys)."
 	var f := FileAccess.open(PARTS_JSON, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
@@ -68,12 +65,12 @@ func _initialize() -> void:
 
 
 ## The frame's v2 body (body_ref.json) in mesh space: per vertex its position, normal, painted shade, 4 bones (bind
-## indices of the skin) and weights, its shape keys' deltas; an exact position index and a grid for nearest searches;
+## indices of the skin) and weights; an exact position index and a grid for nearest searches;
 ## the skin new parts bind with (the body's pack torso part's: every bone of the skeleton).
 func _body_ref(data: Dictionary, body: String) -> Dictionary:
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REF % body))
 	var out := {"pts": PackedVector3Array(), "nrm": PackedVector3Array(), "part": PackedStringArray(), "shade": PackedFloat32Array(), "bones": PackedInt32Array(),
-		"weights": PackedFloat32Array(), "deltas": {}, "shapes": raw.shapes, "exact": {}, "grid": {}, "skin": null}
+		"weights": PackedFloat32Array(), "exact": {}, "grid": {}, "skin": null}
 	for id in data.parts:
 		var p: Dictionary = data.parts[id]
 		if String(p.body) == body and String(p.slot) == "torso" and String(p.get("scene", "")).begins_with(PARTS_DIR):
@@ -100,8 +97,6 @@ func _body_ref(data: Dictionary, body: String) -> Dictionary:
 		if best != "":
 			pack_bind[pack] = int(bind[best])
 	b.free()
-	for s: String in raw.shapes:
-		out.deltas[s] = PackedVector3Array()
 	var missing := {}
 	for v: Dictionary in raw.verts:
 		var i: int = (out.pts as PackedVector3Array).size()
@@ -119,9 +114,6 @@ func _body_ref(data: Dictionary, body: String) -> Dictionary:
 					missing[String(v.w[j][0])] = true
 				out.bones.append(0)
 				out.weights.append(0.0)
-		for s: String in raw.shapes:
-			var d: Array = v.d[s]
-			out.deltas[s].append(Vector3(d[0], d[1], d[2]) * 0.01)
 		out.exact[_key(p)] = i
 		var c := _cell(p)
 		if not out.grid.has(c):
@@ -198,12 +190,8 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 		if String(skin.get_bind_name(i)) in ["LeftUpperArm", "RightUpperArm"]:
 			arm[String(skin.get_bind_name(i))] = i
 	var base := bool(piece.get("base", false))
-	var shapes: Array = [] if on_head else ref.shapes
 	var smesh: Mesh = (src[0] as MeshInstance3D).mesh
 	var mesh := ArrayMesh.new()
-	for s: String in shapes:
-		mesh.add_blend_shape(s)
-	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	var off := 0                                     # (vertices of the body this piece doesn't sit on: none expected)
 	# the flat-shaded GLB splits a corner per face: its smooth normal (all faces there) and one answer per position, so
 	# every copy of a corner moves alike (no cracks)
@@ -231,10 +219,6 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 		var colors := PackedColorArray()
 		var bones := PackedInt32Array()
 		var weights := PackedFloat32Array()
-		var deltas := {}
-		for s: String in shapes:
-			deltas[s] = PackedVector3Array()
-			deltas[s].resize(v.size())
 		verts.resize(v.size())
 		norms.resize(v.size())
 		colors.resize(v.size())
@@ -257,9 +241,6 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				var hit: Variant = ref.exact.get(pk)
 				cache[pk] = [[int(hit), 1.0]] if hit != null else [[int(pinned), 1.0]] if pinned != null else _nearest(ref, p, sn, base)
 			var mix: Array = cache[pk]
-			if not cache.has(pk + Vector3i(0, 0, 1 << 30)):
-				cache[pk + Vector3i(0, 0, 1 << 30)] = _under(ref, p, sn) if mix.size() > 1 else []
-			var under: Array = cache[pk + Vector3i(0, 0, 1 << 30)]
 			if mix.is_empty():
 				off += 1
 				bones[i * 4] = head
@@ -269,26 +250,13 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				var k: int = mix[0][0]
 				colors[i] = Color(ref.shade[k], ref.shade[k], ref.shade[k])
 			var acc := {}
-			var total := 0.0
 			for kw: Array in mix:
 				var k: int = kw[0]
 				var w: float = kw[1]
-				total += w
 				for j in 4:
 					var bw: float = ref.weights[k * 4 + j]
 					if bw > 0.0:
 						acc[ref.bones[k * 4 + j]] = float(acc.get(ref.bones[k * 4 + j], 0.0)) + w * bw
-				for s: String in shapes:
-					deltas[s][i] += ref.deltas[s][k] * w
-			for s: String in shapes:
-				deltas[s][i] /= total
-				if not under.is_empty():      # (cloth: out at least as far as the body under it swells)
-					var most := -INF
-					for k: int in under:
-						most = maxf(most, (ref.deltas[s][k] as Vector3).dot(sn))
-					var have: float = deltas[s][i].dot(sn)
-					if most > have:
-						deltas[s][i] += sn * (most - have)
 			var pairs: Array = []
 			for bi in acc:
 				pairs.append([bi, acc[bi]])
@@ -300,7 +268,7 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				if j < pairs.size():
 					bones[i * 4 + j] = int(pairs[j][0])
 					weights[i * 4 + j] = float(pairs[j][1]) / sum
-			if on_arms:                     # (rigid on its side's upper arm; the shape keys as the body's under it)
+			if on_arms:                     # (rigid on its side's upper arm)
 				for j in 4:
 					bones[i * 4 + j] = int(arm["LeftUpperArm" if p.x > 0.0 else "RightUpperArm"]) if j == 0 else 0
 					weights[i * 4 + j] = 1.0 if j == 0 else 0.0
@@ -312,10 +280,7 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 		out[Mesh.ARRAY_BONES] = bones
 		out[Mesh.ARRAY_WEIGHTS] = weights
 		out[Mesh.ARRAY_INDEX] = idx
-		var blends: Array = []
-		for s: String in shapes:
-			blends.append(_blend(verts, norms, idx, deltas[s]))
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, blends)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 		var m := smesh.surface_get_material(si)
 		var mat := (m.duplicate() if m else StandardMaterial3D.new()) as Material
 		mat.resource_name = m.resource_name if m else "Undersuit"
@@ -329,29 +294,6 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 	mi.skin = skin
 	mi.skeleton = NodePath("..")
 	return mi
-
-
-## A blend shape's arrays: the vertex positions as offsets (Godot's relative blend shapes), the normals as they are at
-## the shape's extreme (Godot blends normals as values, not offsets): each flat-shaded triangle's own, reshaped.
-func _blend(verts: PackedVector3Array, norms: PackedVector3Array, idx: PackedInt32Array, d: PackedVector3Array) -> Array:
-	var nn := norms.duplicate()
-	for t in range(0, idx.size(), 3):
-		var a := idx[t]
-		var b := idx[t + 1]
-		var c := idx[t + 2]
-		var shaped := (verts[b] + d[b] - verts[a] - d[a]).cross(verts[c] + d[c] - verts[a] - d[a])
-		if shaped.length_squared() < 1e-20:
-			continue
-		shaped = shaped.normalized()
-		if shaped.dot(norms[a]) < 0.0:
-			shaped = -shaped
-		for k in [a, b, c]:
-			nn[k] = shaped
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = d
-	out[Mesh.ARRAY_NORMAL] = nn
-	return out
 
 
 func _key(p: Vector3) -> Vector3i:
@@ -396,22 +338,6 @@ func _nearest(ref: Dictionary, p: Vector3, n: Vector3, base: bool) -> Array:
 			out.append([e[0], 1.0 / maxf(float(e[1]), 1e-6)])
 		return out
 	return []
-
-
-## The body vertices within 4 cm of p facing the same way (what a cloth vertex there lies over).
-func _under(ref: Dictionary, p: Vector3, n: Vector3) -> Array:
-	var c := _cell(p)
-	var out: Array = []
-	for x in range(-2, 3):
-		for y in range(-2, 3):
-			for z in range(-2, 3):
-				var cell: Variant = ref.grid.get(c + Vector3i(x, y, z))
-				if cell == null:
-					continue
-				for k: int in cell:
-					if (ref.pts[k] as Vector3).distance_to(p) < 0.0004 and (ref.nrm[k] as Vector3).dot(n) > 0.3:
-						out.append(k)
-	return out
 
 
 func _save(root: Node, path: String) -> bool:

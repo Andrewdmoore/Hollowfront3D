@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmt3ybuamrno"
-path="res://.godot/imported/base_body_v2_shapes.png-646f4a4f03bdced73644d45646c11193.ctex"
+uid="uid://iglnj0hnnx5l"
+path="res://.godot/imported/base_body_v2_bodies.png-d061fb928ff544627c6baf11daaffc75.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/renders/gear/base_body_v2_shapes.png"
-dest_files=["res://.godot/imported/base_body_v2_shapes.png-646f4a4f03bdced73644d45646c11193.ctex"]
+source_file="res://assets/renders/gear/base_body_v2_bodies.png"
+dest_files=["res://.godot/imported/base_body_v2_bodies.png-d061fb928ff544627c6baf11daaffc75.ctex"]
 
 [params]
 

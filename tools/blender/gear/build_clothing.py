@@ -2,8 +2,8 @@
 ## assets/gear/clothing/manifest.json + assets/gear/clothing/<body>/body_ref.json. tools/convert_clothing_parts.gd then
 ## skins them into character parts (assets/characters/clothing/<body>/<id>.scn, data/character_parts.json).
 ##   base layer   base_torso (torso, arms, hands) / base_legs (pelvis with the underwear, legs) / base_feet: the v2 bare
-##                base bodies (base_body_lib.py), shown where no gear is worn; body_ref.json carries their skin weights
-##                and shape keys (Muscle / Body Fat) for the converter, which hands them on to every gear piece
+##                base bodies (base_body_lib.py: one neutral body per frame), shown where no gear is worn;
+##                body_ref.json carries their skin weights for the converter, which hands them on to every gear piece
 ##   gear         jackets, vests, shirts, trousers (and the Recon Rags whole) made from the frame's own body surface
 ##                (thick_shell: closed, double-sided, pinned to the body vertices they came from: <id>.pins.json);
 ##                boots and the scrubs smock from the packs' outfit parts (clothing_lib.py), refitted to the v2 bodies:
@@ -51,8 +51,8 @@ SRC = {
 
 pieces = {}
 ## The piece being built's pinned vertices: a body-made garment vertex (thick_shell) -> the body vertex it was made
-## from (positions, rounded), written beside the piece's GLB so the converter gives it exactly that vertex's weights and
-## shape keys (the nearest body vertices can be on the wrong limb: Frame B's thighs overlap)
+## from (positions, rounded), written beside the piece's GLB so the converter gives it exactly that vertex's weights
+## (the nearest body vertices can be on the wrong limb: Frame B's thighs overlap)
 PINS = {}
 ## The frame being built (base_body_lib.Body) and its fitted pack parts
 BODY = {}
@@ -110,7 +110,7 @@ def publish(rig, pid, slot, display, set_name, obj):
             json.dump([[*g, round(b.x, 6), round(b.y, 6), round(b.z, 6)] for g, b in PINS.items()], f, separators=(",", ":"))
     elif os.path.exists(pins):
         os.remove(pins)
-    # skin weights and shape keys: the v2 body's (body_ref.json), exactly for the base pieces, blended from the
+    # skin weights: the v2 body's (body_ref.json), exactly for the base pieces, blended from the
     # nearest body vertices for gear; headwear rides the Head bone
     pieces["%s_%s" % (rig.body[0], pid)] = {"body": rig.body, "slot": slot, "name": display, "set": set_name,
                                            "weights_from": "" if pid in HEAD_BONE else "upper_arms" if pid in UPPER_ARMS else "body", "base": set_name == "base",

@@ -37,7 +37,6 @@ func _run(dir: String) -> void:
 	creator.set_color("skin_tone", CharacterAppearance.SKIN_TONES[3])
 	creator.set_color("eye_color", CharacterAppearance.EYE_COLORS[3])
 	creator.set_color("outfit_primary", Color(CharacterAppearance.OUTFIT_COLORS[4], 0.85))
-	creator.set_slider("height", 0.4)
 	creator.set_char_name("Vesna")
 	creator.set_class("corpsman")
 	creator.show_tab("head")

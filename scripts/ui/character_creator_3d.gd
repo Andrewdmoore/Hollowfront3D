@@ -2,9 +2,9 @@ extends Node3D
 ## The character creator (res://scenes/ui/character_creator_3d.tscn, frontier HUD style): the character turns on a
 ## pedestal in a dim station bay -- drag to rotate it, scroll to zoom in on the face. Left panel, three tabs (prev /
 ## next through the "player" parts only: CharacterParts; colour swatches with a custom picker):
-##   BODY    body type, height and build sliders (gentle bone scaling), muscle and body fat (the body's shape keys,
-##           which the gear shares), skin tone, eye colour, and the starter outfit
-##           colours (primary / secondary: they tint the class's starter set, which the preview wears)
+##   BODY    body type (male / female icon buttons: each frame's one neutral body, no body sliders), skin tone, eye
+##           colour, and the starter outfit colours (primary / secondary: they tint the class's starter set, which the
+##           preview wears)
 ##   HEAD    face type, hair (or bald), facial hair (Frame A), brows, scar, eyewear, face paint, piercing (no hats or
 ##           helmets: those are Headgear items, found and equipped in the game);
 ##           hair / facial hair / brow colours (facial hair and brows match the hair unless given their own). Opening it
@@ -14,7 +14,7 @@ extends Node3D
 ## Right panel: name (letters only), class (Operator / Soldier / Corpsman: its starter weapon in the hand, the
 ## Corpsman's wrist bracer, its base kit), Randomize, Back, Create. The preview plays Idle, and the class's combat idle
 ## for a moment when the class changes. Create saves the character (CharacterStore) and returns to character select.
-## Tests drive it through the same calls the buttons use: set_body(), cycle_part(), set_color(), set_slider(),
+## Tests drive it through the same calls the buttons use: set_body(), cycle_part(), set_color(),
 ## show_tab(), set_char_name(), set_class(), randomize_look(), create().
 
 signal created(record: Dictionary)
@@ -22,8 +22,6 @@ signal created(record: Dictionary)
 const SELECT_SCENE := "res://scenes/ui/character_select.tscn"
 const CLASSES := ["operator", "soldier", "corpsman"]
 const TABS := {"body": "BODY", "head": "HEAD"}
-## The body sliders (CharacterAppearance fields, -1..1) and their labels
-const SLIDERS := {"height": "Height", "build": "Build", "muscle": "Muscle", "body_fat": "Body Fat"}
 ## tab -> its part slots and colour keys
 const TAB_SLOTS := {"body": [], "head": ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]}
 const TAB_COLORS := {"body": ["skin_tone", "eye_color", "outfit_primary", "outfit_secondary"],
@@ -57,7 +55,6 @@ var _part_labels := {}
 var _part_rows := {}
 var _tab_boxes := {}
 var _tab_buttons := {}
-var _sliders := {}
 var _body_buttons := {}
 var _class_buttons := {}
 var _class_info: Label
@@ -81,8 +78,6 @@ func set_body(body: String) -> void:
 	var keep := appearance
 	appearance = CharacterAppearance.default_for(body)
 	for k in COLOR_KEYS:
-		appearance.set(k, keep.get(k))
-	for k in SLIDERS:
 		appearance.set(k, keep.get(k))
 	_rebuild_model()
 	_refresh_ui()
@@ -109,16 +104,6 @@ func cycle_part(slot: String, dir: int) -> void:
 		appearance.set(slot, id)
 	CharacterBuilder.set_appearance(model, appearance)
 	_refresh_ui()
-
-
-## "height" / "build" / "muscle" / "body_fat": -1..1.
-func set_slider(key: String, v: float) -> void:
-	if not key in SLIDERS:
-		return
-	appearance.set(key, clampf(v, -1.0, 1.0))
-	CharacterBuilder.apply_colors(model)
-	if _sliders.has(key) and not is_equal_approx(_sliders[key].value, v):
-		_sliders[key].set_value_no_signal(v)
 
 
 ## Shows a tab of the left panel ("body" / "head"); the head tab zooms in on the face.
@@ -435,22 +420,6 @@ func _build_ui() -> void:
 				b.custom_minimum_size = Vector2(72, 48)
 				bodies.add_child(b)
 				_body_buttons[body] = b
-			for key in SLIDERS:
-				var row := HBoxContainer.new()
-				row.add_theme_constant_override("separation", 8)
-				box.add_child(row)
-				var n := UIKit.label(SLIDERS[key], 18, UIKit.TEXT, "bold")
-				n.custom_minimum_size.x = 92
-				row.add_child(n)
-				var sl := HSlider.new()
-				sl.min_value = -1.0
-				sl.max_value = 1.0
-				sl.step = 0.05
-				sl.custom_minimum_size = Vector2(290, 30)
-				sl.focus_mode = Control.FOCUS_NONE
-				sl.value_changed.connect(func(v: float) -> void: set_slider(key, v))
-				row.add_child(sl)
-				_sliders[key] = sl
 			box.add_child(HSeparator.new())
 		for slot in TAB_SLOTS[id]:
 			var row := HBoxContainer.new()
@@ -558,8 +527,6 @@ func _refresh_ui() -> void:
 		var beards := not options("facial_hair").is_empty()
 		_part_rows["facial_hair_color"].visible = beards
 		_part_rows["facial_hair_color"].get_parent().get_child(_part_rows["facial_hair_color"].get_index() - 1).visible = beards
-	for key in _sliders:
-		_sliders[key].set_value_no_signal(float(appearance.get(key)))
 	for id in _class_buttons:
 		_class_buttons[id].set_pressed_no_signal(id == class_id)
 	var d: Dictionary = PlayerStats.class_table()[class_id]

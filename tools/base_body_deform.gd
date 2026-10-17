@@ -4,9 +4,8 @@ extends SceneTree
 ## the clip), seen from the front (top row) and the character's right side (bottom row), framed on the hips so a
 ## moving clip (Roll, Death) stays in shot. Look for joints that collapse or twist (shoulders and deltoids, elbows,
 ## wrists, hips and glutes, knees, ankles) and for the neck parting from the head.
-##   godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd -- [out_dir] [muscle body_fat]
-## Writes <out_dir>/<clip>_<frame_a|frame_b>.png (default out_dir: res://assets/renders/gear/base_body_v2_deform);
-## with muscle / body_fat (-1..1) the bodies take those sliders (gear-fit and slider checks).
+##   godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd -- [out_dir]
+## Writes <out_dir>/<clip>_<frame_a|frame_b>.png (default out_dir: res://assets/renders/gear/base_body_v2_deform).
 
 const CLIPS := ["Idle", "Walk", "Run", "Run_Shoot", "Gun_Shoot", "Sword_Slash", "Interact", "Roll", "Death"]
 const KEYS := [0.25, 0.5, 0.75]
@@ -18,7 +17,6 @@ var _views: Array = []      # [camera, model, row: 0 front / 1 side]
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	var out := a[0] if a.size() > 0 else "res://assets/renders/gear/base_body_v2_deform"
-	var sliders := Vector2(float(a[1]), float(a[2])) if a.size() > 2 else Vector2.ZERO
 	var lib := CharacterCatalog.animation_library()
 	var missing := CLIPS.filter(func(c: String) -> bool: return not lib.has_animation(StringName(c)))
 	if not missing.is_empty():
@@ -28,11 +26,11 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	for clip: String in CLIPS:
 		for body: String in BODIES:
-			await _sheet(clip, body, sliders, out.path_join("%s_%s.png" % [clip.to_lower(), BODIES[body]]))
+			await _sheet(clip, body, out.path_join("%s_%s.png" % [clip.to_lower(), BODIES[body]]))
 	quit(0)
 
 
-func _sheet(clip: String, body: String, sliders: Vector2, path: String) -> void:
+func _sheet(clip: String, body: String, path: String) -> void:
 	_views.clear()
 	var ui := Control.new()
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,15 +46,14 @@ func _sheet(clip: String, body: String, sliders: Vector2, path: String) -> void:
 	for i in KEYS.size():
 		var t: float = KEYS[i] * length
 		for row in 2:
-			ui.add_child(_view(_pose(body, clip, t, row, sliders), Vector2(10 + i * cw, 44 + row * ch), Vector2(cw - 6, ch - 6)))
+			ui.add_child(_view(_pose(body, clip, t, row), Vector2(10 + i * cw, 44 + row * ch), Vector2(cw - 6, ch - 6)))
 		var l := Label.new()
 		l.text = "%.2fs" % t
 		l.position = Vector2(14 + i * cw, 48)
 		l.add_theme_font_size_override(&"font_size", 18)
 		ui.add_child(l)
 	var title := Label.new()
-	title.text = "%s   %s%s   top: front   bottom: right side" % [clip, CharacterParts.body_name(body),
-		"   muscle %+.1f  body fat %+.1f" % [sliders.x, sliders.y] if sliders != Vector2.ZERO else ""]
+	title.text = "%s   %s   top: front   bottom: right side" % [clip, CharacterParts.body_name(body)]
 	title.position = Vector2(14, 8)
 	title.add_theme_font_size_override(&"font_size", 22)
 	ui.add_child(title)
@@ -82,10 +79,8 @@ func _sheet(clip: String, body: String, sliders: Vector2, path: String) -> void:
 	await process_frame
 
 
-func _pose(body: String, clip: String, t: float, row: int, sliders: Vector2) -> Node3D:
+func _pose(body: String, clip: String, t: float, row: int) -> Node3D:
 	var app := CharacterAppearance.default_for(body)
-	app.muscle = sliders.x
-	app.body_fat = sliders.y
 	var model := CharacterBuilder.build(app)
 	var holder := Node3D.new()
 	holder.add_child(model)

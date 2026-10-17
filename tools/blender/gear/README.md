@@ -246,16 +246,16 @@ a base layer.
   muscle shading as vertex colours (soft gradients over the muscle forms, 0.7-1: no bands under the game's light); the
   neck is the body's own column, thicker than the faces' necks, rising under the jaw and the skull to tuck into them; underwear is plain and dark (tinted by the starter outfit's secondary colour):
   boxers on both frames, a tube top on Frame B. Any look (players, and NPCs missing a region) shows these where
-  nothing is worn. The library also makes the skin weights (smooth blends across every joint) and the creator's
-  Muscle / Body Fat shape keys (Muscle_Bulk / Muscle_Lean / Fat_Heavy / Fat_Slim), written to
-  `assets/gear/clothing/<body>/body_ref.json` for the converter.
+  nothing is worn. One neutral body per frame: the creator has no body sliders, so neither the bodies nor any gear
+  piece carries shape keys, and gear only has to fit those two bodies. The library also makes the skin weights
+  (smooth blends across every joint), written to `assets/gear/clothing/<body>/body_ref.json` for the converter.
 - **Body-made garments**: the jackets, vests, shirts and trousers of every set (and the Recon Rags whole) are made
   from the frame's own body surface (`thick_shell` in `build_clothing.py`): the body's polygons offset out along its
   normals, an outer and a reversed inner skin with a rim along every open edge -- closed and double-sided, following
   this frame's chest, hips and limbs exactly, never a pack outfit fitted from outside (Frame B's pack jacket had no
   back; pack trousers folded into shards at the thighs). "Torn" is only small notches along hems and sleeve ends.
   Each piece's `<id>.pins.json` maps every such vertex to the body vertex it came from, and the converter gives it
-  exactly that vertex's weights and shape keys (the nearest body vertices can be on the other thigh). Scarves, wraps,
+  exactly that vertex's weights (the nearest body vertices can be on the other thigh). Scarves, wraps,
   tape, straps and knee panels are shells too (a band cast round one leg bridges to the other); trouser hems flare
   over the boots. Pauldrons ride each side's UpperArm bone rigidly (`weights_from: "upper_arms"`).
 - **Gear over the v2 bodies**: the remaining pack outfit parts (boots, the scrubs smock) are subdivided and pushed out
@@ -263,7 +263,7 @@ a base layer.
   the piece leaves it showing (`covered`: bare arms, hands, the neck, a strip under every hem), cloth-coloured where it
   shows through a hole in the cloth (`patch_holes`). So every region meets its neighbours with the body's own skin --
   no fillers. verify_creator ray-checks every torso / legs / feet / gloves mix against its neighbours and the faces (no
-  gap, no skin through gear) at the Muscle / Body Fat extremes; `clothing_contact_sheet.gd -- base` and `-- gearfit`
+  gap, no skin through gear); `clothing_contact_sheet.gd -- base` and `-- gearfit`
   render the mixes (assets/renders/gear/base_body_check.png, base_body_v2_gearfit.png).
 - **Starter sets**: each class starts in its recruit set, real Chest / Legs / Boots items listed in
   `data/classes.json` → `starter_outfit`. They are equipped once into empty slots (QuestLog flag
@@ -280,9 +280,8 @@ a base layer.
   conforming slabs placed by ray casts round the bone axes: patches, scrap plates, padding, tape and wraps, armbands,
   bolts. Gloves are a shell pushed out over the hands, pauldrons are plates over the shoulders, and the helmet is a
   dome. `tools/convert_clothing_parts.gd` then skins each piece to the body skeleton from `body_ref.json`: the base
-  pieces (and the body skin in gear) take the body's own weights, shape keys and shading; gear cloth blends the weights
-  and shape keys of the nearest body vertices facing its way and swells at least as far as the body under it, so it
-  moves and reshapes with the body (blend shapes, which CharacterBuilder drives from the creator's sliders). The output
+  pieces (and the body skin in gear) take the body's own weights and shading; gear cloth blends the weights of the
+  nearest body vertices facing its way (or takes its pinned body vertex's), so it moves with the body. The output
   goes to `assets/characters/clothing/<body>/` and `data/character_parts.json` (`colors: named`).
 - **Material roles** (by name): `Skin*` takes the skin tone, `Cloth_Primary*` / `Cloth_Secondary*` the starter
   colours, `Trim` the rarity's trim colour (muted), `Patch` gets cleaner with rarity, and everything else keeps its
@@ -305,7 +304,7 @@ godot --headless --path . -s res://tools/verify_gear_fit.gd [-- <debug_dir>]
 godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd          (the bare bodies through 9 clips)
 godot --path . --resolution 1920x1080 -s res://tools/base_body_ingame.gd -- res://assets/renders/gear/base_body_v2_ingame <tag>
                                                                     (in the outpost, day and dusk, game camera + close-ups)
-blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, shapes sheet)
+blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, a review sheet)
 ```
 
 ## Item icons

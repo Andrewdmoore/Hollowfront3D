@@ -12,8 +12,8 @@
 ## Pieces (slot: what):
 ##   head         bald faces, three face types per frame: the pack face split from its hair (Frame B's open scalp
 ##                closed with a generated cranium) and two variants shaped from it (jaw, cheekbones, brow, chin); every
-##                face type gets its own generated nose (bridge, tip, nostril planes: NOSE) and mouth (tinted lips and a
-##                dark mouth line: MOUTH), the pack's loose nose island dropped, its ears' bases sunk into the head and
+##                face type gets its own generated nose (bridge, tip, nostril planes: NOSE) and no mouth (the clean
+##                Quaternius style: the face's own surface there), the pack's loose nose island dropped, its ears' bases sunk into the head and
 ##                the neck trimmed under the torso's top (repair_face); hair is sealed to the scalp (no light leaks)
 ##   hair         a library fitted to each frame (buzz cut ... bald = no piece) plus the packs' original styles
 ##   facial_hair  Frame A, per face type: stubble, full beard, short boxed beard, goatee, mustache, mutton chops,
@@ -247,10 +247,6 @@ def deform_polys(groups, F):
 NOSE = {"standard": {"masculine": (0.017, 0.024, 0.008, 0.008, False), "feminine": (0.0145, 0.021, 0.0065, 0.007, False)},
         "rugged": (0.021, 0.024, 0.0105, 0.007, False), "lean": (0.0135, 0.026, 0.0062, 0.01, False),
         "sharp": (0.0112, 0.022, 0.005, 0.009, False), "soft": (0.0155, 0.0185, 0.0078, 0.006, True)}
-## Mouths per face type: half-width, upper and lower lip heights, how far the lips stand out (m)
-MOUTH = {"standard": {"masculine": (0.021, 0.005, 0.0065, 0.0026), "feminine": (0.0195, 0.0058, 0.0075, 0.003)},
-         "rugged": (0.023, 0.0045, 0.006, 0.0024), "lean": (0.02, 0.0042, 0.0055, 0.0022),
-         "sharp": (0.018, 0.005, 0.0065, 0.0028), "soft": (0.021, 0.0068, 0.0085, 0.0034)}
 
 
 def _pick(table, kind, body):
@@ -361,39 +357,6 @@ def nose(surf, cfg, kind, body, lm):
             out(s * w * 0.7, tip_z - 0.003, proj * 0.55)
     tip = Vector((0.0, yf(0.0, tip_z) - proj, tip_z))
     return hull_polys(pts), tip
-
-
-def mouth(surf, cfg, kind, body, lm):
-    """Lips (a low lens tinted darker than the skin, its back sunk into the face) and the mouth's dark line between
-    them: {material: polys}."""
-    w, up, lo, out_d = _pick(MOUTH, kind, body)
-    mz = lm["mouth_z"]
-    yf = lambda x, z: _face_y(surf, x, z)
-    pts = []
-    for s in (1, -1):
-        pts.append(Vector((s * w, yf(s * w, mz) + 0.0005, mz)))                            # the corners
-        pts.append(Vector((s * w * 0.55, yf(s * w * 0.55, mz + up * 0.9) - out_d * 0.8, mz + up * 0.9)))
-        pts.append(Vector((s * w * 0.6, yf(s * w * 0.6, mz - lo * 0.85) - out_d * 0.85, mz - lo * 0.85)))
-        pts.append(Vector((s * w * 0.6, yf(s * w * 0.6, mz) + 0.005, mz)))                  # sunk
-    pts.append(Vector((0.0, yf(0.0, mz + up) - out_d, mz + up)))                            # the upper lip
-    pts.append(Vector((0.0, yf(0.0, mz - lo) - out_d, mz - lo)))                            # the lower lip
-    pts.append(Vector((0.0, yf(0.0, mz) - out_d * 1.05, mz)))
-    pts.append(Vector((0.0, yf(0.0, mz) + 0.005, mz)))
-    lips = hull_polys(pts)
-    # the mouth line: a thin strip just proud of the lips' front, following it
-    lob = A.mesh_object("_lips", {"Lip": lips})
-    ls = A.HeadSurface([lob], surf.c)
-    line = []
-    for s in (1, -1):
-        for f in (0.0, 0.45, 0.85):
-            x = s * w * f
-            for dz in (-0.0009, 0.0009):
-                y = _face_y(ls, x, mz + dz)
-                if y is not None:
-                    line.append(Vector((x, y - 0.0005, mz + dz * (1.0 - f * 0.5))))
-                    line.append(Vector((x, y + 0.0012, mz + dz * (1.0 - f * 0.5))))
-    A.remove(lob)
-    return {"Lip": lips, "Mouth": hull_polys(line)}
 
 
 def landmarks(cfg, eye_polys, skin_polys):
@@ -1088,11 +1051,9 @@ def build_frame(body, cfg, manifest, preview_dir=None):
         bare = A.mesh_object("_bare_%s" % fid, {"Skin": groups["Skin"]})
         bs = A.HeadSurface([bare], c)
         npolys, tips[fid] = nose(bs, cfg, fid, body, lm)
-        m = mouth(bs, cfg, fid, body, lm)
         A.remove(bare)
         groups = dict(groups)
         groups["Skin"] = groups["Skin"] + npolys
-        groups["Lip"], groups["Mouth"] = m["Lip"], m["Mouth"]
         faces[fid] = (groups, F)
         ob = A.mesh_object("%s_head_%s" % (p, fid), groups)
         smooth_jaw(ob, c, cfg)

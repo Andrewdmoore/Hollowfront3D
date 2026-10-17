@@ -1,11 +1,9 @@
-## Bare base bodies v2: the sculpt's .blend and its review renders. The sculpt itself (both frames, their skin weights,
-## the creator's body shape keys, the gear-fitting proxy) is tools/blender/gear/base_body_lib.py; the game's base body
-## parts are published from it by tools/blender/gear/build_clothing.py.
+## Bare base bodies v2: the sculpt's .blend and its review render. The sculpt itself (both frames, their skin weights,
+## the gear-fitting proxy) is tools/blender/gear/base_body_lib.py; the game's base body parts are published from it by
+## tools/blender/gear/build_clothing.py. Each frame has one neutral body (no shape keys).
 ## Writes assets/characters/base_bodies/base_bodies_v2.blend (per frame: Body_Torso / Body_Arms / Body_Hands /
-## Body_Legs / Body_Feet with the shape keys Muscle_Bulk, Muscle_Lean, Fat_Heavy, Fat_Slim and the painted shading as
-## the Col colour attribute; the default heads for reference) and the review renders
-##   assets/renders/gear/base_body_v2_shapes.png   both frames at the neutral shape and every shape key's extreme
-##                                                  (front, side), with the default heads
+## Body_Legs / Body_Feet with the painted shading as the Col colour attribute; the default heads for reference) and
+##   assets/renders/gear/base_body_v2_bodies.png   both frames (front, side), with the default heads
 ## (stage 1 wrote the current-vs-new sheets base_body_v2_stage1*.png: review(), torso_sheet()).
 ## Run (the packs must be in assets/packs/):
 ##   blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py
@@ -21,7 +19,7 @@ REPO = G.REPO
 OUT_BLEND = os.path.join(REPO, "assets", "characters", "base_bodies", "base_bodies_v2.blend")
 OUT_PNG = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1c.png")
 OUT_TORSO = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_stage1c_lower.png")
-OUT_SHAPES = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_shapes.png")
+OUT_SHAPES = os.path.join(REPO, "assets", "renders", "gear", "base_body_v2_bodies.png")
 UNDER = (0.2, 0.2, 0.21)
 
 
@@ -31,11 +29,10 @@ def lin(c):
 
 # ---------------------------------------------------------------- the sculpt as objects
 
-def build_object(name, body, piece, coll, variant=None):
-    """One piece of a built body (base_body_lib.Body) as a flat-shaded object with the shading (Col) and the shape
-    keys (or, with `variant`, the piece at that shape key's extreme as its own mesh)."""
+def build_object(name, body, piece, coll):
+    """One piece of a built body (base_body_lib.Body) as a flat-shaded object with the shading (Col)."""
     polys = body.pieces[piece]
-    src = body.pieces[piece] if variant is None else body.variant[variant][piece]
+    src = polys
     mf = BL.mat_of(body.fr, piece)
     me = bpy.data.meshes.new(name)
     ob = bpy.data.objects.new(name, me)
@@ -73,13 +70,6 @@ def build_object(name, body, piece, coll, variant=None):
     for i, k in enumerate(order):
         s = body.verts[k]["shade"]
         ca.data[i].color = (s, s, s, 1.0)
-    if variant is None:
-        ob.shape_key_add(name="Basis")
-        for sname in BL.SHAPES:
-            sk = ob.shape_key_add(name=sname)
-            sk.value = 0.0                          # (added at full strength otherwise)
-            for i, k in enumerate(order):
-                sk.data[i].co = body.verts[k]["pos"] + body.verts[k]["deltas"][sname]
     return ob
 
 
@@ -334,22 +324,11 @@ def main():
         obs = [build_object("%s_Body_%s" % (letter, piece), bodies[body], piece, coll) for piece in PIECES]
         for ob in obs:
             stats[ob.name] = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-        cols = [("Neutral", obs + heads[body])]
-        tmp = bpy.data.collections.new("Shapes_" + letter)
-        sc.collection.children.link(tmp)
-        for sname in BL.SHAPES:
-            cols.append((sname.replace("_", " "), [build_object("%s_%s_%s" % (letter, sname, piece), bodies[body], piece, tmp, sname)
-                                                   for piece in PIECES] + heads[body]))
-        rows.append(("Frame %s" % letter, cols))
+        rows.append(("Frame %s" % letter, [("Neutral", obs + heads[body])]))
     total = {b: sum(v for k, v in stats.items() if k.startswith(b + "_")) for b in ("A", "B")}
     print("[base_bodies_v2] tris", stats, "total", total)
     stage(sc)
     review(rows, OUT_SHAPES, [("front", 0.0, 1.75), ("side", 90.0, 0.62)])
-    for c in list(bpy.data.collections):
-        if c.name.startswith("Shapes_"):
-            for o in list(c.objects):
-                bpy.data.objects.remove(o, do_unlink=True)
-            bpy.data.collections.remove(c)
     for c in bpy.data.collections:
         c.hide_render = False
     os.makedirs(os.path.dirname(OUT_BLEND), exist_ok=True)
