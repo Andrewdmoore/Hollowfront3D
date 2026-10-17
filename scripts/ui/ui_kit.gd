@@ -26,6 +26,7 @@ const RESOURCE_COLORS := {"focus": Color(0.95, 0.55, 0.15), "rage": Color(0.78, 
 const CHAMFER := 8.0
 
 static var _fonts := {}
+static var _body_icons := {}
 static var _grunge: ImageTexture
 
 
@@ -39,6 +40,46 @@ static func font(kind := "label") -> Font:
 
 
 ## A tileable worn-metal texture: low-frequency mottling, fine grain and a few long scratches (generated once).
+## A body type's symbol for the creator's buttons (white, antialiased, tinted by the button's icon colours): the male
+## sign (a ring with an arrow out to the upper right) for "masculine", the female sign (a ring over a cross) for
+## "feminine". Cached per body and size.
+static func body_icon(body: String, size := 40) -> ImageTexture:
+	var k := "%s_%d" % [body, size]
+	if _body_icons.has(k):
+		return _body_icons[k]
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var s := float(size)
+	var w := s * 0.085                                          # stroke half-width
+	var male := body == "masculine"
+	var c := Vector2(s * 0.42, s * 0.58) if male else Vector2(s * 0.5, s * 0.38)
+	var r := s * 0.21
+	var segs: Array = []
+	if male:
+		var tip := Vector2(s * 0.84, s * 0.16)
+		var d := (tip - c).normalized()
+		segs = [[c + d * r, tip], [tip, tip - Vector2(s * 0.24, 0)], [tip, tip + Vector2(0, s * 0.24)]]
+	else:
+		var top := c + Vector2(0, r)
+		segs = [[top, Vector2(c.x, s * 0.92)], [Vector2(c.x - s * 0.15, s * 0.78), Vector2(c.x + s * 0.15, s * 0.78)]]
+	for y in size:
+		for x in size:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var dist := absf(p.distance_to(c) - r)
+			for sg: Array in segs:
+				dist = minf(dist, _seg_dist(p, sg[0], sg[1]))
+			var a := clampf(w + 0.5 - dist, 0.0, 1.0)
+			if a > 0.0:
+				img.set_pixel(x, y, Color(1, 1, 1, a))
+	_body_icons[k] = ImageTexture.create_from_image(img)
+	return _body_icons[k]
+
+
+static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
 static func grunge() -> ImageTexture:
 	if _grunge:
 		return _grunge

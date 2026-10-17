@@ -9,7 +9,8 @@ extends RefCounted
 ## Fat_Slim -- on every part that has them: the bare base bodies and every body gear piece). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
 ## role comes from the colour's name:
-##   skin (Skin*), scar (Scar: the skin tone, reddened), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
+##   skin (Skin*), scar (Scar: the skin tone, reddened), lip (Lip: the skin tone, darker and warmer), mouth (Mouth: the
+##   skin tone, dark), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
 ##   hair (Hair*), facial_hair (FacialHair*, Moustache: its colour, else the hair colour), brows (Brow, Eyebrows: their
 ##   colour, else the hair colour); an outfit part's other colours are primary / secondary / accent (in order);
 ##   anything else on a head piece keeps its colour (fixed: paint, metal, leather, hats).
@@ -112,6 +113,9 @@ static func apply_colors(model: Node3D) -> void:
 		"facial_hair": app.facial_hair_color if app.facial_hair_color.a > 0.0 else hair,
 		"brows": app.brow_color if app.brow_color.a > 0.0 else hair,
 		"scar": Color(app.skin_tone.r * 0.8 + 0.08, app.skin_tone.g * 0.6, app.skin_tone.b * 0.58, app.skin_tone.a),
+		# the lips a little darker and warmer than the skin; the mouth's line dark
+		"lip": Color(app.skin_tone.r * 0.86 + 0.04, app.skin_tone.g * 0.62, app.skin_tone.b * 0.6, app.skin_tone.a),
+		"mouth": Color(app.skin_tone.r * 0.3, app.skin_tone.g * 0.18, app.skin_tone.b * 0.18, app.skin_tone.a),
 		"primary": app.outfit_primary, "secondary": app.outfit_secondary, "accent": app.outfit_accent,
 	}
 	var tiers: Dictionary = model.get_meta(&"layers", {}).get("tiers", {})
@@ -267,6 +271,10 @@ static func _make_part(id: String) -> MeshInstance3D:
 			shade = 0.85 if mat_name.contains("Dark") else 1.0
 		elif mat_name == "Scar":
 			role = "scar"
+		elif mat_name == "Lip":
+			role = "lip"
+		elif mat_name == "Mouth":
+			role = "mouth"
 		elif mat_name == "Eye":
 			role = "eye"
 		elif mat_name == "Glow":

@@ -11,7 +11,10 @@
 ##
 ## Pieces (slot: what):
 ##   head         bald faces, three face types per frame: the pack face split from its hair (Frame B's open scalp
-##                closed with a generated cranium) and two variants shaped from it (jaw, cheekbones, brow, nose, chin)
+##                closed with a generated cranium) and two variants shaped from it (jaw, cheekbones, brow, chin); every
+##                face type gets its own generated nose (bridge, tip, nostril planes: NOSE) and mouth (tinted lips and a
+##                dark mouth line: MOUTH), the pack's loose nose island dropped, its ears' bases sunk into the head and
+##                the neck trimmed under the torso's top (repair_face); hair is sealed to the scalp (no light leaks)
 ##   hair         a library fitted to each frame (buzz cut ... bald = no piece) plus the packs' original styles
 ##   facial_hair  Frame A, per face type: stubble, full beard, short boxed beard, goatee, mustache, mutton chops,
 ##                braided beard
@@ -23,7 +26,7 @@
 ##                only -- players get them as Headgear items (build_pack_headgear.py)
 import os, sys, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
+import bpy, bmesh
 from mathutils import Vector, Matrix, Quaternion
 
 import gear_lib as G
@@ -33,6 +36,8 @@ FRAMES = {
     "masculine": {
         "prefix": "m", "name": "Frame A", "face_source": "Adventurer", "eye_mat": "Eye", "brow_src": ("Adventurer", "Eyebrows"),
         "center": (0.0, -0.052, 1.700), "mouth_z": 1.622, "nose_bottom": 1.637, "chin_z": 1.597,
+        # the face's neck below this is trimmed (inside the body; it poked out at the collar)
+        "neck_cut": 1.525,
         # hairline height (z) by |azimuth| from the face (degrees): forehead, temples, above the ears, nape
         "hairline": [(0, 1.752), (30, 1.749), (50, 1.739), (70, 1.724), (95, 1.718), (112, 1.695), (130, 1.65), (155, 1.618), (180, 1.612)],
         "pack_hair": {"adventurer": ["Hair"], "beach": ["Hair"], "casual": ["Hair"], "casual2": ["Hair"], "suit": ["Hair"],
@@ -48,6 +53,7 @@ FRAMES = {
     "feminine": {
         "prefix": "f", "name": "Frame B", "face_source": "Casual", "eye_mat": "Brown", "brow_src": ("Casual", "Hair_Brown"),
         "center": (0.0, -0.058, 1.692), "mouth_z": 1.616, "nose_bottom": 1.630, "chin_z": 1.590,
+        "neck_cut": 1.535,
         "hairline": [(0, 1.748), (30, 1.745), (50, 1.735), (70, 1.72), (95, 1.714), (112, 1.69), (130, 1.645), (155, 1.612), (180, 1.605)],
         "pack_hair": {"adventurer": ["Hair_Brown"], "casual": ["Hair_Blond"], "formal": ["Red"], "punk": ["Pink"],
                       "scifi": ["Hair_Black"], "soldier": ["Hair_Brown"], "worker": ["DarkBrown"]},
@@ -211,12 +217,10 @@ def variant_field(body, kind, lm):
             b.append((Vector((s * 0.068, -0.085, cz + 0.022)), 0.034, lambda p: Vector((sx(p) * 0.015, -0.003, -0.003))))
             b.append((Vector((s * ex, -0.16, ez + 0.02)), 0.024, lambda p: Vector((0, -0.007, 0.0015))))
         b.append((Vector((0, -0.14, cz + 0.004)), 0.026, lambda p: Vector((0, -0.009, -0.006))))
-        b.append((nose, 0.018, lambda p: Vector((p.x * 0.4, -0.002, 0))))
     elif kind == "lean":            # hollow cheeks, long chin, long sharp nose
         for s in (1, -1):
             b.append((Vector((s * 0.068, -0.11, mz + 0.03)), 0.024, lambda p: Vector((-sx(p) * 0.01, 0.003, 0))))
         b.append((Vector((0, -0.13, cz)), 0.028, lambda p: Vector((0, -0.005, -0.013))))
-        b.append((nose, 0.016, lambda p: Vector((-p.x * 0.2, -0.008, -0.002))))
     elif kind == "sharp":           # high cheekbones, pointed chin, narrow jaw
         for s in (1, -1):
             b.append((Vector((s * 0.07, -0.12, ez - 0.02)), 0.022, lambda p: Vector((sx(p) * 0.008, -0.005, 0.0015))))
@@ -226,7 +230,6 @@ def variant_field(body, kind, lm):
         for s in (1, -1):
             b.append((Vector((s * 0.066, -0.11, mz + 0.012)), 0.03, lambda p: Vector((sx(p) * 0.011, -0.005, 0))))
         b.append((Vector((0, -0.135, cz + 0.006)), 0.026, lambda p: Vector((0, 0.003, 0.004))))
-        b.append((nose, 0.016, lambda p: Vector((-p.x * 0.2, 0.006, 0.0015))))
     return bump_field(b)
 
 
@@ -235,6 +238,162 @@ def deform_polys(groups, F):
     for k, polys in groups.items():
         out[k] = [[v + F(v) for v in p] for p in polys]
     return out
+
+
+# ================================================================ face repairs, nose, mouth
+
+## Generated noses per face type (m): half-width at the nostril wings, the tip's projection out of the face, the
+## bridge's half-width, the tip's height over the nose bottom; round: a blunter, rounder tip (extra points)
+NOSE = {"standard": {"masculine": (0.017, 0.024, 0.008, 0.008, False), "feminine": (0.0145, 0.021, 0.0065, 0.007, False)},
+        "rugged": (0.021, 0.024, 0.0105, 0.007, False), "lean": (0.0135, 0.026, 0.0062, 0.01, False),
+        "sharp": (0.0112, 0.022, 0.005, 0.009, False), "soft": (0.0155, 0.0185, 0.0078, 0.006, True)}
+## Mouths per face type: half-width, upper and lower lip heights, how far the lips stand out (m)
+MOUTH = {"standard": {"masculine": (0.021, 0.005, 0.0065, 0.0026), "feminine": (0.0195, 0.0058, 0.0075, 0.003)},
+         "rugged": (0.023, 0.0045, 0.006, 0.0024), "lean": (0.02, 0.0042, 0.0055, 0.0022),
+         "sharp": (0.018, 0.005, 0.0065, 0.0028), "soft": (0.021, 0.0068, 0.0085, 0.0034)}
+
+
+def _pick(table, kind, body):
+    v = table[kind]
+    return v[body] if isinstance(v, dict) else v
+
+
+def hull_polys(points):
+    """The convex hull of `points` as polygons (outward), via bmesh."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in points]
+    bmesh.ops.convex_hull(bm, input=vs)
+    for v in [v for v in bm.verts if not v.link_faces]:
+        bm.verts.remove(v)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    out = [[v.co.copy() for v in f.verts] for f in bm.faces]
+    bm.free()
+    return out
+
+
+def _open_edges(polys):
+    """{edge key: (a, b) positions} of the edges used by one polygon only."""
+    count, pos = {}, {}
+    for p in polys:
+        for i in range(len(p)):
+            a, b = p[i], p[(i + 1) % len(p)]
+            k = tuple(sorted((A._key(a), A._key(b))))
+            count[k] = count.get(k, 0) + 1
+            pos[k] = (a, b)
+    return {k: pos[k] for k, n in count.items() if n == 1}
+
+
+def repair_face(face_groups, cfg, c, lm):
+    """The pack face made whole: its nose (an open island resting on the face, a thin sliver that leaks light at its
+    edge) is dropped for a generated one (nose()); every other loose island (Frame A's ears) has its open base sunk
+    4 mm into the head, so nothing shows between them; the neck below the torso's top (it poked out at the collar) is
+    trimmed."""
+    skin = face_groups["Skin"]
+    isl = sorted(A.islands(skin), key=len, reverse=True)
+    main, rest = isl[0], isl[1:]
+    keep = list(main)
+    for polys in rest:
+        vs = [v for p in polys for v in p]
+        mid = sum(vs, Vector()) / len(vs)
+        if abs(mid.x) < 0.01 and mid.y < c.y - 0.08 and lm["nose_bottom"] - 0.01 < mid.z < lm["eye_z"] + 0.02:
+            continue                                            # the pack nose
+        sink = {}
+        for k, (a, b) in _open_edges(polys).items():
+            for v in (a, b):
+                sink[A._key(v)] = v + (c - v).normalized() * 0.004
+        keep += [[sink.get(A._key(v), v) for v in p] for p in polys]
+    face_groups["Skin"] = [p for p in keep if max(v.z for v in p) >= cfg["neck_cut"]]
+    return face_groups
+
+
+def smooth_jaw(ob, c, cfg):
+    """The skin under the jaw and the chin (faces turned down) shades like the neck under it: its corners get the
+    neck's outward normals (custom normals), so no dark ring shows where the head meets the body's neck column."""
+    me = ob.data
+    lim = cfg["chin_z"] + 0.012
+    normals = []
+    for poly in me.polygons:
+        mat = ob.material_slots[poly.material_index].name.split(".")[0] if ob.material_slots else "Skin"
+        under = mat.startswith("Skin") and poly.normal.z < -0.3 and poly.center.z < lim
+        for li in poly.loop_indices:
+            if under:
+                v = me.vertices[me.loops[li].vertex_index].co
+                h = Vector((v.x - c.x, v.y - c.y, 0.0))
+                normals.append((h.normalized() * 0.95 + Vector((0, 0, -0.05))).normalized() if h.length > 1e-6 else poly.normal.copy())
+            else:
+                normals.append(poly.normal.copy())
+    me.normals_split_custom_set(normals)
+
+
+def _face_y(surf, x, z):
+    p, _ = surf.front(x, z)
+    return p.y if p is not None else None
+
+
+def nose(surf, cfg, kind, body, lm):
+    """A nose standing out of the face (a closed faceted solid, its back sunk into the face so no edge shows): root
+    between the eyes, a bridge, the tip, the nostril wings and the flat planes under them. Returns (polys, tip)."""
+    w, proj, bw, tip_dz, rnd = _pick(NOSE, kind, body)
+    nb, ez = lm["nose_bottom"], lm["eye_z"]
+    root_z, tip_z = ez - 0.004, nb + tip_dz
+    mid_z = (root_z + tip_z) * 0.5
+    yf = lambda x, z: _face_y(surf, x, z)
+    pts = []
+    out = lambda x, z, d: pts.append(Vector((x, yf(x, z) - d, z)))
+    sunk = lambda x, z: pts.append(Vector((x, yf(x, z) + 0.006, z)))
+    out(0.0, root_z, 0.002)                                     # root
+    for s in (1, -1):
+        out(s * bw * 0.8, root_z - 0.004, 0.0)
+        out(s * bw, mid_z, proj * 0.3)                          # the bridge's sides
+        out(s * w * 0.45, tip_z - 0.002, proj * 0.72)           # the tip's sides
+        out(s * w, nb + 0.004, 0.004)                           # the nostril wings
+        sunk(s * w, nb + 0.004)
+        sunk(s * bw, mid_z)
+    out(0.0, mid_z, proj * 0.55)                                # the ridge
+    out(0.0, tip_z, proj)                                       # the tip
+    out(0.0, nb - 0.0015, 0.006)                                # under the tip, between the nostrils
+    sunk(0.0, root_z)
+    sunk(0.0, nb - 0.0015)
+    if rnd:                                                     # a rounder, blunter tip
+        out(0.0, tip_z + 0.006, proj * 0.9)
+        out(0.0, tip_z - 0.005, proj * 0.86)
+        for s in (1, -1):
+            out(s * w * 0.7, tip_z - 0.003, proj * 0.55)
+    tip = Vector((0.0, yf(0.0, tip_z) - proj, tip_z))
+    return hull_polys(pts), tip
+
+
+def mouth(surf, cfg, kind, body, lm):
+    """Lips (a low lens tinted darker than the skin, its back sunk into the face) and the mouth's dark line between
+    them: {material: polys}."""
+    w, up, lo, out_d = _pick(MOUTH, kind, body)
+    mz = lm["mouth_z"]
+    yf = lambda x, z: _face_y(surf, x, z)
+    pts = []
+    for s in (1, -1):
+        pts.append(Vector((s * w, yf(s * w, mz) + 0.0005, mz)))                            # the corners
+        pts.append(Vector((s * w * 0.55, yf(s * w * 0.55, mz + up * 0.9) - out_d * 0.8, mz + up * 0.9)))
+        pts.append(Vector((s * w * 0.6, yf(s * w * 0.6, mz - lo * 0.85) - out_d * 0.85, mz - lo * 0.85)))
+        pts.append(Vector((s * w * 0.6, yf(s * w * 0.6, mz) + 0.005, mz)))                  # sunk
+    pts.append(Vector((0.0, yf(0.0, mz + up) - out_d, mz + up)))                            # the upper lip
+    pts.append(Vector((0.0, yf(0.0, mz - lo) - out_d, mz - lo)))                            # the lower lip
+    pts.append(Vector((0.0, yf(0.0, mz) - out_d * 1.05, mz)))
+    pts.append(Vector((0.0, yf(0.0, mz) + 0.005, mz)))
+    lips = hull_polys(pts)
+    # the mouth line: a thin strip just proud of the lips' front, following it
+    lob = A.mesh_object("_lips", {"Lip": lips})
+    ls = A.HeadSurface([lob], surf.c)
+    line = []
+    for s in (1, -1):
+        for f in (0.0, 0.45, 0.85):
+            x = s * w * f
+            for dz in (-0.0009, 0.0009):
+                y = _face_y(ls, x, mz + dz)
+                if y is not None:
+                    line.append(Vector((x, y - 0.0005, mz + dz * (1.0 - f * 0.5))))
+                    line.append(Vector((x, y + 0.0012, mz + dz * (1.0 - f * 0.5))))
+    A.remove(lob)
+    return {"Lip": lips, "Mouth": hull_polys(line)}
 
 
 def landmarks(cfg, eye_polys, skin_polys):
@@ -342,6 +501,56 @@ def finish(name, obs, extra=None):
     if extra:
         groups = A.merge_groups(groups, extra)
     return A.mesh_object(name, groups, merge=0)
+
+
+def seal_to_scalp(groups, surf, reach=0.025, seat=0.003):
+    """{material: polys} of a pack hairstyle with its open edges near the head (within `reach` of it: the hairline,
+    the nape, round the ears) closed down to `seat` under the scalp, each in its own polygon's material -- so no gap
+    between hair and head shows the hair's inside or the background."""
+    count, info = {}, {}
+    for mat, polys in groups.items():
+        for poly in polys:
+            for i in range(len(poly)):
+                a, b = poly[i], poly[(i + 1) % len(poly)]
+                k = tuple(sorted((A._key(a), A._key(b))))
+                count[k] = count.get(k, 0) + 1
+                info[k] = (mat, a, b)
+
+    def scalp(v):
+        d = (v - surf.c).normalized()
+        r = surf.outer(d)
+        if r is None or (v - surf.c).length - r > reach:
+            return None
+        return surf.c + d * (r - seat)
+    out = {k: list(v) for k, v in groups.items()}
+    for k, n in count.items():
+        if n != 1:
+            continue
+        mat, a, b = info[k]
+        sa, sb = scalp(a), scalp(b)
+        if sa is not None and sb is not None:
+            out[mat].append([a, b, sb, sa])
+    return out
+
+
+def double_sided(groups, gap=0.0002):
+    """{material: polys} with every polygon doubled by a reversed copy `gap` behind it: the packs' hair and beards are
+    single-sided sheets (strands, locks), invisible from behind -- light leaked through them."""
+    out = {}
+    for mat, polys in groups.items():
+        both = []
+        for poly in polys:
+            # (triangles first: a warped or non-convex n-gon and its reversed copy would be triangulated differently,
+            # leaving slivers with no back)
+            for tri in ([poly[0], poly[i], poly[i + 1]] for i in range(1, len(poly) - 1)):
+                n = (tri[1] - tri[0]).cross(tri[2] - tri[0])
+                if n.length < 1e-12:
+                    continue
+                n.normalize()
+                both.append(tri)
+                both.append([v - n * gap for v in reversed(tri)])
+        out[mat] = both
+    return out
 
 
 def hair_style(ctx, style):
@@ -834,6 +1043,7 @@ def build_frame(body, cfg, manifest, preview_dir=None):
     face_groups = {"Skin": list(src["Skin"]["polys"]), "Eye": eye_only}
     A.material("Skin", color=src["Skin"]["color"])
     lm = landmarks(cfg, eye_only, face_groups["Skin"])
+    face_groups = repair_face(face_groups, cfg, c, lm)
     # ---- pack hair (their originals) -> also what Frame B's new cranium must fit under
     pack_hair, pack_beards = {}, {}
     for outfit, mats in cfg["pack_hair"].items():
@@ -872,9 +1082,20 @@ def build_frame(body, cfg, manifest, preview_dir=None):
         F = variant_field(body, kind, lm)
         faces[kind] = (deform_polys(face_groups, F), F)
     face_objs = {}
+    tips = {}
     pieces = []
-    for fid, (groups, F) in faces.items():
+    for fid, (groups, F) in list(faces.items()):
+        bare = A.mesh_object("_bare_%s" % fid, {"Skin": groups["Skin"]})
+        bs = A.HeadSurface([bare], c)
+        npolys, tips[fid] = nose(bs, cfg, fid, body, lm)
+        m = mouth(bs, cfg, fid, body, lm)
+        A.remove(bare)
+        groups = dict(groups)
+        groups["Skin"] = groups["Skin"] + npolys
+        groups["Lip"], groups["Mouth"] = m["Lip"], m["Mouth"]
+        faces[fid] = (groups, F)
         ob = A.mesh_object("%s_head_%s" % (p, fid), groups)
+        smooth_jaw(ob, c, cfg)
         face_objs[fid] = ob
         name = "Standard" if fid == "standard" else cfg["variants"][fid]
         pieces.append((ob, {"slot": "head", "style": fid, "name": name}))
@@ -887,7 +1108,7 @@ def build_frame(body, cfg, manifest, preview_dir=None):
     for outfit, groups in pack_hair.items():
         if outfit == "suit" and body == "feminine":
             continue
-        ob = A.mesh_object("%s_hair_pack_%s" % (p, outfit), groups)
+        ob = A.mesh_object("%s_hair_pack_%s" % (p, outfit), double_sided(seal_to_scalp(groups, hsurf)), recalc=False)
         pieces.append((ob, {"slot": "hair", "style": "pack_" + outfit, "name": "%s (Classic)" % outfit.capitalize().replace("2", " II")}))
     # ---- headwear (pack hats / helmets)
     for hid, (outfit, mats, cls, hides, label) in cfg["headwear"].items():
@@ -907,13 +1128,14 @@ def build_frame(body, cfg, manifest, preview_dir=None):
     for fid, (groups, F) in faces.items():
         surf = A.HeadSurface([face_objs[fid]], c)
         flm = dict(lm)
-        flm["nose"] = lm["nose"] + F(lm["nose"])
+        flm["nose"] = tips[fid]
         ctx = Ctx(body, cfg, surf, flm)
         if cfg["beards"]:
             for style in BEARD_NAMES:
                 pieces.append((beard(ctx, style, fid), {"slot": "facial_hair", "style": style, "name": BEARD_NAMES[style], "face": fid}))
             for outfit, polys in pack_beards.items():
-                ob = A.mesh_object("%s_facial_hair_pack_%s_%s" % (p, outfit, fid), {"FacialHair": [[v + F(v) for v in pp] for pp in polys]})
+                ob = A.mesh_object("%s_facial_hair_pack_%s_%s" % (p, outfit, fid),
+                                   double_sided({"FacialHair": [[v + F(v) for v in pp] for pp in polys]}), recalc=False)
                 pieces.append((ob, {"slot": "facial_hair", "style": "pack_" + outfit, "name": "%s (Classic)" % outfit.capitalize(), "face": fid}))
         for style in BROW_NAMES:
             pieces.append((brows(ctx, style, fid, F, orig_brows), {"slot": "brows", "style": style, "name": BROW_NAMES[style], "face": fid}))

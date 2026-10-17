@@ -91,7 +91,7 @@ func refresh() -> void:
 		_info.text = ""
 		return
 	_preview.show_appearance(CharacterStore.appearance_of(rec), _saved_gear(rec), String(rec["class"]))
-	_info.text = "%s  ·  %s" % [rec.name, CharacterParts.body_name(String(rec.appearance.get("body_type", "")))]
+	_info.text = "%s  ·  %s" % [rec.name, CharacterParts.body_label(String(rec.appearance.get("body_type", "")))]
 
 
 func select(id: String) -> void:

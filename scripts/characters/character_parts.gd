@@ -50,6 +50,12 @@ static func body_name(body: String) -> String:
 	return String(data().get("body_types", {}).get(body, {}).get("display_name", body.capitalize()))
 
 
+## What players see for a body type (the creator's icon buttons' tooltips, character select): "Male" / "Female".
+## body_name() ("Frame A" / "Frame B") is for tools and data only, never shown to players.
+static func body_label(body: String) -> String:
+	return {"masculine": "Male", "feminine": "Female"}.get(body, body.capitalize())
+
+
 static func body_scene(body: String) -> String:
 	return String(data().get("body_types", {}).get(body, {}).get("scene", ""))
 

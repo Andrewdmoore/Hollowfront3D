@@ -589,7 +589,7 @@
    "name": "Adventurer (Classic)",
    "slot": "hair",
    "style": "pack_adventurer",
-   "verts": 141
+   "verts": 865
   },
   "f_hair_pack_casual": {
    "body": "feminine",
@@ -598,7 +598,7 @@
    "name": "Casual (Classic)",
    "slot": "hair",
    "style": "pack_casual",
-   "verts": 1089
+   "verts": 6787
   },
   "f_hair_pack_formal": {
    "body": "feminine",
@@ -607,7 +607,7 @@
    "name": "Formal (Classic)",
    "slot": "hair",
    "style": "pack_formal",
-   "verts": 1062
+   "verts": 6586
   },
   "f_hair_pack_punk": {
    "body": "feminine",
@@ -616,7 +616,7 @@
    "name": "Punk (Classic)",
    "slot": "hair",
    "style": "pack_punk",
-   "verts": 362
+   "verts": 2052
   },
   "f_hair_pack_scifi": {
    "body": "feminine",
@@ -625,7 +625,7 @@
    "name": "Scifi (Classic)",
    "slot": "hair",
    "style": "pack_scifi",
-   "verts": 1047
+   "verts": 6641
   },
   "f_hair_pack_soldier": {
    "body": "feminine",
@@ -634,7 +634,7 @@
    "name": "Soldier (Classic)",
    "slot": "hair",
    "style": "pack_soldier",
-   "verts": 1235
+   "verts": 7704
   },
   "f_hair_pack_worker": {
    "body": "feminine",
@@ -643,7 +643,7 @@
    "name": "Worker (Classic)",
    "slot": "hair",
    "style": "pack_worker",
-   "verts": 757
+   "verts": 4926
   },
   "f_hair_ponytail": {
    "body": "feminine",
@@ -679,7 +679,7 @@
    "name": "Shaved Sides, Top Knot",
    "slot": "hair",
    "style": "top_knot",
-   "verts": 1238
+   "verts": 1073
   },
   "f_head_sharp": {
    "body": "feminine",
@@ -688,7 +688,7 @@
    "name": "Sharp",
    "slot": "head",
    "style": "sharp",
-   "verts": 355
+   "verts": 368
   },
   "f_head_soft": {
    "body": "feminine",
@@ -697,7 +697,7 @@
    "name": "Soft",
    "slot": "head",
    "style": "soft",
-   "verts": 355
+   "verts": 370
   },
   "f_head_standard": {
    "body": "feminine",
@@ -706,7 +706,7 @@
    "name": "Standard",
    "slot": "head",
    "style": "standard",
-   "verts": 355
+   "verts": 366
   },
   "f_headwear_scifi_headset": {
    "body": "feminine",
@@ -1309,7 +1309,7 @@
    "name": "Half Mask",
    "slot": "face_paint",
    "style": "half_mask",
-   "verts": 386
+   "verts": 388
   },
   "m_face_paint_half_mask_rugged": {
    "body": "masculine",
@@ -1319,7 +1319,7 @@
    "name": "Half Mask",
    "slot": "face_paint",
    "style": "half_mask",
-   "verts": 386
+   "verts": 384
   },
   "m_face_paint_half_mask_standard": {
    "body": "masculine",
@@ -1369,7 +1369,7 @@
    "name": "Short Boxed Beard",
    "slot": "facial_hair",
    "style": "boxed",
-   "verts": 2048
+   "verts": 2040
   },
   "m_facial_hair_boxed_rugged": {
    "body": "masculine",
@@ -1399,7 +1399,7 @@
    "name": "Braided Beard",
    "slot": "facial_hair",
    "style": "braided",
-   "verts": 2472
+   "verts": 2464
   },
   "m_facial_hair_braided_rugged": {
    "body": "masculine",
@@ -1429,7 +1429,7 @@
    "name": "Full Beard",
    "slot": "facial_hair",
    "style": "full",
-   "verts": 2320
+   "verts": 2312
   },
   "m_facial_hair_full_rugged": {
    "body": "masculine",
@@ -1479,7 +1479,7 @@
    "name": "Goatee",
    "slot": "facial_hair",
    "style": "goatee",
-   "verts": 122
+   "verts": 118
   },
   "m_facial_hair_mustache_lean": {
    "body": "masculine",
@@ -1509,7 +1509,7 @@
    "name": "Mustache",
    "slot": "facial_hair",
    "style": "mustache",
-   "verts": 64
+   "verts": 60
   },
   "m_facial_hair_mutton_chops_lean": {
    "body": "masculine",
@@ -1539,7 +1539,7 @@
    "name": "Mutton Chops",
    "slot": "facial_hair",
    "style": "mutton_chops",
-   "verts": 1848
+   "verts": 1844
   },
   "m_facial_hair_pack_adventurer_lean": {
    "body": "masculine",
@@ -1549,7 +1549,7 @@
    "name": "Adventurer (Classic)",
    "slot": "facial_hair",
    "style": "pack_adventurer",
-   "verts": 528
+   "verts": 2710
   },
   "m_facial_hair_pack_adventurer_rugged": {
    "body": "masculine",
@@ -1559,7 +1559,7 @@
    "name": "Adventurer (Classic)",
    "slot": "facial_hair",
    "style": "pack_adventurer",
-   "verts": 528
+   "verts": 2721
   },
   "m_facial_hair_pack_adventurer_standard": {
    "body": "masculine",
@@ -1569,7 +1569,7 @@
    "name": "Adventurer (Classic)",
    "slot": "facial_hair",
    "style": "pack_adventurer",
-   "verts": 528
+   "verts": 2553
   },
   "m_facial_hair_pack_punk_lean": {
    "body": "masculine",
@@ -1579,7 +1579,7 @@
    "name": "Punk (Classic)",
    "slot": "facial_hair",
    "style": "pack_punk",
-   "verts": 45
+   "verts": 219
   },
   "m_facial_hair_pack_punk_rugged": {
    "body": "masculine",
@@ -1589,7 +1589,7 @@
    "name": "Punk (Classic)",
    "slot": "facial_hair",
    "style": "pack_punk",
-   "verts": 45
+   "verts": 208
   },
   "m_facial_hair_pack_punk_standard": {
    "body": "masculine",
@@ -1599,7 +1599,7 @@
    "name": "Punk (Classic)",
    "slot": "facial_hair",
    "style": "pack_punk",
-   "verts": 45
+   "verts": 209
   },
   "m_facial_hair_stubble_lean": {
    "body": "masculine",
@@ -1609,7 +1609,7 @@
    "name": "Stubble",
    "slot": "facial_hair",
    "style": "stubble",
-   "verts": 2320
+   "verts": 2312
   },
   "m_facial_hair_stubble_rugged": {
    "body": "masculine",
@@ -1701,7 +1701,7 @@
    "name": "Adventurer (Classic)",
    "slot": "hair",
    "style": "pack_adventurer",
-   "verts": 1203
+   "verts": 6852
   },
   "m_hair_pack_beach": {
    "body": "masculine",
@@ -1710,7 +1710,7 @@
    "name": "Beach (Classic)",
    "slot": "hair",
    "style": "pack_beach",
-   "verts": 870
+   "verts": 4663
   },
   "m_hair_pack_casual": {
    "body": "masculine",
@@ -1719,7 +1719,7 @@
    "name": "Casual (Classic)",
    "slot": "hair",
    "style": "pack_casual",
-   "verts": 753
+   "verts": 4248
   },
   "m_hair_pack_casual2": {
    "body": "masculine",
@@ -1728,7 +1728,7 @@
    "name": "Casual II (Classic)",
    "slot": "hair",
    "style": "pack_casual2",
-   "verts": 639
+   "verts": 3705
   },
   "m_hair_pack_punk": {
    "body": "masculine",
@@ -1737,7 +1737,7 @@
    "name": "Punk (Classic)",
    "slot": "hair",
    "style": "pack_punk",
-   "verts": 355
+   "verts": 1993
   },
   "m_hair_pack_suit": {
    "body": "masculine",
@@ -1746,7 +1746,7 @@
    "name": "Suit (Classic)",
    "slot": "hair",
    "style": "pack_suit",
-   "verts": 999
+   "verts": 5492
   },
   "m_hair_ponytail": {
    "body": "masculine",
@@ -1782,7 +1782,7 @@
    "name": "Shaved Sides, Top Knot",
    "slot": "hair",
    "style": "top_knot",
-   "verts": 1246
+   "verts": 1083
   },
   "m_head_lean": {
    "body": "masculine",
@@ -1791,7 +1791,7 @@
    "name": "Lean",
    "slot": "head",
    "style": "lean",
-   "verts": 255
+   "verts": 272
   },
   "m_head_rugged": {
    "body": "masculine",
@@ -1800,7 +1800,7 @@
    "name": "Rugged",
    "slot": "head",
    "style": "rugged",
-   "verts": 255
+   "verts": 272
   },
   "m_head_standard": {
    "body": "masculine",
@@ -1809,7 +1809,7 @@
    "name": "Standard",
    "slot": "head",
    "style": "standard",
-   "verts": 255
+   "verts": 272
   },
   "m_headwear_farmer_hat": {
    "body": "masculine",

@@ -321,6 +321,8 @@ func _build_stage() -> void:
 	spot.spot_range = 9.0
 	spot.spot_angle = 32.0
 	spot.shadow_enabled = true
+	spot.shadow_normal_bias = 3.0            # (no shadow acne speckling the skin)
+	spot.shadow_bias = 0.06
 	add_child(spot)
 	spot.look_at(Vector3(0, 1.0, 0))
 	var rim := OmniLight3D.new()
@@ -328,12 +330,16 @@ func _build_stage() -> void:
 	rim.light_color = Color(0.4, 0.75, 1.0)
 	rim.light_energy = 2.2
 	rim.omni_range = 5.0
+	rim.shadow_enabled = true                # (the head shades the inside of the hair and the brows' edges: no cyan streaks)
+	rim.shadow_normal_bias = 2.0
 	add_child(rim)
 	var warm := OmniLight3D.new()
 	warm.position = Vector3(1.8, 1.0, -1.2)
 	warm.light_color = Color(1.0, 0.6, 0.25)
 	warm.light_energy = 1.4
 	warm.omni_range = 4.0
+	warm.shadow_enabled = true
+	warm.shadow_normal_bias = 2.0
 	add_child(warm)
 	_holder = Node3D.new()
 	_holder.name = "Turntable"
@@ -420,9 +426,13 @@ func _build_ui() -> void:
 			bodies.add_theme_constant_override("separation", 8)
 			box.add_child(bodies)
 			for body in CharacterParts.body_types():
-				var b := _button(CharacterParts.body_name(body), func() -> void: set_body(body))
+				# (a male / female symbol, its name on hover; "Frame A / B" are internal ids, never shown)
+				var b := _button("", func() -> void: set_body(body))
+				b.icon = UIKit.body_icon(body, 34)
+				b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				b.tooltip_text = CharacterParts.body_label(body)
 				b.toggle_mode = true
-				b.custom_minimum_size.x = 150
+				b.custom_minimum_size = Vector2(72, 48)
 				bodies.add_child(b)
 				_body_buttons[body] = b
 			for key in SLIDERS:

@@ -27,6 +27,9 @@ extends SceneTree
 ##    piece shares; the creator's Muscle and Body Fat sliders drive them and save with the look (older looks load
 ##    neutral); every torso / legs / feet / gloves piece meets its neighbours and the faces with no gap and no skin
 ##    through the gear at the waist, ankles, wrists and neck, at the slider extremes too
+##  - head pieces: every face type's nose stands out, lips and a mouth line, the skin under the jaw shades like the neck;
+##    no light leaks between the head pieces (every face type x every hairstyle and fitted piece, 8 views); the creator
+##    shows the body types as male / female icon buttons, never "Frame A / B"
 ##  - character select: legacy save migration, delete, play
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
@@ -99,6 +102,7 @@ func _run() -> void:
 	var refs := _pack_refs()
 	_check(refs.is_empty(), "no committed scene / data file the game loads references assets/packs/ %s" % [refs])
 	await _head_library()
+	await _head_seams()
 	await _clothing()
 	await _base_body_v2()
 
@@ -382,7 +386,7 @@ func _head_library() -> void:
 			var ok := true
 			for i in mi.mesh.get_surface_count():
 				var n := String(mi.mesh.surface_get_material(i).resource_name)
-				ok = ok and (n.begins_with("Skin") or n == "Eye")
+				ok = ok and (n.begins_with("Skin") or n in ["Eye", "Lip", "Mouth"])
 			mi.free()
 			return ok)
 		var styles := func(slot: String, face := "") -> Array:
@@ -405,7 +409,7 @@ func _head_library() -> void:
 			"piercing": first.piercing.size(), "headwear": CharacterParts.parts_for(body, "headwear", ["player", "npc_only"]).size(), "per_face": per_face}
 	var a: Dictionary = lib.masculine
 	var b: Dictionary = lib.feminine
-	_check(a.faces == 3 and b.faces == 3 and a.bald and b.bald, "3 bald face types per frame, no hair left on them")
+	_check(a.faces == 3 and b.faces == 3 and a.bald and b.bald, "3 bald face types per frame, no hair left on them (skin, eyes, lips, mouth)")
 	_check(a.hair and b.hair and a.packs >= 5 and b.packs >= 5,
 		"hairstyle library on both frames (%s + bald) plus the packs' own (Frame A %d, Frame B %d)" % [", ".join(hair_styles), a.packs, b.packs])
 	_check(a.beards and b.n_beards == 0, "Frame A facial hair: %s (+ the pack's, %d in all per face); none on Frame B" % [", ".join(beard_styles), a.n_beards])
@@ -1000,3 +1004,188 @@ func _ring_check(what: String, ids: Array, ext: Vector2, center: Vector3, axis: 
 		return []
 	return ["%s: %d gap(s), %d poke(s) (first at %s%s)" % [what, gaps, pokes, first,
 		"; skin at %s" % ", ".join(at.map(func(z: float) -> String: return "%.2f" % z)) if not at.is_empty() else ""]]
+
+
+## The head pieces fit together (rest pose): every face type of both frames, with every hairstyle (and bald) and every
+## piece fitted to that face (facial hair, brows, scars, eyewear, paint, piercings), worn over the body's neck, ray-
+## "rendered" from 8 angles with back faces culled like the part shader: a ray that meets a piece's back face and then
+## nothing (or something 2 cm further on) is light leaking through a gap between pieces or a missing / flipped face
+## (counted in patches: a lone pixel is a ray grazing a thin strand's tip).
+## Also: every face type's nose stands out (tip vs the cheeks beside it, at least the pack faces' ~1.6 cm), each face
+## has lips and a darker mouth line, the skin under the jaw carries the neck's normals (no dark ring at the join),
+## and the creator shows the body types as male / female icon buttons (their names on hover, never "Frame A / B").
+const LEAK_STEP := 0.005
+const LEAK_MAX := 2                         # px per look (a grazing ray at a silhouette)
+## the nose's bottom height per frame (the tip sits just above it)
+const NOSE_BOTTOM := {"masculine": 1.637, "feminine": 1.63}
+func _head_seams() -> void:
+	print("[creator] ---- head pieces: noses, mouths, the neck join, light leaks")
+	var noses := {}
+	var mouths := {}
+	var jaws := {}
+	var leaks := []
+	var looks := 0
+	for body in CharacterParts.body_types():
+		var neck: PackedVector3Array = _tris(CharacterParts.base_part(body, "torso"), 0.0, 0.0)[0]
+		for face: String in CharacterParts.data().parts:
+			var fp := CharacterParts.part(face)
+			if fp.body != body or fp.slot != "head" or fp.get("class") != "player":
+				continue
+			var head: PackedVector3Array = _tris(face, 0.0, 0.0)[0]
+			noses[face] = snappedf(_nose_projection(head, NOSE_BOTTOM[body]) * 100.0, 0.1)
+			var mi := (load(String(fp.scene)) as PackedScene).instantiate() as MeshInstance3D
+			var mats := []
+			for si in mi.mesh.get_surface_count():
+				mats.append(String(mi.mesh.surface_get_material(si).resource_name))
+			mouths[face] = "Lip" in mats and "Mouth" in mats
+			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, NOSE_BOTTOM[body] - 0.028)
+			mi.free()
+			var pieces := [""]
+			for id: String in CharacterParts.data().parts:
+				var p := CharacterParts.part(id)
+				if p.body == body and p.get("class") == "player" and (p.slot == "hair" or String(p.get("face", "")) == face):
+					pieces.append(id)
+			for id: String in pieces:
+				var n := await _leak_pixels([head, neck] + ([_tris(id, 0.0, 0.0)[0]] if id != "" else []))
+				looks += 1
+				if n > LEAK_MAX:
+					leaks.append("%s + %s: %d px" % [face, id if id != "" else "bald", n])
+	_check(noses.values().all(func(cm: float) -> bool: return cm >= 1.6),
+		"every face type's nose stands out (tip over the cheeks beside it, cm; the pack faces' were ~1.6): %s" % [noses])
+	_check(mouths.values().all(func(ok: bool) -> bool: return ok), "every face type has lips and a mouth line (Lip / Mouth surfaces) %s" % [mouths])
+	_check(jaws.values().all(func(f: float) -> bool: return f >= 0.5),
+		"the skin under every jaw shades like the neck under it (share of its faces with the neck's normals) %s" % [jaws])
+	_check(leaks.is_empty(), "%d looks (every face type x every hairstyle, bald, and every piece fitted to the face), 8 views each: no light leaking between head pieces%s" % [
+		looks, (": %s" % [leaks]) if not leaks.is_empty() else ""])
+	# the lip / mouth tints: the lips darker than the skin, the mouth darker still
+	var app := CharacterAppearance.default_for("feminine")
+	var m := CharacterBuilder.build(app)
+	var lip := _tint_of(m, "head", "lip")
+	var mouth := _tint_of(m, "head", "mouth")
+	m.free()
+	_check(lip.v < app.skin_tone.v and mouth.v < lip.v * 0.6, "lips tinted darker and warmer than the skin (%s), the mouth line dark (%s)" % [lip, mouth])
+	# the creator's body type buttons: icons, their names on hover
+	CharacterStore.root = STORE
+	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(creator)
+	await process_frame
+	var shown := []
+	var icons := true
+	for body: String in creator._body_buttons:
+		var b: Button = creator._body_buttons[body]
+		icons = icons and b.icon != null and b.text == ""
+		shown.append(b.tooltip_text)
+	var texts := []
+	for c: Node in creator.find_children("*", "", true, false):
+		for prop in ["text", "tooltip_text"]:
+			if prop in c and String(c.get(prop)).contains("Frame "):
+				texts.append(String(c.get(prop)))
+	root.remove_child(creator)
+	creator.free()
+	_check(icons and shown == ["Male", "Female"] and texts.is_empty(),
+		"the creator's body types are male / female icon buttons (tooltips %s), \"Frame A / B\" shown nowhere %s" % [shown, texts])
+
+
+## The nose's projection (m): how far the face's front surface stands out at the midline over the cheeks 3.6 cm to
+## either side, at the most projecting height just above the nose bottom (rays from the front onto the face).
+func _nose_projection(head: PackedVector3Array, nb: float) -> float:
+	var front := func(x: float, z: float) -> float:
+		var best := INF
+		for t in range(0, head.size(), 3):
+			var h: Variant = Geometry3D.ray_intersects_triangle(Vector3(x, -1.0, z), Vector3(0, 1, 0), head[t], head[t + 1], head[t + 2])
+			if h != null:
+				best = minf(best, (h as Vector3).y)
+		return best
+	var most := 0.0
+	for k in 6:
+		var z := nb + 0.002 + k * 0.004
+		most = maxf(most, (front.call(0.036, z) + front.call(-0.036, z)) * 0.5 - front.call(0.0, z))
+	return most
+
+
+## The share of the head's down-facing skin faces under `below` (the jaw, the chin) whose corners carry horizontal
+## normals (the neck's).
+func _jaw_normals(mesh: ArrayMesh, below: float) -> float:
+	var under := 0
+	var neck_like := 0
+	for si in mesh.get_surface_count():
+		if not String(mesh.surface_get_material(si).resource_name).begins_with("Skin"):
+			continue
+		var a := mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			var p0 := v[idx[t]] * 100.0
+			var p1 := v[idx[t + 1]] * 100.0
+			var p2 := v[idx[t + 2]] * 100.0
+			var fn := (p2 - p0).cross(p1 - p0).normalized()       # (Godot's clockwise front faces)
+			if (p0.z + p1.z + p2.z) / 3.0 > below or fn.z > -0.3:
+				continue
+			under += 1
+			if [idx[t], idx[t + 1], idx[t + 2]].all(func(k: int) -> bool: return absf(n[k].z) < 0.2):
+				neck_like += 1
+	return float(neck_like) / maxf(under, 1)
+
+
+## Pixels (over 8 views round the head) where light leaks through the pieces `parts` (triangle lists, metres).
+func _leak_pixels(parts: Array) -> int:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for tri: PackedVector3Array in parts:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.set_faces(tri)
+		sh.backface_collision = true
+		cs.shape = sh
+		sb.add_child(cs)
+		stage.add_child(sb)
+	for v: Vector3 in parts[0]:                       # (the head's bounds: the neck under it isn't looked at)
+		lo = lo.min(v)
+		hi = hi.max(v)
+	lo.z = maxf(lo.z, hi.z - 0.32)
+	await physics_frame
+	await physics_frame
+	var ss := stage.get_world_3d().direct_space_state
+	var c := (lo + hi) * 0.5
+	var radius := Vector2(hi.x - lo.x, hi.y - lo.y).length() * 0.5 + 0.08
+	var n := 0
+	for view in 8:
+		var ang := TAU * view / 8
+		var outward := Vector3(-sin(ang), -cos(ang), 0)
+		var right := Vector3(cos(ang), -sin(ang), 0)
+		var w := int(radius * 2.0 / LEAK_STEP)
+		var h := int((hi.z - lo.z + 0.06) / LEAK_STEP)
+		var mask := PackedByteArray()
+		mask.resize(w * h)
+		for y in h:
+			for x in w:
+				var from := c + outward * (radius + 0.4) + right * ((x - w * 0.5) * LEAK_STEP) + Vector3(0, 0, lo.z - c.z + y * LEAK_STEP)
+				var to := from - outward * (radius * 2.0 + 0.8)
+				var q := PhysicsRayQueryParameters3D.create(from, to)
+				q.hit_back_faces = true
+				var any := ss.intersect_ray(q)
+				if any.is_empty() or absf((any.normal as Vector3).dot(outward)) < 0.35:
+					continue
+				q.hit_back_faces = false
+				var vis := ss.intersect_ray(q)
+				var d_any := from.distance_to(any.position)
+				if vis.is_empty() or from.distance_to(vis.position) - d_any > 0.02:
+					mask[y * w + x] = 1
+		# (a gap leaks as a patch; a lone pixel is a ray grazing a thin strand's tip)
+		for y in h:
+			for x in w:
+				if mask[y * w + x] == 0:
+					continue
+				var around := 0
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if (dx != 0 or dy != 0) and x + dx >= 0 and y + dy >= 0 and x + dx < w and y + dy < h:
+							around += mask[(y + dy) * w + x + dx]
+				n += 1 if around >= 2 else 0
+	stage.queue_free()
+	await physics_frame
+	return n

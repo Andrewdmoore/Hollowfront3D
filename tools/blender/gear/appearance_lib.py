@@ -41,6 +41,8 @@ MATS = {
     "FacialHair_Stubble": ((0.22, 0.15, 0.09), 0.95, 0.0, 0.0),
     "Brow": ((0.2, 0.13, 0.08), 0.9, 0.0, 0.0),
     "Scar": ((0.78, 0.5, 0.45), 0.7, 0.0, 0.0),
+    "Lip": ((0.7, 0.42, 0.38), 0.6, 0.0, 0.0),
+    "Mouth": ((0.18, 0.07, 0.07), 0.8, 0.0, 0.0),
     "Paint_Red": ((0.55, 0.07, 0.05), 0.8, 0.0, 0.0),
     "Paint_White": ((0.88, 0.87, 0.82), 0.8, 0.0, 0.0),
     "Paint_Ink": ((0.07, 0.09, 0.16), 0.8, 0.0, 0.0),
@@ -283,43 +285,64 @@ def direction(az, el):
 # ---------------------------------------------------------------- generators
 
 def radial_shell(name, surf, point_fn, n_az=24, el_lo=-70.0, el_hi=84.0, n_el=22, mat="Hair", thickness=0.006,
-                 az_lo=-180.0, az_hi=180.0, cap=True):
+                 az_lo=-180.0, az_hi=180.0, cap=True, seat=0.002):
     """A shell over the head: a grid of directions (azimuth x elevation, degrees); point_fn(az, el, d, r) gives the
     grid point (or None to leave it out) for the direction d whose outer surface is r from the centre. Faces need all
-    four corners. With cap (and a full turn), the top row closes with a fan. Solidified inwards by `thickness`."""
+    four corners. With cap (and a full turn), the top row closes with a fan. Closed and seated on the head (seat, m):
+    its inner surface lies `seat` under the head's surface and a rim joins the two along every edge, so no gap
+    between hair and scalp shows the shell's inside or the background; seat None: solidified inwards by `thickness`."""
     wrap = az_hi - az_lo >= 359.9
     cols = n_az if wrap else n_az + 1
     grid = []
+    inner = []
     for j in range(n_el + 1):
         el = math.radians(el_lo + (el_hi - el_lo) * j / n_el)
-        row = []
+        row, irow = [], []
         for i in range(cols):
             az = math.radians(az_lo + (az_hi - az_lo) * i / n_az)
             d = direction(az, el)
             r = surf.outer(d)
             row.append(point_fn(az, el, d, r) if r is not None else None)
+            irow.append(surf.c + d * (r - (seat or 0.0)) if r is not None else None)
         grid.append(row)
-    polys = []
+        inner.append(irow)
+    quads = []
     for j in range(n_el):
         for i in range(cols if wrap else cols - 1):
             i2 = (i + 1) % cols
-            q = [grid[j][i], grid[j][i2], grid[j + 1][i2], grid[j + 1][i]]
-            if all(p is not None for p in q):
-                polys.append(q)
-    if cap and wrap:
-        top = grid[n_el]
-        if all(p is not None for p in top):
-            d = Vector((0, 0, 1))
-            r = surf.outer(d)
-            apex = point_fn(0.0, math.pi / 2, d, r)
-            if apex is not None:
-                for i in range(cols):
-                    polys.append([top[i], top[(i + 1) % cols], apex])
+            q = [(j, i), (j, i2), (j + 1, i2), (j + 1, i)]
+            if all(grid[a][b] is not None for a, b in q):
+                quads.append(q)
+    apex = apex_in = None
+    if cap and wrap and all(p is not None for p in grid[n_el]):
+        d = Vector((0, 0, 1))
+        r = surf.outer(d)
+        apex = point_fn(0.0, math.pi / 2, d, r) if r is not None else None
+        apex_in = surf.c + d * (r - (seat or 0.0)) if apex is not None else None
+    polys = [[grid[a][b] for a, b in q] for q in quads]
+    if apex is not None:
+        polys += [[grid[n_el][i], grid[n_el][(i + 1) % cols], apex] for i in range(cols)]
     if not polys:
         return None
+    if seat is not None:
+        polys += [[inner[a][b] for a, b in reversed(q)] for q in quads]
+        if apex is not None:
+            polys += [[apex_in, inner[n_el][(i + 1) % cols], inner[n_el][i]] for i in range(cols)]
+        used = {}
+        for q in quads:
+            for k in range(4):
+                e = tuple(sorted((q[k], q[(k + 1) % 4])))
+                used[e] = used.get(e, 0) + 1
+        if apex is not None:
+            for i in range(cols):
+                e = tuple(sorted(((n_el, i), (n_el, (i + 1) % cols))))
+                used[e] = used.get(e, 0) + 1
+        for (a, b), n in used.items():
+            if n == 1:                                          # an open edge: a rim down to the inner surface
+                polys.append([grid[a[0]][a[1]], grid[b[0]][b[1]], inner[b[0]][b[1]], inner[a[0]][a[1]]])
     ob = mesh_object(name, {mat: polys})
     _orient_outward(ob, surf.c)
-    if thickness > 0:
+    if seat is None and thickness > 0:
         solidify(ob, thickness)
     return ob
 
