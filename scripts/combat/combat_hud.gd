@@ -12,8 +12,9 @@ extends CanvasLayer
 ##              cooldown + GCD sweeps, out-of-range / no-resource tints, a glow while its buff / DoT runs; click to use,
 ##              drag to rearrange, drop spellbook abilities on it, drag off to clear), and below it the full-width XP bar
 ##              (20 segments; hover for "Level X — current/needed (percent)")
-## plus red combat warnings ("Out of range"...), a small crosshair while the mouse is captured, and the settings window
-## (SettingsPanel, O).
+##   bottom left  the chat box (ChatBox) just above the XP bar: say / emotes, system, the combat log (the ability
+##              warnings -- "Out of range"... --, hits, kills and XP) and loot
+## plus a small crosshair while the mouse is captured and the settings window (SettingsPanel, O).
 
 const SLOT := 64.0
 const SLOT_GAP := 6.0
@@ -42,7 +43,7 @@ var _t_text: Label
 var _t_pct: Label
 var _slots: Array[ActionSlot] = []
 var _xp_bar: XpBar
-var _warning: Label
+var chat_box: ChatBox
 var _crosshair: Control
 var _cast: Control
 var _cast_bar: ProgressBar
@@ -243,15 +244,17 @@ func _ready() -> void:
 	_swing.visible = false
 	add_child(SettingsPanel.new())
 
-	# ---- warnings + crosshair
-	_warning = UIKit.label("", 28, Color(1.0, 0.32, 0.22), "head", HORIZONTAL_ALIGNMENT_CENTER)
-	_warning.anchor_left = 0.5
-	_warning.anchor_right = 0.5
-	_warning.offset_left = -450
-	_warning.offset_right = 450
-	_warning.offset_top = 150
-	_warning.offset_bottom = 190
-	root.add_child(_warning)
+	# ---- chat (bottom left, over the XP bar) + crosshair
+	chat_box = ChatBox.new()
+	chat_box.name = "ChatBox"
+	root.add_child(chat_box)
+	var chat_size := chat_box.size                   # (the saved size, set in its _ready)
+	chat_box.anchor_top = 1.0
+	chat_box.anchor_bottom = 1.0
+	chat_box.offset_left = 16.0
+	chat_box.offset_right = 16.0 + chat_size.x
+	chat_box.offset_bottom = -XP_HEIGHT - 8.0
+	chat_box.offset_top = chat_box.offset_bottom - chat_size.y
 	_crosshair = Control.new()
 	_crosshair.anchor_left = 0.5
 	_crosshair.anchor_top = 0.5
@@ -429,12 +432,9 @@ func _sync_auras(row: HBoxContainer, entries: Array) -> void:
 			icon.set_meta(&"aura", e[0])
 
 
+## An ability warning ("Out of range", "Not ready yet"...): a line in the chat's combat log.
 func show_warning(text: String) -> void:
-	_warning.text = text
-	_warning.modulate.a = 1.0
-	var tw := _warning.create_tween()
-	tw.tween_interval(1.2)
-	tw.tween_property(_warning, "modulate:a", 0.0, 0.5)
+	Chat.instance().combat(text)
 
 
 ## "<Name> [L<level>] | <health>" while a target is shown.

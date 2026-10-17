@@ -4,10 +4,11 @@ extends RefCounted
 ## new game. Read with GameSettings.instance().get_bool(key); setting a value saves it and emits `changed`.
 ## Options (key: default):
 ##   show_swing_timer: true    the auto-attack swing timer bar under the cast bar (CombatHud)
+##   chat_size: (440, 190)     the chat box's size (ChatBox; its resize grip)
 
 signal changed(key: String, value: Variant)
 
-const DEFAULTS := {"show_swing_timer": true}
+const DEFAULTS := {"show_swing_timer": true, "chat_size": Vector2(440, 190)}
 
 ## Where it's stored; verify scripts point it at a scratch file.
 static var path := "user://settings.cfg"

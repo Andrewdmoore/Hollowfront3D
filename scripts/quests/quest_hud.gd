@@ -1,12 +1,10 @@
 extends CanvasLayer
 ## On-screen quest HUD: the quest tracker on the right under the minimap (ported from the 2D quest_tracker.gd;
-## click a quest title to collapse / expand its objectives, the header collapses the whole list) and a short message
-## feed for quest events and story lines (the 2D build printed those to chat). XP shows on the combat HUD's XP bar
-## and Credits on the character sheet; readout_text() still reports both.
+## click a quest title to collapse / expand its objectives, the header collapses the whole list). Quest events and story
+## lines (QuestLog.notify) go to the chat box (Chat, as the 2D build printed them to chat). XP shows on the combat HUD's
+## XP bar and Credits on the character sheet; readout_text() still reports both.
 
 const MAX_TRACKED := 4
-const MAX_MESSAGES := 6
-const MESSAGE_SECONDS := 7.0
 const TRACKER_WIDTH := 330.0
 ## Top of the tracker: just under the minimap's name plate.
 const TRACKER_TOP := 336.0
@@ -16,12 +14,10 @@ const COL_TITLE_SIDE := Color(0.55, 0.9, 0.7, 1)
 const COL_OBJECTIVE := UIKit.TEXT
 const COL_COMPLETE := Color(0.4, 0.88, 0.42, 1)
 const COL_EMPTY := UIKit.TEXT_DIM
-const COL_KIND := {"system": UIKit.AMBER, "loot": Color(0.55, 0.9, 0.7), "story": UIKit.TEXT}
 
 var _log: QuestLog
 var _tracker: Control
 var _list: VBoxContainer
-var _feed: VBoxContainer
 var _lines := PackedStringArray()
 var _collapsed := {}
 var _all_collapsed := false
@@ -55,44 +51,15 @@ func _ready() -> void:
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tracker.add_child(_list)
 
-	_feed = VBoxContainer.new()
-	_feed.name = "Messages"
-	_feed.position = Vector2(24, 560)
-	_feed.size = Vector2(700, 300)
-	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_feed.add_theme_constant_override("separation", 3)
-	root.add_child(_feed)
-
 	_log = QuestLog.instance()
 	_log.quest_state_changed.connect(func(_id: String) -> void: _refresh_tracker())
-	_log.notify.connect(show_message)
+	Chat.instance()                     # (picks up QuestLog.notify)
 	_refresh_tracker()
 
 
+## A message in the chat box (its channel by kind: Chat.NOTIFY_CHANNELS).
 func show_message(text: String, kind: String = "system") -> void:
-	var row := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.025, 0.03, 0.55)
-	sb.border_color = COL_KIND.get(kind, COL_OBJECTIVE)
-	sb.border_width_left = 3
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
-	row.add_theme_stylebox_override("panel", sb)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var l := UIKit.label(text, 20, COL_KIND.get(kind, COL_OBJECTIVE), "medium")
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 660
-	row.add_child(l)
-	_feed.add_child(row)
-	while _feed.get_child_count() > MAX_MESSAGES:
-		_feed.get_child(0).free()
-	var tw := row.create_tween()
-	tw.tween_interval(MESSAGE_SECONDS)
-	tw.tween_property(row, "modulate:a", 0.0, 1.0)
-	tw.tween_callback(row.queue_free)
+	Chat.instance().notify(text, kind)
 
 
 ## The tracker's text lines (header, titles, "  objective"), whether or not they're collapsed.

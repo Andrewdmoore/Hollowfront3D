@@ -18,6 +18,11 @@ extends CharacterBody3D
 ## left-wrist nanite bracer: cast_hand spells hold a channel pose through the cast bar, then leave from it as bolts and
 ## nanite streams; it glows brighter while casting) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
+## Emotes (play_emote, from the chat's /wave /sit /dance /cheer /point): clips from the shared library through the
+## AnimationTree's emote layer (Wave, Idle_Gun_Pointing, a "social" library Mixamo dance when one is baked), the cantina
+## patrons' SitPoseModifier on the ground for /sit, EmotePoseModifier for /cheer (and /dance without dance clips).
+## Moving, jumping, a cast or dying cancels one. While the chat box's input is open (ChatBox.typing) the keys type
+## instead of moving.
 ## The character model is the single child Visual/Model. At startup it is built from the played character's look
 ## (CharacterStore.active), else from the [player] section of data/npc_roster.cfg: a catalog model if it names one,
 ## else the current default look of its body; any humanoid-retargeted model plays the shared library on the
@@ -114,6 +119,15 @@ var anim_vertical_speed := 0.0
 var anim_air_time := 0.0
 var anim_dead := false
 
+## The emote playing ("" for none): play_emote / stop_emote.
+var emote := ""
+## emote -> [clip in the shared library, seconds it plays (0: held until cancelled)]
+const EMOTE_CLIPS := {"wave": [&"Wave", 0.0], "point": [&"Idle_Gun_Pointing", 2.5]}
+const SOCIAL_LIBRARY := "res://assets/animations/social.res"
+var _emote_left := 0.0
+var _emote_blend := 0.0
+var _emote_pose: SkeletonModifier3D
+
 
 func _ready() -> void:
 	add_to_group(&"player")
@@ -134,6 +148,7 @@ func _ready() -> void:
 		set_appearance(CharacterAppearance.default_for(String(CharacterCatalog.get_value(character_section, "body", "masculine"))))
 		_fit_capsule()
 	_setup_air_clips()
+	_setup_social_clips()
 	_anim.active = true
 	stats = PlayerStats.new(_class_id)
 	var ql := QuestLog.instance()
@@ -443,6 +458,7 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 	resource.on_damage_taken()
 	health = maxf(health - amount, 0.0)
 	FloatingText3D.spawn_player_hit(self, aim_point() + Vector3.UP * 0.8, amount)
+	Chat.instance().combat("%s hits you for %.0f." % [source_name, amount])
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		_die(source_name)
@@ -470,6 +486,7 @@ func heal(amount: float) -> void:
 
 
 func _die(source_name: String) -> void:
+	stop_emote()
 	_dead = true
 	anim_dead = true
 	abilities.stop_auto_attack()
@@ -801,11 +818,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active:   # Space advances dialogue
+	elif Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing:   # Space advances dialogue
 		velocity.y = jump_velocity
 		abilities.interrupt_cast()
+		stop_emote()
 
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var input := Vector2.ZERO if ChatBox.typing else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _lmb and _rmb:
 		input.y = -1.0                                  # both mouse buttons: run forward
 		input = input.limit_length(1.0)
@@ -816,6 +834,7 @@ func _physics_process(delta: float) -> void:
 	dir = dir.normalized()
 	if dir.length() > 0.1:
 		abilities.interrupt_cast()                       # moving breaks a cast (WoW)
+		stop_emote()                                     # and an emote
 	elif abilities.is_casting():
 		_face_target_time = maxf(_face_target_time, 0.2)  # face the target while charging
 	var speed := (sprint_speed if Input.is_action_pressed("sprint") else walk_speed) * abilities.speed_multiplier() * _speed_factor
@@ -851,6 +870,98 @@ func _update_animation(delta: float) -> void:
 	var in_combat := abilities != null and (abilities.auto_attack_enabled or _since_combat < 5.0)
 	var combat_now := float(_anim.get("parameters/loco/Idle/combat/blend_amount"))
 	_anim.set("parameters/loco/Idle/combat/blend_amount", move_toward(combat_now, 1.0 if in_combat else 0.0, delta * 3.0))
+	# the emote layer: in while a clip emote plays, out after
+	if emote != "" and abilities and abilities.is_casting():
+		stop_emote()
+	if _emote_left > 0.0:
+		_emote_left -= delta
+		if _emote_left <= 0.0:
+			stop_emote()
+	var clip_on := emote != "" and _emote_pose == null
+	_emote_blend = move_toward(_emote_blend, 1.0 if clip_on else 0.0, delta * 5.0)
+	_anim.set(&"parameters/emote/blend_amount", _emote_blend)
+
+
+## Plays an emote (Chat's /wave /sit /dance /cheer /point; `variant` picks a dance, 1-based, 0 = any). Returns false
+## when it can't (dead, in the air, casting, an unknown emote).
+func play_emote(id: String, variant := 0) -> bool:
+	if _dead or not is_on_floor() or (abilities and abilities.is_casting()) or not id in Chat.EMOTES:
+		return false
+	stop_emote()
+	var sk := _skeleton()
+	match id:
+		"sit":
+			if sk == null:
+				return false
+			var sit := SitPoseModifier.new()       # the cantina patrons' pose, on the floor: legs out in front
+			sit.hip_height = 0.13
+			sit.hip_back = 0.0
+			sit.thigh_angle_deg = 85.0
+			sit.knee_angle_deg = 12.0
+			sit.anchor = _visual
+			_emote_pose = sit
+		"cheer", "dance":
+			var dances := dance_clips()
+			if id == "dance" and not dances.is_empty():
+				var pick := variant - 1 if variant >= 1 and variant <= dances.size() else randi() % dances.size()
+				_play_emote_clip(dances[pick])
+			elif sk == null:
+				return false
+			else:
+				var pose := EmotePoseModifier.new()
+				pose.mode = id
+				_emote_pose = pose
+		_:
+			var spec: Array = EMOTE_CLIPS[id]
+			if not _anim.has_animation(spec[0]):
+				return false
+			_play_emote_clip(spec[0])
+			_emote_left = float(spec[1]) if float(spec[1]) > 0.0 else _anim.get_animation(spec[0]).length
+	if _emote_pose:
+		_emote_pose.name = "EmotePose"
+		sk.add_child(_emote_pose)
+	emote = id
+	return true
+
+
+## Ends the emote playing (moving, jumping, a cast, dying).
+func stop_emote() -> void:
+	emote = ""
+	_emote_left = 0.0
+	if _emote_pose and is_instance_valid(_emote_pose):
+		if _emote_pose.get_parent():
+			_emote_pose.get_parent().remove_child(_emote_pose)     # (so the next one gets the name now)
+		_emote_pose.queue_free()
+	_emote_pose = null
+
+
+## The dance clips (the "social" library's, sorted), "social/<name>" each.
+func dance_clips() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _anim.has_animation_library(&"social"):
+		var names := _anim.get_animation_library(&"social").get_animation_list()
+		names.sort()
+		for n in names:
+			if String(n).to_lower().begins_with("dance"):
+				out.append(StringName("social/" + String(n)))
+	return out
+
+
+func _play_emote_clip(clip: StringName) -> void:
+	var root := _anim.tree_root as AnimationNodeBlendTree
+	(root.get_node(&"emote_clip") as AnimationNodeAnimation).animation = clip
+	_anim.set(&"parameters/emote_seek/seek_request", 0.0)
+
+
+func _skeleton() -> Skeleton3D:
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	return model.get_node_or_null(^"%GeneralSkeleton") as Skeleton3D if model else null
+
+
+## Adds the "social" library (Mixamo dances baked by tools/import_mixamo_clips.gd) when there is one.
+func _setup_social_clips() -> void:
+	if not _anim.has_animation_library(&"social") and ResourceLoader.exists(SOCIAL_LIBRARY):
+		_anim.add_animation_library(&"social", load(SOCIAL_LIBRARY))
 
 
 ## Adds the "air" library the Jump / Fall / Land states play from.

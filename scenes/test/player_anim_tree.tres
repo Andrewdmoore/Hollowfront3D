@@ -21,7 +21,14 @@ stretch_time_scale = true
 start_offset = 0.0
 loop_mode = 1
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ofdai"]
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_ofdai"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vrat5"]
+animation = &"Wave"
+
+[sub_resource type="AnimationNodeTimeSeek" id="AnimationNodeTimeSeek_f8701"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_brv7k"]
 animation = &"Death"
 use_custom_timeline = true
 timeline_length = 1.0666667
@@ -29,46 +36,34 @@ stretch_time_scale = true
 start_offset = 0.0
 loop_mode = 0
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_vrat5"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7tfki"]
 animation = &"air/Falling_Idle"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_f8701"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0bjqe"]
 animation = &"Idle_Gun"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_brv7k"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7eoea"]
 animation = &"Idle"
 
-[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_7tfki"]
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_dkh76"]
 
-[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_0bjqe"]
-nodes/calm/node = SubResource("AnimationNodeAnimation_brv7k")
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_0t6sm"]
+nodes/calm/node = SubResource("AnimationNodeAnimation_7eoea")
 nodes/calm/position = Vector2(0, 0)
-nodes/armed/node = SubResource("AnimationNodeAnimation_f8701")
+nodes/armed/node = SubResource("AnimationNodeAnimation_0bjqe")
 nodes/armed/position = Vector2(0, 150)
-nodes/combat/node = SubResource("AnimationNodeBlend2_7tfki")
+nodes/combat/node = SubResource("AnimationNodeBlend2_dkh76")
 nodes/combat/position = Vector2(250, 50)
 node_connections = [&"output", 0, &"combat", &"combat", 0, &"calm", &"combat", 1, &"armed"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_7eoea"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4rd0b"]
 animation = &"air/Jump"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dkh76"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3t2ea"]
 animation = &"air/Falling_To_Landing"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_0t6sm"]
-animation = &"Run"
-
-[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_4rd0b"]
-
-[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_3t2ea"]
-nodes/clip/node = SubResource("AnimationNodeAnimation_0t6sm")
-nodes/clip/position = Vector2(0, 0)
-nodes/speed/node = SubResource("AnimationNodeTimeScale_4rd0b")
-nodes/speed/position = Vector2(250, 0)
-node_connections = [&"output", 0, &"speed", &"speed", 0, &"clip"]
-
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_dl5c1"]
-animation = &"Walk"
+animation = &"Run"
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_m1fk5"]
 
@@ -79,83 +74,80 @@ nodes/speed/node = SubResource("AnimationNodeTimeScale_m1fk5")
 nodes/speed/position = Vector2(250, 0)
 node_connections = [&"output", 0, &"speed", &"speed", 0, &"clip"]
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6xpw0"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_6xpw0"]
+animation = &"Walk"
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_1eqyg"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_swsp5"]
+nodes/clip/node = SubResource("AnimationNodeAnimation_6xpw0")
+nodes/clip/position = Vector2(0, 0)
+nodes/speed/node = SubResource("AnimationNodeTimeScale_1eqyg")
+nodes/speed/position = Vector2(250, 0)
+node_connections = [&"output", 0, &"speed", &"speed", 0, &"clip"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_niqpv"]
 advance_mode = 2
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1eqyg"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_80cva"]
 xfade_time = 0.2
 advance_mode = 2
 advance_expression = "anim_grounded and anim_ground_speed > 0.15"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_swsp5"]
-xfade_time = 0.25
-advance_mode = 2
-advance_expression = "anim_ground_speed < 0.1"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_niqpv"]
-xfade_time = 0.3
-advance_mode = 2
-advance_expression = "anim_run_blend > 0.5"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_80cva"]
-xfade_time = 0.3
-advance_mode = 2
-advance_expression = "anim_run_blend < 0.4 and anim_ground_speed >= 0.1"
-
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u5ahm"]
-xfade_time = 0.3
+xfade_time = 0.25
 advance_mode = 2
 advance_expression = "anim_ground_speed < 0.1"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_v7t4t"]
-xfade_time = 0.1
+xfade_time = 0.3
 advance_mode = 2
-advance_expression = "not anim_grounded and anim_vertical_speed > 0.5"
+advance_expression = "anim_run_blend > 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_w8yog"]
-xfade_time = 0.25
+xfade_time = 0.3
 advance_mode = 2
-advance_expression = "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5"
+advance_expression = "anim_run_blend < 0.4 and anim_ground_speed >= 0.1"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tlphe"]
-xfade_time = 0.1
+xfade_time = 0.3
 advance_mode = 2
-advance_expression = "not anim_grounded and anim_vertical_speed > 0.5"
+advance_expression = "anim_ground_speed < 0.1"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_01qix"]
-xfade_time = 0.25
-advance_mode = 2
-advance_expression = "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ply4p"]
 xfade_time = 0.1
 advance_mode = 2
 advance_expression = "not anim_grounded and anim_vertical_speed > 0.5"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2spuq"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ply4p"]
 xfade_time = 0.25
 advance_mode = 2
 advance_expression = "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2spuq"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "not anim_grounded and anim_vertical_speed > 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lijxd"]
 xfade_time = 0.25
 advance_mode = 2
-advance_expression = "anim_vertical_speed < 0.0"
+advance_expression = "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_s0u1k"]
 xfade_time = 0.1
 advance_mode = 2
-advance_expression = "anim_grounded and anim_ground_speed <= 0.6"
+advance_expression = "not anim_grounded and anim_vertical_speed > 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_uolk0"]
-xfade_time = 0.15
+xfade_time = 0.25
 advance_mode = 2
-advance_expression = "anim_grounded and anim_ground_speed > 0.6 and anim_run_blend <= 0.5"
+advance_expression = "not anim_grounded and anim_air_time > 0.2 and anim_vertical_speed <= 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_napj6"]
-xfade_time = 0.15
+xfade_time = 0.25
 advance_mode = 2
-advance_expression = "anim_grounded and anim_run_blend > 0.5"
+advance_expression = "anim_vertical_speed < 0.0"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nslwq"]
 xfade_time = 0.1
@@ -173,34 +165,34 @@ advance_mode = 2
 advance_expression = "anim_grounded and anim_run_blend > 0.5"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wi8c7"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "anim_grounded and anim_ground_speed <= 0.6"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_to50l"]
+xfade_time = 0.15
+advance_mode = 2
+advance_expression = "anim_grounded and anim_ground_speed > 0.6 and anim_run_blend <= 0.5"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_epfb3"]
+xfade_time = 0.15
+advance_mode = 2
+advance_expression = "anim_grounded and anim_run_blend > 0.5"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vxe1b"]
 xfade_time = 0.2
 advance_mode = 2
 advance_expression = "anim_ground_speed > 0.6 and anim_run_blend <= 0.5"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_to50l"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2x5rn"]
 xfade_time = 0.2
 advance_mode = 2
 advance_expression = "anim_run_blend > 0.5"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_epfb3"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6liij"]
 xfade_time = 0.2
 switch_mode = 2
 advance_mode = 2
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vxe1b"]
-xfade_time = 0.15
-advance_mode = 2
-advance_expression = "anim_dead"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2x5rn"]
-xfade_time = 0.15
-advance_mode = 2
-advance_expression = "anim_dead"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6liij"]
-xfade_time = 0.15
-advance_mode = 2
-advance_expression = "anim_dead"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_3051s"]
 xfade_time = 0.15
@@ -218,71 +210,92 @@ advance_mode = 2
 advance_expression = "anim_dead"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lloyl"]
+xfade_time = 0.15
+advance_mode = 2
+advance_expression = "anim_dead"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_36scw"]
+xfade_time = 0.15
+advance_mode = 2
+advance_expression = "anim_dead"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jwgq1"]
+xfade_time = 0.15
+advance_mode = 2
+advance_expression = "anim_dead"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_q5ral"]
 xfade_time = 0.2
 advance_mode = 2
 advance_expression = "not anim_dead"
 
-[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_36scw"]
-states/Dead/node = SubResource("AnimationNodeAnimation_ofdai")
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_rqooe"]
+states/Dead/node = SubResource("AnimationNodeAnimation_brv7k")
 states/Dead/position = Vector2(550, 600)
-states/Fall/node = SubResource("AnimationNodeAnimation_vrat5")
+states/Fall/node = SubResource("AnimationNodeAnimation_7tfki")
 states/Fall/position = Vector2(550, 400)
-states/Idle/node = SubResource("AnimationNodeBlendTree_0bjqe")
+states/Idle/node = SubResource("AnimationNodeBlendTree_0t6sm")
 states/Idle/position = Vector2(300, 100)
-states/Jump/node = SubResource("AnimationNodeAnimation_7eoea")
+states/Jump/node = SubResource("AnimationNodeAnimation_4rd0b")
 states/Jump/position = Vector2(300, 350)
-states/Land/node = SubResource("AnimationNodeAnimation_dkh76")
+states/Land/node = SubResource("AnimationNodeAnimation_3t2ea")
 states/Land/position = Vector2(800, 350)
-states/Run/node = SubResource("AnimationNodeBlendTree_3t2ea")
+states/Run/node = SubResource("AnimationNodeBlendTree_pjb2k")
 states/Run/position = Vector2(800, 100)
-states/Walk/node = SubResource("AnimationNodeBlendTree_pjb2k")
+states/Walk/node = SubResource("AnimationNodeBlendTree_swsp5")
 states/Walk/position = Vector2(550, 0)
-transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_6xpw0"), "Idle", "Walk", SubResource("AnimationNodeStateMachineTransition_1eqyg"), "Walk", "Idle", SubResource("AnimationNodeStateMachineTransition_swsp5"), "Walk", "Run", SubResource("AnimationNodeStateMachineTransition_niqpv"), "Run", "Walk", SubResource("AnimationNodeStateMachineTransition_80cva"), "Run", "Idle", SubResource("AnimationNodeStateMachineTransition_u5ahm"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_v7t4t"), "Idle", "Fall", SubResource("AnimationNodeStateMachineTransition_w8yog"), "Walk", "Jump", SubResource("AnimationNodeStateMachineTransition_tlphe"), "Walk", "Fall", SubResource("AnimationNodeStateMachineTransition_01qix"), "Run", "Jump", SubResource("AnimationNodeStateMachineTransition_ply4p"), "Run", "Fall", SubResource("AnimationNodeStateMachineTransition_2spuq"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_lijxd"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_s0u1k"), "Jump", "Walk", SubResource("AnimationNodeStateMachineTransition_uolk0"), "Jump", "Run", SubResource("AnimationNodeStateMachineTransition_napj6"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_nslwq"), "Fall", "Walk", SubResource("AnimationNodeStateMachineTransition_4cpq2"), "Fall", "Run", SubResource("AnimationNodeStateMachineTransition_wg2j1"), "Land", "Walk", SubResource("AnimationNodeStateMachineTransition_wi8c7"), "Land", "Run", SubResource("AnimationNodeStateMachineTransition_to50l"), "Land", "Idle", SubResource("AnimationNodeStateMachineTransition_epfb3"), "Idle", "Dead", SubResource("AnimationNodeStateMachineTransition_vxe1b"), "Walk", "Dead", SubResource("AnimationNodeStateMachineTransition_2x5rn"), "Run", "Dead", SubResource("AnimationNodeStateMachineTransition_6liij"), "Jump", "Dead", SubResource("AnimationNodeStateMachineTransition_3051s"), "Fall", "Dead", SubResource("AnimationNodeStateMachineTransition_vc7fp"), "Land", "Dead", SubResource("AnimationNodeStateMachineTransition_dl4w6"), "Dead", "Idle", SubResource("AnimationNodeStateMachineTransition_lloyl")]
+transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_niqpv"), "Idle", "Walk", SubResource("AnimationNodeStateMachineTransition_80cva"), "Walk", "Idle", SubResource("AnimationNodeStateMachineTransition_u5ahm"), "Walk", "Run", SubResource("AnimationNodeStateMachineTransition_v7t4t"), "Run", "Walk", SubResource("AnimationNodeStateMachineTransition_w8yog"), "Run", "Idle", SubResource("AnimationNodeStateMachineTransition_tlphe"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_01qix"), "Idle", "Fall", SubResource("AnimationNodeStateMachineTransition_ply4p"), "Walk", "Jump", SubResource("AnimationNodeStateMachineTransition_2spuq"), "Walk", "Fall", SubResource("AnimationNodeStateMachineTransition_lijxd"), "Run", "Jump", SubResource("AnimationNodeStateMachineTransition_s0u1k"), "Run", "Fall", SubResource("AnimationNodeStateMachineTransition_uolk0"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_napj6"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_nslwq"), "Jump", "Walk", SubResource("AnimationNodeStateMachineTransition_4cpq2"), "Jump", "Run", SubResource("AnimationNodeStateMachineTransition_wg2j1"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_wi8c7"), "Fall", "Walk", SubResource("AnimationNodeStateMachineTransition_to50l"), "Fall", "Run", SubResource("AnimationNodeStateMachineTransition_epfb3"), "Land", "Walk", SubResource("AnimationNodeStateMachineTransition_vxe1b"), "Land", "Run", SubResource("AnimationNodeStateMachineTransition_2x5rn"), "Land", "Idle", SubResource("AnimationNodeStateMachineTransition_6liij"), "Idle", "Dead", SubResource("AnimationNodeStateMachineTransition_3051s"), "Walk", "Dead", SubResource("AnimationNodeStateMachineTransition_vc7fp"), "Run", "Dead", SubResource("AnimationNodeStateMachineTransition_dl4w6"), "Jump", "Dead", SubResource("AnimationNodeStateMachineTransition_lloyl"), "Fall", "Dead", SubResource("AnimationNodeStateMachineTransition_36scw"), "Land", "Dead", SubResource("AnimationNodeStateMachineTransition_jwgq1"), "Dead", "Idle", SubResource("AnimationNodeStateMachineTransition_q5ral")]
 
-[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_jwgq1"]
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_7g6b2"]
 filter_enabled = true
 filters = ["%GeneralSkeleton:Chest", "%GeneralSkeleton:Head", "%GeneralSkeleton:Jaw", "%GeneralSkeleton:LeftEye", "%GeneralSkeleton:LeftHand", "%GeneralSkeleton:LeftIndexDistal", "%GeneralSkeleton:LeftIndexIntermediate", "%GeneralSkeleton:LeftIndexProximal", "%GeneralSkeleton:LeftLittleDistal", "%GeneralSkeleton:LeftLittleIntermediate", "%GeneralSkeleton:LeftLittleProximal", "%GeneralSkeleton:LeftLowerArm", "%GeneralSkeleton:LeftMiddleDistal", "%GeneralSkeleton:LeftMiddleIntermediate", "%GeneralSkeleton:LeftMiddleProximal", "%GeneralSkeleton:LeftRingDistal", "%GeneralSkeleton:LeftRingIntermediate", "%GeneralSkeleton:LeftRingProximal", "%GeneralSkeleton:LeftShoulder", "%GeneralSkeleton:LeftThumbDistal", "%GeneralSkeleton:LeftThumbMetacarpal", "%GeneralSkeleton:LeftThumbProximal", "%GeneralSkeleton:LeftUpperArm", "%GeneralSkeleton:Neck", "%GeneralSkeleton:RightEye", "%GeneralSkeleton:RightHand", "%GeneralSkeleton:RightIndexDistal", "%GeneralSkeleton:RightIndexIntermediate", "%GeneralSkeleton:RightIndexProximal", "%GeneralSkeleton:RightLittleDistal", "%GeneralSkeleton:RightLittleIntermediate", "%GeneralSkeleton:RightLittleProximal", "%GeneralSkeleton:RightLowerArm", "%GeneralSkeleton:RightMiddleDistal", "%GeneralSkeleton:RightMiddleIntermediate", "%GeneralSkeleton:RightMiddleProximal", "%GeneralSkeleton:RightRingDistal", "%GeneralSkeleton:RightRingIntermediate", "%GeneralSkeleton:RightRingProximal", "%GeneralSkeleton:RightShoulder", "%GeneralSkeleton:RightThumbDistal", "%GeneralSkeleton:RightThumbMetacarpal", "%GeneralSkeleton:RightThumbProximal", "%GeneralSkeleton:RightUpperArm", "%GeneralSkeleton:Spine", "%GeneralSkeleton:UpperChest"]
 fadein_time = 0.06
 fadeout_time = 0.2
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q5ral"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_v4mp7"]
 animation = &"Sword_Slash"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_rqooe"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e2xpp"]
 animation = &"Run_Shoot"
 
-[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_7g6b2"]
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_11vlm"]
 filter_enabled = true
 filters = ["%GeneralSkeleton:Chest", "%GeneralSkeleton:Head", "%GeneralSkeleton:Jaw", "%GeneralSkeleton:LeftEye", "%GeneralSkeleton:LeftHand", "%GeneralSkeleton:LeftIndexDistal", "%GeneralSkeleton:LeftIndexIntermediate", "%GeneralSkeleton:LeftIndexProximal", "%GeneralSkeleton:LeftLittleDistal", "%GeneralSkeleton:LeftLittleIntermediate", "%GeneralSkeleton:LeftLittleProximal", "%GeneralSkeleton:LeftLowerArm", "%GeneralSkeleton:LeftMiddleDistal", "%GeneralSkeleton:LeftMiddleIntermediate", "%GeneralSkeleton:LeftMiddleProximal", "%GeneralSkeleton:LeftRingDistal", "%GeneralSkeleton:LeftRingIntermediate", "%GeneralSkeleton:LeftRingProximal", "%GeneralSkeleton:LeftShoulder", "%GeneralSkeleton:LeftThumbDistal", "%GeneralSkeleton:LeftThumbMetacarpal", "%GeneralSkeleton:LeftThumbProximal", "%GeneralSkeleton:LeftUpperArm", "%GeneralSkeleton:Neck", "%GeneralSkeleton:RightEye", "%GeneralSkeleton:RightHand", "%GeneralSkeleton:RightIndexDistal", "%GeneralSkeleton:RightIndexIntermediate", "%GeneralSkeleton:RightIndexProximal", "%GeneralSkeleton:RightLittleDistal", "%GeneralSkeleton:RightLittleIntermediate", "%GeneralSkeleton:RightLittleProximal", "%GeneralSkeleton:RightLowerArm", "%GeneralSkeleton:RightMiddleDistal", "%GeneralSkeleton:RightMiddleIntermediate", "%GeneralSkeleton:RightMiddleProximal", "%GeneralSkeleton:RightRingDistal", "%GeneralSkeleton:RightRingIntermediate", "%GeneralSkeleton:RightRingProximal", "%GeneralSkeleton:RightShoulder", "%GeneralSkeleton:RightThumbDistal", "%GeneralSkeleton:RightThumbMetacarpal", "%GeneralSkeleton:RightThumbProximal", "%GeneralSkeleton:RightUpperArm", "%GeneralSkeleton:Spine", "%GeneralSkeleton:UpperChest"]
 fadein_time = 0.08
 fadeout_time = 0.25
 
-[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_v4mp7"]
+[sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_c4obe"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e2xpp"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2nd8n"]
 animation = &"Gun_Shoot"
 
 [resource]
-nodes/loco/node = SubResource("AnimationNodeStateMachine_36scw")
+nodes/loco/node = SubResource("AnimationNodeStateMachine_rqooe")
 nodes/loco/position = Vector2(0, 0)
-nodes/stand_shot/node = SubResource("AnimationNodeAnimation_e2xpp")
+nodes/stand_shot/node = SubResource("AnimationNodeAnimation_2nd8n")
 nodes/stand_shot/position = Vector2(0, 200)
-nodes/run_shot/node = SubResource("AnimationNodeAnimation_rqooe")
+nodes/run_shot/node = SubResource("AnimationNodeAnimation_e2xpp")
 nodes/run_shot/position = Vector2(0, 320)
-nodes/shoot_pick/node = SubResource("AnimationNodeBlend2_v4mp7")
+nodes/shoot_pick/node = SubResource("AnimationNodeBlend2_c4obe")
 nodes/shoot_pick/position = Vector2(250, 250)
 nodes/channel_clip/node = SubResource("AnimationNodeAnimation_1ed2c")
 nodes/channel_clip/position = Vector2(250, -150)
 nodes/channel/node = SubResource("AnimationNodeBlend2_q10se")
 nodes/channel/position = Vector2(300, 0)
-nodes/shoot/node = SubResource("AnimationNodeOneShot_7g6b2")
+nodes/shoot/node = SubResource("AnimationNodeOneShot_11vlm")
 nodes/shoot/position = Vector2(500, 100)
-nodes/melee/node = SubResource("AnimationNodeOneShot_jwgq1")
+nodes/melee/node = SubResource("AnimationNodeOneShot_7g6b2")
 nodes/melee/position = Vector2(750, 100)
-nodes/melee_clip/node = SubResource("AnimationNodeAnimation_q5ral")
+nodes/melee_clip/node = SubResource("AnimationNodeAnimation_v4mp7")
 nodes/melee_clip/position = Vector2(630, 300)
 nodes/cast/node = SubResource("AnimationNodeOneShot_bae04")
 nodes/cast/position = Vector2(1000, 100)
 nodes/cast_clip/node = SubResource("AnimationNodeAnimation_iqv15")
 nodes/cast_clip/position = Vector2(880, 300)
-node_connections = [&"output", 0, &"cast", &"shoot_pick", 0, &"stand_shot", &"shoot_pick", 1, &"run_shot", &"channel", 0, &"loco", &"channel", 1, &"channel_clip", &"shoot", 0, &"channel", &"shoot", 1, &"shoot_pick", &"melee", 0, &"shoot", &"melee", 1, &"melee_clip", &"cast", 0, &"melee", &"cast", 1, &"cast_clip"]
+nodes/emote_clip/node = SubResource("AnimationNodeAnimation_vrat5")
+nodes/emote_clip/position = Vector2(1130, 300)
+nodes/emote_seek/node = SubResource("AnimationNodeTimeSeek_f8701")
+nodes/emote_seek/position = Vector2(1250, 300)
+nodes/emote/node = SubResource("AnimationNodeBlend2_ofdai")
+nodes/emote/position = Vector2(1250, 100)
+node_connections = [&"output", 0, &"emote", &"shoot_pick", 0, &"stand_shot", &"shoot_pick", 1, &"run_shot", &"channel", 0, &"loco", &"channel", 1, &"channel_clip", &"shoot", 0, &"channel", &"shoot", 1, &"shoot_pick", &"melee", 0, &"shoot", &"melee", 1, &"melee_clip", &"cast", 0, &"melee", &"cast", 1, &"cast_clip", &"emote_seek", 0, &"emote_clip", &"emote", 0, &"cast", &"emote", 1, &"emote_seek"]

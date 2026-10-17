@@ -6,11 +6,16 @@ extends SceneTree
 ## Suggested Mixamo searches (Y Bot, "Without Skin", 30 fps, In Place where offered): "Spell Casting" or
 ## "Standing 2H Magic Area Attack" for Cast_Channel, "Standing 1H Magic Attack" or "Standing 1H Cast Spell" for
 ## Cast_Release. Any other <Name>.fbx is baked in as <Name>.
+## Dances for the chat's /dance go in their own "social" library (res://assets/animations/social.res, looping; the
+## player loads it when it exists): name them Dance_<Anything>.fbx (Dance_Hiphop.fbx, Dance_Salsa.fbx...); /dance picks
+## one at random, /dance 1, /dance 2... one by its place in name order. Mixamo searches: "Hip Hop Dancing", "Salsa
+## Dancing", "Silly Dancing", "Robot Hip Hop Dance".
 ## Run twice, with an import in between:
 ##   godot --headless --path . -s res://tools/import_mixamo_clips.gd     (writes the Mixamo BoneMap into each .import)
 ##   godot --headless --path . --import
 ##   godot --headless --path . -s res://tools/import_mixamo_clips.gd     (bakes every retargeted clip into the library)
 ##   godot --headless --path . -s res://tools/build_player_anim.gd       (the player's channel / cast nodes pick them up)
+## (the Dance_* clips need no rebuild: the player's emote layer plays them by name)
 ## Like the character packs (tools/setup_character_import.gd), the import retargets with a SkeletonProfileHumanoid
 ## BoneMap, so the clips' tracks come out as %GeneralSkeleton:<ProfileBone> and play on every model.
 ## With no FBX there yet, it says so and lists what to download; the player uses Interact meanwhile.
@@ -19,6 +24,7 @@ const DIR := "res://assets/packs/mixamo"
 const LIBRARY := "res://assets/animations/humanoid_base.res"
 const BONE_MAP := "res://assets/characters/bone_maps/mixamo.tres"
 const SKELETON_PATH := "Skeleton3D"
+const SOCIAL := "res://assets/animations/social.res"
 const LOOPING := ["Cast_Channel"]
 
 ## Profile bone -> Mixamo bone (mixamorig: prefix as exported).
@@ -54,13 +60,16 @@ func _initialize() -> void:
 		print("[mixamo] no FBX in %s: the player's channel / cast nodes use Interact. Download from mixamo.com" % DIR)
 		print("[mixamo]   Cast_Channel.fbx  -- e.g. \"Spell Casting\" / \"Standing 2H Magic Area Attack\" (loop)")
 		print("[mixamo]   Cast_Release.fbx  -- e.g. \"Standing 1H Magic Attack\" / \"Standing 1H Cast Spell\"")
+		print("[mixamo]   Dance_<Name>.fbx  -- e.g. \"Hip Hop Dancing\", \"Salsa Dancing\" (the \"social\" library for /dance)")
 		print("[mixamo] (Y Bot, Without Skin, 30 fps, In Place), save them under those names in %s and run this again." % DIR)
 		quit()
 		return
 	var bm := _bone_map()
 	var configured := 0
 	var lib := load(LIBRARY) as AnimationLibrary
+	var social := (load(SOCIAL) as AnimationLibrary) if ResourceLoader.exists(SOCIAL) else AnimationLibrary.new()
 	var baked := PackedStringArray()
+	var danced := PackedStringArray()
 	for src in files:
 		var cfg := ConfigFile.new()
 		if cfg.load(src + ".import") != OK:
@@ -73,6 +82,13 @@ func _initialize() -> void:
 		if clip == null:
 			continue
 		var clip_name := src.get_file().get_basename()
+		if clip_name.to_lower().begins_with("dance"):
+			clip.loop_mode = Animation.LOOP_LINEAR
+			if social.has_animation(clip_name):
+				social.remove_animation(clip_name)
+			social.add_animation(clip_name, clip)
+			danced.append("%s (%.2f s)" % [clip_name, clip.length])
+			continue
 		clip.loop_mode = Animation.LOOP_LINEAR if clip_name in LOOPING else Animation.LOOP_NONE
 		if lib.has_animation(clip_name):
 			lib.remove_animation(clip_name)
@@ -82,6 +98,8 @@ func _initialize() -> void:
 		print("[mixamo] wrote the Mixamo BoneMap into %d .import file(s): run godot --headless --path . --import, then this again" % configured)
 	if not baked.is_empty():
 		print("[mixamo] %s err=%d: %s" % [LIBRARY, ResourceSaver.save(lib, LIBRARY), ", ".join(baked)])
+	if not danced.is_empty():
+		print("[mixamo] %s err=%d: %s" % [SOCIAL, ResourceSaver.save(social, SOCIAL), ", ".join(danced)])
 	quit()
 
 

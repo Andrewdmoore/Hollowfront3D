@@ -1,0 +1,187 @@
+class_name Chat
+extends Node
+## The chat: every message the player sees in the chat box (ChatBox) and the slash commands typed into it.
+## Messages are plain dictionaries, so they can go over the network unchanged later (message() builds one, valid()
+## checks one that came in, receive() takes it): {"v": 1, "id", "channel", "sender", "sender_id", "text", "time"}.
+## post() is local delivery; a network layer would send what submit() makes and call receive() with what arrives.
+## Channels (CHANNELS: the chat box tab each shows in, its colour): say and emote (players), system (quests, story,
+## bags, levels), combat (the combat log: "Out of range" and the other ability warnings, hits, kills and XP), loot.
+## QuestLog.notify is routed in by kind (system / story -> system, loot -> loot, xp -> combat).
+## Slash commands (submit()): /say (/s), /emote (/e, /me), /wave, /sit, /dance [n], /cheer, /point, /clear, /help;
+## plain text is /say. Emotes play on the local player (play_emote); moving cancels them.
+
+signal message_added(msg: Dictionary)
+signal cleared
+
+const VERSION := 1
+const MAX_HISTORY := 300
+const MAX_TEXT := 255
+## channel -> the tab it shows in and its colour
+const CHANNELS := {
+	"say": {"tab": "say", "color": Color(1.0, 1.0, 1.0)},
+	"emote": {"tab": "say", "color": Color(1.0, 0.55, 0.28)},
+	"system": {"tab": "system", "color": Color(1.0, 0.82, 0.3)},
+	"combat": {"tab": "combat", "color": Color(1.0, 0.45, 0.4)},
+	"loot": {"tab": "loot", "color": Color(0.45, 0.9, 0.55)},
+}
+## QuestLog.notify kinds -> channels
+const NOTIFY_CHANNELS := {"system": "system", "story": "system", "loot": "loot", "xp": "combat"}
+## The emotes: the text the emote channel shows (the speaker's name first) and how the player plays it
+const EMOTES := {"wave": "waves.", "sit": "sits down.", "dance": "bursts into dance.", "cheer": "cheers!", "point": "points."}
+const HELP := ["/say <text> (or just type): speak -- a bubble over your head", "/emote <text> (/e, /me): act it out",
+	"/wave, /sit, /dance [n], /cheer, /point: emotes (moving cancels them)", "/clear: empty the chat", "/help: this list",
+	"Enter opens the chat, Enter sends, Esc cancels"]
+
+static var _instance: Chat
+static var _count := 0
+
+var history: Array[Dictionary] = []
+
+
+static func instance() -> Chat:
+	if _instance == null or not is_instance_valid(_instance):
+		_instance = Chat.new()
+		_instance.name = "Chat"
+		QuestLog.instance().notify.connect(_instance.notify)
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_instance)
+	return _instance
+
+
+## A chat message (see the class doc). sender_id: the speaker's character id ("" for the game itself).
+static func message(channel: String, text: String, sender := "", sender_id := "") -> Dictionary:
+	_count += 1
+	return {"v": VERSION, "id": "%d-%d" % [Time.get_ticks_usec(), _count], "channel": channel, "sender": sender,
+		"sender_id": sender_id, "text": text.strip_edges().left(MAX_TEXT), "time": Time.get_unix_time_from_system()}
+
+
+## A message that came from elsewhere (the network) is well formed: every field, a known channel, text in bounds.
+static func valid(d: Variant) -> bool:
+	if not d is Dictionary:
+		return false
+	for k in ["v", "id", "channel", "sender", "sender_id", "text", "time"]:
+		if not d.has(k):
+			return false
+	return CHANNELS.has(String(d.channel)) and String(d.text).length() <= MAX_TEXT and String(d.text) != ""
+
+
+## The local player's id on messages (their character's, or "local" in a scene run on its own) and name.
+static func local_id() -> String:
+	return String(CharacterStore.active.get("id", "local"))
+
+
+static func local_name() -> String:
+	return String(CharacterStore.active.get("name", "You"))
+
+
+## Local delivery: into the history, out to the chat box.
+func post(msg: Dictionary) -> void:
+	history.append(msg)
+	while history.size() > MAX_HISTORY:
+		history.pop_front()
+	message_added.emit(msg)
+
+
+## A message from the network: delivered if well formed. Returns whether it was.
+func receive(d: Variant) -> bool:
+	if not valid(d):
+		return false
+	post(d)
+	return true
+
+
+func system(text: String) -> void:
+	post(message("system", text))
+
+
+func combat(text: String) -> void:
+	post(message("combat", text))
+
+
+func loot(text: String) -> void:
+	post(message("loot", text))
+
+
+func clear() -> void:
+	history.clear()
+	cleared.emit()
+
+
+## The history shown in a chat box tab ("general": everything).
+func for_tab(tab: String) -> Array[Dictionary]:
+	if tab == "general":
+		return history
+	var out: Array[Dictionary] = []
+	for m in history:
+		if String(CHANNELS.get(String(m.channel), {}).get("tab", "")) == tab:
+			out.append(m)
+	return out
+
+
+## How a message reads in the chat box: [Name]: text, the emote's "Name waves.", a system line as it is.
+static func line(m: Dictionary) -> String:
+	match String(m.channel):
+		"say":
+			return "[%s]: %s" % [m.sender, m.text]
+		"emote":
+			return "%s %s" % [m.sender, m.text]
+	return String(m.text)
+
+
+## What the player typed (the chat box sends it): plain text is said; a slash command does its thing. Returns the
+## message it posted ({} for none).
+func submit(text: String) -> Dictionary:
+	text = text.strip_edges()
+	if text == "":
+		return {}
+	if not text.begins_with("/"):
+		return _say(text)
+	var parts := text.substr(1).split(" ", false, 1)
+	var cmd := parts[0].to_lower() if parts.size() > 0 else ""
+	var arg := parts[1].strip_edges() if parts.size() > 1 else ""
+	match cmd:
+		"say", "s":
+			return _say(arg)
+		"emote", "e", "me":
+			if arg == "":
+				return {}
+			var m := message("emote", arg, local_name(), local_id())
+			post(m)
+			return m
+		"wave", "sit", "dance", "cheer", "point":
+			var player := _player()
+			var ok := true
+			if player and player.has_method("play_emote"):
+				ok = player.play_emote(cmd, int(arg) if arg.is_valid_int() else 0)
+			if not ok:
+				system("You can't do that right now.")
+				return {}
+			var m := message("emote", EMOTES[cmd], local_name(), local_id())
+			post(m)
+			return m
+		"clear":
+			clear()
+			return {}
+		"help", "?":
+			for h in HELP:
+				system(h)
+			return {}
+	system("Unknown command: /%s. Type /help for the list." % cmd)
+	return {}
+
+
+func _say(text: String) -> Dictionary:
+	if text == "":
+		return {}
+	var m := message("say", text, local_name(), local_id())
+	post(m)
+	return m
+
+
+func _player() -> Node:
+	var t := get_tree() if is_inside_tree() else (Engine.get_main_loop() as SceneTree)
+	return t.get_first_node_in_group(&"player")
+
+
+## A QuestLog.notify line, into the channel its kind maps to.
+func notify(text: String, kind: String) -> void:
+	post(message(String(NOTIFY_CHANNELS.get(kind, "system")), text))

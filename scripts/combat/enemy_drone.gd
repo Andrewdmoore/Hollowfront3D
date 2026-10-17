@@ -522,6 +522,8 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 	if state == State.DEAD:
 		return
 	FloatingText3D.spawn_damage(self, aim_point() + Vector3.UP * 0.6, amount, is_crit)
+	if source and source.is_in_group(&"player"):                        # the combat log
+		Chat.instance().combat("You %s %s for %.0f." % ["crit" if is_crit else "hit", enemy_name, amount])
 	health = maxf(health - amount, 0.0)
 	_flash_timer = FLASH_TIME
 	if source:
@@ -578,9 +580,9 @@ func _award_kill_rewards() -> void:
 	var xp := KillXP.for_kill(PlayerStats.level_for_xp(ql.xp), level, elite)
 	if xp > 0.0:
 		ql.grant(xp, 0)
-		ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp], "loot")
+		ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp], "xp")
 	else:
-		ql.notify.emit("%s was defeated!" % enemy_name, "loot")      # gray: no XP
+		ql.notify.emit("%s was defeated!" % enemy_name, "xp")      # gray: no XP
 
 
 func _body_radius() -> float:

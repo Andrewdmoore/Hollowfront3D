@@ -2,8 +2,8 @@ extends SceneTree
 ## Builds the player's AnimationTree and saves it as a resource.
 ## Run: godot --headless --path . -s res://tools/build_player_anim.gd
 ##
-## Root: BlendTree  loco (state machine) -> channel (Blend2) -> shoot -> melee -> cast (OneShots) -> output, all
-## upper body only.
+## Root: BlendTree  loco (state machine) -> channel (Blend2) -> shoot -> melee -> cast (OneShots), all upper body
+## only -> emote (Blend2, full body) -> output.
 ##  - channel holds the spell-casting loop (CHANNEL_CLIPS) over the locomotion while a cast_hand spell's cast bar runs
 ##    (parameters/channel/blend_amount, eased by the player).
 ##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every gun shot
@@ -15,6 +15,8 @@ extends SceneTree
 ##  - Casting clips: the first of CHANNEL_CLIPS / CAST_CLIPS in the shared library. Cast_Channel / Cast_Release are
 ##    Mixamo clips baked in by tools/import_mixamo_clips.gd (assets/packs/mixamo/); until they're there, Interact
 ##    stands in for both.
+##  - emote plays an emote's clip over everything (/wave, /point, a Mixamo dance from the "social" library): the player
+##    sets emote_clip's animation, restarts it (emote_seek) and eases parameters/emote/blend_amount in and out.
 ##  - Idle's combat stance clip (loco/Idle/armed) is swapped at runtime to the class's idle_combat (Idle_Gun,
 ##    Idle_Sword).
 ## loco states: Idle, Walk, Run, Jump, Fall, Land, Dead.
@@ -137,7 +139,14 @@ func _initialize() -> void:
 		root.connect_node(spec[0], 1, StringName(String(spec[0]) + "_clip"))
 		prev = spec[0]
 		x += 250
-	root.connect_node(&"output", 0, prev)
+	# emotes: a clip set at runtime over the whole body, restarted by emote_seek
+	root.add_node(&"emote_clip", _clip("Wave"), Vector2(x - 120, 300))
+	root.add_node(&"emote_seek", AnimationNodeTimeSeek.new(), Vector2(x, 300))
+	root.connect_node(&"emote_seek", 0, &"emote_clip")
+	root.add_node(&"emote", AnimationNodeBlend2.new(), Vector2(x, 100))
+	root.connect_node(&"emote", 0, prev)
+	root.connect_node(&"emote", 1, &"emote_seek")
+	root.connect_node(&"output", 0, &"emote")
 
 	var err := ResourceSaver.save(root, OUT)
 	print("[anim] saved %s err=%d states=%s, shoot filter: %d upper-body bones, channel %s, cast %s" % [OUT, err,
