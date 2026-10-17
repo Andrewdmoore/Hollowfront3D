@@ -682,8 +682,9 @@ func _corpsman() -> void:
 	await _wait(1.0)
 	_check(is_equal_approx(_player.emitter_glow(), idle_glow) and float(_player.get_node("Visual/AnimationTree").get("parameters/channel/blend_amount")) < 0.05,
 		"after the cast: bracer back to idle glow, channel pose released")
-	_check(casting and hp_after > 20.0 and hp_after - 20.0 >= 25.0 * 0.85 * syn - 1.0 and e_after < e0 - 17.0 and bar_after == "",
-		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [hp_after - 20.0, 25.0 * 0.85 * syn, 25.0 * 1.15 * syn])
+	var beam: float = _ab.find_ability("Nano Beam").amount      # (the class data's amount, not a copy of it)
+	_check(casting and hp_after > 20.0 and hp_after - 20.0 >= beam * 0.85 * syn - 1.0 and e_after < e0 - 17.0 and bar_after == "",
+		"1.5 s channel on Mira: +%.0f health (%.0f..%.0f before crits), -20 Energy" % [hp_after - 20.0, beam * 0.85 * syn, beam * 1.15 * syn])
 	_teleport(npc.global_position + Vector3(40, 0, 0))
 	await _wait(0.3)
 	_ab.set_cooldown(_ab.find_ability("Nano Beam"), 0.0)

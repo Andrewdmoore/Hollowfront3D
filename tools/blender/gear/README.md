@@ -243,7 +243,8 @@ a base layer.
 - **Base layer**: the v2 bare base bodies (`base_body_lib.py`: sculpted procedurally, part class `base`), one piece
   per region so gear replaces exactly its region: torso (with the arms and hands), legs (the pelvis with the
   underwear) and feet. Skin is the faces' own Skin colour (so the skin tone tints body and head alike) with painted
-  muscle shading as vertex colours; underwear is plain and dark (tinted by the starter outfit's secondary colour):
+  muscle shading as vertex colours (soft gradients over the muscle forms, 0.7-1: no bands under the game's light); the
+  neck is the body's own column, thicker than the faces' necks, rising under the jaw and the skull to tuck into them; underwear is plain and dark (tinted by the starter outfit's secondary colour):
   boxers on both frames, a tube top on Frame B. Any look (players, and NPCs missing a region) shows these where
   nothing is worn. The library also makes the skin weights (smooth blends across every joint) and the creator's
   Muscle / Body Fat shape keys (Muscle_Bulk / Muscle_Lean / Fat_Heavy / Fat_Slim), written to
@@ -288,6 +289,8 @@ godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- base res://assets/renders/gear/base_body_check.png
 godot --path . --resolution 1920x1080 -s res://tools/clothing_contact_sheet.gd -- gearfit res://assets/renders/gear/base_body_v2_gearfit.png
 godot --path . --resolution 1920x1080 -s res://tools/base_body_deform.gd          (the bare bodies through 9 clips)
+godot --path . --resolution 1920x1080 -s res://tools/base_body_ingame.gd -- res://assets/renders/gear/base_body_v2_ingame <tag>
+                                                                    (in the outpost, day and dusk, game camera + close-ups)
 blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, shapes sheet)
 ```
 

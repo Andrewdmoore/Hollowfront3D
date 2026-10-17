@@ -237,7 +237,8 @@ def operator_set(rig):
     torso = C.recolour(src, "Cloth_Primary_Recon", {"White": "Cloth_Secondary_Recon", "Pink": "Cloth_Secondary_Recon", "Hair_Brown": "Cloth_Primary_Recon",
                                               "Brown": "Strap"})
     surf = C.Surface(src)
-    neck = C.Surface(src, {k: v for k, v in head.items() if k.startswith("Skin")})
+    neck = C.Surface(src, {k: v for k, v in head.items() if k.startswith("Skin")},
+                     {"Skin": [p for p, _ in BODY[rig.body].pieces["Torso"]]})     # (the body's neck column too)
     a, b = torso_axis(rig)
     extra = {}
     # the frayed scarf round the neck, its loose end down the chest, the hood bunched behind

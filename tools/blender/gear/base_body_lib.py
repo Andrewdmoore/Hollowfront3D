@@ -117,6 +117,24 @@ def interp(table, z, cols):
 
 # ---------------------------------------------------------------- the faces' neck
 
+def face_types(body):
+    """[{material: polygons}] of each face type of `body` (the appearance library's head GLBs)."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(G.GEAR_DIR, "appearance", body, body[0] + "_head_*.glb"))):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        groups = {}
+        for o in [o for o in bpy.data.objects if o not in before]:
+            if o.type == "MESH":
+                mw = o.matrix_world
+                for p in o.data.polygons:
+                    name = o.material_slots[p.material_index].name.split(".")[0] if o.material_slots else "Skin"
+                    groups.setdefault(name, []).append([mw @ o.data.vertices[i].co for i in p.vertices])
+            bpy.data.objects.remove(o, do_unlink=True)
+        out.append(groups)
+    return out
+
+
 def face_pieces(body):
     """{material: polygons} of every face type of `body` as the game shows them (the appearance library's GLBs:
     assets/gear/appearance/<body>/<body letter>_head_*.glb), merged: what the body's neck has to meet."""
@@ -132,6 +150,49 @@ def face_pieces(body):
                     out.setdefault(name, []).append([mw @ o.data.vertices[i].co for i in p.vertices])
             bpy.data.objects.remove(o, do_unlink=True)
     return out
+
+
+## How much thicker than the faces' necks the body's neck is (m): front, side, back
+NECK_THICK = {"masculine": (0.005, 0.006, 0.006), "feminine": (0.004, 0.008, 0.006)}
+
+
+def neck_column(fr, n=24):
+    """The neck as the body's own: rings from the join up a column thicker than the faces' necks (NECK_THICK over the
+    widest face type, round the Neck bone), each direction rising until every face type is wider than it -- under the
+    jaw in front, the skull behind, the jaw's corner at the sides -- where it stops flush with the narrowest face and
+    tucks 4 mm inside it (the seam sits in the crease under the jaw). Returns the rings, bottom first."""
+    surfs = [C.Surface({k: v for k, v in f.items() if k.startswith(C.SKIN_NAMES)}) for f in fr.faces]
+    o = fr.neck
+    tf, ts, tb = NECK_THICK[fr.body]
+
+    def radii(z, d):
+        out = []
+        for surf in surfs:
+            hit = surf.tree.ray_cast(Vector((o.x, o.y, z)) + d * 0.25, -d, 0.25)[0]
+            out.append((hit - Vector((o.x, o.y, z))).length if hit is not None else 0.0)
+        return out
+
+    cols = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        d = Vector((math.sin(a), -math.cos(a), 0.0))
+        c = math.cos(a)
+        thick = (tf if c >= 0 else tb) * c * c + ts * math.sin(a) ** 2
+        r = max(radii(fr.join, d)) + thick
+        h = fr.join + 0.09
+        z = fr.join + 0.004
+        while z < fr.join + 0.09:
+            if min(radii(z, d)) >= r - 0.001:
+                h = z
+                break
+            z += 0.002
+        pts = []
+        for f in (0.0, 0.35, 0.7, 1.0):
+            zz = fr.join + (h - fr.join) * f
+            pts.append(Vector((o.x, o.y, zz)) + d * r)
+        pts.append(Vector((o.x, o.y, h + 0.012)) + d * (r - 0.004))
+        cols.append(pts)
+    return [[cols[i][k] for i in range(n)] for k in range(len(cols[0]))]
 
 
 def neck_ring(head_groups, center, z, n=16):
@@ -159,14 +220,13 @@ class Frame:
         rig.part("Casual", "Body")
         self.b = {k: (h.copy(), t.copy()) for k, (h, t) in rig.bones.items()}
         self.face = face_pieces(body)
+        self.faces = face_types(body)
         skin = [v for k, ps in self.face.items() if k.startswith("Skin") for p in ps for v in p]
         self.face_low = min(v.z for v in skin)
         self.neck = self.b["Neck"][0]
-        self.join = max(self.neck.z + 0.01, self.face_low + 0.012)      # where the torso meets the faces' neck
-        n = 24
-        self.neck_rings = (neck_ring(self.face, self.neck, self.join, n=n),
-                           [q - Vector((q.x - self.neck.x, q.y - self.neck.y, 0)).normalized() * 0.003
-                            for q in neck_ring(self.face, self.neck, self.join + 0.014, n=n)])
+        # where the neck column starts: over the trapezius, at or above the faces' neck
+        self.join = max(self.neck.z + 0.01, self.face_low + 0.012, TORSO[body][-1][0] + 0.012)
+        self.neck_rings = neck_column(self, 24)
 
     def bone(self, name):
         return self.b[name]
@@ -183,18 +243,18 @@ class Frame:
 # ---------------------------------------------------------------- torso
 
 ## Torso: (z, half-width, front depth, back depth) round the spine. The top widens to the acromion (the shoulder's
-## edge, at the deltoid's height) and slopes up (trapezius) into the faces' neck.
+## edge, at the deltoid's height) and slopes up in a full, muscular trapezius to the neck column (neck_column()).
 TORSO = {
     "masculine": [
         (0.985, 0.135, 0.088, 0.088), (1.03, 0.138, 0.092, 0.09), (1.09, 0.142, 0.096, 0.09), (1.15, 0.148, 0.1, 0.093),
-        (1.21, 0.156, 0.104, 0.097), (1.265, 0.166, 0.108, 0.101), (1.3, 0.176, 0.108, 0.105), (1.345, 0.186, 0.11, 0.108),
-        (1.385, 0.193, 0.108, 0.108), (1.415, 0.197, 0.1, 0.102), (1.44, 0.198, 0.088, 0.092), (1.46, 0.192, 0.074, 0.08),
-        (1.478, 0.172, 0.064, 0.07), (1.49, 0.13, 0.058, 0.062), (1.502, 0.088, 0.054, 0.056)],
+        (1.21, 0.157, 0.104, 0.097), (1.265, 0.169, 0.108, 0.102), (1.3, 0.181, 0.109, 0.106), (1.345, 0.192, 0.111, 0.109),
+        (1.385, 0.199, 0.109, 0.109), (1.415, 0.203, 0.101, 0.103), (1.44, 0.204, 0.09, 0.094), (1.46, 0.2, 0.079, 0.085),
+        (1.48, 0.19, 0.072, 0.08), (1.5, 0.168, 0.066, 0.075), (1.516, 0.138, 0.062, 0.07), (1.53, 0.104, 0.059, 0.064)],
     "feminine": [
         (1.1, 0.118, 0.082, 0.086), (1.145, 0.11, 0.078, 0.08), (1.19, 0.11, 0.08, 0.08), (1.235, 0.118, 0.085, 0.083),
         (1.275, 0.128, 0.088, 0.087), (1.31, 0.136, 0.09, 0.09), (1.345, 0.142, 0.09, 0.092), (1.378, 0.147, 0.088, 0.093),
-        (1.41, 0.152, 0.084, 0.089), (1.438, 0.156, 0.076, 0.082), (1.46, 0.15, 0.066, 0.072), (1.478, 0.134, 0.058, 0.064),
-        (1.495, 0.1, 0.054, 0.058), (1.515, 0.068, 0.051, 0.054), (1.53, 0.056, 0.05, 0.052)],
+        (1.41, 0.152, 0.084, 0.089), (1.438, 0.157, 0.077, 0.083), (1.46, 0.154, 0.069, 0.075), (1.48, 0.142, 0.062, 0.069),
+        (1.5, 0.128, 0.058, 0.066), (1.52, 0.1, 0.055, 0.061), (1.54, 0.072, 0.052, 0.057)],
 }
 ## extra ring heights so the relief's edges land on rings (ab grooves, the pec shelf, collarbones, shoulder blades)
 TORSO_EDGES = {"masculine": [1.105, 1.17, 1.235, 1.288, 1.298, 1.32, 1.43, 1.448, 1.456],
@@ -282,11 +342,11 @@ def torso(fr):
             h = Vector((q.x - c.x, q.y - c.y, 0.0))
             out.append(q + h.normalized() * torso_relief(fr.body, q) if h.length > 1e-6 else q)
         rings.append(out)
-    # the neck: rises straight up into the faces' neck, centred over the shoulders (their own neck ring)
-    ring, tuck = fr.neck_rings
-    base = [Vector((fr.neck.x + (r.x - fr.neck.x) * 1.12, fr.neck.y + (r.y - fr.neck.y) * 1.12,
-                    rows[-1][0] + (fr.join - rows[-1][0]) * 0.45)) for r in ring]
-    rings += [base, list(ring), list(tuck)]
+    # the neck: the trapezius rounds into the neck column (neck_column), centred over the shoulders
+    col = fr.neck_rings
+    base = [Vector((fr.neck.x + (r.x - fr.neck.x) * 1.15, fr.neck.y + (r.y - fr.neck.y) * 1.15,
+                    rows[-1][0] + (fr.join - rows[-1][0]) * 0.5)) for r in col[0]]
+    rings += [base] + [list(r) for r in col]
     return [(p, "torso") for p in loft(rings, cap_start=True, cap_end=False)]
 
 
@@ -311,7 +371,8 @@ ARM = [
     (2.0, 0.021, 0.029, 0.026, ()),                                                 # wrist
     (2.04, 0.02, 0.028, 0.025, ()),
 ]
-ARM_B = (0.8, 0.5)               # Frame B: size, muscle bumps
+ARM_B = (0.8, 0.5)               # Frame B: size, muscle bumps (of Frame A's ARM_A)
+ARM_A = 1.08                     # Frame A: the table's size, a fit soldier at the neutral shape
 
 
 def arm(fr, side):
@@ -319,7 +380,7 @@ def arm(fr, side):
     sh, el = fr.bone("UpperArm" + side)
     _, wr = fr.bone("LowerArm" + side)
     L1 = (el - sh).length
-    k, kb = (1.0, 1.0) if fr.A else ARM_B
+    k, kb = (ARM_A, 1.0) if fr.A else (ARM_B[0] * ARM_A, ARM_B[1])
     rings = []
     for (t, W, F, B, bumps) in ARM:
         if t < 0:
@@ -433,19 +494,24 @@ LEG = [
 LEG_B = {"thigh": (0.96, 0.95, 1.0), "lower": 0.86, "bumps": 0.55}
 ## The thighs' outline in front view (t: (outer x, inner x), m from the midline), replacing the table's width: Frame
 ## A's outer line runs straight from the compact pelvis (no wider than the waist) down to the knee, its mass to the
-## front quad and the inner thigh; Frame B's keeps her hip curve, flush with the pelvis (no flare).
+## front quad and the inner thigh; Frame B's keeps her hip curve, flush with the pelvis (no flare). The inner thighs
+## come close (no gap at the crotch in the idle stance), and KNEE_IN brings the knees and shins a little in.
 THIGH = {
-    "masculine": {-0.12: (0.118, 0.03), 0.05: (0.145, 0.006), 0.25: (0.152, 0.014), 0.45: (0.16, 0.03), 0.65: (0.168, 0.048)},
-    "feminine": {-0.12: (0.11, 0.03), 0.05: (0.172, 0.006), 0.25: (0.168, 0.012), 0.45: (0.158, 0.026), 0.65: (0.15, 0.04)},
+    "masculine": {-0.12: (0.118, 0.03), 0.05: (0.146, 0.004), 0.25: (0.153, 0.006), 0.45: (0.159, 0.014), 0.65: (0.164, 0.03)},
+    "feminine": {-0.12: (0.11, 0.03), 0.05: (0.172, 0.004), 0.25: (0.168, 0.006), 0.45: (0.157, 0.014), 0.65: (0.148, 0.026)},
 }
-## pelvis with the boxers: z, half-width, front, back, glute bump; a fold under the glutes
+## pelvis with the boxers: z, half-width, front, back, glute bump; the crotch high and narrow between the thighs
 PELVIS = {
-    "masculine": [(0.86, 0.118, 0.07, 0.078, 0.0), (0.9, 0.142, 0.088, 0.094, 0.012), (0.95, 0.145, 0.094, 0.102, 0.016),
+    "masculine": [(0.89, 0.085, 0.042, 0.055, 0.0), (0.92, 0.132, 0.07, 0.086, 0.012), (0.955, 0.145, 0.09, 0.102, 0.016),
                   (0.99, 0.143, 0.098, 0.1, 0.008), (1.025, 0.149, 0.103, 0.1, 0.0), (1.055, 0.151, 0.106, 0.1, 0.0)],
-    "feminine": [(0.92, 0.14, 0.074, 0.094, 0.008), (0.96, 0.165, 0.086, 0.108, 0.022), (1.0, 0.174, 0.09, 0.114, 0.024),
+    "feminine": [(0.945, 0.1, 0.048, 0.07, 0.006), (0.975, 0.158, 0.076, 0.104, 0.022), (1.005, 0.174, 0.09, 0.114, 0.024),
                  (1.05, 0.168, 0.09, 0.112, 0.01), (1.11, 0.126, 0.084, 0.092, 0.0), (1.15, 0.114, 0.081, 0.084, 0.0)],
 }
 BOXER_THIGH = 0.33
+## How far the knees and shins sit in from the leg bones (m): straight legs under the hips, not bowed
+KNEE_IN = {"masculine": 0.009, "feminine": 0.006}
+## Frame A's thighs' depth at the neutral shape (front / back: the quad and hamstring mass)
+THIGH_A = 1.06
 
 
 def leg_t(fr, side, z):
@@ -484,6 +550,10 @@ def legs(fr):
                 outer, inner = THIGH[fr.body][t]
                 c = Vector((sgn * (outer + inner) / 2, c.y, c.z))
                 W, kw = (outer - inner) / 2, 1.0
+            if fr.A and t < 1.0:
+                kf *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
+                kbk *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
+            c = c - X * sgn * KNEE_IN[fr.body] * smooth(0.55, 0.9, t) * (1 - smooth(1.4, 1.85, t))
             thigh = smooth(-0.12, 0.1, t) * (1 - smooth(0.8, 1.0, t))
             calf = smooth(1.0, 1.15, t) * (1 - smooth(1.55, 1.8, t))
             s = 1 + thigh * (0.11 * m + 0.16 * fp - 0.09 * fn) + calf * (0.09 * m + 0.1 * fp - 0.07 * fn)
@@ -833,46 +903,49 @@ def weights_of(fr, v, tag):
 # ---------------------------------------------------------------- painted shading (vertex colours)
 
 def shade(body, part, p):
-    """A multiplier (0..1) on the skin at p: darker in the creases between the modelled planes, strong enough to read
-    at the game camera's distance."""
+    """A multiplier (0.7..1) on the skin at p: soft gradients that follow the muscle forms (under the pecs and the
+    chest, between the abs, round the shoulder blades and under the collarbones, the spine, the knees, the glute
+    fold), wide enough to fall across several faces so they read as shape under the game's lighting, never as bands."""
     m = 1.0
     ax, z = abs(p.x), p.z
     if part == "Torso":
         dy = p.y - SPINE_Y
         a = math.atan2(ax, -dy)
-        front = smooth(0.2, 0.6, math.cos(a))
-        back = smooth(0.2, 0.6, -math.cos(a))
+        front = smooth(0.1, 0.7, math.cos(a))
+        back = smooth(0.1, 0.7, -math.cos(a))
+        side = smooth(0.6, 1.2, a) * (1 - smooth(1.8, 2.4, a))
         if body == "masculine":
-            m -= 0.42 * front * gauss(z - 1.29, 0.011) * smooth(0.015, 0.03, ax) * (1 - smooth(0.14, 0.17, ax))   # under the pecs
-            m -= 0.22 * front * (1 - smooth(0.008, 0.016, ax)) * smooth(1.03, 1.06, z) * (1 - smooth(1.4, 1.43, z))  # centre line
-            if ax < 0.085:
-                for zg in (1.105, 1.17, 1.235):
-                    m -= 0.26 * front * gauss(z - zg, 0.007)                                                  # ab grooves
-                m -= 0.18 * front * gauss(ax - 0.078, 0.007) * smooth(1.03, 1.06, z) * (1 - smooth(1.26, 1.29, z))
-            if 0.1 < ax < 0.18:
-                for zf in (1.22, 1.26):
-                    m -= 0.14 * smooth(0.5, 0.9, a) * (1 - smooth(1.6, 1.9, a)) * gauss(z - zf - (ax - 0.13) * 0.4, 0.008)
-            m -= 0.16 * smooth(0.9, 1.2, a) * (1 - smooth(1.9, 2.2, a)) * gauss(z - 1.025, 0.012)            # hip line
+            # under the pecs: darkest at the fold, fading up over the pec and down onto the abs
+            m -= 0.2 * front * gauss(z - 1.285, 0.026) * smooth(0.0, 0.04, ax) * (1 - smooth(0.13, 0.19, ax))
+            # the abs: a soft central furrow and shallow dips between the rows, lighter on the blocks
+            m -= 0.08 * front * gauss(ax, 0.016) * smooth(1.03, 1.08, z) * (1 - smooth(1.36, 1.42, z))
+            for zg in (1.105, 1.17, 1.235):
+                m -= 0.06 * front * gauss(z - zg, 0.016) * (1 - smooth(0.06, 0.1, ax))
+            m -= 0.06 * front * gauss(ax - 0.085, 0.02) * smooth(1.03, 1.08, z) * (1 - smooth(1.24, 1.3, z))
+            # the obliques / serratus side: a gentle shade down the flank, darker towards the hips
+            m -= 0.08 * side * gauss(z - 1.08, 0.06)
         else:
-            m -= 0.34 * front * gauss(z - 1.272, 0.01) * smooth(0.015, 0.03, ax) * (1 - smooth(0.13, 0.16, ax))  # under the chest
-            m -= 0.14 * front * (1 - smooth(0.007, 0.014, ax)) * smooth(1.14, 1.16, z) * (1 - smooth(1.25, 1.27, z))
-            m -= 0.12 * smooth(1.1, 1.4, a) * (1 - smooth(1.8, 2.0, a)) * gauss(z - 1.17, 0.04)                  # the waist
+            # under the chest and the tube top: a soft shadow, the waist's curve at the sides
+            m -= 0.16 * front * gauss(z - 1.268, 0.024) * smooth(0.0, 0.04, ax) * (1 - smooth(0.12, 0.17, ax))
+            m -= 0.05 * front * gauss(ax, 0.014) * smooth(1.13, 1.17, z) * (1 - smooth(1.24, 1.28, z))
+            m -= 0.07 * side * gauss(z - 1.17, 0.06)
         zc = 1.452 if body == "masculine" else 1.444
-        m -= 0.28 * front * gauss(z - zc + 0.016, 0.007) * smooth(0.02, 0.03, ax) * (1 - smooth(0.14, 0.16, ax))  # under the collarbones
-        m -= 0.3 * back * gauss(ax - 0.037, 0.007) * smooth(1.32, 1.34, z) * (1 - smooth(1.42, 1.45, z))          # shoulder blades
-        m -= 0.26 * back * gauss(z - 1.322, 0.008) * smooth(0.035, 0.045, ax) * (1 - smooth(0.11, 0.13, ax))
-        m -= 0.24 * back * (1 - smooth(0.007, 0.014, ax)) * smooth(1.02, 1.06, z) * (1 - smooth(1.44, 1.47, z))   # spine
+        m -= 0.1 * front * gauss(z - zc + 0.018, 0.018) * smooth(0.02, 0.04, ax) * (1 - smooth(0.13, 0.17, ax))   # under the collarbones
+        # the shoulder blades: soft shadow along their inner and lower edges, the spine's furrow between
+        m -= 0.1 * back * gauss(ax - 0.035, 0.018) * smooth(1.3, 1.34, z) * (1 - smooth(1.42, 1.46, z))
+        m -= 0.08 * back * gauss(z - 1.315, 0.022) * smooth(0.03, 0.05, ax) * (1 - smooth(0.11, 0.14, ax))
+        m -= 0.07 * back * gauss(ax, 0.016) * smooth(1.02, 1.08, z) * (1 - smooth(1.42, 1.48, z))
     elif part == "Arms":
         sh = 0.15 if body == "masculine" else 0.12
-        m -= 0.18 * gauss(ax - (sh + 0.085), 0.012) * smooth(-0.02, 0.0, p.z - 1.43)         # under the deltoid
-        m -= 0.22 * gauss(ax - 0.334, 0.01) * smooth(0.0, 0.03, -(p.y + 0.06))                # the inside of the elbow
+        m -= 0.07 * gauss(ax - (sh + 0.09), 0.03) * smooth(-0.02, 0.0, p.z - 1.43)        # under the deltoid
+        m -= 0.08 * gauss(ax - 0.334, 0.025) * smooth(0.0, 0.04, -(p.y + 0.06))             # the inside of the elbow
     elif part == "Legs":
-        m -= 0.22 * gauss(z - (0.5 if body == "masculine" else 0.52), 0.012) * smooth(0.0, 0.03, -(p.y + 0.09))  # under the kneecaps
-        m -= 0.16 * gauss(z - (0.6 if body == "masculine" else 0.62), 0.015) * smooth(0.0, 0.03, -(p.y + 0.09))  # over them
-        m -= 0.14 * gauss(z - 0.84, 0.012) * smooth(0.0, 0.03, p.y + 0.0)                      # the glute fold
+        kz = 0.5 if body == "masculine" else 0.52
+        m -= 0.08 * gauss(z - kz, 0.03) * smooth(0.0, 0.04, -(p.y + 0.09))                  # round the kneecaps
+        m -= 0.07 * gauss(z - 0.86, 0.025) * smooth(0.0, 0.04, p.y)                        # the glute fold
     elif part == "Feet":
-        m -= 0.22 * gauss(p.z - 0.004, 0.01)                                                   # the sole's edge
-    return max(0.45, m)
+        m -= 0.08 * gauss(p.z - 0.004, 0.015)                                                # the sole's edge
+    return max(0.7, m)
 
 
 # ---------------------------------------------------------------- the body: neutral, shape keys, weights, proxy
