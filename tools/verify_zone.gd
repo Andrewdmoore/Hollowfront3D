@@ -4,7 +4,9 @@ extends SceneTree
 ## every point of interest, boundary walls), the whole-zone navmesh (paths from the gate to every camp / POI and
 ## across the zone), drone camps at every DroneSpawn_ marker (types, distance levels, spawned on their markers, no
 ## overlap with the starter camps), the wild mobs (off the roads and away from the campfire / worker camp, denser and
-## tougher further out, camps and roamers), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
+## tougher further out, camps and roamers), Kassius' signal rig standing on its canyon floor (a level floor round its
+## deck pad, the pad and the hull on top of it -- not sunk -- and a walkway all round it on the navmesh, reachable from
+## the gate), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
 ## zone map (M), and the zone-wide atmosphere (dust pool, smoke, beacon pulses).
 
 const SAVE := "user://test_runs/verify_zone/save.json"
@@ -93,6 +95,8 @@ func _run() -> void:
 	var b := NavigationServer3D.map_get_closest_point(map, zone.get_node("POI_SensorArray").position)
 	var across := _path(map, a, b)
 	_check(across.size() > 1 and MapMarkers.flat(across[across.size() - 1]).distance_to(MapMarkers.flat(b)) < 6.0, "path across the zone, Mining Rig -> Sensor Array (%.0f m)" % _length(across))
+
+	await _kassius_rig(zone, space, map, gate)
 
 	print("[zone] ---- drone camps")
 	var enemies := _scene.get_node("Enemies")
@@ -303,7 +307,7 @@ func _run() -> void:
 	_ql.reset()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	print("[zone] all ok: ", _ok)
-	quit()
+	quit(0 if _ok else 1)
 
 
 # ------------------------------------------------------------------ helpers
@@ -363,6 +367,50 @@ func _wait_s(seconds: float) -> void:
 
 ## Full-length path query: map_get_path() stops searching after 4096 polygons (Godot's default), which a 0.25 m-cell
 ## navmesh hits on routes over ~250 m; drones never path that far (leash), so lift the cap to test connectivity.
+## Kassius' rig on the SW canyon's flat floor (zone_terrain.py FLOORS, zone_pois.py): it used to stand at the lowest point
+## of a lumpy road-end ramp, sunk ~4 m into the rest.
+func _kassius_rig(zone: Node3D, space: PhysicsDirectSpaceState3D, map: RID, gate: Vector3) -> void:
+	print("[zone] ---- Kassius' rig")
+	var pad := zone.get_node_or_null("KassiusRig_Pad") as MeshInstance3D
+	var hull := zone.get_node_or_null("KassiusRig_Hull") as MeshInstance3D
+	_check(pad != null and hull != null, "Kassius' rig has its deck pad and hull")
+	if pad == null or hull == null:
+		return
+	var box := pad.global_transform * pad.get_aabb()          # (world AABB of the pad: its top and footprint)
+	var ab := pad.get_aabb()
+	var x := pad.global_basis.x.normalized()                  # pad axes on the ground
+	var z := pad.global_basis.z.normalized()
+	var c := pad.global_transform * ab.get_center()
+	var hx := ab.size.x * 0.5
+	var hz := ab.size.z * 0.5
+	var floor_y: Array[float] = []
+	var walk: Array[Vector3] = []
+	for side in [[x, hx], [-x, hx], [z, hz], [-z, hz]]:
+		var along: Vector3 = side[0]
+		var other := z if absf(along.dot(x)) > 0.5 else x
+		for t in [-0.6, 0.0, 0.6]:
+			var o: Vector3 = c + along * (float(side[1]) + 1.2) + other * t * (hz if other == z else hx)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(o.x, box.end.y + 20.0, o.z), Vector3(o.x, box.position.y - 20.0, o.z), 1))
+			floor_y.append(hit.position.y if hit else -INF)
+		walk.append(c + along * (float(side[1]) + 1.4))
+	var lo: float = floor_y.min()
+	var hi: float = floor_y.max()
+	var top := box.end.y
+	var hull_base := (hull.global_transform * hull.get_aabb()).position.y
+	_check(hi - lo < 0.25, "the canyon floor round the rig's pad is level (%.2f..%.2f m)" % [lo, hi])
+	_check(top - hi > 0.05 and top - lo < 0.45 and hull_base > top - 0.05,
+		"the pad sits on the floor (top %.2f m over it) and the hull stands on the pad (base %.2f, pad top %.2f): not sunk" % [top - lo, hull_base, top])
+	var around := 0
+	for w in walk:
+		var on := NavigationServer3D.map_get_closest_point(map, w)
+		var path := _path(map, gate, on)
+		if MapMarkers.flat(on).distance_to(MapMarkers.flat(w)) < 0.8 and path.size() > 1 and MapMarkers.flat(path[path.size() - 1]).distance_to(MapMarkers.flat(w)) < 1.5:
+			around += 1
+		else:
+			print("   no walkway at ", w, " (navmesh ", on, ")")
+	_check(around == 4, "a walkway round the rig on all four sides, reachable from the gate (%d/4)" % around)
+
+
 func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var q := NavigationPathQueryParameters3D.new()
 	q.map = map

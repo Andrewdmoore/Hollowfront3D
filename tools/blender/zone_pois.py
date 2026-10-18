@@ -355,8 +355,19 @@ marker("POI_PerimeterEdge", EX, EY, MK)
 # ======================================================================= (8) Kassius's signal rig (far south-west, in the canyon)
 C8 = "POI_KassiusRig"
 KX, KY = -213.0, -132.0
-kz = ground_min(KX, KY, 5)
-KF = Frame((KX, KY, kz), D(-48))
+# the rig stands on the flat canyon floor zone_terrain.py cuts for it (FLOORS["KassiusRig"]), on a pad of bolted deck
+# plates; its footprint (masts' guy anchors included) must be flat or the build stops
+KYAW = D(-48)
+foot = [ground(KX + u * math.cos(KYAW) - v * math.sin(KYAW), KY + u * math.sin(KYAW) + v * math.cos(KYAW))
+        for u in np.linspace(-6.0, 6.0, 7) for v in np.linspace(-9.0, 9.0, 9)]        # (rig space: x across, y along)
+kg = ground(KX, KY)
+assert max(foot) - min(foot) < 0.15, "Kassius' rig floor isn't flat (%.2f..%.2f): run zone_terrain.py first" % (min(foot), max(foot))
+PAD_TOP = 0.15
+kz = kg + PAD_TOP
+KF = Frame((KX, KY, kz), KYAW)
+obj("KassiusRig_Pad", [box(-6.2, 6.2, -7.6, 7.6, -PAD_TOP - 0.45, 0.0)], "concrete", C8, KF, rusty=True)
+obj("KassiusRig_Pad_Plates_NoCol", [box(x0, x0 + 3.0, y0, y0 + 3.6, 0.0, 0.02) for x0 in (-6.0, -2.9, 0.2, 3.1)
+                                    for y0 in (-7.4, -3.7, 0.0, 3.7)], "dark_metal", C8, KF, rusty=True)
 ship = [lathe([(0.0, -5.5), (1.2, -5.0), (2.0, -2.5), (2.1, 2.0), (1.6, 4.5), (0.0, 5.6)], 10)]
 ship = [xform(rotx(p, D(90)), Matrix.Translation((0, 0, 2.6))) for p in ship]       # hull lying along Y, 11 m
 obj("KassiusRig_Hull", ship, "ash_grey", C8, KF, rusty=True)
@@ -396,13 +407,17 @@ finish()
 # ======================================================================= lift markers onto the walkable surface
 # marker() samples the terrain height function, which doesn't know about the sand pads / floors built on top, so a
 # marker can end up under a pad. Raycast down through props to the first ground-like surface and lift any marker
-# more than 5 cm below it (markers placed deliberately on a deck / floor above the ground are left alone).
+# more than 5 cm below it (markers placed deliberately on a deck / floor above the ground are left alone). The
+# Underdeep's markers are underground on purpose (cave_underdeep.py sets them on the cavern floor): left alone too.
+UNDERGROUND = ("BroodSpawn_", "POI_Cavern", "POI_UnderdeepEntrance")
 def _groundlike(o):
     n = o.name
     return n.startswith("Terrain") or "Floor" in n or "Pad_" in n or n.endswith("_Pad") or n.endswith("Deck")
 _dg = bpy.context.evaluated_depsgraph_get()
 lifted = []
 for m in bpy.data.collections[MK].objects:
+    if m.name.startswith(UNDERGROUND):
+        continue
     p = m.matrix_world.translation.copy()
     org = Vector((p.x, p.y, p.z + 40.0))
     for _ in range(30):

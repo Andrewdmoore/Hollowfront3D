@@ -4,7 +4,7 @@
 ## roads flattened into the ground, and boundary cliffs. Re-runnable (replaces the chunks).
 ## The crevasse's south arm is now the cave descent: a walkable trench from the plain down into the mesa, ending at
 ## the cave mouth. Run cave_underdeep.py after this script: it cuts the mouth into the trench's end wall and builds
-## the mine tunnel and cavern underneath.
+## the mine tunnel and cavern underneath. Build order: tools/blender/README.md.
 import bpy, bmesh, math
 import numpy as np
 from mathutils import Vector
@@ -83,6 +83,29 @@ CREVASSE = [(275, -9), (272, 4), (281, 26), (276, 52)]          # north arm: sti
 DESCENT = [(262, -6), (266, -16), (269, -28), (270, -37)]
 DESCENT_Z = (1.0, -8.0)
 DESCENT_W = 6.0
+## Flat floors cut for points of interest that stand in the terrain itself (not on a sand_pad mound): centre, yaw of
+## the floor's long axis (degrees, Blender: 0 = +X), flat half-length / half-width, how far it blends out along / across,
+## floor height. Applied last, so nothing (a road's flattening, the canyon walls, dunes) leaves bumps on it. The chunks'
+## grid is 2.5 m, so the flat part reaches a cell past what has to stand on it.
+##   Kassius' rig: the kassius road runs down into the SW canyon and ends on the rig; with the road damping 90% of the
+##   canyon cut there, the floor was a lumpy ramp (-6..+0.6 m under the rig) and the rig, set at its lowest point, sank
+##   ~4 m into the rest. Its floor lies along the rig's hull axis (42 degrees, the canyon's NE-SW line within 5), the
+##   road ramps down onto it from the NE over 12 m and the canyon floor runs on SW.
+FLOORS = {"KassiusRig": ((-213.0, -132.0), 42.0, 13.0, 10.0, 12.0, 4.0, -4.5)}
+
+
+def floor_info(x, y):
+    """(mask, height): 1 on a POI floor fading to 0 over its blend, and that floor's height (0 where there is none)."""
+    mask = np.zeros(x.shape)
+    height = np.zeros(x.shape)
+    for (cx, cy), yaw, hu, hv, bu, bv, z in FLOORS.values():
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        u = (x - cx) * c + (y - cy) * s
+        v = -(x - cx) * s + (y - cy) * c
+        m = (1 - smoothstep(hu, hu + bu, np.abs(u))) * (1 - smoothstep(hv, hv + bv, np.abs(v)))
+        height = np.where(m > mask, z, height)
+        mask = np.maximum(mask, m)
+    return mask, height
 
 
 def descent_info(x, y):
@@ -143,6 +166,8 @@ def zone_height(x, y):
     dm, dt = descent_info(x, y)
     floor = DESCENT_Z[0] + (DESCENT_Z[1] - DESCENT_Z[0]) * dt
     h -= dm * np.maximum(h - floor, 0.0)
+    fm, fz = floor_info(x, y)                       # POI floors (flat, last)
+    h = h * (1 - fm) + fz * fm
     return h, w, road, cd
 
 
