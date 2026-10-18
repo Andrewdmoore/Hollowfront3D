@@ -177,7 +177,8 @@ func _bounty_row(quest_id: String, state: int) -> Control:
 	if state == QuestLog.STATE_ACTIVE:
 		status = "Open bounty -- %s" % QuestLog.instance().get_objective_text(quest_id)
 	elif state == QuestLog.STATE_COMPLETE:
-		status = "Target confirmed. Claim your reward."
+		status = "Target confirmed. Claim your reward." if QuestData.turn_in_npc(quest_id) == BOARD_GIVER \
+			else "Target confirmed. Report to %s." % QuestData.turn_in_npc(quest_id)
 	v.add_child(UIKit.label(status, 16, UIKit.AMBER if state != QuestLog.STATE_ACTIVE else UIKit.CYAN, "label"))
 	var b := Button.new()
 	b.name = "Action"
@@ -185,7 +186,10 @@ func _bounty_row(quest_id: String, state: int) -> Control:
 	b.custom_minimum_size = Vector2(130, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_color_override("font_color", UIKit.AMBER)
-	if state == QuestLog.STATE_COMPLETE:
+	if state == QuestLog.STATE_COMPLETE and QuestData.turn_in_npc(quest_id) != BOARD_GIVER:
+		b.text = "Report in"
+		b.disabled = true
+	elif state == QuestLog.STATE_COMPLETE:
 		b.text = "Claim"
 		b.pressed.connect(func() -> void: QuestLog.instance().turn_in(quest_id))
 	elif state == QuestLog.STATE_ACTIVE:
@@ -206,6 +210,7 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 	_active_quest = ""
 	_lines = []
 	_lines.append_array(ql.record_talk(npc_name))
+	_lines.append_array(_optional_lines(id, entry))
 	var npc_type := String(entry.get("type", "flavor"))
 	var first_meeting: Array = entry.get("first_meeting", [])
 	if npc_type == "fishing" and not first_meeting.is_empty() and not ql.flags.has("met:" + id):
@@ -230,13 +235,37 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 		_lines = ["..."]
 
 
+## npc_dialogue.json "optional": [{flag, lines}]: lines an NPC says once, the next time you talk after the flag is set
+## (something you found: Iri on the Quarantine Clinic, Mira once you have all twelve Ash Echoes). Optional depth,
+## never required (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md).
+func _optional_lines(id: String, entry: Dictionary) -> Array:
+	var ql := QuestLog.instance()
+	var out: Array = []
+	for o: Dictionary in entry.get("optional", []):
+		var said := "said:%s:%s" % [id, String(o.get("flag", ""))]
+		if ql.flags.get(String(o.get("flag", "")), false) and not ql.flags.get(said, false):
+			out.append_array(o.get("lines", []))
+			ql.set_flag(said)
+	return out
+
+
 ## Ported from the 2D npc_dialog.gd: first quest of this giver that is ready, in progress, or available.
+## Quests another NPC gave but this one takes in (turn_in_to: the Wanted Board's bounty, reported to Kael) come first.
 func _setup_quest_dialogue(npc_name: String) -> bool:
 	var ql := QuestLog.instance()
+	for quest_id in QuestData.get_quests_turned_in_to(npc_name):
+		if ql.get_state(quest_id) == QuestLog.STATE_COMPLETE:
+			var ready: Array = QuestData.get_quest_data(quest_id).get("dialogue", {}).get("ready", [])
+			_lines.append_array(ready if not ready.is_empty() else ["Good work."])
+			_end_action = "turn_in"
+			_active_quest = quest_id
+			return true
 	for quest_id in QuestData.get_quests_for_giver(npc_name):
 		var dialogue: Dictionary = QuestData.get_quest_data(quest_id).get("dialogue", {})
 		match ql.get_state(quest_id):
 			QuestLog.STATE_COMPLETE:
+				if QuestData.turn_in_npc(quest_id) != npc_name:
+					continue                  # (handed in to someone else)
 				var ready: Array = dialogue.get("ready", [])
 				_lines.append_array(ready if not ready.is_empty() else ["Thanks for taking care of that."])
 				_end_action = "turn_in"

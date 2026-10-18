@@ -2,7 +2,8 @@ class_name QuestData
 extends RefCounted
 ## Quest definitions from data/quests.json (ported from the 2D project's quest_data.gd).
 ##
-##   id, title, giver (the NPC's display_name), description, prerequisite (quest id or ""),
+##   id, title, giver (the NPC's display_name), turn_in_to (optional: a different NPC the finished quest is handed in to;
+##   the Wanted Board's bounties go to Warden Kael), description, prerequisite (quest id or ""),
 ##   quest_type ("main" / "side"), repeatable, requires_systems (3D: not offered until those exist),
 ##   level, xp_kills (rewards.xp = xp_kills same-level kills: KillXP.same_level(level), rounded to 5),
 ##   rewards {xp, credits, item}, dialogue {available, in_progress, ready},
@@ -72,6 +73,22 @@ static func get_quests_for_giver(npc_name: String) -> Array[String]:
 	var out: Array[String] = []
 	for id in _order:
 		if String(_quests[id].get("giver", "")) == npc_name:
+			out.append(id)
+	return out
+
+
+## Who takes the finished quest: turn_in_to if set, else the giver.
+static func turn_in_npc(quest_id: String) -> String:
+	var data := get_quest_data(quest_id)
+	return String(data.get("turn_in_to", data.get("giver", "")))
+
+
+## Quest ids another NPC gave that are handed in to the NPC with this display name.
+static func get_quests_turned_in_to(npc_name: String) -> Array[String]:
+	_ensure()
+	var out: Array[String] = []
+	for id in _order:
+		if String(_quests[id].get("turn_in_to", "")) == npc_name and String(_quests[id].get("giver", "")) != npc_name:
 			out.append(id)
 	return out
 

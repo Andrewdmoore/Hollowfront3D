@@ -77,7 +77,14 @@ var _rng := RandomNumberGenerator.new()
 var _camps: Array[Vector2] = []
 
 
+## Sandboxed like the verify tools (tools/test_env.gd): it runs the test scene, which has the game's save logic in
+## it, and a build step must never read or write the player's own saves.
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "place_mobs", ""):
+		return
 	_run()
 
 

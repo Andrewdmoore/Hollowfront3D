@@ -25,7 +25,7 @@ const POIS := {
 	"PerimeterEdge": ["perimeter_edge", "Perimeter's Edge", ["frontier_far_edge"], Vector3(30, 40, 40)],
 	"KassiusRig": ["kassius_rig", "Kassius' Rig", [], Vector3(30, 40, 30)],
 	# the Underdeep cave under Perimeter's Edge (markers on the cave floor; boxes stay underground)
-	"Cavern": ["brood_cavern", "Brood Cavern", [], Vector3(34, 11, 34), 1.0],
+	"Cavern": ["brood_cavern", "The Breach", [], Vector3(34, 11, 34), 1.0],
 	"UnderdeepEntrance": ["underdeep_entrance", "Sealed Tunnel", [], Vector3(9, 7, 9), 1.0, "The way is sealed."],
 	# the enterable buildings (tools/blender/zone_buildings.py; markers just inside their doors)
 	"WorkersBlock": ["workers_block", "Ashwright Workers' Block", [], Vector3(30, 20, 30), 2.0],
@@ -66,11 +66,14 @@ const ROAMING_RATS := [
 ]
 ## Named and rare enemies at single markers: [marker, enemy_type, level, respawn seconds].
 const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 9, 600.0], ["RareSpawn_1", "ashjaw", 9, 1800.0]]
-## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (the marker's number is
-## the index), and the easter eggs: [zone mesh, at (Godot), drop to the ground below at runtime].
+## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (caches: the marker's number
+## is the index; echoes and verses: the one data/secrets.json puts at that marker), Lore_<key> (Kessler's traces), and
+## the easter eggs: [zone mesh, at (Godot), drop to the ground below at runtime].
 const INSPECT_MARKERS := {"EchoLog_": "echo", "Cache_": "cache", "KassiusVerse_": "verse"}
 const EGGS := [["PumpStation_Graffiti_NoCol", Vector3(105.43, 12.6, 144.6), true],
 	["Easter_SkeletonFisher", Vector3(89.53, 3.2, 147.86), false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
+## The Relay Station screen's empty (the ScreenLoop sits on it; not an inspectable: Lore_KesslerHandshake is).
+const SCREEN_MARKER := "Lore_KesslerScreen"
 ## Vex's ledger: on his office desk (WorkersBlock_Office_Desk's top).
 const LEDGER_MESH := "WorkersBlock_Office_Desk"
 ## Camps further than LEVEL_START metres from the station centre gain a level per LEVEL_STEP metres (Supply Camp,
@@ -337,7 +340,21 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		for prefix in INSPECT_MARKERS:
 			var idx := String(m.name).trim_prefix(prefix)
 			if String(m.name).begins_with(prefix) and idx.is_valid_int():
-				_inspectable(secrets, root, String(m.name), INSPECT_MARKERS[prefix], int(idx), "", m.position)
+				var n := int(idx)
+				if prefix == "EchoLog_":
+					n = Secrets.echo_for_marker(n)
+				elif prefix == "KassiusVerse_":
+					n = Secrets.verse_for_marker(n)
+				_inspectable(secrets, root, String(m.name), INSPECT_MARKERS[prefix], n, "", m.position)
+		if String(m.name).begins_with("Lore_") and String(m.name) != SCREEN_MARKER:
+			_inspectable(secrets, root, String(m.name), "lore", 0, String(m.name).trim_prefix("Lore_"), m.position)
+	# the Relay Station's live screen: the Kessler handshake loop
+	var screen_at := zone.get_node(SCREEN_MARKER) as Node3D
+	var screen := Label3D.new()
+	screen.name = "KesslerScreen"
+	screen.set_script(load("res://scripts/world/screen_loop.gd"))
+	screen.transform = screen_at.transform
+	_own(screen, secrets, root)
 	for egg in EGGS:
 		var e := _inspectable(secrets, root, "Egg_" + String(egg[0]).trim_suffix("_NoCol"), "egg", 0, egg[0], egg[1])
 		e.set("snap_to_ground", egg[2])

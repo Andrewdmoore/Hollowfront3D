@@ -2,10 +2,12 @@ class_name Inspectable
 extends Node3D
 ## Something in the Ashen Reaches you walk up to and press F on (tools/build_outpost_test.gd puts one at each marker
 ## of tools/blender/zone_buildings.py):
-##   echo    an Ash Echo datapad (EchoLog_<n>): Secrets.find_echo(n), the log in the reader (re-readable)
-##   verse   one of Kassius' verse fragments (KassiusVerse_<n>): Secrets.find_verse(n), the lines in the reader
+##   echo    an Ash Echo datapad (index: the echo lying there, Secrets.echo_for_marker): Secrets.find_echo(n), the log in
+##           the reader (re-readable)
+##   verse   one of Kassius' verse fragments (index: the verse, Secrets.verse_for_marker): Secrets.find_verse(n), the lines
 ##   cache   a hidden cache (Cache_<n>): Secrets.open_cache(n) -- Credits and good items into the bags, once
 ##   egg     an easter egg (key: its zone mesh): its funny text in the reader
+##   lore    a trace of Kessler Deepworks (key: Lore_<key>: the drone-core stash, the relay screen): its text
 ##   ledger  Vex's ledger in his office: counts for Who's Buying? (QuestLog.record_collect("vex_ledger")) while that
 ##           quest is active, and its text in the reader
 ## Reachable only from about the same height (a rooftop cache can't be opened from the street below): the
@@ -13,7 +15,7 @@ extends Node3D
 
 const MAX_HEIGHT := 1.6
 
-@export_enum("echo", "verse", "cache", "egg", "ledger") var kind := "echo"
+@export_enum("echo", "verse", "cache", "egg", "ledger", "lore") var kind := "echo"
 @export var index := 0
 @export var key := ""
 ## Dropped onto the ground below at startup (an egg high on a wall: you inspect it from the foot of the wall).
@@ -33,7 +35,7 @@ func _ready() -> void:
 	_hint = Label3D.new()
 	_hint.name = "Hint"
 	_hint.text = {"echo": "[F] Read the datapad", "verse": "[F] Read the scratched plate", "cache": "[F] Open the cache",
-		"egg": "[F] Inspect", "ledger": "[F] Read the ledger"}[kind]
+		"egg": "[F] Inspect", "ledger": "[F] Read the ledger", "lore": "[F] Look closer"}[kind]
 	_hint.position.y = 0.9
 	_hint.font_size = 26
 	_hint.outline_size = 10
@@ -73,10 +75,11 @@ func interact() -> void:
 		"echo":
 			Secrets.find_echo(index)
 			var e := Secrets.echo(index)
-			reader.open(String(e.get("title", "")), "Ash Echo %d of %d" % [index, Secrets.echo_count()], String(e.get("text", "")), self)
+			reader.open(String(e.get("title", "")), "Ash Echo %d of %d  —  %s" % [index, Secrets.echo_count(), String(e.get("by", ""))],
+				String(e.get("text", "")), self)
 		"verse":
 			Secrets.find_verse(index)
-			reader.open("The Song Beneath the Ash", "Kassius' verse, fragment %d of %d" % [index, Secrets.verse_count()],
+			reader.open("The Song Beneath the Ash", "Kassius Vol's verse, fragment %d of %d" % [index, Secrets.verse_count()],
 				"\"%s\"" % Secrets.verse(index), self)
 		"cache":
 			var got := Secrets.open_cache(index)
@@ -90,6 +93,10 @@ func interact() -> void:
 			Secrets.inspect_egg(key)
 			var e := Secrets.egg(key)
 			reader.open(String(e[0]), "", String(e[1]), self)
+		"lore":
+			Secrets.inspect_lore(key)
+			var l := Secrets.lore(key)
+			reader.open(String(l[0]), "", String(l[1]), self)
 		"ledger":
 			QuestLog.instance().record_collect("vex_ledger")
 			var l: Array = Secrets.data().get("ledger", ["", ""])

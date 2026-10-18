@@ -727,16 +727,10 @@
 					"slot_type": "material",
 					"rarity": "field_tested",
 					"chance": 0.12
-				},
-				{
-					"item_name": "Vex's Signet",
-					"slot_type": "junk",
-					"rarity": "reclaimed",
-					"chance": 1.0
 				}
 			],
 			"display_name": "Vex Harrow",
-			"role": "Cinder Rat boss (named elite): smoke bomb + reposition, calls guards at half health",
+			"role": "Cinder Rat boss (named elite), an ex-Kessler salvage contractor: smoke bomb + reposition, calls guards at half health; carries a Kessler acquisitions token (Wanted: Vex Harrow)",
 			"max_health": 1500.0,
 			"damage": 21.0,
 			"move_speed": 4.2,

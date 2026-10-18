@@ -8,8 +8,9 @@ extends SceneTree
 ## armor, fleeing at low health, Gunners shooting from cover with a clear line, the Torchman's telegraphed fire
 ## grenade (hurts inside the ring, not outside), Vex's smoke-bomb reposition and guards at half health (sent away on a
 ## reset); loot (credits, junk, ragged gear; Vex always drops reclaimed+); kill credit and the quest chain
-## (Rats in the Walls -> Who's Buying? with Vex's ledger -> Wanted: Vex Harrow on the Wanted Board, accepted and
-## claimed there).
+## (Rats in the Walls -> Who's Buying? with Vex's ledger: "K." and the Relay Station dead-drop -> Wanted: Vex Harrow,
+## accepted at the Wanted Board; Vex drops the Kessler acquisitions token; it's handed to Warden Kael, who knows the
+## chevron: "Kessler. Thought we'd seen the last of them." -- docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md).
 
 const GATE := Vector3(33.5, 0.05, 8.0)
 const ARENA := Vector3(46.0, 0.0, 34.0)
@@ -269,8 +270,8 @@ func _run() -> void:
 	var ledger := _scene.find_child("VexLedger", true, false) as Inspectable
 	ledger.interact()
 	ReaderPanel.instance().close()
-	_check(_ql.get_state("whos_buying") == QuestLog.STATE_COMPLETE and ReaderPanel.instance().text().contains("drone"),
-		"Vex's ledger completes it -- someone is buying drone parts")
+	_check(_ql.get_state("whos_buying") == QuestLog.STATE_COMPLETE and ReaderPanel.instance().text().contains("K.") \
+		and ReaderPanel.instance().text().contains("Relay Station"), "Vex's ledger completes it -- \"K.\" buys drone cores, dropped at the Relay Station")
 	_ql.turn_in("whos_buying")
 	var board := _scene.get_node("DialogueBox")
 	board.refresh_board()
@@ -282,13 +283,24 @@ func _run() -> void:
 	await process_frame
 	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_ACTIVE, "accepted at the board")
 	_ql.record_kill("cinder_vex")
+	const TOKEN := "Kessler Acquisitions Token"
+	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_COMPLETE and int(_ql.quest_items.get(TOKEN, 0)) == 1,
+		"killing Vex completes it; on his body, the Kessler acquisitions token (quest item)")
 	board.refresh_board()
 	row = board.find_child("Bounty_wanted_vex_harrow", true, false)
 	btn = row.find_child("Action", true, false) as Button if row else null
+	_check(btn != null and btn.disabled and btn.text == "Report in", "the board sends you to Warden Kael with it")
+	const KAEL := "Warden Kael Drauggr"
+	_check(_ql.get_giver_marker(KAEL) == "ready" and _ql.get_objective_target("wanted_vex_harrow").get("npc") == KAEL, "Kael shows the turn-in mark")
+	var kael := _scene.get_node("Npcs").find_child("NPC_Kael", true, false)
+	board._on_npc_interacted(kael)
+	var said: Array = board._lines.duplicate()
 	var cr0 := _ql.credits
-	if btn and btn.text == "Claim":
-		btn.pressed.emit()
-	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_TURNED_IN and _ql.credits - cr0 == 400, "killing Vex completes it; the reward is claimed at the board (+%d Credits)" % (_ql.credits - cr0))
+	board._on_turn_in()
+	_check(not said.is_empty() and said[-1] == "Kessler. Thought we'd seen the last of them." and " ".join(said).contains("grey-and-amber"),
+		"Kael knows the chevron: \"%s\"" % (said[-1] if not said.is_empty() else ""))
+	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_TURNED_IN and _ql.credits - cr0 == 400 and not _ql.quest_items.has(TOKEN),
+		"turned in to Kael: the bounty paid (+%d Credits), the token handed over" % (_ql.credits - cr0))
 
 	print("[faction] all ok: ", _ok)
 	quit(0 if _ok else 1)

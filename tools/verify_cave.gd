@@ -150,9 +150,9 @@ func _run() -> void:
 	for i in 30:
 		await physics_frame
 	var on_map := MapMarkers.pois(self).map(func(p: Dictionary) -> String: return String(p["name"]))
-	print("[cave] triggers: messages=%s | on the map: %s" % [msgs, on_map.filter(func(n: String) -> bool: return n in ["Brood Cavern", "Sealed Tunnel"])])
-	_check(cav_trig != null and seal_trig != null and "Entering: Brood Cavern" in msgs and "Entering: Sealed Tunnel" in msgs
-			and "The way is sealed." in msgs and "Brood Cavern" in on_map and "Sealed Tunnel" in on_map, "cave triggers, entering text, map markers")
+	print("[cave] triggers: messages=%s | on the map: %s" % [msgs, on_map.filter(func(n: String) -> bool: return n in ["The Breach", "Sealed Tunnel"])])
+	_check(cav_trig != null and seal_trig != null and "Entering: The Breach" in msgs and "Entering: Sealed Tunnel" in msgs
+			and "The way is sealed." in msgs and "The Breach" in on_map and "Sealed Tunnel" in on_map, "cave triggers, entering text, map markers")
 
 	# ---- the Brood: cavern only, clips through the AI
 	var in_cavern := brood.filter(func(e: EnemyDrone) -> bool:

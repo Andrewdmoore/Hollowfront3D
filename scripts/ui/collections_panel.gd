@@ -107,9 +107,9 @@ func refresh() -> void:
 		if Secrets.has_echo(n):
 			var e := Secrets.echo(n)
 			b.text = "%d. %s" % [n, String(e.title)]
-			b.tooltip_text = String(e.get("where", ""))
+			b.tooltip_text = "%s  (found at %s)" % [String(e.get("by", "")), String(e.get("where", ""))]
 			b.pressed.connect(func() -> void:
-				ReaderPanel.instance().open(String(e.title), "Ash Echo %d of %d  —  %s" % [n, Secrets.echo_count(), String(e.get("where", ""))],
+				ReaderPanel.instance().open(String(e.title), "Ash Echo %d of %d  —  %s" % [n, Secrets.echo_count(), String(e.get("by", ""))],
 					String(e.text)))
 		else:
 			b.text = "%d. ???" % n
@@ -120,7 +120,7 @@ func refresh() -> void:
 	_line("Reward claimed: %s." % reward_name if QuestLog.instance().flags.get("echoes_complete", false)
 		else "Find all twelve: %s (cosmetic) and a large XP reward." % reward_name, UIKit.AMBER)
 	# Kassius' verses
-	_header("THE SONG BENEATH THE ASH  %d / %d" % [Secrets.verses_found(), Secrets.verse_count()], "Kassius' verses, scratched on tin plates.")
+	_header("THE SONG BENEATH THE ASH  %d / %d" % [Secrets.verses_found(), Secrets.verse_count()], "Kassius Vol's verses: scratched, painted, wired into broadcast loops.")
 	for n in range(1, Secrets.verse_count() + 1):
 		_line("\"%s\"" % Secrets.verse(n) if Secrets.has_verse(n) else "%d. ..." % n, UIKit.TEXT if Secrets.has_verse(n) else UIKit.TEXT_DIM)
 	# caches and discoveries

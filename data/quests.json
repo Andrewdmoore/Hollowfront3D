@@ -1,5 +1,5 @@
 {
-	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). level (the quest's level) and xp_kills: its XP reward is xp_kills same-level kills (data/classes.json kill_xp: 45 + 5 x level each), rounded to 5 -- 8 to 12 for ordinary quests, more for chain finales; the repeatable salvage run gives credits only. Schema: scripts/quests/quest_data.gd.",
+	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). level (the quest's level) and xp_kills: its XP reward is xp_kills same-level kills (data/classes.json kill_xp: 45 + 5 x level each), rounded to 5 -- 8 to 12 for ordinary quests, more for chain finales; the repeatable salvage run gives credits only. turn_in_to (3D): a different NPC takes the finished quest (the Wanted Board's bounty is reported to Warden Kael). The Ashen Reaches texts follow docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md. Schema: scripts/quests/quest_data.gd.",
 	"enemy_names": {
 		"sentry_drone": "Sentry Drone",
 		"gun_drone": "Gun Drone",
@@ -120,7 +120,8 @@
 				],
 				"ready": [
 					"That's it -- that's the memory core. Let me get this hooked up.",
-					"...Give me a moment to pull this data."
+					"...Hold on. These storage sectors have been opened. Recently. Someone's already been pulling data off cores like this one.",
+					"Give me a moment to pull what's left."
 				]
 			}
 		},
@@ -780,7 +781,7 @@
 			"id": "rats_in_the_walls",
 			"title": "Rats in the Walls",
 			"giver": "Warden Kael Drauggr",
-			"description": "Looters calling themselves the Cinder Rats have dug into the old Ashwright Workers' Block east of the foundry. Clear them out: 8 Cinder Rats.",
+			"description": "Opportunists calling themselves the Cinder Rats have dug into the old Ashwright Workers' Block east of the foundry. Clear them out: 8 Cinder Rats.",
 			"prerequisite": "",
 			"level": 6,
 			"xp_kills": 10,
@@ -800,8 +801,8 @@
 			"dialogue": {
 				"available": [
 					"Hold there. You've been out past the foundry? Then you've seen the smoke over the old Workers' Block.",
-					"Cinder Rats. Looters, deserters, worse. They strip anything that isn't bolted down and most things that are.",
-					"They've made the Block a nest. I want it cleared before they get bold enough to come knocking at our gate. Eight of them should make the point."
+					"Cinder Rats. Scavengers, ex-miners, deserters. They moved in the day the drones turned and the Watch got stretched thin.",
+					"They strip wrecks and raid our supply runs, and they've made the Block a nest. Clear it before they get bold enough to come knocking at our gate. Eight of them should make the point."
 				],
 				"in_progress": [
 					"The Workers' Block, east of the foundry ruins. They'll have a lookout on the roof. Watch the ones with torches."
@@ -816,7 +817,7 @@
 			"id": "whos_buying",
 			"title": "Who's Buying?",
 			"giver": "Warden Kael Drauggr",
-			"description": "The Cinder Rats have been stripping drone wrecks across the Reaches. Their leader, Vex Harrow, keeps a ledger in the Workers' Block office. Find it.",
+			"description": "The Cinder Rats only strip drone wrecks, and only for one part. Their leader, Vex Harrow, keeps a ledger in the Workers' Block office. Find out who's buying.",
 			"prerequisite": "rats_in_the_walls",
 			"level": 7,
 			"xp_kills": 9,
@@ -835,17 +836,17 @@
 			},
 			"dialogue": {
 				"available": [
-					"Looters don't sell drone cores at a market stall. Somebody out here is buying.",
-					"Their boss is a man called Vex Harrow. Ran salvage crews for Ashwright before the collapse, kept books for them too. Old habits.",
-					"He'll have a ledger. Office on the Block's upper floor, if he's holed up where I think he is. Bring me what's in it."
+					"Looters don't sell drone parts at a market stall. Somebody out here is buying.",
+					"Their boss is a man called Vex Harrow. Salvage contractor, back when the foundries still paid for salvage. He keeps books. Old habits.",
+					"Office on the Block's upper floor, if he's holed up where I think he is. Bring me what's in that ledger."
 				],
 				"in_progress": [
 					"Vex's office is upstairs in the Workers' Block. Find his ledger. And don't let him see you reading it."
 				],
 				"ready": [
-					"\"K. pays triple, no questions.\" Forty drone cores. Flight logic boards. And now he wants the heavy frames, intact.",
-					"Somebody is building something out of our dead drones. I don't like it.",
-					"Vex knows who K. is. I'll have the Watch post a bounty on him. Check the Wanted Board."
+					"\"K.\" Steady payments, every month. Drone memory cores, nothing else. Dropped at the Old Relay Station.",
+					"Not the guns, not the plating. Just the cores. Whoever K. is, they want what those drones remember.",
+					"Vex knows who K. is. I'll have the Watch post a bounty on him. Check the Wanted Board -- and bring me whatever he's carrying."
 				]
 			}
 		},
@@ -853,17 +854,27 @@
 			"id": "wanted_vex_harrow",
 			"title": "Wanted: Vex Harrow",
 			"giver": "Wanted Board",
-			"description": "Vex Harrow, leader of the Cinder Rats. Theft of Watch property, trafficking in drone salvage, assault. Last seen in the Workers' Block office. Dead or alive: the Watch isn't fussy.",
+			"description": "Vex Harrow, leader of the Cinder Rats. Theft of Watch property, trafficking in drone salvage, assault. Last seen in the Workers' Block office. Bring proof to Warden Kael.",
 			"prerequisite": "whos_buying",
 			"level": 9,
 			"xp_kills": 15,
 			"quest_type": "side",
 			"poi": "workers_block",
 			"objective": {
-				"type": "kill",
+				"type": "kill_collect",
 				"target": "cinder_vex",
 				"count": 1,
-				"objective_label": "Vex Harrow brought to justice"
+				"item": {
+					"item_name": "Kessler Acquisitions Token",
+					"rarity": "reclaimed",
+					"slot_type": "material",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				},
+				"objective_label": "Vex Harrow brought to justice",
+				"complete_text": "On Vex's body: a grey-and-amber token, a chevron stamped on it. Take it to Warden Kael."
 			},
 			"rewards": {
 				"xp": 1350.0,
@@ -887,9 +898,12 @@
 					"Bounty open: Vex Harrow."
 				],
 				"ready": [
-					"Bounty claimed."
+					"You got him. Good. What was he carrying?",
+					"(Kael turns the grey-and-amber token over in his fingers. He knows the chevron at once, and goes quiet.)",
+					"Kessler. Thought we'd seen the last of them."
 				]
-			}
+			},
+			"turn_in_to": "Warden Kael Drauggr"
 		}
 	]
 }

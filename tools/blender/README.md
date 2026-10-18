@@ -59,6 +59,12 @@ The markers come alive in `build_outpost_test.gd`: `LooterSpawn_WB_n` / `LooterS
 (`SPECIAL_SPAWNS`), `Discovery_<Key>` a discovery trigger (the key must be in `data/secrets.json` `discoveries`),
 `EchoLog_n` / `Cache_n` / `KassiusVerse_n` inspectables (Ash Echo n is `secrets.json` `echoes[n - 1]`), and the
 egg meshes and Vex's desk are named in `EGGS` / `LEDGER_MESH`. Adding a marker means adding its entry there too.
+`Lore_<Key>` empties become lore inspectables (`secrets.json` `lore`), except `Lore_KesslerScreen`, which carries the
+Relay Station's looping screen (`scripts/world/screen_loop.gd`). Which datapad holds which Ash Echo, and which plate
+which verse, is the `marker` field in `secrets.json`. The texts themselves follow the canon in
+`docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md` (`verify_collectibles.gd` compares them word for word). Kessler Deepworks'
+chevron logos and posters (`Zone_Kessler`) are decals: `kessler_stamp()` ray-casts onto the named machinery and stops
+the build if it can't reach it, so a renamed or moved machine needs its stamp updated.
 The building walls (`*_Walls`) and `Terrain_SecretCave_Dome` also give the indoor areas (`atmosphere.gd`
 `ZONE_INTERIORS`): renaming one needs the same change there.
 

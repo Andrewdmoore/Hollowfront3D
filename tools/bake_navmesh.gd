@@ -9,7 +9,14 @@ const OUT := "res://assets/navigation/outpost_navmesh.res"
 const BAKE_AABB := AABB(Vector3(-300, -40, -300), Vector3(600, 110, 600))
 
 
+## Sandboxed like the verify tools (tools/test_env.gd): the scene it loads has the game's save logic in it, and a
+## build step must never read or write the player's own saves.
+const TestEnv := preload("res://tools/test_env.gd")
+
+
 func _initialize() -> void:
+	if not TestEnv.start(self, "bake_navmesh", ""):
+		return
 	var scene: Node3D = load("res://scenes/test/outpost_test.tscn").instantiate()
 	# only the static world: NPCs, drones and UI don't belong in the mesh
 	for n in ["Npcs", "Enemies", "Navigation"]:

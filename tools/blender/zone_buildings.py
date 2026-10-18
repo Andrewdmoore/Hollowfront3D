@@ -1,5 +1,8 @@
 ## Ashen Reaches: the four enterable buildings, the paths to them, the secret canyon cave, the hidden secrets (echo logs,
-## caches, Kassius' verses), the easter eggs and a Discovery_<Name> empty at every named location.
+## caches, Kassius' verses), the easter eggs, a Discovery_<Name> empty at every named location, and Kessler Deepworks'
+## traces (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md): faded grey-and-amber chevron logos on the old machinery, company
+## posters in the Workers' Block and the Clinic, the drone-core stash in the pump's hidden room (Lore_KesslerStash) and the
+## Relay Station's faintly lit screen (Lore_KesslerScreen: the handshake loop, Lore_KesslerHandshake: read it).
 ## Blender XY metres, station at the origin (see zone_pois.py). Runs after zone_pois.py (tools/blender/README.md):
 ## the buildings stand on their own sand pads and floors, so the marker lift there doesn't touch these markers.
 ##   (1) Ashwright Workers' Block (north, off the mining road): two-story worker housing, a looter hideout -- common
@@ -24,9 +27,9 @@ DOOR_W, DOOR_H = 2.2, 2.6
 
 # ======================================================================= start clean (re-runnable: renamed or dropped pieces don't linger)
 OWN_COLLS = ("POI_WorkersBlock", "POI_PumpStation", "POI_RelayStation", "POI_QuarantineClinic", "POI_CanyonCave", "Zone_Secrets",
-             "Zone_Buildings_Lights")
+             "Zone_Buildings_Lights", "Zone_Kessler")
 OWN_MARKERS = ("POI_WorkersBlock", "POI_PumpStation", "POI_RelayStation", "POI_QuarantineClinic", "LooterSpawn_", "BossSpawn_",
-               "Secret_", "RareSpawn_", "EchoLog_", "Cache_", "KassiusVerse_", "Discovery_", "Easter_")
+               "Secret_", "RareSpawn_", "EchoLog_", "Cache_", "KassiusVerse_", "Discovery_", "Easter_", "Lore_")
 for c in OWN_COLLS:
     if c in bpy.data.collections:
         for o in list(bpy.data.collections[c].objects):
@@ -160,6 +163,57 @@ def verse(n, frame, at, yaw=0.0, coll="Zone_Secrets"):
         "sand_light", coll, frame, at, yaw)
     m = mark(nm, frame, at, yaw, 0.5, "PLAIN_AXES")
     SECRETS.append((nm, tuple(m.location)))
+
+
+KC = "Zone_Kessler"
+KESSLER = []          # names of the Kessler logos / posters, for the summary
+
+
+def _chevrons(size, depth):
+    """The Kessler mark: two stacked chevrons in the XZ plane, facing -Y (y from -depth to 0), `size` m across."""
+    out = []
+    L, t = size * 0.62, size * 0.15
+    for zc in (-0.16 * size, 0.12 * size):
+        for sgn in (-1, 1):
+            bar = roty(box(-L / 2, L / 2, -depth, 0.0, -t / 2, t / 2), sgn * math.radians(38))
+            out.append(xform(bar, Matrix.Translation((sgn * L * 0.39, 0.0, zc))))
+    return out
+
+
+def kessler_logo(nm, frame, at, yaw, size=0.6):
+    """A faded Kessler Deepworks logo: amber chevrons on a grey plate, centred at `at`, its face along local -Y turned
+    by `yaw` (decals: never collide)."""
+    obj(nm + "_Plate_NoCol", [box(-size / 2, size / 2, 0.0, 0.012, -size / 2, size / 2)], "ash_grey", KC, frame, at, yaw, rusty=True)
+    obj(nm + "_Chevron_NoCol", _chevrons(size * 0.8, 0.008), "hazard", KC, frame, at, yaw)
+    KESSLER.append(nm)
+
+
+def kessler_poster(nm, frame, at, facing, lines):
+    """A company poster on a wall: centred at `at` (local), its face towards `facing` (as decal()), the mark, the name
+    and `lines` of company copy."""
+    yaw = facing + math.pi / 2
+    obj(nm + "_Paper_NoCol", [box(-0.38, 0.38, 0.0, 0.01, -0.52, 0.52)], "sand_light", KC, frame, at, yaw)
+    obj(nm + "_Chevron_NoCol", [xform(c, Matrix.Translation((0.0, 0.0, 0.24))) for c in _chevrons(0.34, 0.006)], "hazard", KC, frame, at, yaw)
+    words = [decal("KESSLER DEEPWORKS", 0.07, (0.0, -0.004, -0.06), -math.pi / 2)]
+    words += [decal(line, 0.042, (0.0, -0.004, -0.19 - 0.075 * i), -math.pi / 2) for i, line in enumerate(lines)]
+    obj(nm + "_Text_NoCol", words, "dark_metal", KC, frame, at, yaw)
+    KESSLER.append(nm)
+
+
+def kessler_stamp(nm, target, centre, dist=12.0, size=0.9):
+    """A logo stamped on old machinery: a horizontal ray towards `centre` (world) from each side in turn, the first one
+    that hits `target` gets the logo on that face. Stops the build if none does."""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    c = Vector(centre)
+    for ang in (-math.pi / 2, 0.0, math.pi / 2, math.pi, -math.pi / 4, math.pi / 4, 3 * math.pi / 4, -3 * math.pi / 4):
+        d = Vector((math.cos(ang), math.sin(ang), 0.0))
+        ok, loc, n, _i, hit, _m = bpy.context.scene.ray_cast(dg, c - d * dist, d)
+        if ok and hit.name == target and abs(n.z) < 0.6:
+            n = Vector((n.x, n.y, 0.0)).normalized()
+            kessler_logo(nm, WORLD, tuple(loc + n * 0.02), math.atan2(n.y, n.x) + math.pi / 2, size)
+            return
+    raise AssertionError("Kessler stamp %s: no side of %s reached from %s" % (nm, target, tuple(c)))
 
 
 def sand_mesh(nm, coll, verts, faces):
@@ -775,6 +829,36 @@ obj("Easter_LoneDrone_Antenna_NoCol", [seg((0.0, 0.0, 0.42), (0.05, 0.1, 0.72), 
 obj("Easter_LoneDrone_Tag_NoCol", [xform(decal("BIP", 0.07, (0.0, 0.0, 0.0), 0.0), Matrix.Translation((0.0, -0.3, 0.24)))], "sign_paint", SZ, drone)
 wmark("Easter_LoneDrone", EX, EY, ez + 0.6, size=0.8, kind="SPHERE")
 
+# ======================================================================= Kessler Deepworks: the company that owned all of it
+# the drone-core stash Vex hadn't delivered: two stamped crates of pulled memory cores in the pump's hidden room
+stash = [box(-13.5, -12.65, 4.95, 5.8, PB, PB + 0.62), box(-12.55, -11.7, 4.95, 5.8, PB, PB + 0.62)]   # north-east corner, by the cot
+obj("PumpStation_KesslerStash_Crates", stash, "dark_metal", CP, PF, rusty=True)
+core_xy = [(x0 + 0.22 + 0.21 * i, y) for x0 in (-13.5, -12.55) for i in range(3) for y in (5.17, 5.58)]
+obj("PumpStation_KesslerStash_Cores", [cylz(x, y, PB + 0.62, PB + 0.8, 0.09, 8) for x, y in core_xy], "ash_grey", CP, PF, rusty=True)
+obj("PumpStation_KesslerStash_CoreLenses_NoCol", [cylz(x, y, PB + 0.8, PB + 0.81, 0.04, 6) for x, y in core_xy], "glass_dark", CP, PF)
+for k, x in enumerate((-13.075, -12.125)):
+    kessler_logo(f"Kessler_Stash_{k + 1}", PF, (x, 4.94, PB + 0.32), 0.0, 0.42)               # on the crate fronts, facing the room
+mark("Lore_KesslerStash", PF, (-12.6, 4.45, PB), size=0.5, kind="CUBE")
+# the Relay Station's one live screen: the handshake loop (Godot: scripts/world/screen_loop.gd) and where you read it
+mark("Lore_KesslerScreen", LF, (1.4, 3.25, 1.25), 0.0, 0.4, "PLAIN_AXES")
+mark("Lore_KesslerHandshake", LF, (1.4, 3.05, 0.86), 0.0, 0.4, "CUBE")
+# the Workers' Block: company housing posters (common room, upstairs) and the mark on Vex's Kessler-issue safe
+kessler_poster("Kessler_Poster_WB_Common", BF, (-2.0, -5.84, 1.7), math.pi / 2, ["DIG DEEP. BUILD TOGETHER.", "A KESSLER COMPANY TOWN"])
+kessler_poster("Kessler_Poster_WB_Upstairs", BF, (0.6, 5.84, H2 + 1.45), -math.pi / 2, ["SAFETY IS PRODUCTIVITY", "SHAFT NINE: 212 DAYS WITHOUT INCIDENT"])
+kessler_logo("Kessler_WB_Safe", BF, (7.985, 5.2, H2 + 0.8), math.pi / 2 + math.pi, 0.4)
+# the Clinic: Kessler Medical's notice in the ward, the mark by the welded isolation door and over the front door
+kessler_poster("Kessler_Poster_Clinic_Ward", QF, (-8.84, -3.2, 1.7), 0.0, ["KESSLER MEDICAL", "REPORT ALL SYMPTOMS", "DO NOT DISCUSS WITH FAMILY"])
+kessler_logo("Kessler_Clinic_Isolation", QF, (4.44, 0.7, 2.0), math.pi + math.pi / 2, 0.5)
+kessler_logo("Kessler_Clinic_Front", QF, (-2.6, -6.17, 2.6), 0.0, 0.7)
+# the old machinery: half the rusted iron in the Reaches still carries the mark
+kessler_stamp("Kessler_MiningRig_Excavator", "MiningRig_Excavator_Body", (-1.75, 173.85, 6.6))
+kessler_stamp("Kessler_MiningRig_Winch", "MiningRig_Winch", (-6.5, 162.85, 8.4), 8.0, 0.7)
+kessler_stamp("Kessler_Foundry_Furnace_1", "Foundry_Furnace_1", (147.15, 69.85, 9.5), 10.0, 1.2)
+kessler_stamp("Kessler_Foundry_Furnace_2", "Foundry_Furnace_2", (160.3, 63.75, 9.5), 10.0, 1.2)
+kessler_stamp("Kessler_Hauler_Hull", "Hauler_Hull", (18.25, -171.15, 7.5), 30.0, 1.6)
+kessler_stamp("Kessler_SupplyCamp_Crawler", "SupplyCamp_Crawler_Hull", (146.3, 7.4, 1.9), 10.0, 0.8)
+kessler_stamp("Kessler_PumpStation_Casing", "PumpStation_Machinery", tuple(PF.at(-1.0, -2.5, PB + 1.6)), 2.5, 0.5)
+
 # ======================================================================= Discovery_<Name> trigger empties at every named location
 DISCOVERIES = ["SupplyCamp", "WorkerCamp", "Foundry", "MiningRig", "Hauler", "SensorArray", "PerimeterEdge", "KassiusRig",
                "Cavern", "UnderdeepEntrance", "WorkersBlock", "PumpStation", "RelayStation", "QuarantineClinic"]
@@ -787,5 +871,6 @@ wmark("Discovery_DryReservoir", RX, RY, rz + 0.05, size=3.0, kind="CIRCLE")
 fix_normals([n for n in NEW if not n.startswith("Terrain_")])
 finish()
 print("[zone_buildings] secrets:", len(SECRETS), sorted(n for n, _ in SECRETS))
+print("[zone_buildings] Kessler traces:", len(KESSLER), KESSLER)
 print("[zone_buildings] markers:", sorted(o.name for o in bpy.data.collections[MK].objects
                                           if o.name.startswith(("LooterSpawn", "BossSpawn", "Secret_", "RareSpawn", "Discovery_", "POI_"))))

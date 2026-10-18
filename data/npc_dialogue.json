@@ -1,8 +1,17 @@
 {
-	"_about": "NPC dialogue that isn't quest dialogue, keyed by spawn id (same sections as data/npc_roster.cfg). Quest lines (offer / in progress / ready) come from data/quests.json for any NPC whose display_name is a quest giver. Ported from the 2D project: Pip from fishing_panel.gd, vendor greetings from vendor_stock.gd. Lines marked placeholder are new stand-ins (the 2D trainers open a training window instead of talking). type: questgiver | fishing | vendor | trainer | flavor.",
+	"_about": "NPC dialogue that isn't quest dialogue, keyed by spawn id (same sections as data/npc_roster.cfg). Quest lines (offer / in progress / ready) come from data/quests.json for any NPC whose display_name is a quest giver. Ported from the 2D project: Pip from fishing_panel.gd, vendor greetings from vendor_stock.gd. Lines marked placeholder are new stand-ins (the 2D trainers open a training window instead of talking). type: questgiver | fishing | vendor | trainer | flavor. optional (3D): [{flag, lines}] lines the NPC says once, the next time you talk to them after that QuestLog flag is set (Iri after you discover the Quarantine Clinic, Mira once all twelve Ash Echoes are found).",
 	"NPC_Mira": {
 		"type": "questgiver",
-		"portrait": "res://assets/portraits/Mira.png"
+		"portrait": "res://assets/portraits/Mira.png",
+		"optional": [
+			{
+				"flag": "echoes_complete",
+				"lines": [
+					"(Mira takes the twelve recovered logs and reads them in silence.)",
+					"Where did you get these? ...Oh no. Oh no, no, no."
+				]
+			}
+		]
 	},
 	"NPC_Tamsin": {
 		"type": "questgiver",
@@ -58,6 +67,16 @@
 		"lines": [
 			"Corpsmen train with me. Keep people breathing and the rest can be taught.",
 			"(Training isn't open in the 3D build yet.)"
+		],
+		"optional": [
+			{
+				"flag": "discovered:QuarantineClinic",
+				"lines": [
+					"You've been out to the old Quarantine Clinic? Tell me about the markings on the doors.",
+					"...Isolation codes on the outside of the doors. Grey-and-amber stencils. Not a single treatment room.",
+					"This was never a clinic. It was a holding facility."
+				]
+			}
 		]
 	},
 	"NPC_Cyrus": {

@@ -9,6 +9,9 @@ extends RefCounted
 ##   find_verse(n)   Kassius' verse fragment n (1..5): flag verse:<n>
 ##   open_cache(n)   Cache_<n>: Credits and caches.items rolled items (min_rarity..max_rarity) into the bags, once
 ##   inspect_egg(k)  an easter egg (flag egg:<mesh>)
+##   inspect_lore(k) a Lore_<key> trace of Kessler Deepworks (the stash, the relay screen): flag lore:<key>
+## The texts follow docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md. Echoes and verses are numbered by the story; each says
+## which EchoLog_ / KassiusVerse_ marker it lies at (echo_for_marker(), verse_for_marker()).
 
 const PATH := "res://data/secrets.json"
 
@@ -78,6 +81,15 @@ static func echo(n: int) -> Dictionary:
 	return all[n - 1] if n >= 1 and n <= all.size() else {}
 
 
+## The echo lying at EchoLog_<marker> (0 if none).
+static func echo_for_marker(marker: int) -> int:
+	var all: Array = data().get("echoes", [])
+	for i in all.size():
+		if int(all[i].get("marker", i + 1)) == marker:
+			return i + 1
+	return 0
+
+
 static func has_echo(n: int) -> bool:
 	return bool(_ql().flags.get("echo:%d" % n, false))
 
@@ -120,7 +132,16 @@ static func verse_count() -> int:
 
 static func verse(n: int) -> String:
 	var all: Array = data().get("verses", [])
-	return String(all[n - 1]) if n >= 1 and n <= all.size() else ""
+	return String(all[n - 1].get("text", "")) if n >= 1 and n <= all.size() else ""
+
+
+## The verse scratched at KassiusVerse_<marker> (0 if none).
+static func verse_for_marker(marker: int) -> int:
+	var all: Array = data().get("verses", [])
+	for i in all.size():
+		if int(all[i].get("marker", i + 1)) == marker:
+			return i + 1
+	return 0
 
 
 static func has_verse(n: int) -> bool:
@@ -181,3 +202,18 @@ static func egg(key: String) -> Array:
 
 static func inspect_egg(key: String) -> void:
 	_ql().set_flag("egg:" + key)
+
+
+# ------------------------------------------------------------------ Kessler's traces
+
+static func lore(key: String) -> Array:
+	return data().get("lore", {}).get(key, ["?", "?"])
+
+
+static func inspect_lore(key: String) -> void:
+	_ql().set_flag("lore:" + key)
+
+
+## The lines the Relay Station's live screen cycles through.
+static func screen_lines() -> Array:
+	return data().get("screen_loop", [])

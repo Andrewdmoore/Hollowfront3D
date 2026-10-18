@@ -95,8 +95,11 @@ func is_available(quest_id: String) -> bool:
 ## "ready" (something to turn in), "available" (something to accept) or "none" for the NPC with this name.
 func get_giver_marker(npc_name: String) -> String:
 	var has_available := false
-	for quest_id in QuestData.get_quests_for_giver(npc_name):
+	for quest_id in QuestData.get_quests_turned_in_to(npc_name):
 		if get_state(quest_id) == STATE_COMPLETE:
+			return "ready"
+	for quest_id in QuestData.get_quests_for_giver(npc_name):
+		if get_state(quest_id) == STATE_COMPLETE and QuestData.turn_in_npc(quest_id) == npc_name:
 			return "ready"
 		if is_available(quest_id):
 			has_available = true
@@ -158,8 +161,8 @@ func get_objective_target(quest_id: String) -> Dictionary:
 			if not String(data.get("poi", "")).is_empty():
 				return {"location": String(data["poi"])}
 		STATE_COMPLETE:
-			if not String(data.get("giver", "")).is_empty():
-				return {"npc": String(data["giver"])}
+			if not QuestData.turn_in_npc(quest_id).is_empty():
+				return {"npc": QuestData.turn_in_npc(quest_id)}
 	return {}
 
 
