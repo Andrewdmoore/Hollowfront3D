@@ -20,6 +20,8 @@ extends CharacterBody3D
 ## Ground creatures (type locomotion "ground": the Brood and frontier wildlife) use the same AI but walk on the ground
 ## and play their model's clips: Idle / Walk / Run by speed, Attack (the blow lands STRIKE_AT through the clip), Hit
 ## when damaged, Death leaves a corpse (a LootCorpse, like the drones' wrecks).
+## Subclasses: CinderRat (locomotion "humanoid": a character-system human, walks like a ground creature) builds its own
+## model in _build_model(); EnemySpawnPoint.create_enemy() picks the class.
 
 signal died(drone: EnemyDrone)
 
@@ -79,6 +81,8 @@ var hover_height := 1.5
 var body_height := 1.5
 var ground := false
 var projectile_color := Color(1.0, 0.7, 0.2)
+## Ground creatures' death spray (Brood ichor; the Cinder Rats bleed).
+var ichor_color := Color(0.65, 0.95, 0.25)
 
 var state := State.IDLE
 var spawn_position := Vector3.ZERO
@@ -142,8 +146,8 @@ func _ready() -> void:
 	credit_reward_min = int(data.get("credit_reward_min", 1))
 	credit_reward_max = int(data.get("credit_reward_max", 3))
 	hover_height = float(data.get("hover_height", 1.5))
-	ground = String(data.get("locomotion", "hover")) == "ground"
-	body_height = float(data.get("body_height", hover_height))
+	ground = String(data.get("locomotion", "hover")) in ["ground", "humanoid"]
+	body_height = float(data.get("body_height", hover_height)) * float(data.get("scale", 1.0))
 	if ground:
 		hover_height = 0.0       # stands on whatever is below
 	var pc: Array = data.get("projectile_color", [])
@@ -163,12 +167,12 @@ func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var cs := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = float(data.get("body_radius", 0.5))
+	sphere.radius = _body_radius()
 	cs.shape = sphere
 	cs.position.y = body_height
 	add_child(cs)
 
-	_model = (load(String(data.get("scene", ""))) as PackedScene).instantiate() as Node3D
+	_model = _build_model(data)
 	_model.name = "Model"
 	add_child(_model)
 	var parts: Dictionary = data.get("parts", {})
@@ -182,8 +186,9 @@ func _ready() -> void:
 		_meshes.append(mi)
 	if ground:
 		var players := _model.find_children("*", "AnimationPlayer", true, false)
-		if not players.is_empty():
+		if _anim == null and not players.is_empty():
 			_anim = players[0]
+		if _anim:
 			for clip in ["Idle", "Walk", "Run"]:
 				if _anim.has_animation(clip):
 					_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -204,6 +209,13 @@ func _ready() -> void:
 	add_to_group(&"enemies")
 	_pick_new_wander_target()
 	Targeting.instance().target_changed.connect(_on_target_changed)
+
+
+## The type's model (data scene, scaled by data scale). CinderRat builds a human instead (and sets _anim).
+func _build_model(data: Dictionary) -> Node3D:
+	var model := (load(String(data.get("scene", ""))) as PackedScene).instantiate() as Node3D
+	model.scale *= float(data.get("scale", 1.0))
+	return model
 
 
 func is_dead() -> bool:
@@ -496,7 +508,7 @@ func _strike(target: Node3D) -> void:
 	if target.has_method("is_dead") and target.is_dead():
 		return
 	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP
-	if behavior == "ranged_kiter":
+	if behavior != "melee":
 		var from := aim_point() + (-global_basis.z) * 0.6 + Vector3.UP * body_height * 0.4
 		CombatFX.tracer(get_tree().current_scene, from, to, projectile_color, 0.06)
 		CombatFX.sparks(get_tree().current_scene, to, 10, projectile_color, 2.5, 0.4)
@@ -556,7 +568,7 @@ func _die() -> void:
 	corpse.name = "Corpse_%s" % name
 	var loot := LootGenerator.roll(enemy_type, level) if by_player else {}
 	if ground:
-		CombatFX.sparks(scene, centre, 24, Color(0.65, 0.95, 0.25), 3.5, 0.7)      # ichor
+		CombatFX.sparks(scene, centre, 24, ichor_color, 3.5, 0.7)      # ichor
 		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))
 		_drop_corpse(scene, corpse)
 	else:

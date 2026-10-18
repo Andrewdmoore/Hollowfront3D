@@ -1,5 +1,6 @@
 extends CanvasLayer
-## NPC dialogue box + Wanted Board panel. Ported from the 2D project's npc_dialog.gd: same flow (Continue through
+## NPC dialogue box + Wanted Board panel (the bounty terminal: quests whose giver is BOARD_GIVER, each with its target,
+## reward and an Accept / Claim button; open bounties show their progress). Ported from the 2D project's npc_dialog.gd: same flow (Continue through
 ## lines, Accept/Decline on a quest offer, Turn In when a quest is ready, Close at the end).
 ## Quest lines come from QuestLog / data/quests.json (any NPC whose display_name is a quest giver); everything else
 ## (portrait, fishing / vendor / trainer lines) from data/npc_dialogue.json.
@@ -7,6 +8,7 @@ extends CanvasLayer
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
 
 const DATA := "res://data/npc_dialogue.json"
+const BOARD_GIVER := "Wanted Board"
 
 @onready var _panel: Panel = $Root/Panel
 @onready var _name_label: Label = $Root/Panel/Info/NameLabel
@@ -28,6 +30,8 @@ var _line_index := 0
 var _end_action := "none"
 ## The quest Accept / Decline / Turn In apply to.
 var _active_quest := ""
+## The Wanted Board's bounty rows (built in code under the board's Body).
+var _bounties: VBoxContainer
 
 
 func _ready() -> void:
@@ -48,6 +52,16 @@ func _ready() -> void:
 	_decline_button.pressed.connect(_close)
 	_close_button.pressed.connect(_close)
 	_board_close.pressed.connect(_close)
+	_bounties = VBoxContainer.new()
+	_bounties.name = "Bounties"
+	_bounties.add_theme_constant_override("separation", 12)
+	_bounties.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var box := _board.get_node("Box")
+	box.add_child(_bounties)
+	box.move_child(_bounties, box.get_node("Body").get_index() + 1)
+	QuestLog.instance().quest_state_changed.connect(func(_id: String) -> void:
+		if _board.visible:
+			refresh_board())
 
 
 ## Frontier HUD look (UIKit): framed gunmetal panels, Chakra Petch names / titles, Rajdhani body text, amber
@@ -118,7 +132,70 @@ func _on_npc_interacted(npc: Node) -> void:
 
 
 func _on_terminal_interacted(_terminal: Node) -> void:
+	refresh_board()
 	_board.visible = true
+
+
+## Rebuilds the bounty list: every Wanted Board quest that's posted (available), open (with progress) or ready to
+## claim; turned-in ones drop off. Body says so when nothing is posted.
+func refresh_board() -> void:
+	var ql := QuestLog.instance()
+	for c in _bounties.get_children():
+		_bounties.remove_child(c)
+		c.queue_free()
+	var shown := 0
+	for quest_id in QuestData.get_quests_for_giver(BOARD_GIVER):
+		var state := ql.get_state(quest_id)
+		if not (ql.is_available(quest_id) or state == QuestLog.STATE_ACTIVE or state == QuestLog.STATE_COMPLETE):
+			continue
+		_bounties.add_child(_bounty_row(quest_id, state))
+		shown += 1
+	var body := _board.get_node("Box/Body") as Label
+	body.visible = shown == 0
+	body.text = "No bounties posted.
+
+Check back once the Watch has a name worth paying for."
+
+
+func _bounty_row(quest_id: String, state: int) -> Control:
+	var data := QuestData.get_quest_data(quest_id)
+	var row := PanelContainer.new()
+	row.name = "Bounty_" + quest_id
+	row.add_theme_stylebox_override("panel", UIKit.box(Color(0.05, 0.055, 0.06, 0.95), UIKit.METAL, 1, 6.0, 12.0))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	row.add_child(h)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(UIKit.label(String(data.get("title", quest_id)).to_upper(), 22, UIKit.HEALTH_ENEMY, "head_bold"))
+	var desc := UIKit.label(String(data.get("description", "")), 16, UIKit.TEXT, "medium")
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(desc)
+	var rewards: Dictionary = data.get("rewards", {})
+	var status := "Reward: %d Credits, %.0f XP" % [int(rewards.get("credits", 0)), float(rewards.get("xp", 0.0))]
+	if state == QuestLog.STATE_ACTIVE:
+		status = "Open bounty -- %s" % QuestLog.instance().get_objective_text(quest_id)
+	elif state == QuestLog.STATE_COMPLETE:
+		status = "Target confirmed. Claim your reward."
+	v.add_child(UIKit.label(status, 16, UIKit.AMBER if state != QuestLog.STATE_ACTIVE else UIKit.CYAN, "label"))
+	var b := Button.new()
+	b.name = "Action"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(130, 40)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_color_override("font_color", UIKit.AMBER)
+	if state == QuestLog.STATE_COMPLETE:
+		b.text = "Claim"
+		b.pressed.connect(func() -> void: QuestLog.instance().turn_in(quest_id))
+	elif state == QuestLog.STATE_ACTIVE:
+		b.text = "Accepted"
+		b.disabled = true
+	else:
+		b.text = "Accept"
+		b.pressed.connect(func() -> void: QuestLog.instance().accept_quest(quest_id))
+	h.add_child(b)
+	return row
 
 
 ## Picks the lines for this NPC: talk / deliver objectives aimed at them first, then their quests (ready to turn in,

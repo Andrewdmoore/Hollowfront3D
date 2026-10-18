@@ -4,7 +4,13 @@
 		"sentry_drone": "Sentry Drone",
 		"gun_drone": "Gun Drone",
 		"heavy_drone": "Heavy Drone",
-		"first_skitter": "The First Skitter"
+		"first_skitter": "The First Skitter",
+		"any_cinder_rat": "Cinder Rat",
+		"cinder_scavenger": "Cinder Rat Scavenger",
+		"cinder_gunner": "Cinder Rat Gunner",
+		"cinder_torchman": "Cinder Rat Torchman",
+		"cinder_bruiser": "Cinder Rat Bruiser",
+		"cinder_vex": "Vex Harrow"
 	},
 	"quests": [
 		{
@@ -769,6 +775,121 @@
 				"fishing",
 				"fishing_level_20"
 			]
+		},
+		{
+			"id": "rats_in_the_walls",
+			"title": "Rats in the Walls",
+			"giver": "Warden Kael Drauggr",
+			"description": "Looters calling themselves the Cinder Rats have dug into the old Ashwright Workers' Block east of the foundry. Clear them out: 8 Cinder Rats.",
+			"prerequisite": "",
+			"level": 6,
+			"xp_kills": 10,
+			"quest_type": "side",
+			"poi": "workers_block",
+			"objective": {
+				"type": "kill",
+				"target": "any_cinder_rat",
+				"count": 8,
+				"objective_label": "Cinder Rats cleared from the Workers' Block"
+			},
+			"rewards": {
+				"xp": 750.0,
+				"credits": 120,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Hold there. You've been out past the foundry? Then you've seen the smoke over the old Workers' Block.",
+					"Cinder Rats. Looters, deserters, worse. They strip anything that isn't bolted down and most things that are.",
+					"They've made the Block a nest. I want it cleared before they get bold enough to come knocking at our gate. Eight of them should make the point."
+				],
+				"in_progress": [
+					"The Workers' Block, east of the foundry ruins. They'll have a lookout on the roof. Watch the ones with torches."
+				],
+				"ready": [
+					"Smoke's thinner over the Block. Good.",
+					"Something about it bothers me, though. Rats steal to eat. This lot were stripping drone wrecks, and only drone wrecks."
+				]
+			}
+		},
+		{
+			"id": "whos_buying",
+			"title": "Who's Buying?",
+			"giver": "Warden Kael Drauggr",
+			"description": "The Cinder Rats have been stripping drone wrecks across the Reaches. Their leader, Vex Harrow, keeps a ledger in the Workers' Block office. Find it.",
+			"prerequisite": "rats_in_the_walls",
+			"level": 7,
+			"xp_kills": 9,
+			"quest_type": "side",
+			"poi": "workers_block",
+			"objective": {
+				"type": "collect",
+				"target": "vex_ledger",
+				"count": 1,
+				"objective_label": "Vex's ledger found"
+			},
+			"rewards": {
+				"xp": 720.0,
+				"credits": 90,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Looters don't sell drone cores at a market stall. Somebody out here is buying.",
+					"Their boss is a man called Vex Harrow. Ran salvage crews for Ashwright before the collapse, kept books for them too. Old habits.",
+					"He'll have a ledger. Office on the Block's upper floor, if he's holed up where I think he is. Bring me what's in it."
+				],
+				"in_progress": [
+					"Vex's office is upstairs in the Workers' Block. Find his ledger. And don't let him see you reading it."
+				],
+				"ready": [
+					"\"K. pays triple, no questions.\" Forty drone cores. Flight logic boards. And now he wants the heavy frames, intact.",
+					"Somebody is building something out of our dead drones. I don't like it.",
+					"Vex knows who K. is. I'll have the Watch post a bounty on him. Check the Wanted Board."
+				]
+			}
+		},
+		{
+			"id": "wanted_vex_harrow",
+			"title": "Wanted: Vex Harrow",
+			"giver": "Wanted Board",
+			"description": "Vex Harrow, leader of the Cinder Rats. Theft of Watch property, trafficking in drone salvage, assault. Last seen in the Workers' Block office. Dead or alive: the Watch isn't fussy.",
+			"prerequisite": "whos_buying",
+			"level": 9,
+			"xp_kills": 15,
+			"quest_type": "side",
+			"poi": "workers_block",
+			"objective": {
+				"type": "kill",
+				"target": "cinder_vex",
+				"count": 1,
+				"objective_label": "Vex Harrow brought to justice"
+			},
+			"rewards": {
+				"xp": 1350.0,
+				"credits": 400,
+				"item": {
+					"item_name": "Vex's Smoke-Stained Coat",
+					"rarity": "reclaimed",
+					"slot_type": "chestplate",
+					"gear_id": "scrap_plate_vest",
+					"power": 0.0,
+					"precision": 4.0,
+					"vitality": 6.0,
+					"synapse": 0.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: Vex Harrow."
+				],
+				"in_progress": [
+					"Bounty open: Vex Harrow."
+				],
+				"ready": [
+					"Bounty claimed."
+				]
+			}
 		}
 	]
 }

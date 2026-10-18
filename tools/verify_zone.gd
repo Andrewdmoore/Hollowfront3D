@@ -125,7 +125,7 @@ func _run() -> void:
 	_check(supply_guns >= 4, "Supply Camp has the 4 Gun Drones 'Hold the Line' asks for (%d)" % supply_guns)
 	var levels := {}
 	var level_ok := true
-	for sp: EnemySpawnPoint in enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint):
+	for sp: EnemySpawnPoint in enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not _faction_camp(n)):
 		var base := int(EnemyTypes.get_enemy_data(sp.enemy_type).get("level", 1))
 		var bonus := sp.level_override - base
 		var dist := MapMarkers.flat(sp.position).length()
@@ -147,7 +147,7 @@ func _run() -> void:
 	_check(spawned > 0 and on_marker == spawned, "zone drones spawned on their markers at the camp level (%d/%d)" % [on_marker, spawned])
 	# (the cavern's Brood camps are checked by verify_cave.gd)
 	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n) \
-			and not String(n.name).begins_with("Brood_") and not String(n.name).begins_with("Wild_"))
+			and not String(n.name).begins_with("Brood_") and not String(n.name).begins_with("Wild_") and not _faction_camp(n))
 	var clash := false
 	for s: EnemySpawnPoint in starters:
 		clash = clash or s.enemy_type != "sentry_drone"
@@ -530,6 +530,13 @@ func _length(path: PackedVector3Array) -> float:
 	for i in range(1, path.size()):
 		total += path[i].distance_to(path[i - 1])
 	return total
+
+
+## The Cinder Rats' camps and patrols and the named / rare spawns (fixed levels by area, in and around the buildings:
+## tools/verify_faction.gd checks them), not drone camps.
+func _faction_camp(n: Node) -> bool:
+	var s := String(n.name)
+	return s.begins_with("Rats_") or s.begins_with("Roam_") or s.begins_with("Special_")
 
 
 func _check(cond: bool, what: String) -> void:

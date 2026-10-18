@@ -21,12 +21,20 @@ extends Node3D
 ##  9. The Underdeep cave (Perimeter's Edge): one interior area (Interior_Cave, a box per rock shell) counts as indoors
 ##     (no ash, no wind), the sky light fades (DayNightCycle.ambient_scale), the haze thins, the cave ambience takes
 ##     over from the station hum, and the mine's dying work lamps stutter.
+## 10. The Ashen Reaches buildings (Workers' Block, Pump Station and its hidden room, Relay Station, Quarantine Clinic)
+##     and the secret canyon cave: an interior area each (ZONE_INTERIORS, a box from the walls mesh) counts as indoors
+##     -- no ash, no wind -- and the ruin ambience (creaks, drips, settling metal) takes over from the station hum.
 
 const AUDIO_WIND := "res://assets/audio/ambient/wind_outside.ogg"
 const AUDIO_HUM := "res://assets/audio/ambient/station_hum.ogg"
 const AUDIO_CAMPFIRE := "res://assets/audio/ambient/campfire_crackle.ogg"
 const AUDIO_POOL := "res://assets/audio/ambient/pool_water.ogg"
 const AUDIO_CAVE := "res://assets/audio/ambient/cave_ambience.ogg"
+const AUDIO_RUIN := "res://assets/audio/ambient/ruin_interior.ogg"
+## The zone's enterable buildings and the canyon cave: [walls mesh, metres cut off the box top]. The Workers' Block
+## loses its parapet so standing on the roof is outdoors.
+const ZONE_INTERIORS := [["WorkersBlock_Walls", 1.0], ["PumpStation_Walls", 0.2], ["PumpStation_HiddenRoom_Walls", 0.0],
+	["RelayStation_Walls", 0.2], ["QuarantineClinic_Walls", 0.2], ["Terrain_SecretCave_Dome", 0.3]]
 
 ## Perimeter wall bounds (Godot XZ); ash is lighter inside them.
 const PERIMETER := Rect2(-31.0, -20.6, 61.6, 42.2)
@@ -96,6 +104,9 @@ var _cantina_fan: Node3D
 var cave_blend := 0.0                # 0 above ground .. 1 underground (smoothed)
 var _cave_count := 0
 var _cave_lamps: Array = []          # [light, base energy, Callable]
+var ruin_blend := 0.0                # 0 .. 1 inside a zone building / the canyon cave (smoothed)
+var _ruin_count := 0
+var _ruin_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -111,6 +122,7 @@ func _ready() -> void:
 	_build_pulses()
 	_build_cantina()
 	_build_cave()
+	_build_zone_interiors()
 	_build_audio()
 	if day_night:
 		day_night.time_of_day.connect(_on_time_of_day)
@@ -122,7 +134,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var indoor_target := 1.0 if _inside_count > 0 or _cave_count > 0 else 0.0
+	var indoor_target := 1.0 if _inside_count > 0 or _cave_count > 0 or _ruin_count > 0 else 0.0
+	ruin_blend = move_toward(ruin_blend, 1.0 if _ruin_count > 0 else 0.0, delta / 0.8)
 	indoor_blend = move_toward(indoor_blend, indoor_target, delta / 0.8)
 	dusk = lerpf(dusk, _dusk_target, 1.0 - exp(-delta * 0.5))
 	gust = 1.05 + 0.3 * _gust_noise.get_noise_1d(_t)
@@ -157,7 +170,8 @@ func _process(delta: float) -> void:
 	if _wind_player:
 		var exposed := clampf((_player.global_position.y - 2.0) / 10.0, 0.0, 1.0) * 3.0 if _player else 0.0
 		_wind_player.volume_db = linear_to_db(maxf((1.0 - indoor_blend) * gust, 0.001)) - 6.0 + 3.0 * dusk + exposed
-		_hum_player.volume_db = linear_to_db(maxf(indoor_blend * (1.0 - cave_blend), 0.001)) - 10.0
+		_hum_player.volume_db = linear_to_db(maxf(indoor_blend * (1.0 - cave_blend) * (1.0 - ruin_blend), 0.001)) - 10.0
+		_ruin_player.volume_db = linear_to_db(maxf(ruin_blend * (1.0 - cave_blend), 0.001)) - 8.0
 		_cave_player.volume_db = linear_to_db(maxf(cave_blend, 0.001)) - 6.0
 
 
@@ -657,6 +671,50 @@ func _on_cave_exited(body: Node3D) -> void:
 		_cave_count = maxi(_cave_count - 1, 0)
 
 
+# ------------------------------------------------------------------ 10. the zone's buildings
+
+func _build_zone_interiors() -> void:
+	for entry in ZONE_INTERIORS:
+		var mi := _find_mesh(String(entry[0]))
+		if mi == null:
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		var size := Vector3(box.size.x - 0.8, box.size.y - float(entry[1]), box.size.z - 0.8)
+		var area := Area3D.new()
+		area.name = "Interior_Zone_" + String(entry[0]).trim_suffix("_Walls").trim_prefix("Terrain_")
+		area.monitorable = false
+		area.collision_mask = 2  # the player's own layer (test_player_3d.gd PLAYER_LAYER)
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		area.add_child(cs)
+		add_child(area)
+		area.global_position = box.position + Vector3(box.size.x * 0.5, size.y * 0.5, box.size.z * 0.5)
+		area.body_entered.connect(_on_ruin_entered)
+		area.body_exited.connect(_on_ruin_exited)
+		var col := GPUParticlesCollisionBox3D.new()
+		col.name = "AshBlock_" + area.name.trim_prefix("Interior_")
+		col.size = size
+		add_child(col)
+		col.global_position = area.global_position
+
+
+func _on_ruin_entered(body: Node3D) -> void:
+	if body == _player:
+		_ruin_count += 1
+
+
+func _on_ruin_exited(body: Node3D) -> void:
+	if body == _player:
+		_ruin_count = maxi(_ruin_count - 1, 0)
+
+
+## Inside a building / the cave / a zone ruin (the areas count the player in)?
+func is_indoors() -> bool:
+	return _inside_count > 0 or _cave_count > 0 or _ruin_count > 0
+
+
 # ------------------------------------------------------------------ 6. audio
 
 func _build_audio() -> void:
@@ -673,6 +731,9 @@ func _build_audio() -> void:
 	_cave_player = AudioStreamPlayer.new()
 	_cave_player.name = "CaveAmbience"
 	audio.add_child(_cave_player)
+	_ruin_player = AudioStreamPlayer.new()
+	_ruin_player.name = "RuinInterior"
+	audio.add_child(_ruin_player)
 	var crackle := AudioStreamPlayer3D.new()
 	crackle.name = "CampfireCrackle"
 	crackle.unit_size = 3.0
@@ -690,7 +751,7 @@ func _build_audio() -> void:
 	if pool:
 		water.global_position = pool.global_position
 	for pair in [[_wind_player, AUDIO_WIND], [_hum_player, AUDIO_HUM], [crackle, AUDIO_CAMPFIRE], [water, AUDIO_POOL],
-			[_cave_player, AUDIO_CAVE]]:
+			[_cave_player, AUDIO_CAVE], [_ruin_player, AUDIO_RUIN]]:
 		var stream := _load_loop(pair[1])
 		if stream == null:
 			missing.append(String(pair[1]).trim_prefix("res://"))

@@ -1,7 +1,8 @@
 class_name MapMarkers
 extends RefCounted
 ## Shared data for the minimap and the zone map: the map image and the world area it covers, plus what to mark on it,
-## gathered from the running scene -- points of interest (QuestTrigger3Ds with a display_name), quest objectives
+## gathered from the running scene -- points of interest (QuestTrigger3Ds with a display_name), discovered locations
+## (DiscoveryTrigger3Ds: what the zone map reveals), quest objectives
 ## (QuestLog.get_objective_target(): the trigger a quest points at, or the giver once it's ready to turn in), drone
 ## camps, the player and the camera heading. Map space: X = world X (east), Y = world Z (south), so north is up.
 
@@ -53,6 +54,15 @@ static func pois(tree: SceneTree) -> Array[Dictionary]:
 			continue
 		out.append({"id": String(t.get("location_id")), "name": String(t.get("display_name")),
 				"pos": (t as Node3D).global_position})
+	return out
+
+
+## [{key, name, pos, discovered}] for every DiscoveryTrigger3D (the zone map names only the discovered ones).
+static func discoveries(tree: SceneTree) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t in tree.get_nodes_in_group(&"discovery"):
+		out.append({"key": String(t.get("key")), "name": String(t.call("display_name")), "pos": (t as Node3D).global_position,
+				"discovered": bool(t.call("is_discovered"))})
 	return out
 
 

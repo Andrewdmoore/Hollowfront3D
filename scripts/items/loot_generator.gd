@@ -234,13 +234,19 @@ static func max_rarity_from(enemy_data: Dictionary) -> Item.Rarity:
 	return Item.rarity_from(enemy_data.get("max_loot_rarity", GearCatalog.stat_budget().get("drop_cap", "reclaimed")))
 
 
-## What one kill of `enemy_type` at `level` leaves behind: {"credits": int, "items": Array[Item]}.
+## What one kill of `enemy_type` at `level` leaves behind: {"credits": int, "items": Array[Item]}. The random gear
+## drop's chance is the type's gear_chance (default DROP_CHANCE); a type with guaranteed_gear (a tier id) always drops
+## one piece of that tier or the next one up (capped by max_loot_rarity) instead.
 static func roll(enemy_type: String, level: int) -> Dictionary:
 	var data := EnemyTypes.get_enemy_data(enemy_type)
 	var items: Array[Item] = []
 	for entry: Dictionary in data.get("loot_table", []):
 		if randf() < float(entry.get("chance", 0.0)):
 			items.append(Item.from_dict(entry))
-	if randf() < DROP_CHANCE:
+	if data.has("guaranteed_gear"):        # bosses / rare elites: one piece of at least that tier, always
+		var lo := Item.rarity_from(data.guaranteed_gear)
+		var top := max_rarity_from(data)
+		items.append(generate_item(level, randi_range(lo, maxi(lo, mini(top, lo + 1))), "", "", top))
+	elif randf() < float(data.get("gear_chance", DROP_CHANCE)):
 		items.append(generate_item(level, -1, "", "", max_rarity_from(data)))
 	return {"credits": randi_range(int(data.get("credit_reward_min", 0)), int(data.get("credit_reward_max", 0))), "items": items}

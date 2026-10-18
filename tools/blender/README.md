@@ -47,9 +47,20 @@ godot --headless --path . -s res://tools/build_outpost_test.gd    (the test scen
 godot --path . -s res://tools/render_zone_map.gd                  (the minimap / zone map image; windowed)
 godot --headless --path . --import
 godot --headless --path . -s res://tools/verify_zone.gd
+godot --headless --path . -s res://tools/verify_discovery.gd      (Discovery_ triggers, the map reveal, building interiors)
+godot --headless --path . -s res://tools/verify_collectibles.gd   (Ash Echoes, caches, verses, easter eggs, the journal)
+godot --headless --path . -s res://tools/verify_faction.gd        (the Cinder Rats, Vex Harrow, Ashjaw, the quest chain)
 godot --path . --resolution 1920x1080 -s res://tools/zone_buildings_render.gd   (the aerial and each building and the cave,
                                                                     inside and out: assets/renders/zone_buildings/)
 ```
+
+The markers come alive in `build_outpost_test.gd`: `LooterSpawn_WB_n` / `LooterSpawn_PS_n` become Cinder Rat camps
+(`LOOTER_CAMPS`, one entry per marker in order), `BossSpawn_Vex` and `RareSpawn_1` the named spawns
+(`SPECIAL_SPAWNS`), `Discovery_<Key>` a discovery trigger (the key must be in `data/secrets.json` `discoveries`),
+`EchoLog_n` / `Cache_n` / `KassiusVerse_n` inspectables (Ash Echo n is `secrets.json` `echoes[n - 1]`), and the
+egg meshes and Vex's desk are named in `EGGS` / `LEDGER_MESH`. Adding a marker means adding its entry there too.
+The building walls (`*_Walls`) and `Terrain_SecretCave_Dome` also give the indoor areas (`atmosphere.gd`
+`ZONE_INTERIORS`): renaming one needs the same change there.
 
 After editing the outpost terrain, re-export both outpost GLBs first: the zone's roads drape over its `Terrain_Ground`.
 

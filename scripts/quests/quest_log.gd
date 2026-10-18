@@ -20,6 +20,8 @@ signal equipment_changed
 signal progress_reset
 ## Short on-screen messages ("Quest accepted: ...", story lines) for the HUD feed.
 signal notify(text: String, kind: String)
+## A named location was discovered for the first time (Secrets.discover): the zone map reveals it.
+signal discovered(key: String)
 
 const STATE_NOT_STARTED := 0
 const STATE_ACTIVE := 1
@@ -236,7 +238,8 @@ func abandon(quest_id: String) -> void:
 	_queue_save()
 
 
-## An enemy of `enemy_type` died. "*_drone" kills also count for "any_drone" targets (2D enemy.gd did this).
+## An enemy of `enemy_type` died. "*_drone" kills also count for "any_drone" targets (2D enemy.gd did this), and
+## "cinder_*" kills (the Cinder Rats, Vex included) for "any_cinder_rat".
 func record_kill(enemy_type: String) -> void:
 	for quest_id in QuestData.get_quest_ids():
 		if get_state(quest_id) != STATE_ACTIVE:
@@ -246,7 +249,8 @@ func record_kill(enemy_type: String) -> void:
 		var target := String(objective.get("target", ""))
 		if obj_type != "kill" and obj_type != "kill_collect":
 			continue
-		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")):
+		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")) \
+				and not (target == "any_cinder_rat" and enemy_type.begins_with("cinder_")):
 			continue
 		var required := int(objective.get("count", 1))
 		var progress := mini(get_progress(quest_id) + 1, required)

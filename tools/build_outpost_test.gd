@@ -1,7 +1,10 @@
 extends SceneTree
 ## Builds res://scenes/test/outpost_test.tscn (environment, outpost + terrain, the Ashen Reaches zone around them, lamps,
 ## player, NPCs, dialogue UI, atmosphere effects, quest HUD / journal, zone point-of-interest triggers and quest
-## pickups, navigation mesh, drone camps and wild mobs, combat HUD, minimap and zone map, spellbook, bags and loot window).
+## pickups, navigation mesh, drone camps and wild mobs, the Cinder Rats (camps in the Workers' Block and Pump Station,
+## roaming patrols, Vex Harrow), the canyon cave's rare elite, discovery triggers, the secrets you inspect (Ash Echoes,
+## caches, Kassius' verses, easter eggs, Vex's ledger), combat HUD, minimap and zone map, spellbook, bags, loot window
+## and the collections journal).
 ## The player scene (test_player_3d.tscn) is maintained by hand and only instanced here; _build_player() is the
 ## original capsule prototype and is no longer called.
 ## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
@@ -42,6 +45,34 @@ const ZONE_CAMPS := {
 	"Foundry": [["heavy_drone", 1, 0.0], ["gun_drone", 2, 3.0], ["sentry_drone", 2, 3.0], ["gun_drone", 1, 0.0]],
 	"SensorArray": [["gun_drone", 1, 0.0], ["gun_drone", 2, 3.0], ["gun_drone", 1, 0.0], ["gun_drone", 1, 0.0]],
 }
+## Cinder Rat camps at the buildings' LooterSpawn_<area>_<n> empties: area -> one [enemy_type, count, scatter radius,
+## level] per marker (the Workers' Block levels 5-7, the Pump Station 6-8: the indoor Rats don't get distance levels).
+## Indoor spawn points sit just above their floor (the drop ray must start under the floor above).
+const LOOTER_CAMPS := {
+	"WB": [["cinder_scavenger", 2, 1.5, 5], ["cinder_gunner", 1, 0.0, 5], ["cinder_torchman", 1, 0.0, 6],
+		["cinder_gunner", 1, 0.0, 6], ["cinder_bruiser", 1, 0.0, 7]],
+	"PS": [["cinder_scavenger", 2, 1.5, 6], ["cinder_gunner", 2, 1.5, 7], ["cinder_torchman", 1, 0.0, 7],
+		["cinder_bruiser", 1, 0.0, 8]],
+}
+## Roaming Cinder Rat groups: [name, [[enemy_type, count, level], ...], patrol route (world X / Z; dropped onto the
+## ground at runtime)]. Each member type is a spawn point at the route's first point walking the same route.
+## Near the station (between the Worker Camp and the Supply Camp road) levels 3-4; out west between the Relay Station
+## and the Quarantine Clinic 8-9.
+const ROAMING_RATS := [
+	["Roam_EastRoad", [["cinder_scavenger", 2, 3], ["cinder_gunner", 1, 4]],
+		[Vector2(92, 50), Vector2(118, 40), Vector2(112, 20), Vector2(90, 28)]],
+	["Roam_WestFlats", [["cinder_scavenger", 2, 8], ["cinder_torchman", 1, 9]],
+		[Vector2(-122, -96), Vector2(-100, -122), Vector2(-88, -148), Vector2(-112, -124)]],
+]
+## Named and rare enemies at single markers: [marker, enemy_type, level, respawn seconds].
+const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 9, 600.0], ["RareSpawn_1", "ashjaw", 9, 1800.0]]
+## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (the marker's number is
+## the index), and the easter eggs: [zone mesh, at (Godot), drop to the ground below at runtime].
+const INSPECT_MARKERS := {"EchoLog_": "echo", "Cache_": "cache", "KassiusVerse_": "verse"}
+const EGGS := [["PumpStation_Graffiti_NoCol", Vector3(105.43, 12.6, 144.6), true],
+	["Easter_SkeletonFisher", Vector3(89.53, 3.2, 147.86), false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
+## Vex's ledger: on his office desk (WorkersBlock_Office_Desk's top).
+const LEDGER_MESH := "WorkersBlock_Office_Desk"
 ## Camps further than LEVEL_START metres from the station centre gain a level per LEVEL_STEP metres (Supply Camp,
 ## Foundry and Mining Rig +1, Sensor Array +2).
 const LEVEL_START := 40.0
@@ -288,6 +319,32 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		pick.set("collect_type", c[0])
 		pick.set("display_name", c[1])
 
+	# discovery triggers (a Discovery_<key> empty per named location: "Discovered: <name>", XP, the zone map)
+	for m: Node3D in zone.find_children("Discovery_*", "Node3D", false, false):
+		var dt := Area3D.new()
+		dt.name = String(m.name)
+		dt.set_script(load("res://scripts/world/discovery_trigger_3d.gd"))
+		dt.position = m.position + Vector3.UP * 1.0
+		_own(dt, quest_world, root)
+		dt.set("key", String(m.name).trim_prefix("Discovery_"))
+		var key := String(m.name).trim_prefix("Discovery_")
+		dt.set("radius", 6.0 if key == "CanyonCave" else 9.0 if key in ["Cavern", "UnderdeepEntrance"] else 14.0)
+	# secrets you press F on: Ash Echo datapads, caches, Kassius' verses, the easter eggs, Vex's ledger
+	var secrets := Node3D.new()
+	secrets.name = "Secrets"
+	_own(secrets, quest_world, root)
+	for m: Node3D in zone.find_children("*", "Node3D", false, false):
+		for prefix in INSPECT_MARKERS:
+			var idx := String(m.name).trim_prefix(prefix)
+			if String(m.name).begins_with(prefix) and idx.is_valid_int():
+				_inspectable(secrets, root, String(m.name), INSPECT_MARKERS[prefix], int(idx), "", m.position)
+	for egg in EGGS:
+		var e := _inspectable(secrets, root, "Egg_" + String(egg[0]).trim_suffix("_NoCol"), "egg", 0, egg[0], egg[1])
+		e.set("snap_to_ground", egg[2])
+	var desk := zone.get_node(LEDGER_MESH) as MeshInstance3D
+	var top := desk.transform * desk.get_aabb()
+	_inspectable(secrets, root, "VexLedger", "ledger", 0, "", Vector3(top.get_center().x, top.end.y, top.get_center().z))
+
 	# breakable walls (a cracked *_Breakable panel in the zone model: F kicks it in, scripts/world/breakable_wall.gd)
 	for wall: MeshInstance3D in zone.find_children("*_Breakable", "MeshInstance3D", true, false):
 		var bw := Node3D.new()
@@ -349,6 +406,30 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		sp.set("count", slot[1])
 		sp.set("radius", slot[2])
 		sp.set("level_override", _camp_level(slot[0], marker.position))
+	# the Cinder Rats: building camps, roaming patrols; Vex Harrow and the canyon cave's rare elite
+	for area in LOOTER_CAMPS:
+		var slots: Array = LOOTER_CAMPS[area]
+		for i in slots.size():
+			var marker := zone.get_node("LooterSpawn_%s_%d" % [area, i + 1]) as Node3D
+			var slot: Array = slots[i]
+			var sp := _spawn_point(enemies, root, "Rats_%s_%d_%s" % [area, i + 1, String(slot[0]).trim_prefix("cinder_").capitalize()],
+				marker.position + Vector3.UP * 0.5, slot[0], slot[1], slot[2], slot[3])
+			sp.set("respawn_time", 90.0)
+	for group: Array in ROAMING_RATS:
+		var route: Array[Vector3] = []
+		for xz: Vector2 in group[2]:
+			route.append(Vector3(xz.x, 40.0, xz.y))
+		for member: Array in group[1]:
+			var sp := _spawn_point(enemies, root, "%s_%s" % [group[0], String(member[0]).trim_prefix("cinder_").capitalize()],
+				route[0], member[0], member[1], 2.0, member[2])
+			sp.set("patrol_points", route)
+			sp.set("respawn_time", 120.0)
+	for special: Array in SPECIAL_SPAWNS:
+		var marker := zone.get_node(String(special[0])) as Node3D
+		var sp := _spawn_point(enemies, root, "Special_" + String(special[1]).capitalize().replace(" ", ""),
+			marker.position + Vector3.UP * 0.5, special[1], 1, 0.0, special[2])
+		sp.set("respawn_time", special[3])
+		sp.set("wander_radius", 0.5)
 	for w: Dictionary in mobs.get("wild", []):
 		var c: Array = w["position"]
 		var sp := Node3D.new()
@@ -394,7 +475,38 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	loot.name = "LootWindow"
 	loot.set_script(load("res://scripts/ui/loot_window.gd"))
 	_own(loot, root, root)
+	# --- collections journal (J): Ash Echoes, Kassius' verses, caches, discoveries
+	var collections := CanvasLayer.new()
+	collections.name = "Collections"
+	collections.set_script(load("res://scripts/ui/collections_panel.gd"))
+	_own(collections, root, root)
 	return root
+
+
+func _spawn_point(parent: Node, root: Node, sp_name: String, pos: Vector3, type: String, count: int, radius: float,
+		level: int) -> Node3D:
+	var sp := Node3D.new()
+	sp.name = sp_name
+	sp.set_script(load("res://scripts/combat/enemy_spawn_point.gd"))
+	sp.position = pos
+	_own(sp, parent, root)
+	sp.set("enemy_type", type)
+	sp.set("count", count)
+	sp.set("radius", radius)
+	sp.set("level_override", level)
+	return sp
+
+
+func _inspectable(parent: Node, root: Node, node_name: String, kind: String, index: int, key: String, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = node_name
+	n.set_script(load("res://scripts/world/inspectable.gd"))
+	n.position = pos
+	_own(n, parent, root)
+	n.set("kind", kind)
+	n.set("index", index)
+	n.set("key", key)
+	return n
 
 
 ## The enemy type's level, plus one per LEVEL_STEP metres beyond LEVEL_START from the station centre.

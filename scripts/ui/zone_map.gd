@@ -1,7 +1,7 @@
 class_name ZoneMap
 extends CanvasLayer
 ## Full zone map, toggled with M ("toggle_map"; Esc closes): the whole Ashen Reaches map image with the station and
-## every point of interest named, drone camps with their level, the player arrow and tracked quest objectives
+## every location the player has discovered named (DiscoveryTrigger3D; the rest stay unmarked until found), drone camps with their level, the player arrow and tracked quest objectives
 ## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend.
 
 const MAX_SIZE := 900.0
@@ -99,7 +99,7 @@ func _draw_view() -> void:
 	var st := world_to_screen(Vector3.ZERO)
 	_view.draw_colored_polygon(MapMarkers.diamond(st, 9.0), MapMarkers.COL_STATION)
 	_text(font, st + Vector2(-80.0, -14.0), "Ashfall Station", 18, MapMarkers.COL_STATION, 160.0, HORIZONTAL_ALIGNMENT_CENTER)
-	for poi in MapMarkers.pois(get_tree()):
+	for poi in revealed():
 		var sp := world_to_screen(poi["pos"])
 		_view.draw_colored_polygon(MapMarkers.diamond(sp, 8.0), Color(0, 0, 0, 0.8))
 		_view.draw_colored_polygon(MapMarkers.diamond(sp, 6.0), MapMarkers.COL_POI)
@@ -134,6 +134,19 @@ func _draw_view() -> void:
 		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
 		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_text(font, Vector2(r.end.x - 200.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## The named places the map shows: the discovered locations (in a scene without discovery triggers, every point of
+## interest, as before).
+func revealed() -> Array[Dictionary]:
+	var found := MapMarkers.discoveries(get_tree())
+	if found.is_empty():
+		return MapMarkers.pois(get_tree())
+	var out: Array[Dictionary] = []
+	for d in found:
+		if d["discovered"]:
+			out.append(d)
+	return out
 
 
 ## Chunky gunmetal bezel (as the minimap's) with a recessed inner edge and rivets.
