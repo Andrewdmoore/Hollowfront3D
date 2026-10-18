@@ -7,7 +7,7 @@ own pipeline: `gear/README.md`.
 | .blend | Exports | Built by |
 |---|---|---|
 | `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m) | `ashfall_*.py`, `terrain_desert.py`, `last_light*.py`, `build_interiors.py` |
-| `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_export.py` |
+| `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
 
 ## Ashen Reaches build order
 
@@ -22,10 +22,16 @@ Run the zone's steps in this order, inside the zone .blend:
    sand pads, Kassius' rig on its floor (the build stops if that floor isn't flat), markers lifted onto pads (never the
    underground cave markers), and the boundary. It must run after any terrain change; otherwise props keep the old
    ground's heights.
-4. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
+4. `zone_buildings.py`: the four enterable buildings (Ashwright Workers' Block, Pump Station 3, Old Relay Station,
+   the Quarantine Clinic) with their interiors, dim lamps, markers (`POI_*`, `LooterSpawn_*`, `BossSpawn_Vex`,
+   `Secret_PumpRoom`) and the paths to them. It also builds the secret canyon cave (`Secret_CanyonCave`,
+   `RareSpawn_1`), the secrets (`EchoLog_1..12`, `Cache_1..6`, `KassiusVerse_1..5`), the easter eggs and a
+   `Discovery_<Name>` empty at every named location. It clears its own collections first, so it is re-runnable,
+   and it places the secrets on the points of interest step 3 just built.
+5. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
    (flat, extras, lights, no cameras).
 
-`zone_build.py` runs all four. It saves the .blend only if steps 1-3 all ran:
+`zone_build.py` runs all five. It saves the .blend only if steps 1-4 all ran:
 
 ```
 blender -b assets/models/zones/ashen_reaches.blend --python tools/blender/zone_build.py
@@ -41,6 +47,8 @@ godot --headless --path . -s res://tools/build_outpost_test.gd    (the test scen
 godot --path . -s res://tools/render_zone_map.gd                  (the minimap / zone map image; windowed)
 godot --headless --path . --import
 godot --headless --path . -s res://tools/verify_zone.gd
+godot --path . --resolution 1920x1080 -s res://tools/zone_buildings_render.gd   (the aerial and each building and the cave,
+                                                                    inside and out: assets/renders/zone_buildings/)
 ```
 
 After editing the outpost terrain, re-export both outpost GLBs first: the zone's roads drape over its `Terrain_Ground`.
@@ -57,3 +65,24 @@ Kassius' rig used to sit at `ground_min()` where the kassius road ends inside th
 damps the canyon cut by 90% there, so the floor under the rig ran from -6 m to +0.6 m, and the rig sank about 4 m.
 `verify_zone.gd` now checks that the floor round its pad is level, that the pad and hull stand on it, and that there is
 a walkway on the navmesh all round.
+
+## Buildings: rules that keep them walkable
+
+Walkable here means for the 1.8 m player and for the navmesh (agent radius 0.75 m, height 1.75 m, climb 0.5 m), as
+`verify_zone.gd` checks. These rules came out of making that check pass:
+
+- **Doorways and passages:** doorways are 2.2-2.6 m wide and 2.6 m tall. Walkways round obstacles are at least
+  about 2.2 m wide, because the navmesh needs twice its radius plus a cell. A door leaf swung into a passage, or a
+  heap of loot, closes it.
+- **Stairs and climbs:** stairs are 3.3 m wide ramps under 30 degrees, with no floor slab over the ramp. The navmesh
+  split where a slab overhung it. A crate climb uses steps under 0.4 m (one jump each) and a top crate as wide as the
+  gap it leads through.
+- **Walls:** walls are boxes cut at every opening edge (a window over a door is fine). Neighbouring strips overlap
+  by 1 cm and alternate 2 mm in thickness, so no two boxes share a face.
+- **Foundations:** each building's sand pad is cut away inside its footprint. A shallow concrete plinth covers the
+  pad's ragged cut edge round the walls (no slot to fall into by a door), and the walls reach down into the terrain,
+  so there is no hollow under the floor.
+- **Lamps:** interior lamps are named `Light_<Place>_Interior_<What>`, so the day / night controller leaves them on.
+- **Collision:** datapads and verse plates have no collision. Caches do.
+- **Breakable walls:** a `*_Breakable` mesh gets a `BreakableWall` in the test scene
+  (`scripts/world/breakable_wall.gd`). F kicks it in.

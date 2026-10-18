@@ -24,6 +24,11 @@ const POIS := {
 	# the Underdeep cave under Perimeter's Edge (markers on the cave floor; boxes stay underground)
 	"Cavern": ["brood_cavern", "Brood Cavern", [], Vector3(34, 11, 34), 1.0],
 	"UnderdeepEntrance": ["underdeep_entrance", "Sealed Tunnel", [], Vector3(9, 7, 9), 1.0, "The way is sealed."],
+	# the enterable buildings (tools/blender/zone_buildings.py; markers just inside their doors)
+	"WorkersBlock": ["workers_block", "Ashwright Workers' Block", [], Vector3(30, 20, 30), 2.0],
+	"PumpStation": ["pump_station", "Pump Station 3", [], Vector3(34, 22, 30), 7.0],
+	"RelayStation": ["relay_station", "Old Relay Station", [], Vector3(26, 16, 24), 2.0],
+	"QuarantineClinic": ["quarantine_clinic", "Quarantine Clinic", [], Vector3(30, 16, 26), 2.0, "Warning signs everywhere: QUARANTINE."],
 }
 ## Brood in the cavern (never on the surface): BroodSpawn_<n> marker -> [enemy_type, count, scatter radius].
 const CAVE_CAMPS := {1: ["skitter", 2, 1.5], 3: ["skitter", 2, 1.5], 6: ["spitter", 1, 0.0]}
@@ -282,6 +287,16 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		_own(pick, quest_world, root)
 		pick.set("collect_type", c[0])
 		pick.set("display_name", c[1])
+
+	# breakable walls (a cracked *_Breakable panel in the zone model: F kicks it in, scripts/world/breakable_wall.gd)
+	for wall: MeshInstance3D in zone.find_children("*_Breakable", "MeshInstance3D", true, false):
+		var bw := Node3D.new()
+		bw.name = "Breakable_" + String(wall.name).trim_suffix("_Breakable")
+		bw.set_script(load("res://scripts/world/breakable_wall.gd"))
+		var aabb := wall.transform * wall.get_aabb()          # (the zone sits at the origin, its meshes flat under it)
+		bw.position = Vector3(aabb.get_center().x, aabb.position.y, aabb.get_center().z)
+		_own(bw, quest_world, root)
+		bw.set("wall_path", bw.get_path_to(wall))
 
 	# --- combat: navigation mesh (tools/bake_navmesh.gd), drone camps, combat HUD
 	var nav := NavigationRegion3D.new()

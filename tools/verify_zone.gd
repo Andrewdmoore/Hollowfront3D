@@ -6,12 +6,15 @@ extends SceneTree
 ## overlap with the starter camps), the wild mobs (off the roads and away from the campfire / worker camp, denser and
 ## tougher further out, camps and roamers), Kassius' signal rig standing on its canyon floor (a level floor round its
 ## deck pad, the pad and the hull on top of it -- not sunk -- and a walkway all round it on the navmesh, reachable from
-## the gate), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
+## the gate), the four enterable buildings and the secrets (markers, easter eggs, nav paths into every building and to
+## every secret, headroom, dim lights, the cracked wall), POI triggers + quest wiring (Mira's chain, Static, The Empty Bunk), minimap,
 ## zone map (M), and the zone-wide atmosphere (dust pool, smoke, beacon pulses).
 
 const SAVE := "user://test_runs/verify_zone/save.json"
 const GATE := Vector3(33.5, 0.05, 8.0)
 const CAMP_AREAS := {"SupplyCamp": 4, "MiningRig": 3, "Foundry": 4, "SensorArray": 4}
+## POI_ empties: 8 surface points of interest, the Underdeep's two, the four enterable buildings
+const POI_COUNT := 14
 
 var _ok := true
 var _scene: Node3D
@@ -47,8 +50,8 @@ func _run() -> void:
 	print("[zone] ---- model + collision")
 	_check(zone != null and zone.position == Vector3.ZERO, "Zone instanced at the station origin")
 	var pois := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("POI_"))
-	# 8 surface points of interest + the Underdeep cave's two (POI_Cavern, POI_UnderdeepEntrance; no quest triggers yet)
-	_check(pois.size() == 10, "10 POI_ empties (%d)" % pois.size())
+	# 8 surface points of interest, the Underdeep cave's two (POI_Cavern, POI_UnderdeepEntrance) and the four buildings
+	_check(pois.size() == POI_COUNT, "%d POI_ empties (%d)" % [POI_COUNT, pois.size()])
 	var grounded := 0
 	for poi: Node3D in pois:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(poi.position + Vector3.UP * 2.0, poi.position + Vector3.DOWN * 10.0, 1))
@@ -97,6 +100,7 @@ func _run() -> void:
 	_check(across.size() > 1 and MapMarkers.flat(across[across.size() - 1]).distance_to(MapMarkers.flat(b)) < 6.0, "path across the zone, Mining Rig -> Sensor Array (%.0f m)" % _length(across))
 
 	await _kassius_rig(zone, space, map, gate)
+	await _buildings_and_secrets(zone, space, map, gate)
 
 	print("[zone] ---- drone camps")
 	var enemies := _scene.get_node("Enemies")
@@ -211,13 +215,13 @@ func _run() -> void:
 
 	print("[zone] ---- POI triggers + quests")
 	var triggers := get_nodes_in_group(&"quest_location").filter(func(t: Node) -> bool: return not String(t.get("display_name")).is_empty())
-	_check(triggers.size() == 10, "a named trigger at every POI, the cave's two included (%d)" % triggers.size())
+	_check(triggers.size() == POI_COUNT, "a named trigger at every POI, the cave's two and the buildings included (%d)" % triggers.size())
 	var by_marker := 0
 	for t: QuestTrigger3D in triggers:
 		for poi: Node3D in pois:
 			if MapMarkers.flat(t.global_position).distance_to(MapMarkers.flat(poi.position)) < 0.5:
 				by_marker += 1
-	_check(by_marker == 10, "triggers sit on their POI_ empties (%d/10)" % by_marker)
+	_check(by_marker == POI_COUNT, "triggers sit on their POI_ empties (%d/%d)" % [by_marker, POI_COUNT])
 	_check(not _scene.has_node("QuestWorld/Trigger_frontier_far_edge"), "old x=130 frontier_far_edge trigger removed")
 	var minimap: Minimap = _scene.get_node("Minimap")
 	# Mira's chain
@@ -265,8 +269,8 @@ func _run() -> void:
 	var inside := 0
 	for poi in MapMarkers.pois(self):
 		inside += int(zmap.map_rect().has_point(zmap.world_to_screen(poi["pos"])))
-	_check(inside == 10 and zmap.map_rect().has_point(zmap.world_to_screen(_player.global_position)),
-		"all 10 POIs and the player fall on the map (%d/10)" % inside)
+	_check(inside == POI_COUNT and zmap.map_rect().has_point(zmap.world_to_screen(_player.global_position)),
+		"all %d POIs and the player fall on the map (%d)" % [POI_COUNT, inside])
 	_check(MapMarkers.camps(self).size() >= 7, "drone camps listed for the map (%d)" % MapMarkers.camps(self).size())
 	await _press(KEY_ESCAPE)
 	await process_frame
@@ -409,6 +413,105 @@ func _kassius_rig(zone: Node3D, space: PhysicsDirectSpaceState3D, map: RID, gate
 		else:
 			print("   no walkway at ", w, " (navmesh ", on, ")")
 	_check(around == 4, "a walkway round the rig on all four sides, reachable from the gate (%d/4)" % around)
+
+
+## The enterable buildings and the secrets (tools/blender/zone_buildings.py): every marker the design names, the easter
+## eggs, nav paths from the gate into every building (Vex's office upstairs, the Pump Station's hidden room, the
+## secret canyon cave) and to every secret within reach (an echo log, cache or verse you can walk up to: 2.4 m),
+## 1.8 m of headroom along those paths, dim interior lights, and the cracked wall that gives way.
+func _buildings_and_secrets(zone: Node3D, space: PhysicsDirectSpaceState3D, map: RID, gate: Vector3) -> void:
+	print("[zone] ---- buildings + secrets")
+	var want := ["POI_WorkersBlock", "POI_PumpStation", "POI_RelayStation", "POI_QuarantineClinic", "BossSpawn_Vex", "Secret_PumpRoom",
+		"Secret_CanyonCave", "RareSpawn_1", "Easter_LoneDrone"]
+	for i in range(1, 13):
+		want.append("EchoLog_%d" % i)
+	for i in range(1, 7):
+		want.append("Cache_%d" % i)
+	for i in range(1, 6):
+		want.append("KassiusVerse_%d" % i)
+	var looters := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("LooterSpawn_"))
+	var missing := want.filter(func(n: String) -> bool: return not zone.has_node(n))
+	_check(missing.is_empty() and looters.filter(func(n: Node) -> bool: return String(n.name).begins_with("LooterSpawn_WB_")).size() >= 4
+		and looters.filter(func(n: Node) -> bool: return String(n.name).begins_with("LooterSpawn_PS_")).size() >= 3,
+		"the buildings' markers, 12 echo logs, 6 caches, 5 Kassius verses, the secret cave and its rare spawn (missing %s; %d looter spawns)" % [missing, looters.size()])
+	var named := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("POI_")).map(func(n: Node) -> String: return String(n.name).trim_prefix("POI_"))
+	var no_disc := named.filter(func(k: String) -> bool: return not zone.has_node("Discovery_" + k))
+	_check(no_disc.is_empty() and zone.has_node("Discovery_CanyonCave"), "a Discovery_ trigger empty at every named location (%d; missing %s)" % [
+		zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Discovery_")).size(), no_disc])
+	var eggs := ["PumpStation_Graffiti_NoCol", "Easter_SkeletonFisher", "Easter_SkeletonFisher_FishingRod", "DryReservoir_Walls",
+		"Easter_LoneDrone_Body", "WorkersBlock_CrackedWall_Breakable", "Terrain_SecretCave_Dome", "SecretCave_CollapsedRock"]
+	_check(eggs.all(func(n: String) -> bool: return zone.has_node(n)), "easter eggs: TANK WRAITH graffiti, the skeleton fisher at the dry reservoir, the lone drone %s" % [
+		eggs.filter(func(n: String) -> bool: return not zone.has_node(n))])
+	# walkable: nav paths from the gate, arriving where the marker is (secrets: within reach)
+	var bad := PackedStringArray()
+	var low := PackedStringArray()
+	var targets := ["BossSpawn_Vex", "Secret_PumpRoom", "Secret_CanyonCave", "RareSpawn_1"] + looters.map(func(n: Node) -> String: return String(n.name))
+	var secrets := want.filter(func(n: String) -> bool: return n.begins_with(("EchoLog_")) or n.begins_with("Cache_") or n.begins_with("KassiusVerse_"))
+	for n: String in targets + secrets:
+		if n == "Cache_1":
+			continue                        # (behind the cracked wall: below)
+		var p := (zone.get_node(n) as Node3D).position
+		var reach := 2.4 if n in secrets else 1.5
+		var path := _reach_path(map, gate, p, reach)
+		if path.is_empty():
+			bad.append("%s at %s" % [n, p])
+			continue
+		# headroom: the last 30 m of the path (the building / cave part) under 1.85 m of free space
+		var walked := 0.0
+		for i in range(path.size() - 1, 0, -1):
+			var seg := path[i - 1].distance_to(path[i])
+			for k in int(seg / 0.5) + 1:
+				var q := path[i].lerp(path[i - 1], minf(1.0, k * 0.5 / maxf(seg, 0.001)))
+				# (navmesh points ride ~0.35 m over the floor: free to q + 1.5 is 1.85 m over the floor)
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 0.1, q + Vector3.UP * 1.5, 1)).is_empty():
+					low.append("%s at %s" % [n, q])
+					break
+			walked += seg
+			if walked > 30.0 or low.size() > 0 and low[-1].begins_with(n):
+				break
+	_check(bad.is_empty(), "nav paths from the gate into every building (Vex's office upstairs, the hidden pump room, the secret cave) and to every secret (%d targets; %s)" % [
+		targets.size() + secrets.size() - 1, bad])
+	_check(low.is_empty(), "1.8 m of headroom along every one of those paths (%s)" % [low.slice(0, 4)])
+	# dim interior light: a few low lamps in every building
+	var dim := {}
+	for n in zone.get_children():
+		var s := String(n.name)
+		for b in ["WorkersBlock", "PumpStation", "RelayStation", "QuarantineClinic"]:
+			if n is OmniLight3D and s.begins_with("Light_" + b):
+				dim[b] = (dim.get(b, []) as Array) + [(n as OmniLight3D).light_energy]
+	_check(dim.size() == 4 and dim.values().all(func(e: Array) -> bool: return e.size() >= 2 and e.max() < 1.5),
+		"every building is lit, dimly (lamp energies %s)" % [dim])
+	# the cracked wall: it blocks the closet, F kicks it in, then the way to Cache_1 is open
+	var bw := _scene.find_child("Breakable_WorkersBlock_CrackedWall", true, false) as BreakableWall
+	var wall := zone.get_node_or_null("WorkersBlock_CrackedWall_Breakable") as MeshInstance3D
+	var cache_p := (zone.get_node("Cache_1") as Node3D).position + Vector3.UP * 0.9      # (over the lockbox: the ray ends in the closet)
+	var outside := Vector3.ZERO
+	if wall:
+		var c := (wall.global_transform * wall.get_aabb()).get_center()
+		outside = Vector3(c.x, cache_p.y, c.z) + (Vector3(c.x, 0, c.z) - Vector3(cache_p.x, 0, cache_p.z)).normalized() * 1.5
+	var blocked_before := wall != null and not space.intersect_ray(PhysicsRayQueryParameters3D.create(outside, cache_p, 1)).is_empty()
+	if bw:
+		bw.interact()
+	for i in 3:
+		await physics_frame
+	var open_after := wall != null and space.intersect_ray(PhysicsRayQueryParameters3D.create(outside, cache_p, 1)).is_empty()
+	_check(bw != null and blocked_before and open_after and not wall.visible,
+		"the cracked wall hides Cache_1 (blocked %s) and gives way when kicked (open %s)" % [blocked_before, open_after])
+
+## A nav path from `from` to somewhere you can stand within `reach` (flat) of `p`, at its own height (not the floor
+## above or below): the navmesh round p sampled in rings, so a marker beside a rack or behind a vent still counts.
+## Empty if there is none.
+func _reach_path(map: RID, from: Vector3, p: Vector3, reach: float) -> PackedVector3Array:
+	for r in [0.0, 0.7, 1.2, 1.8, reach]:
+		for k in (1 if r == 0.0 else 12):
+			var q: Vector3 = p + Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * float(r) + Vector3.UP * 0.3
+			var c := NavigationServer3D.map_get_closest_point(map, q)
+			if absf(c.y - p.y) > 0.8 or MapMarkers.flat(c).distance_to(MapMarkers.flat(p)) > reach:
+				continue
+			var path := _path(map, from, c)
+			if path.size() > 1 and path[path.size() - 1].distance_to(c) < 0.5:
+				return path
+	return PackedVector3Array()
 
 
 func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:

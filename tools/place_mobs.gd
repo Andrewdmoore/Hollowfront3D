@@ -22,7 +22,10 @@ const AREA := 285.0                 # candidates within +-AREA (the zone boundar
 const GRID := 14.0                  # candidate grid step (jittered)
 const WILD_MIN := 105.0             # no wild spawns closer to the station centre
 const ROAD_MARGIN := 4.0
-const SAFE_SPOTS := [[Vector2(47, 19), 45.0], [Vector2(78, 72), 45.0]]     # gate campfire, worker camp
+## gate campfire, worker camp; the four enterable buildings and the secret canyon cave (tools/blender/zone_buildings.py:
+## their looters, Vex and the rare elite have their own markers)
+const SAFE_SPOTS := [[Vector2(47, 19), 45.0], [Vector2(78, 72), 45.0], [Vector2(36, -140), 26.0], [Vector2(106, 160), 30.0],
+	[Vector2(-140, -70), 22.0], [Vector2(-72, -178), 26.0], [Vector2(-231, 143), 16.0]]
 const CAMP_CLEARANCE := 38.0
 ## Starter camps stay between these distances from the station centre: clear of the station wall (corners ~55 m
 ## out), and close enough to keep level 1 (no distance bonus, build_outpost_test.gd _camp_level()).
@@ -38,6 +41,10 @@ const ROADS := [
 	[Vector2(-120, -13), Vector2(-150, 40), Vector2(-180, 95), Vector2(-200, 116), Vector2(-210, 128)],  # south-west, Kassius
 	[Vector2(72, 10), Vector2(76, 40), Vector2(78, 64)],                                          # spur, worker camp
 	[Vector2(118, 10), Vector2(134, -22), Vector2(149, -52)],                                     # spur, Foundry
+	[Vector2(-11, -118), Vector2(2, -124), Vector2(16, -130), Vector2(26, -134)],               # path, Workers' Block
+	[Vector2(21.5, 114), Vector2(42, 128), Vector2(62, 142), Vector2(84, 150)],                 # path, Pump Station 3
+	[Vector2(-106, -11.5), Vector2(-117, -26), Vector2(-125, -40), Vector2(-134, -58)],         # path, Old Relay Station
+	[Vector2(-12.5, -150), Vector2(-26, -157), Vector2(-40, -163), Vector2(-60, -170)],         # path, Quarantine Clinic
 ]
 ## Rock ridges (zone_pois.py, Godot XZ).
 const RIDGES := [

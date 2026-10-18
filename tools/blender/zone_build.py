@@ -3,11 +3,12 @@
 ##   blender -b assets/models/zones/ashen_reaches.blend --python tools/blender/zone_build.py
 ## Steps: zone_terrain.py (the ring of terrain chunks, canyons, POI floors) -> cave_underdeep.py (cuts the cave mouth into
 ## the chunks, builds the tunnel and cavern) -> zone_pois.py (roads, beacons, ridges, the points of interest on the new
-## ground, markers, boundary).
+## ground, markers, boundary) -> zone_buildings.py (the four enterable buildings, the paths to them, the secret canyon
+## cave, the hidden echo logs / caches / verses, the easter eggs, the Discovery_ empties).
 import bpy, os, sys, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STEPS = ["zone_terrain.py", "cave_underdeep.py", "zone_pois.py"]
+STEPS = ["zone_terrain.py", "cave_underdeep.py", "zone_pois.py", "zone_buildings.py"]
 
 
 def main():

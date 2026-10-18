@@ -91,7 +91,10 @@ DESCENT_W = 6.0
 ##   canyon cut there, the floor was a lumpy ramp (-6..+0.6 m under the rig) and the rig, set at its lowest point, sank
 ##   ~4 m into the rest. Its floor lies along the rig's hull axis (42 degrees, the canyon's NE-SW line within 5), the
 ##   road ramps down onto it from the NE over 12 m and the canyon floor runs on SW.
-FLOORS = {"KassiusRig": ((-213.0, -132.0), 42.0, 13.0, 10.0, 12.0, 4.0, -4.5)}
+##   The secret canyon cave (zone_buildings.py): just down-canyon of the rig, the canyon climbs to a mesa step; its
+##   floor carries the rig's floor on (same height) into a pocket for the cave's dome.
+FLOORS = {"KassiusRig": ((-213.0, -132.0), 42.0, 13.0, 10.0, 12.0, 4.0, -4.5),
+          "CanyonCave": ((-228.5, -146.5), 42.0, 7.5, 7.5, 6.0, 4.0, -4.5)}
 
 
 def floor_info(x, y):
