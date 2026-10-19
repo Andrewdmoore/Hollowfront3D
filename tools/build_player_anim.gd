@@ -23,7 +23,7 @@ extends SceneTree
 ##  - Idle blends to Idle_Gun while in combat (parameters/loco/Idle/combat/blend_amount).
 ##  - Dead plays Death (held on the last frame) while player.anim_dead, back to Idle on respawn.
 ##  - Walk / Run playback rate follows ground speed (TimeScale nodes, driven by the player script).
-##  - Walk <-> Run cross-fade on speed (player.anim_run_blend), so Shift blends in as the body accelerates.
+##  - Walk <-> Run cross-fade on speed (player.anim_run_blend): running by default, Shift (walk) eases down to the Walk.
 ##  - Idle / Walk / Run come from the shared humanoid library (res://assets/animations/humanoid_base.res, the
 ##    AnimationTree's default library), so the tree works with any humanoid-retargeted model.
 ##  - Jump / Fall / Land play clips from the "air" animation library. Until real Mixamo clips are retargeted,

@@ -34,12 +34,16 @@ const LOOPING := ["Cast_Channel", "Run_Mixamo", "Walk_Mixamo"]
 ## sheets): name -> the Mixamo clip copied over it; the pack's original is kept as <name>_Pack.
 ## Idle: an upright, level-headed stand (the pack's idle slouched); Run: weight and arm drive (the pack's run floated).
 const ASSIGN := {"Idle": "Idle_Mixamo", "Run": "Run_Mixamo"}
-## The square, heroic stance baked into the assigned Idle (the Mixamo stand holds its arms tight to the body and its
-## feet together): degrees each upper arm is held out from the body (clear of the torso garments at the hips) and each
-## thigh opens (the feet follow: turning them back flat twisted the boot cuffs open at the ankle).
-const STANCE := {"Idle": {"arms_out": 12.0, "legs_apart": 3.5}}
+## The stance baked into the assigned Idle (the Mixamo stand holds its arms tight to the body, a little forward, and its
+## feet together): degrees each upper arm is held out from the body (clear of the hips and thighs, a little away in
+## front view) and swung back, each elbow bent forward, and each thigh opened (the feet follow: turning them back flat
+## twisted the boot cuffs open at the ankle). The arms match the pack's Idle_Neutral (Barkeep Hollis Crane's: the
+## reference for a natural stand): the upper arm ~14 deg back down the torso's side, the elbow by the ribs, a ~25 deg
+## bend bringing the hands beside the thighs -- the Mixamo stand hung the upper arm ~6 deg forward and the hands in
+## front of the thighs.
+const STANCE := {"Idle": {"arms_out": 9.0, "arms_back": 17.8, "elbow_bend": 17.3, "legs_apart": 3.5}}
 ## Mixamo download title -> clip name (anything else keeps its file name; Dance_* goes to the social library)
-const TITLES := {"Step Hip Hop Dance": "Dance_StepHipHop", "Standard Run": "Run_Mixamo", "Idle": "Idle_Mixamo"}
+const TITLES := {"Step Hip Hop Dance": "Dance_StepHipHop", "Running": "Run_Mixamo", "Idle": "Idle_Mixamo", "Jump": "Jump_Mixamo"}
 
 ## Profile bone -> Mixamo bone (Godot's FBX import names them mixamorig_<Bone>; the FBX itself says mixamorig:<Bone>).
 const MIXAMO := {
@@ -176,7 +180,8 @@ func _configure(cfg: ConfigFile, src: String, bm: BoneMap) -> bool:
 
 
 ## Bakes a stance into `clip`: each listed bone turned about the character's forward axis (skeleton space: humanoid
-## rigs face +Z, +X is the left) on every rotation key -- arms held out, thighs apart. The turn
+## rigs face +Z, +X is the left) on every rotation key -- arms held out, thighs apart -- and the upper arms about the
+## left-right axis (swung back). The turn
 ## is expressed in the bone's local frame through its parent's rest orientation (the profile's reference skeleton:
 ## every body plays the same retargeted tracks), close enough for bones whose parents barely move in a stand.
 func _stance(clip: Animation, s: Dictionary) -> void:
@@ -184,18 +189,39 @@ func _stance(clip: Animation, s: Dictionary) -> void:
 	var sk := ref.get_node("%GeneralSkeleton") as Skeleton3D
 	var arms := deg_to_rad(float(s.get("arms_out", 0.0)))
 	var legs := deg_to_rad(float(s.get("legs_apart", 0.0)))
+	var back := deg_to_rad(float(s.get("arms_back", 0.0)))
 	var turns := {"LeftUpperArm": arms, "RightUpperArm": -arms, "LeftUpperLeg": legs, "RightUpperLeg": -legs}
 	for bone: String in turns:
 		var i := sk.find_bone(bone)
 		var t := clip.find_track(NodePath("%GeneralSkeleton:" + bone), Animation.TYPE_ROTATION_3D)
-		if i < 0 or t < 0 or is_zero_approx(float(turns[bone])):
+		var swing := back if bone.ends_with("UpperArm") else 0.0
+		if i < 0 or t < 0 or (is_zero_approx(float(turns[bone])) and is_zero_approx(swing)):
 			continue
 		var parent := sk.get_bone_parent(i)
 		var p := sk.get_bone_global_rest(parent).basis.orthonormalized().get_rotation_quaternion() if parent >= 0 else Quaternion()
-		var world := Quaternion(Vector3(0, 0, 1), float(turns[bone]))
+		# (+X: the character's left; a turn about it takes a hanging arm's elbow back, -Z being behind)
+		var world := Quaternion(Vector3(1, 0, 0), swing) * Quaternion(Vector3(0, 0, 1), float(turns[bone]))
 		var local := p.inverse() * world * p
 		for k in clip.track_get_key_count(t):
 			clip.track_set_key_value(t, k, (local * (clip.track_get_key_value(t, k) as Quaternion)).normalized())
+	# the elbows bent forward about the character's left-right axis: through the upper arm's own orientation at each
+	# key (shoulder and upper arm as posed, the chest at rest) -- far from its T-pose rest, the parent's rest won't do
+	var bend := deg_to_rad(float(s.get("elbow_bend", 0.0)))
+	for side in ["Left", "Right"]:
+		var tl := clip.find_track(NodePath("%GeneralSkeleton:" + side + "LowerArm"), Animation.TYPE_ROTATION_3D)
+		var tu := clip.find_track(NodePath("%GeneralSkeleton:" + side + "UpperArm"), Animation.TYPE_ROTATION_3D)
+		var ts := clip.find_track(NodePath("%GeneralSkeleton:" + side + "Shoulder"), Animation.TYPE_ROTATION_3D)
+		var shoulder := sk.find_bone(side + "Shoulder")
+		if is_zero_approx(bend) or tl < 0 or tu < 0 or shoulder < 0:
+			continue
+		var chest := sk.get_bone_global_rest(sk.get_bone_parent(shoulder)).basis.orthonormalized().get_rotation_quaternion()
+		var shoulder_rest := sk.get_bone_rest(shoulder).basis.orthonormalized().get_rotation_quaternion()
+		for k in clip.track_get_key_count(tl):
+			var time := clip.track_get_key_time(tl, k)
+			var qs := clip.rotation_track_interpolate(ts, time) if ts >= 0 else shoulder_rest
+			var g := chest * qs * clip.rotation_track_interpolate(tu, time)
+			var local := g.inverse() * Quaternion(Vector3(1, 0, 0), -bend) * g      # (-: the forearm comes forward)
+			clip.track_set_key_value(tl, k, (local * (clip.track_get_key_value(tl, k) as Quaternion)).normalized())
 	ref.free()
 
 

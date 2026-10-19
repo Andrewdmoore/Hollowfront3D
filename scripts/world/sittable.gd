@@ -24,6 +24,11 @@ var occupant: Node3D
 var _hint: Label3D
 var _claim_frames := 60
 var _stand_grounded := false
+var _surfaced := false
+## the seat point is checked against the furniture's surface once: buried in it by more than this (m), it's raised
+## onto it (data/seats.json takes a mesh's island top, which can sit under the collision surface: the pool ledge did by
+## 11 cm). Never lowered: a booth's cushion has no collision, and its seat point is on the cushion.
+const SURFACE_CHECK := 0.3
 
 
 func _ready() -> void:
@@ -58,6 +63,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if not _surfaced and Engine.get_physics_frames() > 2:
+		_surfaced = true
+		_onto_surface()
 	if _claim_frames > 0:                     # (the NPCs spawn at runtime too: look for a seated one for a moment)
 		_claim_frames -= 1
 		if is_free():
@@ -67,11 +75,34 @@ func _process(_delta: float) -> void:
 		return
 	interact_range = 1.3 if is_free() or occupant == player else 0.0
 	_hint.visible = is_free() and Interaction.flat_distance(self, player) <= interact_range \
-		and absf(player.global_position.y - global_position.y) < 1.4 and not Interaction.instance().dialogue_active
+		and absf(player.global_position.y - global_position.y) < 1.4 and not Interaction.instance().dialogue_active 		and player.get("seat") == null          # (sat down already: the seats beside it don't offer themselves)
 
 
 func is_free() -> bool:
 	return occupant == null or not is_instance_valid(occupant)
+
+
+## Raises the seat point onto the furniture's collision surface if it's inside it (a ray down from above; sitters'
+## bodies -- a seated NPC, the player -- don't count).
+func _onto_surface() -> void:
+	var space := get_world_3d().direct_space_state
+	var top := global_position + Vector3.UP * SURFACE_CHECK
+	var skip: Array[RID] = []
+	for i in 4:
+		var q := PhysicsRayQueryParameters3D.create(top, global_position + Vector3.DOWN * 0.05, 1)
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return
+		var c := hit.collider as Node
+		var body := c is CharacterBody3D or (c != null and (c.get_parent() is Npc3D or c.is_in_group(&"allies")))
+		if body:
+			skip.append(hit.rid)
+			continue
+		var y: float = (hit.position as Vector3).y
+		if y > global_position.y + 0.005:
+			global_position.y = y
+		return
 
 
 ## Where a sitter stands to sit down / ends up after getting up: stand_pos dropped onto the floor under it (seats.json

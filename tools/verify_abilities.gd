@@ -786,8 +786,8 @@ func _corpsman() -> void:
 	var boosted := Vector2(_player.velocity.x, _player.velocity.z).length()
 	Input.action_release("move_up")
 	await _wait(6.0)
-	_check(is_equal_approx(_ab.speed_multiplier(), sp0) and boosted > _player.walk_speed * _player._speed_factor * 1.25,
-		"moving at %.2f m/s while boosted (walk %.2f); wears off after 6 s" % [boosted, _player.walk_speed * _player._speed_factor])
+	_check(is_equal_approx(_ab.speed_multiplier(), sp0) and boosted > _player.run_speed * _player._speed_factor * 1.25,
+		"moving at %.2f m/s while boosted (run %.2f); wears off after 6 s" % [boosted, _player.run_speed * _player._speed_factor])
 
 	print("[abilities] ---- absorb shield engine (2D Mending Pulse)")
 	var mending := Ability.from_dict({"ability_name": "Mending Pulse", "unlock_level": 1, "icon_color": [0.3, 0.75, 1.0],

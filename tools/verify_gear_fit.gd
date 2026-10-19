@@ -4,9 +4,9 @@ extends SceneTree
 ## frames, worn by the default character (the rest of the bare base body, face, hair), in the rest pose and in Idle
 ## (skinned on the CPU: what the game shows). Each piece is "rendered" from 8 angles round the body: an orthographic grid of rays (1 cm apart) over the piece, against physics trimeshes of the
 ## garment and the body, back faces culled as the part shader culls them. Per piece it counts:
-##  - holes: pixels (in blobs or cracks) showing body skin behind where the garment's surface is, with garment on both sides
-##    of it (left and right, or above and below, within HOLE_REACH) -- an open hole, a gap over the chest, a missing
-##    or flipped face the body shows through
+##  - holes: pixels (in blobs or cracks) showing body skin behind where the garment's surface is (HOLE_DEPTH ..
+##    HOLE_MAX_DEPTH behind it), with garment on both sides of it (left and right, or above and below, within
+##    HOLE_REACH) -- an open hole, a gap over the chest, a missing or flipped face the body shows through
 ##  - inverted faces: the garment's back faces seen from outside with the body, nothing or the far side of the garment
 ##    behind them -- see-through (clusters, not the odd grazing ray at a cuff)
 ##  - spikes: garment standing more than SPIKE proud of three quarters of the garment round it, all round it garment
@@ -24,6 +24,9 @@ const VIEWS := 8
 const STEP := 0.01
 const HOLE_REACH := 5            # px
 const HOLE_DEPTH := 0.005        # m: the skin must be this far behind the garment round it
+## ...and no further than this (m): skin further behind is a limb seen past the garment's edge (a hand hanging by
+## the hip behind a hem), not skin showing through a hole in it
+const HOLE_MAX_DEPTH := 0.05
 const SPIKE := 0.03
 ## a back face met at a shallower angle than this (|cos|) is a grazing ray along a hem or cuff, not a flipped face
 const GRAZING := 0.35
@@ -358,7 +361,7 @@ func _hole(vis: PackedByteArray, d: PackedFloat32Array, w: int, h: int, x: int, 
 				return false
 			var j := yy * w + xx
 			if vis[j] == GARMENT:
-				return d[j] < me - HOLE_DEPTH
+				return d[j] < me - HOLE_DEPTH and d[j] > me - HOLE_MAX_DEPTH
 		return false
 	return (side.call(-1, 0) and side.call(1, 0)) or (side.call(0, -1) and side.call(0, 1))
 

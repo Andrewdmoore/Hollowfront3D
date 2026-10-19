@@ -103,8 +103,9 @@ func _run() -> void:
 	(player.get_node("CameraPivot") as Node3D).global_rotation.y = deg_to_rad(90.0)   # camera looks west; W walks west
 	for i in 20:
 		await physics_frame
-	var steps := [["idle", [], 1.0, "Idle"], ["walk", ["move_up"], 1.5, "Walk"], ["sprint", ["move_up", "sprint"], 1.5, "Run"],
-			["jump", ["move_up", "jump"], 1.6, "Walk"], ["stop", [], 1.2, "Idle"], ["hop", ["jump"], 1.6, "Idle"]]
+	# (running is the default; the walk key held walks)
+	var steps := [["idle", [], 1.0, "Idle"], ["walk", ["move_up", "walk"], 1.5, "Walk"], ["run", ["move_up"], 1.5, "Run"],
+			["jump", ["move_up", "jump"], 1.6, "Run"], ["stop", [], 1.2, "Idle"], ["hop", ["jump"], 1.6, "Idle"]]
 	var anim_ok := true
 	for st in steps:
 		for a in st[1]:

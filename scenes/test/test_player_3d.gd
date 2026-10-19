@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Third-person controller for walking test scenes (AnimationTree locomotion on a swappable humanoid model).
-## WASD (move_* actions), Shift (sprint), Space jump, wheel zoom.
+## WASD (move_* actions) runs, Shift (walk, held) walks (WoW-style: running is the default), Space jump, wheel zoom.
 ## Mouse (WoW-style): the cursor is free. Hold the right button to turn the camera and the character with it, hold the
 ## left button to orbit the camera alone (the character keeps its heading); the cursor hides while a button is held
 ## and comes back where it was. Both buttons held = run forward. A click (press + release without dragging) acts on
@@ -33,13 +33,14 @@ extends CharacterBody3D
 ## else the current default look of its body; any humanoid-retargeted model plays the shared library on the
 ## AnimationTree.
 
-## Ground speeds. The shared Walk / Run clips cover ~1.31 / ~2.85 m/s at 1.8 m scale;
-## playback is sped up to match, so keep these within ~0.6-1.8x of the clip speeds to avoid skating.
+## Ground speeds: running by default, walking while the walk key (Shift) is held. The Walk / Run clips cover ~1.26 /
+## ~4.5 m/s at 1.8 m scale (measured from their planted feet); playback is matched to the body's speed (stride
+## matching), so keep these within ~0.6-1.8x of the clip speeds to avoid skating.
 ## Eye height above the feet (m) for line-of-sight checks (AbilitySystem.has_line_of_sight).
 const EYE_HEIGHT := 1.6
 
-@export var walk_speed: float = 2.0
-@export var sprint_speed: float = 5.0
+@export var walk_speed: float = 1.5
+@export var run_speed: float = 5.0
 @export var acceleration: float = 14.0
 @export var jump_velocity: float = 4.6
 @export var turn_speed: float = 10.0
@@ -50,8 +51,8 @@ const EYE_HEIGHT := 1.6
 ## A press that moves the mouse less than this (pixels, while held) is a click; more is a camera drag.
 @export var click_drag_px: float = 6.0
 @export_group("Animation")
-@export var walk_clip_speed: float = 1.31     # m/s the Walk clip covers at 1x
-@export var run_clip_speed: float = 3.7       # m/s the Run clip covers at 1x (the Mixamo run; the pack's Run_Pack: 2.85)
+@export var walk_clip_speed: float = 1.26     # m/s the Walk clip covers at 1x
+@export var run_clip_speed: float = 4.5       # m/s the Run clip covers at 1x (the Mixamo "Running"; the pack's Run_Pack: 2.9)
 ## Jump / Falling_Idle / Falling_To_Landing clips (e.g. retargeted from Mixamo). Empty = Idle-based placeholders.
 @export var air_library: AnimationLibrary
 ## Config section that picks the model and capsule (data/npc_roster.cfg). Empty = keep the scene's Model as is.
@@ -118,7 +119,7 @@ var _move_yaw := 0.0
 
 # Read by the AnimationTree's transition expressions.
 var anim_ground_speed := 0.0
-var anim_run_blend := 0.0          # 0 = walk speed, 1 = sprint speed
+var anim_run_blend := 0.0          # 0 = walk speed, 1 = run speed
 var anim_grounded := true
 var anim_vertical_speed := 0.0
 var anim_air_time := 0.0
@@ -869,7 +870,7 @@ func _physics_process(delta: float) -> void:
 		stop_emote()                                     # and an emote
 	elif abilities.is_casting():
 		_face_target_time = maxf(_face_target_time, 0.2)  # face the target while charging
-	var speed := (sprint_speed if Input.is_action_pressed("sprint") else walk_speed) * abilities.speed_multiplier() * _speed_factor
+	var speed := (walk_speed if Input.is_action_pressed("walk") else run_speed) * abilities.speed_multiplier() * _speed_factor
 	var move := dir * speed
 	velocity.x = move_toward(velocity.x, move.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, move.z, acceleration * delta)
@@ -892,7 +893,7 @@ func _physics_process(delta: float) -> void:
 func _update_animation(delta: float) -> void:
 	var ground := Vector2(velocity.x, velocity.z).length()
 	anim_ground_speed = ground
-	anim_run_blend = clampf(inverse_lerp(walk_speed, sprint_speed, ground), 0.0, 1.0)
+	anim_run_blend = clampf(inverse_lerp(walk_speed, run_speed, ground), 0.0, 1.0)
 	anim_grounded = is_on_floor()
 	anim_vertical_speed = velocity.y
 	anim_air_time = 0.0 if anim_grounded else anim_air_time + delta
