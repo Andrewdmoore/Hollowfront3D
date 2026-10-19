@@ -238,20 +238,25 @@ class Frame:
 
 # ---------------------------------------------------------------- torso
 
-## Torso: (z, half-width, front depth, back depth) round the spine. The top widens to the acromion (the shoulder's
-## edge, at the deltoid's height) and slopes up in a full, muscular trapezius to the neck column (neck_column()).
+## Torso: (z, half-width, front depth, back depth) round the spine. v4 proportions (a square, heroic build): a broad
+## but rounded chest (wider than v3's, still short of v2's box; rounder sections, TORSO_P), a tapered waist, the
+## shoulders' top a straight slope from the acromion (the shoulder's edge, at the deltoid's height) up to the neck
+## column (neck_column()) with the trapezius on it (torso_relief). (CharacterBuilder also draws the shoulder and arm
+## joints in a little in Godot: SHOULDER_IN.)
 TORSO = {
     "masculine": [
-        (0.985, 0.135, 0.088, 0.088), (1.03, 0.138, 0.092, 0.09), (1.09, 0.142, 0.096, 0.09), (1.15, 0.148, 0.1, 0.093),
-        (1.21, 0.157, 0.104, 0.097), (1.265, 0.169, 0.108, 0.102), (1.3, 0.181, 0.109, 0.106), (1.345, 0.192, 0.111, 0.109),
-        (1.385, 0.199, 0.109, 0.109), (1.415, 0.203, 0.101, 0.103), (1.44, 0.204, 0.09, 0.094), (1.46, 0.2, 0.079, 0.085),
-        (1.48, 0.19, 0.072, 0.08), (1.5, 0.168, 0.066, 0.075), (1.516, 0.138, 0.062, 0.07), (1.53, 0.104, 0.059, 0.064)],
+        (0.985, 0.135, 0.088, 0.088), (1.03, 0.132, 0.092, 0.09), (1.09, 0.135, 0.094, 0.09), (1.15, 0.143, 0.1, 0.093),
+        (1.21, 0.158, 0.105, 0.097), (1.265, 0.166, 0.107, 0.1), (1.3, 0.172, 0.107, 0.103), (1.345, 0.178, 0.108, 0.106),
+        (1.385, 0.182, 0.106, 0.106), (1.415, 0.183, 0.098, 0.101), (1.44, 0.181, 0.089, 0.093), (1.46, 0.172, 0.08, 0.087),
+        (1.48, 0.154, 0.072, 0.083), (1.5, 0.139, 0.067, 0.079), (1.516, 0.122, 0.063, 0.074), (1.53, 0.104, 0.059, 0.066)],
     "feminine": [
-        (1.1, 0.118, 0.082, 0.086), (1.145, 0.11, 0.078, 0.08), (1.19, 0.11, 0.08, 0.08), (1.235, 0.118, 0.085, 0.083),
-        (1.275, 0.128, 0.088, 0.087), (1.31, 0.136, 0.09, 0.09), (1.345, 0.142, 0.09, 0.092), (1.378, 0.147, 0.088, 0.093),
-        (1.41, 0.152, 0.084, 0.089), (1.438, 0.157, 0.077, 0.083), (1.46, 0.154, 0.069, 0.075), (1.48, 0.142, 0.062, 0.069),
-        (1.5, 0.128, 0.058, 0.066), (1.52, 0.1, 0.055, 0.061), (1.54, 0.072, 0.052, 0.057)],
+        (1.1, 0.118, 0.082, 0.086), (1.145, 0.105, 0.078, 0.08), (1.19, 0.104, 0.08, 0.08), (1.235, 0.114, 0.085, 0.083),
+        (1.275, 0.125, 0.089, 0.087), (1.31, 0.132, 0.091, 0.09), (1.345, 0.137, 0.091, 0.092), (1.378, 0.14, 0.089, 0.093),
+        (1.41, 0.142, 0.085, 0.089), (1.438, 0.144, 0.078, 0.083), (1.46, 0.138, 0.07, 0.076), (1.48, 0.127, 0.062, 0.071),
+        (1.5, 0.114, 0.058, 0.068), (1.52, 0.094, 0.055, 0.063), (1.54, 0.072, 0.052, 0.058)],
 }
+## the torso sections' superellipse exponent (lower = rounder; v2 / v3 had 2.7)
+TORSO_P = 2.5
 ## extra ring heights so the relief's edges land on rings (ab grooves, the pec shelf, collarbones, shoulder blades)
 TORSO_EDGES = {"masculine": [1.105, 1.17, 1.235, 1.288, 1.298, 1.32, 1.43, 1.448, 1.456],
                "feminine": [1.27, 1.282, 1.395, 1.4, 1.428, 1.444]}
@@ -272,9 +277,9 @@ def torso_relief(body, q):
     back = smooth(0.2, 0.6, -math.cos(a))
     d = 0.0
     if body == "masculine":
-        # pec shelf: a raised plate with a sharp lower edge, lifting off the sternum
-        d += 0.017 * front * smooth(1.288, 1.298, z) * (1 - smooth(1.38, 1.43, z)) * smooth(0.012, 0.024, ax) * (1 - smooth(0.13, 0.17, ax))
-        d -= 0.004 * front * (1 - smooth(0.008, 0.014, ax)) * smooth(1.29, 1.3, z) * (1 - smooth(1.41, 1.43, z))
+        # the pecs: a soft, nearly flat plane (v3: no shelf -- a shallow rise with a gentle lower edge)
+        d += 0.007 * front * smooth(1.262, 1.31, z) * (1 - smooth(1.37, 1.43, z)) * smooth(0.012, 0.03, ax) * (1 - smooth(0.12, 0.165, ax))
+        d -= 0.002 * front * (1 - smooth(0.008, 0.014, ax)) * smooth(1.28, 1.3, z) * (1 - smooth(1.41, 1.43, z))
         # ab segments: three rows each side of the centre line, grooves between
         if 1.02 < z < 1.285 and ax < 0.085:
             d += 0.006 * front
@@ -297,6 +302,13 @@ def torso_relief(body, q):
         chest += 0.003 * (1.0 if TUBE[0] <= z <= TUBE[1] else 0.0)
         d -= 0.003 * front * (1 - smooth(0.007, 0.013, ax)) * smooth(1.14, 1.16, z) * (1 - smooth(1.25, 1.27, z))
         blade, spine, collar = 0.006, 0.004, 0.004
+    # the trapezius: a low ridge along the slope from the neck down to the shoulder's edge, a little behind the middle,
+    # so the neck runs into the shoulders instead of meeting a flat, square top
+    trap, z_neck, ax_neck, ax_end = ((0.008, TORSO[body][-1][0], 0.05, 0.165) if body == "masculine"
+                                     else (0.005, TORSO[body][-1][0], 0.04, 0.13))
+    tz = z_neck - (ax - ax_neck) * 0.75
+    d += trap * gauss(z - tz, 0.02) * smooth(ax_neck - 0.015, ax_neck + 0.01, ax) * (1 - smooth(ax_end - 0.03, ax_end, ax)) \
+        * (0.35 + 0.65 * smooth(-0.4, 0.5, -math.cos(a)))
     # shoulder blades: raised plates with a sharp inner and lower edge
     d += blade * back * smooth(0.032, 0.042, ax) * (1 - smooth(0.11, 0.13, ax)) * smooth(1.315, 1.33, z) * (1 - smooth(1.42, 1.45, z))
     # the spine groove
@@ -332,7 +344,7 @@ def torso(fr):
     for z in zs:
         W, F, B = torso_section(fr.body, z, *interp(rows, z, (1, 2, 3)), rows[-1][0])
         c = Vector((0.0, SPINE_Y, z))
-        pts = section(c, X, FRONT, W, F, B, n, p=2.7)
+        pts = section(c, X, FRONT, W, F, B, n, p=TORSO_P)
         out = []
         for q in pts:
             h = Vector((q.x - c.x, q.y - c.y, 0.0))
@@ -354,9 +366,9 @@ def torso(fr):
 ## muscular; Frame B: ARM_B of it, toned. The deltoid caps over the shoulder's edge.
 ARM = [
     (-0.3, 0.04, 0.043, 0.043, ()),
-    (-0.15, 0.047, 0.051, 0.051, ()),
-    (0.02, 0.054, 0.058, 0.058, ()),                                                 # deltoid
-    (0.2, 0.052, 0.055, 0.054, ()),
+    (-0.15, 0.05, 0.054, 0.054, ()),
+    (0.02, 0.06, 0.063, 0.063, ()),                                                  # deltoid (v4: rounder, fuller)
+    (0.2, 0.055, 0.057, 0.056, ()),
     (0.38, 0.049, 0.051, 0.05, ((0.0, 0.7, 0.009), (math.pi, 0.75, 0.008))),       # biceps / triceps
     (0.58, 0.047, 0.049, 0.048, ((0.0, 0.65, 0.01), (math.pi, 0.75, 0.007))),
     (0.78, 0.043, 0.044, 0.045, ((math.pi, 0.75, 0.005),)),
@@ -368,8 +380,8 @@ ARM = [
     (2.0, 0.021, 0.024, 0.021, ()),                                                 # wrist
     (2.04, 0.02, 0.023, 0.02, ()),
 ]
-ARM_B = (0.8, 0.5)               # Frame B: size, muscle bumps (of Frame A's ARM_A)
-ARM_A = 1.08                     # Frame A: the table's size, a fit soldier at the neutral shape
+ARM_B = (0.81, 0.5)              # Frame B: size, muscle bumps (of Frame A's ARM_A)
+ARM_A = 1.15                     # Frame A: the table's size (v4: thicker arms; v2 / v3 1.08)
 ARM_SIDES = 14
 
 
@@ -390,7 +402,7 @@ def arm(fr, side):
         a = axis.normalized()
         up = (UP - a * UP.dot(a)).normalized()
         fwd = (FRONT - a * FRONT.dot(a)).normalized()
-        lift = 0.006 * smooth(-0.2, 0.0, t) * (1 - smooth(0.2, 0.4, t))      # (the deltoid's crown)
+        lift = 0.009 * smooth(-0.2, 0.0, t) * (1 - smooth(0.2, 0.4, t))      # (the deltoid's crown: round, v4)
         upper = smooth(-0.2, 0.15, t) * (1 - smooth(0.85, 1.05, t))
         fore = smooth(0.95, 1.1, t) * (1 - smooth(1.6, 1.95, t))
         s = 1 + upper * (0.17 * m + 0.18 * fp - 0.1 * fn) + fore * (0.1 * m + 0.09 * fp - 0.06 * fn)
@@ -402,10 +414,10 @@ def arm(fr, side):
 
 # ---------------------------------------------------------------- hands
 
-HAND_SIZE = {"masculine": 1.06, "feminine": 1.06}     # cross-sections vs the first sculpt (Frame B: x 0.9 more)
+HAND_SIZE = {"masculine": 1.11, "feminine": 1.11}     # cross-sections vs the first sculpt (Frame B: x 0.9 more)
 ## The hand drawn in towards the wrist (the pack rig's hand bones are long): its joints at this fraction of the bones'
 ## distance from the wrist, so the hand is about a face long; the fingers are weighted along these drawn-in joints.
-HAND_LEN = 0.84
+HAND_LEN = 0.87
 
 
 def hand_chain(fr, f, side):
@@ -523,6 +535,8 @@ BOXER_THIGH = 0.33
 KNEE_IN = {"masculine": 0.009, "feminine": 0.006}
 ## Frame A's thighs' depth at the neutral shape (front / back: the quad and hamstring mass)
 THIGH_A = 1.06
+## v4: every leg section (both frames) this much thicker
+LEG_THICK = 1.04
 
 
 def leg_t(fr, side, z):
@@ -575,7 +589,8 @@ def legs(fr):
                 if kind == "in":                    # towards the midline: -x for the left leg (angle -90 = -x)
                     ang = -ang * sgn
                 bb.append((ang, spread, amt * kbump))
-            rings.append(section(c, X, FRONT, W * kw * s, F * kf * s, B * kbk * s, 12, p=2.3, bumps=bb))
+            g = LEG_THICK if t >= -0.05 else 1.0
+            rings.append(section(c, X, FRONT, W * kw * s * g, F * kf * s * g, B * kbk * s * g, 12, p=2.3, bumps=bb))
         polys += [(p, "leg" + side) for p in loft(rings)]
     rings = []
     for (z, W, F, B, glute) in PELVIS[fr.body]:

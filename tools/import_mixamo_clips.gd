@@ -19,34 +19,48 @@ extends SceneTree
 ## Like the character packs (tools/setup_character_import.gd), the import retargets with a SkeletonProfileHumanoid
 ## BoneMap, so the clips' tracks come out as %GeneralSkeleton:<ProfileBone> and play on every model.
 ## With no FBX there yet, it says so and lists what to download; the player uses Interact meanwhile.
+## Downloads keep Mixamo's own titles: TITLES maps a title to the clip it becomes (e.g. "Step Hip Hop Dance" ->
+## Dance_StepHipHop); byte-identical copies ("... - Copy.fbx") are baked once. Every clip is made in place: the Hips'
+## horizontal drift over the clip (a run that travels, a dance that wanders) is taken out, the height bob kept; a clip
+## that travelled records its speed (m/s, in the clip's own scale) as metadata "travel_speed" for stride matching.
 
 const DIR := "res://assets/packs/mixamo"
 const LIBRARY := "res://assets/animations/humanoid_base.res"
 const BONE_MAP := "res://assets/characters/bone_maps/mixamo.tres"
 const SKELETON_PATH := "Skeleton3D"
 const SOCIAL := "res://assets/animations/social.res"
-const LOOPING := ["Cast_Channel"]
+const LOOPING := ["Cast_Channel", "Run_Mixamo", "Walk_Mixamo"]
+## Shared clips the game plays by name that a Mixamo clip replaces (judged on tools/anim_compare.gd's before / after
+## sheets): name -> the Mixamo clip copied over it; the pack's original is kept as <name>_Pack.
+## Idle: an upright, level-headed stand (the pack's idle slouched); Run: weight and arm drive (the pack's run floated).
+const ASSIGN := {"Idle": "Idle_Mixamo", "Run": "Run_Mixamo"}
+## The square, heroic stance baked into the assigned Idle (the Mixamo stand holds its arms tight to the body and its
+## feet together): degrees each upper arm is held out from the body (clear of the torso garments at the hips) and each
+## thigh opens (the feet follow: turning them back flat twisted the boot cuffs open at the ankle).
+const STANCE := {"Idle": {"arms_out": 12.0, "legs_apart": 3.5}}
+## Mixamo download title -> clip name (anything else keeps its file name; Dance_* goes to the social library)
+const TITLES := {"Step Hip Hop Dance": "Dance_StepHipHop", "Standard Run": "Run_Mixamo", "Idle": "Idle_Mixamo"}
 
-## Profile bone -> Mixamo bone (mixamorig: prefix as exported).
+## Profile bone -> Mixamo bone (Godot's FBX import names them mixamorig_<Bone>; the FBX itself says mixamorig:<Bone>).
 const MIXAMO := {
-	"Hips": "mixamorig:Hips", "Spine": "mixamorig:Spine", "Chest": "mixamorig:Spine1", "UpperChest": "mixamorig:Spine2",
-	"Neck": "mixamorig:Neck", "Head": "mixamorig:Head",
-	"LeftShoulder": "mixamorig:LeftShoulder", "LeftUpperArm": "mixamorig:LeftArm", "LeftLowerArm": "mixamorig:LeftForeArm",
-	"LeftHand": "mixamorig:LeftHand",
-	"LeftThumbProximal": "mixamorig:LeftHandThumb2", "LeftThumbDistal": "mixamorig:LeftHandThumb3",
-	"LeftIndexProximal": "mixamorig:LeftHandIndex1", "LeftIndexIntermediate": "mixamorig:LeftHandIndex2", "LeftIndexDistal": "mixamorig:LeftHandIndex3",
-	"LeftMiddleProximal": "mixamorig:LeftHandMiddle1", "LeftMiddleIntermediate": "mixamorig:LeftHandMiddle2", "LeftMiddleDistal": "mixamorig:LeftHandMiddle3",
-	"LeftRingProximal": "mixamorig:LeftHandRing1", "LeftRingIntermediate": "mixamorig:LeftHandRing2", "LeftRingDistal": "mixamorig:LeftHandRing3",
-	"LeftLittleProximal": "mixamorig:LeftHandPinky1", "LeftLittleIntermediate": "mixamorig:LeftHandPinky2", "LeftLittleDistal": "mixamorig:LeftHandPinky3",
-	"RightShoulder": "mixamorig:RightShoulder", "RightUpperArm": "mixamorig:RightArm", "RightLowerArm": "mixamorig:RightForeArm",
-	"RightHand": "mixamorig:RightHand",
-	"RightThumbProximal": "mixamorig:RightHandThumb2", "RightThumbDistal": "mixamorig:RightHandThumb3",
-	"RightIndexProximal": "mixamorig:RightHandIndex1", "RightIndexIntermediate": "mixamorig:RightHandIndex2", "RightIndexDistal": "mixamorig:RightHandIndex3",
-	"RightMiddleProximal": "mixamorig:RightHandMiddle1", "RightMiddleIntermediate": "mixamorig:RightHandMiddle2", "RightMiddleDistal": "mixamorig:RightHandMiddle3",
-	"RightRingProximal": "mixamorig:RightHandRing1", "RightRingIntermediate": "mixamorig:RightHandRing2", "RightRingDistal": "mixamorig:RightHandRing3",
-	"RightLittleProximal": "mixamorig:RightHandPinky1", "RightLittleIntermediate": "mixamorig:RightHandPinky2", "RightLittleDistal": "mixamorig:RightHandPinky3",
-	"LeftUpperLeg": "mixamorig:LeftUpLeg", "LeftLowerLeg": "mixamorig:LeftLeg", "LeftFoot": "mixamorig:LeftFoot", "LeftToes": "mixamorig:LeftToeBase",
-	"RightUpperLeg": "mixamorig:RightUpLeg", "RightLowerLeg": "mixamorig:RightLeg", "RightFoot": "mixamorig:RightFoot", "RightToes": "mixamorig:RightToeBase",
+	"Hips": "mixamorig_Hips", "Spine": "mixamorig_Spine", "Chest": "mixamorig_Spine1", "UpperChest": "mixamorig_Spine2",
+	"Neck": "mixamorig_Neck", "Head": "mixamorig_Head",
+	"LeftShoulder": "mixamorig_LeftShoulder", "LeftUpperArm": "mixamorig_LeftArm", "LeftLowerArm": "mixamorig_LeftForeArm",
+	"LeftHand": "mixamorig_LeftHand",
+	"LeftThumbProximal": "mixamorig_LeftHandThumb2", "LeftThumbDistal": "mixamorig_LeftHandThumb3",
+	"LeftIndexProximal": "mixamorig_LeftHandIndex1", "LeftIndexIntermediate": "mixamorig_LeftHandIndex2", "LeftIndexDistal": "mixamorig_LeftHandIndex3",
+	"LeftMiddleProximal": "mixamorig_LeftHandMiddle1", "LeftMiddleIntermediate": "mixamorig_LeftHandMiddle2", "LeftMiddleDistal": "mixamorig_LeftHandMiddle3",
+	"LeftRingProximal": "mixamorig_LeftHandRing1", "LeftRingIntermediate": "mixamorig_LeftHandRing2", "LeftRingDistal": "mixamorig_LeftHandRing3",
+	"LeftLittleProximal": "mixamorig_LeftHandPinky1", "LeftLittleIntermediate": "mixamorig_LeftHandPinky2", "LeftLittleDistal": "mixamorig_LeftHandPinky3",
+	"RightShoulder": "mixamorig_RightShoulder", "RightUpperArm": "mixamorig_RightArm", "RightLowerArm": "mixamorig_RightForeArm",
+	"RightHand": "mixamorig_RightHand",
+	"RightThumbProximal": "mixamorig_RightHandThumb2", "RightThumbDistal": "mixamorig_RightHandThumb3",
+	"RightIndexProximal": "mixamorig_RightHandIndex1", "RightIndexIntermediate": "mixamorig_RightHandIndex2", "RightIndexDistal": "mixamorig_RightHandIndex3",
+	"RightMiddleProximal": "mixamorig_RightHandMiddle1", "RightMiddleIntermediate": "mixamorig_RightHandMiddle2", "RightMiddleDistal": "mixamorig_RightHandMiddle3",
+	"RightRingProximal": "mixamorig_RightHandRing1", "RightRingIntermediate": "mixamorig_RightHandRing2", "RightRingDistal": "mixamorig_RightHandRing3",
+	"RightLittleProximal": "mixamorig_RightHandPinky1", "RightLittleIntermediate": "mixamorig_RightHandPinky2", "RightLittleDistal": "mixamorig_RightHandPinky3",
+	"LeftUpperLeg": "mixamorig_LeftUpLeg", "LeftLowerLeg": "mixamorig_LeftLeg", "LeftFoot": "mixamorig_LeftFoot", "LeftToes": "mixamorig_LeftToeBase",
+	"RightUpperLeg": "mixamorig_RightUpLeg", "RightLowerLeg": "mixamorig_RightLeg", "RightFoot": "mixamorig_RightFoot", "RightToes": "mixamorig_RightToeBase",
 }
 
 
@@ -70,7 +84,13 @@ func _initialize() -> void:
 	var social := (load(SOCIAL) as AnimationLibrary) if ResourceLoader.exists(SOCIAL) else AnimationLibrary.new()
 	var baked := PackedStringArray()
 	var danced := PackedStringArray()
+	var seen := {}
 	for src in files:
+		var md5 := FileAccess.get_md5(src)
+		if seen.has(md5):
+			print("[mixamo] %s is a copy of %s: skipped" % [src.get_file(), seen[md5]])
+			continue
+		seen[md5] = src.get_file()
 		var cfg := ConfigFile.new()
 		if cfg.load(src + ".import") != OK:
 			print("[mixamo] %s has no .import yet: run godot --headless --path . --import first" % src)
@@ -81,7 +101,8 @@ func _initialize() -> void:
 		var clip := _clip_from(src)
 		if clip == null:
 			continue
-		var clip_name := src.get_file().get_basename()
+		var clip_name := String(TITLES.get(src.get_file().get_basename(), src.get_file().get_basename()))
+		_in_place(clip)
 		if clip_name.to_lower().begins_with("dance"):
 			clip.loop_mode = Animation.LOOP_LINEAR
 			if social.has_animation(clip_name):
@@ -94,6 +115,20 @@ func _initialize() -> void:
 			lib.remove_animation(clip_name)
 		lib.add_animation(clip_name, clip)
 		baked.append("%s (%.2f s, %d tracks)" % [clip_name, clip.length, clip.get_track_count()])
+	for target: String in ASSIGN:
+		var from := String(ASSIGN[target])
+		if not lib.has_animation(from):
+			continue
+		if lib.has_animation(target) and not lib.has_animation(target + "_Pack"):
+			lib.add_animation(target + "_Pack", lib.get_animation(target))
+		if lib.has_animation(target):
+			lib.remove_animation(target)
+		var copy := lib.get_animation(from).duplicate(true) as Animation
+		copy.loop_mode = Animation.LOOP_LINEAR
+		if STANCE.has(target):
+			_stance(copy, STANCE[target])
+		lib.add_animation(target, copy)
+		baked.append("%s <- %s" % [target, from])
 	if configured > 0:
 		print("[mixamo] wrote the Mixamo BoneMap into %d .import file(s): run godot --headless --path . --import, then this again" % configured)
 	if not baked.is_empty():
@@ -127,6 +162,8 @@ func _configure(cfg: ConfigFile, src: String, bm: BoneMap) -> bool:
 	opts["retarget/bone_renamer/unique_node/make_unique"] = true
 	opts["retarget/bone_renamer/unique_node/skeleton_name"] = "GeneralSkeleton"
 	opts["retarget/rest_fixer/fix_silhouette/enable"] = true
+	# (Mixamo's feet: the silhouette fix turns them toes-down -- every clip stood on tiptoe; leave the feet out of it)
+	opts["retarget/rest_fixer/fix_silhouette/filter"] = ["LeftFoot", "RightFoot", "LeftToes", "RightToes"]
 	nodes[key] = opts
 	subs["nodes"] = nodes
 	cfg.set_value("params", "_subresources", subs)
@@ -136,6 +173,50 @@ func _configure(cfg: ConfigFile, src: String, bm: BoneMap) -> bool:
 		if FileAccess.file_exists(md5):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(md5))
 	return true
+
+
+## Bakes a stance into `clip`: each listed bone turned about the character's forward axis (skeleton space: humanoid
+## rigs face +Z, +X is the left) on every rotation key -- arms held out, thighs apart. The turn
+## is expressed in the bone's local frame through its parent's rest orientation (the profile's reference skeleton:
+## every body plays the same retargeted tracks), close enough for bones whose parents barely move in a stand.
+func _stance(clip: Animation, s: Dictionary) -> void:
+	var ref := (load(CharacterParts.body_scene("masculine")) as PackedScene).instantiate()
+	var sk := ref.get_node("%GeneralSkeleton") as Skeleton3D
+	var arms := deg_to_rad(float(s.get("arms_out", 0.0)))
+	var legs := deg_to_rad(float(s.get("legs_apart", 0.0)))
+	var turns := {"LeftUpperArm": arms, "RightUpperArm": -arms, "LeftUpperLeg": legs, "RightUpperLeg": -legs}
+	for bone: String in turns:
+		var i := sk.find_bone(bone)
+		var t := clip.find_track(NodePath("%GeneralSkeleton:" + bone), Animation.TYPE_ROTATION_3D)
+		if i < 0 or t < 0 or is_zero_approx(float(turns[bone])):
+			continue
+		var parent := sk.get_bone_parent(i)
+		var p := sk.get_bone_global_rest(parent).basis.orthonormalized().get_rotation_quaternion() if parent >= 0 else Quaternion()
+		var world := Quaternion(Vector3(0, 0, 1), float(turns[bone]))
+		var local := p.inverse() * world * p
+		for k in clip.track_get_key_count(t):
+			clip.track_set_key_value(t, k, (local * (clip.track_get_key_value(t, k) as Quaternion)).normalized())
+	ref.free()
+
+
+## Takes the Hips' horizontal drift out of `clip` (start to end, linearly: the loop closes and the clip plays in place);
+## the vertical bob stays. Records the drift's speed as metadata "travel_speed".
+func _in_place(clip: Animation) -> void:
+	var t := clip.find_track(NodePath("%GeneralSkeleton:Hips"), Animation.TYPE_POSITION_3D)
+	if t < 0 or clip.track_get_key_count(t) < 2:
+		return
+	var n := clip.track_get_key_count(t)
+	var p0: Vector3 = clip.track_get_key_value(t, 0)
+	var p1: Vector3 = clip.track_get_key_value(t, n - 1)
+	var t0 := clip.track_get_key_time(t, 0)
+	var t1 := clip.track_get_key_time(t, n - 1)
+	var drift := Vector3(p1.x - p0.x, 0.0, p1.z - p0.z)
+	if t1 - t0 > 0.0:
+		clip.set_meta(&"travel_speed", drift.length() / (t1 - t0))
+	for k in n:
+		var f := (clip.track_get_key_time(t, k) - t0) / maxf(t1 - t0, 0.001)
+		var v: Vector3 = clip.track_get_key_value(t, k)
+		clip.track_set_key_value(t, k, v - drift * f)
 
 
 ## The imported scene's first animation with its tracks pointed at %GeneralSkeleton:<ProfileBone> (bones the

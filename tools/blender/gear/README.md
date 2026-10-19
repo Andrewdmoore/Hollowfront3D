@@ -307,6 +307,29 @@ godot --path . --resolution 1920x1080 -s res://tools/base_body_ingame.gd -- res:
 blender -b --factory-startup --python tools/blender/build_base_bodies_v2.py     (the sculpt's .blend, a review sheet)
 ```
 
+### Proportions, stance and posture (v3, v4)
+
+The bodies are shaped in three places; all of them are needed for the look:
+- **Sculpt** (`base_body_lib.py`): v3 took the boxy chest shelf out (a soft pec plane, a straight shoulder slope with a
+  trapezius ridge); v4 (a square, heroic build) widened the chest again, rounder (`TORSO`, `TORSO_P`), tapered the
+  waist, rounded and filled the deltoids (`ARM` rows, the crown `lift`), thickened the arms (`ARM_A`, `ARM_B`) and legs
+  (`LEG_THICK`) and made the hands a little bigger (`HAND_SIZE`, `HAND_LEN`); Frame B in her own proportions. Rebuild with `build_clothing.py` + `build_npc_gear.py`,
+  `--import`, `convert_clothing_parts.gd`: every body gear piece is refitted to the new torso.
+- **Skeleton** (`CharacterBuilder._proportions`, at build time): the Shoulder and UpperArm joints drawn in
+  (`SHOULDER_IN`, per frame) and the Head bone scaled (`HEAD_SCALE`, 1.09 since v4). The shared clips only key rotations (and the
+  hips' position), so these hold while they play; everything skinned or attached follows (faces, hair, headgear, worn
+  gear, held items). The pack's own rest pose is untouched, so the Blender side still builds on the original joints.
+- **Posture** (`scripts/characters/posture_modifier.gd`, a SkeletonModifier3D after RelaxedHands): straightens the upper
+  spine, draws the shoulders back and lifts the chin on top of every clip; `set_target()` eases it down in combat
+  (`COMBAT`), in emotes (`POSED`) and while sitting (0.6). The v4 square stance (arms a little off the body, feet
+  apart) is baked into the Idle clip itself (`tools/import_mixamo_clips.gd` `STANCE`), so every model and every tool
+  that plays Idle -- the gear fit audit included -- sees it.
+
+The default Idle and Run are Mixamo clips since v4 (`tools/import_mixamo_clips.gd` `ASSIGN`; the pack's are
+`Idle_Pack` / `Run_Pack`); `tools/anim_compare.gd` renders before / after sheets for a swap.
+`tools/character_v3_shots.gd` (cantina: bare / geared, seated) and `tools/character_v4_shots.gd` (idle, combat idle,
+walk, run, cast, dance) render the in-game shots; `tools/verify_sitting.gd` checks the proportions and the posture.
+
 ## NPC gear (the named NPCs' own looks)
 
 Each named NPC is a creator look (face type, hair, facial hair, brows, details, colours; no mouth) wearing their own

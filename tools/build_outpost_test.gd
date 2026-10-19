@@ -3,8 +3,8 @@ extends SceneTree
 ## player, NPCs, dialogue UI, atmosphere effects, quest HUD / journal, zone point-of-interest triggers and quest
 ## pickups, navigation mesh, drone camps and wild mobs, the Cinder Rats (camps in the Workers' Block and Pump Station,
 ## roaming patrols, Vex Harrow), the canyon cave's rare elite, discovery triggers, the secrets you inspect (Ash Echoes,
-## caches, Kassius' verses, easter eggs, Vex's ledger), combat HUD, minimap and zone map, spellbook, bags, loot window
-## and the collections journal).
+## caches, Kassius' verses, easter eggs, Vex's ledger), the seats you can sit on (data/seats.json -> Sittable), combat
+## HUD, minimap and zone map, spellbook, bags, loot window and the collections journal).
 ## The player scene (test_player_3d.tscn) is maintained by hand and only instanced here; _build_player() is the
 ## original capsule prototype and is no longer called.
 ## Run: godot --headless --path . -s res://tools/build_outpost_test.gd
@@ -72,6 +72,8 @@ const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 9, 600.0], ["RareSpawn_
 const INSPECT_MARKERS := {"EchoLog_": "echo", "Cache_": "cache", "KassiusVerse_": "verse"}
 const EGGS := [["PumpStation_Graffiti_NoCol", Vector3(105.43, 12.6, 144.6), true],
 	["Easter_SkeletonFisher", Vector3(89.53, 3.2, 147.86), false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
+## Seats (tools/build_seats.gd finds them in the furniture): a Sittable each.
+const SEATS := "res://data/seats.json"
 ## The Relay Station screen's empty (the ScreenLoop sits on it; not an inspectable: Lore_KesslerHandshake is).
 const SCREEN_MARKER := "Lore_KesslerScreen"
 ## Vex's ledger: on his office desk (WorkersBlock_Office_Desk's top).
@@ -361,6 +363,24 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	var desk := zone.get_node(LEDGER_MESH) as MeshInstance3D
 	var top := desk.transform * desk.get_aabb()
 	_inspectable(secrets, root, "VexLedger", "ledger", 0, "", Vector3(top.get_center().x, top.end.y, top.get_center().z))
+
+	# seats: chairs, stools, benches, the cantina booths, crates (F / right-click to sit; scripts/world/sittable.gd)
+	var seats := Node3D.new()
+	seats.name = "Seats"
+	_own(seats, root, root)
+	var seat_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SEATS)) if FileAccess.file_exists(SEATS) else {}
+	for sd: Dictionary in seat_data.get("seats", []):
+		var st := Node3D.new()
+		st.name = String(sd.id)
+		st.set_script(load("res://scripts/world/sittable.gd"))
+		var sp: Array = sd.pos
+		st.position = Vector3(sp[0], sp[1], sp[2])
+		st.rotation.y = float(sd.yaw)
+		_own(st, seats, root)
+		st.set("kind", String(sd.kind))
+		st.set("seat_id", String(sd.id))
+		var stp: Array = sd.get("stand", sp)
+		st.set("stand_pos", Vector3(stp[0], stp[1], stp[2]))
 
 	# breakable walls (a cracked *_Breakable panel in the zone model: F kicks it in, scripts/world/breakable_wall.gd)
 	for wall: MeshInstance3D in zone.find_children("*_Breakable", "MeshInstance3D", true, false):

@@ -1,0 +1,517 @@
+{
+	"_about": "Seats (tools/build_seats.gd from the furniture meshes; scripts/world/sittable.gd): kind, pos = the seat surface (Godot), yaw = the way a sitter faces (a node's -Z), source mesh.",
+	"seats": [
+		{
+			"id": "Seat_001",
+			"kind": "stool",
+			"pos": [
+				-14.37,
+				0.81,
+				-7.966
+			],
+			"source": "CommandPost_CommsChair_Seat",
+			"stand": [
+				-13.993,
+				0.81,
+				-8.366
+			],
+			"yaw": 2.3847
+		},
+		{
+			"id": "Seat_002",
+			"kind": "bench",
+			"pos": [
+				2.597,
+				0.57,
+				-2.35
+			],
+			"source": "Concourse_Bench_01",
+			"stand": [
+				1.95,
+				0.57,
+				-1.88
+			],
+			"yaw": 2.1991
+		},
+		{
+			"id": "Seat_003",
+			"kind": "bench",
+			"pos": [
+				3.038,
+				0.57,
+				-1.744
+			],
+			"source": "Concourse_Bench_01",
+			"stand": [
+				2.391,
+				0.57,
+				-1.273
+			],
+			"yaw": 2.1991
+		},
+		{
+			"id": "Seat_004",
+			"kind": "stool",
+			"pos": [
+				1.842,
+				0.81,
+				1.956
+			],
+			"source": "Galley_Stool_01_Seat",
+			"stand": [
+				1.325,
+				0.81,
+				1.768
+			],
+			"yaw": -1.9208
+		},
+		{
+			"id": "Seat_005",
+			"kind": "stool",
+			"pos": [
+				2.165,
+				0.81,
+				1.511
+			],
+			"source": "Galley_Stool_02_Seat",
+			"stand": [
+				1.744,
+				0.81,
+				1.158
+			],
+			"yaw": -2.2684
+		},
+		{
+			"id": "Seat_006",
+			"kind": "stool",
+			"pos": [
+				2.488,
+				0.81,
+				1.066
+			],
+			"source": "Galley_Stool_03_Seat",
+			"stand": [
+				2.222,
+				0.81,
+				0.585
+			],
+			"yaw": -2.6357
+		},
+		{
+			"id": "Seat_007",
+			"kind": "stool",
+			"pos": [
+				14.723,
+				0.82,
+				-24.52
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				15.272,
+				0.82,
+				-24.494
+			],
+			"yaw": 1.5227
+		},
+		{
+			"id": "Seat_008",
+			"kind": "stool",
+			"pos": [
+				13.724,
+				0.82,
+				-26.48
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				14.022,
+				0.82,
+				-26.942
+			],
+			"yaw": 2.568
+		},
+		{
+			"id": "Seat_009",
+			"kind": "stool",
+			"pos": [
+				11.527,
+				0.82,
+				-26.595
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				11.278,
+				0.82,
+				-27.086
+			],
+			"yaw": -2.6723
+		},
+		{
+			"id": "Seat_010",
+			"kind": "stool",
+			"pos": [
+				10.329,
+				0.82,
+				-24.75
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				9.78,
+				0.82,
+				-24.781
+			],
+			"yaw": -1.6274
+		},
+		{
+			"id": "Seat_011",
+			"kind": "stool",
+			"pos": [
+				11.327,
+				0.82,
+				-22.79
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				11.027,
+				0.82,
+				-22.329
+			],
+			"yaw": -0.5783
+		},
+		{
+			"id": "Seat_012",
+			"kind": "stool",
+			"pos": [
+				13.524,
+				0.82,
+				-22.675
+			],
+			"source": "LastLight_Bar_StoolSeats",
+			"stand": [
+				13.775,
+				0.82,
+				-22.185
+			],
+			"yaw": 0.4731
+		},
+		{
+			"id": "Seat_013",
+			"kind": "booth",
+			"pos": [
+				12.034,
+				0.524,
+				-30.872
+			],
+			"source": "LastLight_Booth_01_Bench",
+			"stand": [
+				11.499,
+				0.096,
+				-29.227
+			],
+			"yaw": 2.8274
+		},
+		{
+			"id": "Seat_014",
+			"kind": "booth",
+			"pos": [
+				11.323,
+				0.524,
+				-30.753
+			],
+			"source": "LastLight_Booth_01_Bench",
+			"stand": [
+				11.499,
+				0.096,
+				-29.227
+			],
+			"yaw": -2.4958
+		},
+		{
+			"id": "Seat_015",
+			"kind": "booth",
+			"pos": [
+				12.539,
+				0.524,
+				-30.359
+			],
+			"source": "LastLight_Booth_01_Bench",
+			"stand": [
+				11.499,
+				0.096,
+				-29.227
+			],
+			"yaw": 1.8675
+		},
+		{
+			"id": "Seat_016",
+			"kind": "booth",
+			"pos": [
+				20.302,
+				0.524,
+				-22.421
+			],
+			"source": "LastLight_Booth_02_Bench",
+			"stand": [
+				18.657,
+				0.096,
+				-22.956
+			],
+			"yaw": 1.2566
+		},
+		{
+			"id": "Seat_017",
+			"kind": "booth",
+			"pos": [
+				20.183,
+				0.524,
+				-23.132
+			],
+			"source": "LastLight_Booth_02_Bench",
+			"stand": [
+				18.657,
+				0.096,
+				-22.956
+			],
+			"yaw": 2.2165
+		},
+		{
+			"id": "Seat_018",
+			"kind": "booth",
+			"pos": [
+				19.788,
+				0.524,
+				-21.916
+			],
+			"source": "LastLight_Booth_02_Bench",
+			"stand": [
+				18.657,
+				0.096,
+				-22.956
+			],
+			"yaw": 0.2967
+		},
+		{
+			"id": "Seat_019",
+			"kind": "booth",
+			"pos": [
+				17.847,
+				0.524,
+				-18.72
+			],
+			"source": "LastLight_Booth_03_Bench",
+			"stand": [
+				17.06,
+				0.096,
+				-20.26
+			],
+			"yaw": 0.4725
+		},
+		{
+			"id": "Seat_020",
+			"kind": "booth",
+			"pos": [
+				18.264,
+				0.524,
+				-19.307
+			],
+			"source": "LastLight_Booth_03_Bench",
+			"stand": [
+				17.06,
+				0.096,
+				-20.26
+			],
+			"yaw": 1.4324
+		},
+		{
+			"id": "Seat_021",
+			"kind": "booth",
+			"pos": [
+				17.127,
+				0.524,
+				-18.725
+			],
+			"source": "LastLight_Booth_03_Bench",
+			"stand": [
+				17.06,
+				0.096,
+				-20.26
+			],
+			"yaw": -0.4874
+		},
+		{
+			"id": "Seat_022",
+			"kind": "booth",
+			"pos": [
+				12.542,
+				0.524,
+				-19.183
+			],
+			"source": "LastLight_Booth_04_Bench",
+			"stand": [
+				13.076,
+				0.096,
+				-20.829
+			],
+			"yaw": -0.3142
+		},
+		{
+			"id": "Seat_023",
+			"kind": "booth",
+			"pos": [
+				13.252,
+				0.524,
+				-19.302
+			],
+			"source": "LastLight_Booth_04_Bench",
+			"stand": [
+				13.076,
+				0.096,
+				-20.829
+			],
+			"yaw": 0.6457
+		},
+		{
+			"id": "Seat_024",
+			"kind": "booth",
+			"pos": [
+				12.037,
+				0.524,
+				-19.697
+			],
+			"source": "LastLight_Booth_04_Bench",
+			"stand": [
+				13.076,
+				0.096,
+				-20.829
+			],
+			"yaw": -1.2741
+		},
+		{
+			"id": "Seat_025",
+			"kind": "ledge",
+			"pos": [
+				-18.8,
+				0.44,
+				10.4
+			],
+			"source": "Pool_Bench_Seat",
+			"stand": [
+				-18.638,
+				0.44,
+				10.926
+			],
+			"yaw": -2.8431
+		},
+		{
+			"id": "Seat_026",
+			"kind": "crate",
+			"pos": [
+				48.973,
+				0.975,
+				18.282
+			],
+			"source": "Wastes_Campfire_CrateSeat_01",
+			"stand": [
+				48.433,
+				0.975,
+				18.385
+			],
+			"yaw": 1.76
+		},
+		{
+			"id": "Seat_027",
+			"kind": "crate",
+			"pos": [
+				46.456,
+				0.754,
+				16.972
+			],
+			"source": "Wastes_Campfire_CrateSeat_02",
+			"stand": [
+				46.594,
+				0.754,
+				17.504
+			],
+			"yaw": -2.8887
+		},
+		{
+			"id": "Seat_028",
+			"kind": "crate",
+			"pos": [
+				44.932,
+				1.095,
+				19.365
+			],
+			"source": "Wastes_Campfire_CrateSeat_03",
+			"stand": [
+				45.46,
+				1.095,
+				19.209
+			],
+			"yaw": -1.2846
+		},
+		{
+			"id": "Seat_029",
+			"kind": "crate",
+			"pos": [
+				47.183,
+				1.194,
+				21.092
+			],
+			"source": "Wastes_Campfire_CrateSeat_04",
+			"stand": [
+				47.185,
+				1.194,
+				20.542
+			],
+			"yaw": -0.0044
+		},
+		{
+			"id": "Seat_030",
+			"kind": "bench",
+			"pos": [
+				-142.017,
+				7.311,
+				-71.462
+			],
+			"source": "RelayStation_Chair",
+			"stand": [
+				-141.659,
+				7.311,
+				-70.747
+			],
+			"yaw": -2.6781
+		},
+		{
+			"id": "Seat_031",
+			"kind": "bench",
+			"pos": [
+				30.963,
+				7.344,
+				-138.699
+			],
+			"source": "WorkersBlock_CommonRoom_Couch",
+			"stand": [
+				31.706,
+				7.344,
+				-138.996
+			],
+			"yaw": -1.1902
+		},
+		{
+			"id": "Seat_032",
+			"kind": "bench",
+			"pos": [
+				30.657,
+				7.344,
+				-139.465
+			],
+			"source": "WorkersBlock_CommonRoom_Couch",
+			"stand": [
+				31.399,
+				7.344,
+				-139.762
+			],
+			"yaw": -1.1902
+		}
+	]
+}

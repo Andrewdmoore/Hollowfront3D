@@ -74,6 +74,9 @@ func setup(id: String) -> bool:
 		idle_animation = "Idle"
 	_anim.animation_finished.connect(_on_animation_finished)
 	if pose == "sit":
+		var seated := PostureModifier.of(model)
+		if seated:
+			seated.set_target(0.6)                     # upright, a little relaxed (as the seated player)
 		var sit := SitPoseModifier.new()
 		sit.name = "SitPose"
 		sit.anchor = self

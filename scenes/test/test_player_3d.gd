@@ -21,7 +21,12 @@ extends CharacterBody3D
 ## Emotes (play_emote, from the chat's /wave /sit /dance /cheer /point): clips from the shared library through the
 ## AnimationTree's emote layer (Wave, Idle_Gun_Pointing, a "social" library Mixamo dance when one is baked), the cantina
 ## patrons' SitPoseModifier on the ground for /sit, EmotePoseModifier for /cheer (and /dance without dance clips).
-## Moving, jumping, a cast or dying cancels one. While the chat box's input is open (ChatBox.typing) the keys type
+## Moving, jumping, a cast or dying cancels one.
+## Sitting (Sittable seats: chairs, stools, benches, booths, crates): F or a right-click on a seat walks there (any
+## movement key cancels the walk) and sits, snapped onto the seat with the chair pose; /sit takes a free seat within
+## SIT_REACH, else sits on the floor. Moving or jumping stands up (in front of the seat). One sitter per seat.
+## Posture (PostureModifier, on every character model): full in Idle / Walk / Run, eased down in combat and while
+## sitting or emoting so attacks and poses read. While the chat box's input is open (ChatBox.typing) the keys type
 ## instead of moving.
 ## The character model is the single child Visual/Model. At startup it is built from the played character's look
 ## (CharacterStore.active), else from the [player] section of data/npc_roster.cfg: a catalog model if it names one,
@@ -46,7 +51,7 @@ const EYE_HEIGHT := 1.6
 @export var click_drag_px: float = 6.0
 @export_group("Animation")
 @export var walk_clip_speed: float = 1.31     # m/s the Walk clip covers at 1x
-@export var run_clip_speed: float = 2.85      # m/s the Run clip covers at 1x
+@export var run_clip_speed: float = 3.7       # m/s the Run clip covers at 1x (the Mixamo run; the pack's Run_Pack: 2.85)
 ## Jump / Falling_Idle / Falling_To_Landing clips (e.g. retargeted from Mixamo). Empty = Idle-based placeholders.
 @export var air_library: AnimationLibrary
 ## Config section that picks the model and capsule (data/npc_roster.cfg). Empty = keep the scene's Model as is.
@@ -127,6 +132,17 @@ const SOCIAL_LIBRARY := "res://assets/animations/social.res"
 var _emote_left := 0.0
 var _emote_blend := 0.0
 var _emote_pose: SkeletonModifier3D
+## The seat sat on (null when not sitting on one) and the one being walked to.
+var seat: Sittable
+var _walk_seat: Sittable
+var _walk_time := 0.0
+## /sit takes a free seat this close (flat metres) instead of the floor
+const SIT_REACH := 2.5
+## close enough (flat, to the seat's stand point) to sit straight down; the walk gives up after WALK_TO_SEAT_TIME
+const SEAT_REACH := 0.45
+const WALK_TO_SEAT_TIME := 6.0
+## posture strength while sitting on a seat (upright, a little relaxed)
+const SEATED_POSTURE := 0.6
 
 
 func _ready() -> void:
@@ -773,6 +789,8 @@ func _click(button: MouseButton, pos: Vector2) -> void:
 		abilities.start_auto_attack()
 	elif picked is LootCorpse:
 		_loot(picked)
+	elif picked is Sittable:
+		sit_on(picked)
 	elif picked.is_in_group(&"interactable"):
 		_talk(picked)
 
@@ -816,9 +834,21 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_update_animation(delta)
 		return
+	var wants_move := not ChatBox.typing and (Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1 or (_lmb and _rmb))
+	var wants_jump := Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing
+	if seat:
+		if wants_move or wants_jump:
+			stop_emote()                                 # moving or jumping stands up
+		else:
+			velocity = Vector3.ZERO                      # sitting: held on the seat (it overlaps the furniture: no physics)
+			_visual.global_rotation.y = seat.global_rotation.y
+			_update_animation(delta)
+			return
+	if _walk_seat and (wants_move or wants_jump or not is_instance_valid(_walk_seat)):
+		_walk_seat = null                                # a key takes over from the walk to a seat
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing:   # Space advances dialogue
+	elif wants_jump:   # Space advances dialogue
 		velocity.y = jump_velocity
 		abilities.interrupt_cast()
 		stop_emote()
@@ -832,6 +862,8 @@ func _physics_process(delta: float) -> void:
 	var dir := Basis(Vector3.UP, _move_yaw) * Vector3(input.x, 0.0, input.y)
 	dir.y = 0.0
 	dir = dir.normalized()
+	if _walk_seat:
+		dir = _walk_to_seat(delta)
 	if dir.length() > 0.1:
 		abilities.interrupt_cast()                       # moving breaks a cast (WoW)
 		stop_emote()                                     # and an emote
@@ -880,6 +912,10 @@ func _update_animation(delta: float) -> void:
 	var clip_on := emote != "" and _emote_pose == null
 	_emote_blend = move_toward(_emote_blend, 1.0 if clip_on else 0.0, delta * 5.0)
 	_anim.set(&"parameters/emote/blend_amount", _emote_blend)
+	var posture := PostureModifier.of(_visual.get_node_or_null(^"Model"))
+	if posture:
+		posture.set_target(SEATED_POSTURE if seat else PostureModifier.POSED if emote != "" \
+			else PostureModifier.COMBAT if in_combat else 1.0)
 
 
 ## Plays an emote (Chat's /wave /sit /dance /cheer /point; `variant` picks a dance, 1-based, 0 = any). Returns false
@@ -893,6 +929,9 @@ func play_emote(id: String, variant := 0) -> bool:
 		"sit":
 			if sk == null:
 				return false
+			var near := Sittable.nearest_free(get_tree(), global_position, SIT_REACH)
+			if near:
+				return sit_on(near)                  # a free seat close by: walk over and sit on it
 			var sit := SitPoseModifier.new()       # the cantina patrons' pose, on the floor: legs out in front
 			sit.hip_height = 0.13
 			sit.hip_back = 0.0
@@ -924,8 +963,15 @@ func play_emote(id: String, variant := 0) -> bool:
 	return true
 
 
-## Ends the emote playing (moving, jumping, a cast, dying).
+## Ends the emote playing (moving, jumping, a cast, dying); off a seat, standing up in front of it.
 func stop_emote() -> void:
+	if seat:
+		var s := seat
+		seat = null
+		if is_instance_valid(s):
+			s.release(self)
+			global_position = _floor_below(s.stand_point())
+		velocity = Vector3.ZERO
 	emote = ""
 	_emote_left = 0.0
 	if _emote_pose and is_instance_valid(_emote_pose):
@@ -933,6 +979,78 @@ func stop_emote() -> void:
 			_emote_pose.get_parent().remove_child(_emote_pose)     # (so the next one gets the name now)
 		_emote_pose.queue_free()
 	_emote_pose = null
+
+
+## Sits on `s`: straight down when standing at it, else walks over first (_walk_to_seat). False if it's taken or
+## the player can't (dead, in the air, casting).
+func sit_on(s: Sittable) -> bool:
+	if _dead or s == null or not is_on_floor() or (abilities and abilities.is_casting()):
+		return false
+	if not s.is_free() and s.occupant != self:
+		QuestLog.instance().notify.emit("Someone is already sitting there.", "system")
+		return false
+	if seat == s:
+		return true
+	stop_emote()
+	abilities.stop_auto_attack()
+	if Interaction.flat_distance(self, s) > s.interact_range + 0.2 and _flat(global_position, s.stand_point()) > SEAT_REACH:
+		_walk_seat = s
+		_walk_time = WALK_TO_SEAT_TIME
+		return true
+	return _sit_now(s)
+
+
+## Stands up off the seat (F on it again, or moving / jumping).
+func stand_up() -> void:
+	if seat:
+		stop_emote()
+
+
+## The chair pose on `s`: hips on the seat, facing its way; the body held there until standing up.
+func _sit_now(s: Sittable) -> bool:
+	_walk_seat = null
+	var sk := _skeleton()
+	if sk == null or not s.take(self):
+		return false
+	seat = s
+	global_position = _floor_below(s.global_position)
+	velocity = Vector3.ZERO
+	_visual.global_rotation.y = s.global_rotation.y
+	var sit := SitPoseModifier.new()               # the seated patrons' pose
+	sit.anchor = s
+	_emote_pose = sit
+	_emote_pose.name = "EmotePose"
+	sk.add_child(_emote_pose)
+	emote = "sit"
+	return true
+
+
+## Walking to the seat being sat on: the direction to its stand point; sits on arrival. Gives up after
+## WALK_TO_SEAT_TIME (sitting anyway if it got close: the seat snaps into place).
+func _walk_to_seat(delta: float) -> Vector3:
+	var s := _walk_seat
+	_walk_time -= delta
+	var to := s.stand_point() - global_position
+	to.y = 0.0
+	if to.length() <= SEAT_REACH or (_walk_time <= 0.0 and to.length() < 2.0):
+		_sit_now(s)
+		return Vector3.ZERO
+	if _walk_time <= 0.0:
+		_walk_seat = null
+		QuestLog.instance().notify.emit("You can't reach that seat.", "system")
+		return Vector3.ZERO
+	return to.normalized()
+
+
+## The floor straight under `p` (p itself if there's none): standing spots by a seat.
+func _floor_below(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * 3.0, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if not hit.is_empty() else p
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## The dance clips (the "social" library's, sorted), "social/<name>" each.

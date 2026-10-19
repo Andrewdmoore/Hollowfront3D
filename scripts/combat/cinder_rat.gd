@@ -151,6 +151,9 @@ func _enter_aggro(trigger: Node3D, alert_neighbors := true) -> void:
 					and global_position.distance_to(other.global_position) <= call_radius:
 				callable.append(other as CinderRat)
 	super._enter_aggro(trigger, alert_neighbors)
+	var posture := PostureModifier.of(_model)
+	if posture:
+		posture.set_target(PostureModifier.COMBAT)     # fighting: the attacks keep their lean
 	for other in callable:
 		if other.state != State.AGGRO:
 			other._enter_aggro(trigger, false)
@@ -160,6 +163,9 @@ func _enter_aggro(trigger: Node3D, alert_neighbors := true) -> void:
 
 func _enter_idle() -> void:
 	super._enter_idle()
+	var posture := PostureModifier.of(_model)
+	if posture:
+		posture.set_target(1.0)
 	fled = false
 	_flee_timer = 0.0
 	_cover_point = Vector3.INF

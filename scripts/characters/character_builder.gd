@@ -4,8 +4,9 @@ extends RefCounted
 ## %GeneralSkeleton with humanoid bones: plays the shared animation library) plus one skinned part per slot
 ## ("Part_<slot>" under the skeleton: the face, hair, facial hair, brows, scar, eyewear, face paint, piercing, headwear
 ## and the outfit; CharacterParts), one "Acc_<id>" per accessory (an NPC look's rigid pieces, each skinned to one
-## humanoid bone) and RelaxedHands (free hands' fingers gently curled); every body is its frame's
-## neutral one (no body sliders, no shape keys). Every part surface
+## humanoid bone), RelaxedHands (free hands' fingers gently curled) and Posture (PostureModifier: standing up straight);
+## the skeleton gets the v3 proportions (_proportions: shoulders drawn in, a slightly larger head); every body is its
+## frame's neutral one (no body sliders, no shape keys). Every part surface
 ## gets a tintable shader material (assets/shaders/character_part.gdshader) made from its original flat colour; its
 ## role comes from the colour's name:
 ##   skin (Skin*), scar (Scar: the skin tone, reddened), eye (Eye: the eye colour), glow (Glow: lit in the eye colour),
@@ -30,6 +31,13 @@ const SHADER := preload("res://assets/shaders/character_part.gdshader")
 ## Slots "face" hides (the face and what sits on it).
 const FACE_GROUP: Array[String] = ["head", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]
 
+## Proportions on the skeleton (every part, worn piece and held item follows through its skin / bone): metres each
+## side's Shoulder (clavicle) and UpperArm joints are drawn in towards the spine (v3 narrowed the shoulders; v4's
+## rounder deltoids and broader chest, tools/blender/gear/base_body_lib.py, take back a third of it for a square
+## silhouette), and the Head bone's scale (v4: ~9% bigger, stylized; hair, faces and headgear all scale with it).
+const SHOULDER_IN := {"masculine": [0.008, 0.008], "feminine": [0.0055, 0.0055]}
+const HEAD_SCALE := 1.09
+
 ## body type -> rest height of its template outfit (the scale every look of that body type gets)
 static var _body_height := {}
 
@@ -44,16 +52,47 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	var model := (load(path) as PackedScene).instantiate() as Node3D
 	model.set_meta(&"appearance", app)
 	model.set_meta(&"layers", {"overrides": {}, "hides": []})
+	_proportions(model.get_node("%GeneralSkeleton") as Skeleton3D, app.body_type)
 	var relax := RelaxedHands.new()                # (before any HandGrip: a held item's fist still wins)
 	relax.name = "RelaxedHands"
 	model.get_node("%GeneralSkeleton").add_child(relax)
 	relax.owner = model
+	var posture := PostureModifier.new()           # (before the sitting / emote poses and stances added later)
+	posture.name = "Posture"
+	model.get_node("%GeneralSkeleton").add_child(posture)
+	posture.owner = model
 	_sync_parts(model)
 	apply_colors(model)
 	if height <= 0.0:
 		height = float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	model.basis = Basis(Vector3.UP, PI).scaled(Vector3.ONE * height / body_height(app.body_type))
 	return model
+
+
+## Moves the rest pose to the v3 proportions (SHOULDER_IN, HEAD_SCALE) and the pose with it. The shared clips only
+## key rotations (and the hips' position), so the new joint positions and the head's scale hold while they play.
+static func _proportions(sk: Skeleton3D, body: String) -> void:
+	if sk == null or sk.has_meta(&"v3_proportions"):
+		return
+	sk.set_meta(&"v3_proportions", true)
+	var inward: Array = SHOULDER_IN.get(body, [0.0, 0.0])
+	for s in [["Left", 1.0], ["Right", -1.0]]:
+		for k in 2:
+			var i := sk.find_bone(String(s[0]) + ["Shoulder", "UpperArm"][k])
+			if i < 0:
+				continue
+			var parent := sk.get_bone_parent(i)
+			var to_local := sk.get_bone_global_rest(parent).basis.orthonormalized().inverse() if parent >= 0 else Basis()
+			var rest := sk.get_bone_rest(i)
+			rest.origin += to_local * Vector3(-float(s[1]) * float(inward[k]), 0.0, 0.0)
+			sk.set_bone_rest(i, rest)
+			sk.set_bone_pose_position(i, rest.origin)
+	var head := sk.find_bone("Head")
+	if head >= 0:
+		var rest := sk.get_bone_rest(head)
+		rest.basis = rest.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * HEAD_SCALE)
+		sk.set_bone_rest(head, rest)
+		sk.set_bone_pose_scale(head, Vector3.ONE * HEAD_SCALE)
 
 
 ## Shows `app` on an existing model of the same body type (parts swapped where they differ, colours applied). A different body type needs a new model (build()).

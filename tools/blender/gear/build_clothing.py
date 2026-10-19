@@ -60,7 +60,7 @@ FITTED = {}
 ## Pack parts used as they are (heads: the scarf's neck, the helmet's dome)
 UNFITTED = ("head", "face_ref")
 ## How far gear cloth stays out of the body (m): boots sit closer
-MARGIN = {"Feet": 0.005}
+MARGIN = {"Feet": 0.009}         # (v4's thicker legs: 5 mm left the boot cuffs gaping on the shin in Idle)
 
 
 def part(rig, key):
@@ -397,7 +397,7 @@ def operator_set(rig):
     vest = thick_shell(body, [p for p in torso + pelvis if centre(p).z < fr.join - 0.035
                               and not (abs(front_angle(centre(p), hips)) < 20 and centre(p).z < fr.join - 0.06)], 0.011, 0.016,
                        notch=lambda v: rough(v) * 0.8)
-    scarf = thick_shell(body, [p for p in torso if fr.join - 0.075 < centre(p).z < fr.join + 0.035], 0.018, 0.032)
+    scarf = thick_shell(body, [p for p in torso if fr.join - 0.075 < centre(p).z < fr.join + 0.045], 0.018, 0.032)
     groups = {"Cloth_Secondary_Recon": shirt, "Cloth_Primary_Recon": vest, "Scarf": scarf}
     surf = C.Surface({"x": vest})
     a, b = torso_axis(rig)
