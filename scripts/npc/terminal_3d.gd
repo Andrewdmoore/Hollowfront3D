@@ -16,6 +16,8 @@ func setup(id: String) -> bool:
 	name = id
 	display_name = String(CharacterCatalog.get_value(id, "display_name", id))
 	_hint_label = Label3D.new()
+	_hint_label.no_depth_test = true          # (over the world: never cut by the wall or rock next to it; shown up close only)
+	_hint_label.render_priority = 10
 	_hint_label.name = "Hint"
 	_hint_label.text = "[F] %s" % display_name
 	_hint_label.position.y = 1.45

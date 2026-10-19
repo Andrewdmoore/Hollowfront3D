@@ -31,6 +31,13 @@ var shield: AbsorbShield
 var _visual: Node3D
 var _anim: AnimationPlayer
 var _name_label: Label3D
+## The name, hint and quest marker: drawn over the world (never cut by a wall, a counter or the ceiling next to the
+## NPC), shown while the NPC's head is in the camera's view (a ray every PLATE_CHECK s), so never through walls.
+var _plates: Node3D
+var _body: StaticBody3D
+var _plate_timer := 0.0
+var _plate_height := 1.8
+const PLATE_CHECK := 0.15
 var _hint_label: Label3D
 ## "!" quest available / "?" ready to turn in (as the 2D nameplate icon).
 var _marker: Label3D
@@ -89,6 +96,8 @@ func setup(id: String) -> bool:
 
 	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	var body := StaticBody3D.new()
+	_body = body
+	_plate_height = height
 	body.name = "Body"
 	body.collision_layer = 1 | Targeting.PICK_LAYER      # blocks like the world; clickable (Targeting.pick_any)
 	var shape := CollisionShape3D.new()
@@ -100,6 +109,9 @@ func setup(id: String) -> bool:
 	body.add_child(shape)
 	add_child(body)
 
+	_plates = Node3D.new()
+	_plates.name = "Plates"
+	add_child(_plates)
 	_name_label = _label("Name", display_name, height + 0.26, 30, Color(1, 0.85, 0.2))
 	_hint_label = _label("Hint", "[F] Talk", height + 0.12, 22, Color(0.85, 0.95, 1.0))
 	_hint_label.visible = false
@@ -139,6 +151,27 @@ func _process(delta: float) -> void:
 			_anim.play(&"Wave", 0.25)
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
 	_hint_label.visible = d <= interact_range and not Interaction.instance().dialogue_active
+	_plate_timer -= delta
+	if _plate_timer <= 0.0:
+		_plate_timer = PLATE_CHECK
+		_plates.visible = _head_in_view(player)
+
+
+## Whether the camera sees this NPC's head (no world geometry between them; the NPC's own body and the player's
+## don't count).
+func _head_in_view(player: Node3D) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var head := global_position + Vector3.UP * _plate_height * 0.92
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, head, 1)
+	var skip: Array[RID] = []
+	if _body:
+		skip.append(_body.get_rid())
+	if player is CollisionObject3D:
+		skip.append((player as CollisionObject3D).get_rid())
+	q.exclude = skip
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func aim_point() -> Vector3:
@@ -205,5 +238,9 @@ func _label(node_name: String, text: String, y: float, font_size: int, color: Co
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.fixed_size = false
-	add_child(l)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.no_depth_test = true               # (over the world: a wall or ceiling beside the NPC can't cut it)
+	l.render_priority = 10
+	l.outline_render_priority = 9
+	_plates.add_child(l)
 	return l

@@ -33,13 +33,30 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# skeleton-space axis that swings "down" towards "forward"
 	var fwd := (to_skel.basis * facing).normalized()
 	var down := (to_skel.basis * -anchor.global_basis.y).normalized()
-	var axis := down.cross(fwd).normalized()
+	# the legs aimed, not turned by a fixed angle: whatever the clip's stance (the Idle's thighs stand a little open
+	# and forward), each thigh points thigh_angle_deg from straight down towards the facing and each shin knee_angle_deg
+	# back from its thigh -- level thighs, hanging shins -- keeping the clip's own sideways spread
+	var thigh_dir := (down * cos(deg_to_rad(thigh_angle_deg)) + fwd * sin(deg_to_rad(thigh_angle_deg))).normalized()
+	var shin_dir := (down * cos(deg_to_rad(thigh_angle_deg - knee_angle_deg)) + fwd * sin(deg_to_rad(thigh_angle_deg - knee_angle_deg))).normalized()
 	for side in ["Left", "Right"]:
 		var thigh := sk.find_bone(side + "UpperLeg")
 		var shin := sk.find_bone(side + "LowerLeg")
-		if thigh < 0 or shin < 0:
+		var foot := sk.find_bone(side + "Foot")
+		if thigh < 0 or shin < 0 or foot < 0:
 			continue
-		var tp := sk.get_bone_global_pose(thigh)
-		sk.set_bone_global_pose(thigh, Transform3D(Basis(axis, deg_to_rad(thigh_angle_deg)) * tp.basis, tp.origin))
-		var sp := sk.get_bone_global_pose(shin)
-		sk.set_bone_global_pose(shin, Transform3D(Basis(axis, -deg_to_rad(knee_angle_deg)) * sp.basis, sp.origin))
+		_aim(sk, thigh, shin, thigh_dir, down, fwd)
+		_aim(sk, shin, foot, shin_dir, down, fwd)
+
+
+## Turns `bone` (about its own joint, its children following) so the direction to `child` is `dir`, plus the sideways
+## part (across `down` / `fwd`) it already had.
+func _aim(sk: Skeleton3D, bone: int, child: int, dir: Vector3, down: Vector3, fwd: Vector3) -> void:
+	var p := sk.get_bone_global_pose(bone)
+	var cur := sk.get_bone_global_pose(child).origin - p.origin
+	if cur.length() < 1e-5:
+		return
+	cur = cur.normalized()
+	var lateral := cur - down * cur.dot(down) - fwd * cur.dot(fwd)
+	var want := (dir + lateral).normalized()
+	var turn := Quaternion(cur, want)
+	sk.set_bone_global_pose(bone, Transform3D(Basis(turn) * p.basis, p.origin))

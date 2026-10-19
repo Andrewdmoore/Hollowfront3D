@@ -340,14 +340,18 @@ func _run() -> void:
 	await _wait(6.0)
 	var alive := 0
 	var slots := 0
-	var quest_slots := 0
+	var by_kind := {}        # drones / brood (the cavern's) / cinder rats / special (bosses, rare elites) / wild
 	for sp in _scene.get_node("Enemies").get_children():
 		if sp is EnemySpawnPoint:
 			alive += sp.alive_count()
 			slots += sp.count
-			if not String(sp.name).begins_with("Wild_"):
-				quest_slots += sp.count
-	_check(alive == slots and quest_slots == 38, "all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood + %d wild)" % [alive, slots, slots - quest_slots])
+			var data := EnemyTypes.get_enemy_data(sp.enemy_type)
+			var kind := "wild" if String(sp.name).begins_with("Wild_") else "special" if data.get("boss", false) or data.get("rare", false) \
+				else String(data.get("category", "drone"))
+			by_kind[kind] = int(by_kind.get(kind, 0)) + sp.count
+	_check(alive == slots and by_kind.get("drone", 0) == 33 and by_kind.get("brood", 0) == 5 and by_kind.get("cinder_rat", 0) > 0
+			and by_kind.get("special", 0) >= 2 and by_kind.get("wild", 0) > 0,
+		"all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood + the Cinder Rats, the specials and the wild: %s)" % [alive, slots, by_kind])
 
 	print("[combat] ---- leash + reset")
 	var supply: Array = _camp("Camp_SupplyCamp_1_Gun")

@@ -20,7 +20,12 @@ extends Node3D
 ##     fan, and old screens that stutter now and then.
 ##  9. The Underdeep cave (Perimeter's Edge): one interior area (Interior_Cave, a box per rock shell) counts as indoors
 ##     (no ash, no wind), the sky light fades (DayNightCycle.ambient_scale), the haze thins, the cave ambience takes
-##     over from the station hum, and the mine's dying work lamps stutter.
+##     over from the station hum, and the mine's dying work lamps stutter. More work lamps hang from the tunnel's roof
+##     (CAVE_EXTRA_LAMPS: a pool of light every few metres down to the seal), a little teal ambient stays
+##     (CAVE_AMBIENT, CAVE_AMBIENT_TINT) and a soft short-range light rides with the player underground (PLAYER_LIGHT),
+##     so the floor and whatever is on it always show.
+## 11. Indoors (the station, the Reaches buildings, the cave) the sky's ambient gives way to a neutral room ambient
+##     (INDOOR_AMBIENT: DayNightCycle.indoor_*): no blue night cast or orange dusk on skin and walls inside.
 ## 10. The Ashen Reaches buildings (Workers' Block, Pump Station and its hidden room, Relay Station, Quarantine Clinic)
 ##     and the secret canyon cave: an interior area each (ZONE_INTERIORS, a box from the walls mesh) counts as indoors
 ##     -- no ash, no wind -- and the ruin ambience (creaks, drips, settling metal) takes over from the station hum.
@@ -63,7 +68,16 @@ const CANTINA_HAZE_DENSITY := 0.07
 const CANTINA_FAN_SPEED := 0.6        # rad/s
 ## The cave's rock shells; their bounds are the "underground" areas.
 const CAVE_SHELLS := ["Terrain_Cave_Tunnel", "Terrain_Cave_Cavern", "Terrain_Cave_SealedTunnel"]
-const CAVE_AMBIENT := 0.12          # ambient light scale underground
+const CAVE_AMBIENT := 0.16          # ambient light scale underground
+const CAVE_AMBIENT_TINT := Color(0.36, 0.5, 0.48)   # the cave's ambient: a little teal from the resin
+## the neutral ambient indoors (colour, energy)
+const INDOOR_AMBIENT := [Color(0.56, 0.54, 0.52), 0.6]
+## extra work lamps down the mine tunnel to the seal (Godot X, a height inside the tunnel, Z -- between the mine's own
+## lamps; the floor found by a ray down from there, the roof by a ray up, the lamp hung under it)
+const CAVE_EXTRA_LAMPS := [Vector3(267.3, -6.2, 52.0), Vector3(259.7, -8.0, 59.0), Vector3(249.0, -9.6, 62.5),
+	Vector3(236.5, -10.0, 73.0)]
+## the light that rides with the player underground: energy at full cave_blend, range (m), colour, height (m)
+const PLAYER_LIGHT := [0.75, 5.5, Color(1.0, 0.93, 0.82), 1.4]
 const CAVE_FOG := 0.25              # fog density scale underground
 const CANTINA_SCREENS := ["LastLight_WallScreens_Screen_NoCol", "LastLight_Hub_Screens_NoCol"]
 
@@ -104,6 +118,9 @@ var _cantina_fan: Node3D
 var cave_blend := 0.0                # 0 above ground .. 1 underground (smoothed)
 var _cave_count := 0
 var _cave_lamps: Array = []          # [light, base energy, Callable]
+var _lamp_noise := FastNoiseLite.new()
+var _player_light: OmniLight3D
+var _indoor_applied := -1.0
 var ruin_blend := 0.0                # 0 .. 1 inside a zone building / the canyon cave (smoothed)
 var _ruin_count := 0
 var _ruin_player: AudioStreamPlayer
@@ -130,6 +147,7 @@ func _ready() -> void:
 		dusk = _dusk_target
 	await get_tree().physics_frame
 	_build_dust()                    # needs physics for the ground raycasts
+	_build_cave_lamps()              # (and the tunnel roof's)
 
 
 func _process(delta: float) -> void:
@@ -159,6 +177,16 @@ func _process(delta: float) -> void:
 			day_night.ambient_scale = lerpf(1.0, CAVE_AMBIENT, cave_blend)
 			if day_night.paused:
 				day_night.refresh()
+	if day_night and not is_equal_approx(_indoor_applied, indoor_blend + 2.0 * cave_blend):
+		_indoor_applied = indoor_blend + 2.0 * cave_blend
+		day_night.indoor_blend = indoor_blend
+		day_night.indoor_ambient = (INDOOR_AMBIENT[0] as Color).lerp(CAVE_AMBIENT_TINT, cave_blend)
+		day_night.indoor_ambient_energy = float(INDOOR_AMBIENT[1])
+		if day_night.paused:
+			day_night.refresh()
+	if _player_light:
+		_player_light.light_energy = float(PLAYER_LIGHT[0]) * cave_blend
+		_player_light.visible = cave_blend > 0.01
 	for c in _cave_lamps:
 		(c[0] as Light3D).light_energy = float(c[1]) * float((c[2] as Callable).call(_t))
 	if world_environment and world_environment.environment:
@@ -646,19 +674,99 @@ func _build_cave() -> void:
 		add_child(col)
 		col.global_position = all.get_center()
 	# dying work lamps: mostly on, with brownout dips and the odd dead second
-	var lamp_noise := FastNoiseLite.new()
-	lamp_noise.frequency = 1.3
+	_lamp_noise.frequency = 1.3
 	for l in get_parent().find_children("Light_CaveInterior_WorkLamp_*", "Light3D", true, false):
-		var offset := 37.0 * _cave_lamps.size()
-		var dying := func(t: float) -> float:
-			var n := lamp_noise.get_noise_1d(t + offset)
-			if n > 0.55:
-				return 0.05
-			return clampf(0.75 + 0.35 * n + 0.1 * sin((t + offset) * 31.0), 0.3, 1.0)
+		var dying := _dying(37.0 * _cave_lamps.size())
 		_cave_lamps.append([l, (l as Light3D).light_energy, dying])
 		var bulbs := _find_mesh("Cave_WorkLamp_Bulbs_NoCol")
 		if bulbs and _cave_lamps.size() == 1:
 			_pulse_mesh("Cave_WorkLamp_Bulbs_NoCol", dying)
+	if _player and _cave_lamps.size() > 0:
+		_player_light = OmniLight3D.new()
+		_player_light.name = "UndergroundLight"
+		_player_light.omni_range = float(PLAYER_LIGHT[1])
+		_player_light.light_color = PLAYER_LIGHT[2]
+		_player_light.light_energy = 0.0
+		_player_light.visible = false
+		_player_light.shadow_enabled = false
+		_player_light.position = Vector3.UP * float(PLAYER_LIGHT[3])
+		_player.add_child(_player_light)
+
+
+## A work lamp's flicker (offset: its own stretch of the noise): mostly on, brownout dips, the odd dead second.
+func _dying(offset: float) -> Callable:
+	return func(t: float) -> float:
+		var n := _lamp_noise.get_noise_1d(t + offset)
+		if n > 0.55:
+			return 0.05
+		return clampf(0.75 + 0.35 * n + 0.1 * sin((t + offset) * 31.0), 0.3, 1.0)
+
+
+## The tunnel's extra work lamps (CAVE_EXTRA_LAMPS): each hung on a short cable under the roof (a ray up from the
+## floor), a caged bulb with its own light, flickering like the mine's own.
+func _build_cave_lamps() -> void:
+	if not has_node("Interior_Cave"):
+		return
+	var space := get_world_3d().direct_space_state
+	var housing := StandardMaterial3D.new()
+	housing.albedo_color = Color(0.16, 0.15, 0.13)
+	housing.roughness = 0.7
+	housing.metallic = 0.5
+	for i in CAVE_EXTRA_LAMPS.size():
+		var at: Vector3 = CAVE_EXTRA_LAMPS[i]
+		var xz := Vector2(at.x, at.z)
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 8.0, 1))
+		if down.is_empty():
+			continue
+		var floor_y: float = (down.position as Vector3).y
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xz.x, floor_y + 0.5, xz.y), Vector3(xz.x, floor_y + 8.0, xz.y), 1))
+		var roof_y: float = (up.position as Vector3).y if not up.is_empty() else floor_y + 3.2
+		var y := clampf(roof_y - 0.45, floor_y + 2.0, floor_y + 3.4)
+		var lamp := Node3D.new()
+		lamp.name = "Cave_ExtraWorkLamp_%02d" % (i + 1)
+		add_child(lamp)
+		lamp.global_position = Vector3(xz.x, y, xz.y)
+		var cable := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.008
+		cm.bottom_radius = 0.008
+		cm.height = maxf(roof_y - y, 0.05)
+		cable.mesh = cm
+		cable.material_override = housing
+		cable.position.y = cm.height * 0.5
+		lamp.add_child(cable)
+		var cage := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.16, 0.12, 0.16)
+		cage.mesh = box
+		cage.material_override = housing
+		lamp.add_child(cage)
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.055
+		sm.height = 0.11
+		bulb.mesh = sm
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = Color(1.0, 0.85, 0.62)
+		glow.emission_enabled = true
+		glow.emission = Color(1.0, 0.81, 0.58)
+		glow.emission_energy_multiplier = 3.0
+		bulb.material_override = glow
+		bulb.position.y = -0.09
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lamp.add_child(bulb)
+		var light := OmniLight3D.new()
+		light.name = "Light_CaveInterior_ExtraWorkLamp_%02d" % (i + 1)
+		light.light_color = Color(1.0, 0.81, 0.58)
+		light.light_energy = 1.7
+		light.omni_range = 7.0
+		light.omni_attenuation = 1.0
+		light.shadow_enabled = true
+		light.position.y = -0.2
+		lamp.add_child(light)
+		var dying := _dying(37.0 * (_cave_lamps.size() + 1))
+		_cave_lamps.append([light, light.light_energy, dying])
+		_pulsing.append([glow, glow.emission_energy_multiplier, dying])
 
 
 func _on_cave_entered(body: Node3D) -> void:

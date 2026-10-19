@@ -912,9 +912,21 @@ func _weapon_sockets() -> void:
 	var att := model.find_child("Held_scrap_pistol", true, false) as BoneAttachment3D
 	await process_frame
 	var grip := att.find_child(GearCatalog.SOCKET_GRIP, true, false) as Node3D if att else null
-	var want := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))) * GearCatalog.attach_offset(rule)
-	var err := grip.global_position.distance_to(want.origin) if grip else INF
-	var turn := rad_to_deg(Quaternion(grip.global_basis.orthonormalized()).angle_to(Quaternion(want.basis.orthonormalized()))) if grip else INF
+	# (the hand as the attachment sees it: after the skeleton's modifiers -- the posture, the stance -- which only hold
+	# while the skeleton updates; sampled there, with the socket in the same update)
+	var got := {}
+	var sample := func() -> void:
+		got["hand"] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))
+		if grip:
+			got["grip"] = grip.global_transform
+	sk.skeleton_updated.connect(sample)
+	for i in 3:
+		await process_frame
+	sk.skeleton_updated.disconnect(sample)
+	var want: Transform3D = (got.get("hand", Transform3D()) as Transform3D) * GearCatalog.attach_offset(rule)
+	var at: Transform3D = got.get("grip", grip.global_transform if grip else Transform3D())
+	var err := at.origin.distance_to(want.origin) if grip else INF
+	var turn := rad_to_deg(Quaternion(at.basis.orthonormalized()).angle_to(Quaternion(want.basis.orthonormalized()))) if grip else INF
 	var hand_grip := sk.get_node_or_null(^"HandGrip_scrap_pistol") as HandGrip
 	_check(err < 0.002 and turn < 0.5 and hand_grip != null and _held() == "Held_scrap_pistol",
 		"Socket_Grip sits on the RightHand offset (%.1f mm, %.2f deg off), HandGrip closes the fingers" % [err * 1000.0, turn])
@@ -1250,8 +1262,14 @@ func _rarity_and_loot() -> void:
 	var caps := PackedStringArray()
 	var cap_ok := true
 	var best := Item.Rarity.STANDARD_ISSUE
+	var raised := []          # bosses / rare elites with their own max_loot_rarity (Vex Harrow, Ashjaw): Prototype
 	for t in _enemy_ids():
 		var cap := LootGenerator.max_rarity_for(t)
+		var data := EnemyTypes.get_enemy_data(t)
+		if data.has("max_loot_rarity"):
+			cap_ok = cap_ok and (data.get("boss", false) or data.get("rare", false)) and cap == LootGenerator.max_rarity_from(data)
+			raised.append(t)
+			continue
 		cap_ok = cap_ok and cap == Item.Rarity.RECLAIMED
 		for i in 150:
 			for it: Item in LootGenerator.roll(t, int(EnemyTypes.get_enemy_data(t).get("level", 1))).items:
@@ -1262,7 +1280,7 @@ func _rarity_and_loot() -> void:
 	for i in 600:
 		boss_best = maxi(boss_best, LootGenerator.generate_item(12, -1, "", "", boss_cap).rarity) as Item.Rarity
 	_check(cap_ok and best <= Item.Rarity.RECLAIMED and boss_cap == Item.Rarity.PROTOTYPE and boss_best == Item.Rarity.PROTOTYPE,
-		"drops: every current enemy tops out at Reclaimed (best seen: %s); an enemy with max_loot_rarity prototype (dungeon bosses) can drop Prototype, still no Relic below 60" % Item.RARITY_NAMES[best])
+		"drops: every ordinary enemy tops out at Reclaimed (best seen: %s); only bosses / rare elites raise it (%s); an enemy with max_loot_rarity prototype can drop Prototype, still no Relic below 60" % [Item.RARITY_NAMES[best], raised])
 	var old_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",
 		"rolled_stats": true, "item_level": 10, "crit": 5.0, "armor": 12.0})
 	var cap_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",

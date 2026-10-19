@@ -44,7 +44,7 @@ func _run(out_dir: String) -> void:
 		n.position = Vector3((i - (NPCS.size() - 1) * 0.5) * SPACING, 0, 0)
 		n.rotation.y = PI                      # (facing the camera at +Z)
 		for l in ["Hint", "QuestMarker"]:
-			(n.get_node(l) as Node3D).visible = false
+			(n.get_node("Plates/" + l) as Node3D).visible = false
 		npcs.append(n)
 	await _frames(30)
 	# the lineup: three-quarter from the front, names on
@@ -56,7 +56,7 @@ func _run(out_dir: String) -> void:
 	await _shot(out_dir.path_join("lineup.png"))
 	# the silhouettes: every mesh flat black, no names, a pale ground
 	for n in npcs:
-		(n.get_node("Name") as Node3D).visible = false
+		(n.get_node("Plates/Name") as Node3D).visible = false
 		n.get_node("Visual").rotation.y = 0.0
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

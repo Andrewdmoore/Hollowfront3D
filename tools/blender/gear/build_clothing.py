@@ -6,7 +6,8 @@
 ##                body_ref.json carries their skin weights for the converter, which hands them on to every gear piece
 ##   gear         jackets, vests, shirts, the scrubs smock, trousers (and the Recon Rags whole) made from the frame's own body surface
 ##                (thick_shell: closed, double-sided, pinned to the body vertices they came from: <id>.pins.json);
-##                boots from the packs' outfit parts (clothing_lib.py), refitted to the v2 bodies:
+##                the other boots from the packs' outfit parts (clothing_lib.py; the scrap-sole boots and the recon wraps are
+##                body-made too), refitted to the v2 bodies:
 ##                pushed out of the body (base_body_lib.fit) before the details go on, the pack skin dropped. Every piece
 ##                gets the base body's skin wherever it leaves it showing (base_body_lib.covered: bare arms, hands, the
 ##                neck), so a piece never shows the old pack body
@@ -39,13 +40,11 @@ SRC = {
                   "suit_torso": ("Suit", "Body"),
                   "soldier_feet": ("Adventurer", "Feet"),
                   "corpsman_feet": ("Worker", "Feet"),
-                  "ragged_feet": ("Adventurer", "Feet"),
                   "hands": ("Suit", "Body"), "head": ("Casual", "Head")},
     "feminine": {"base_torso": ("Casual", "Body"), "base_legs": ("Casual", "Legs"), "base_feet": ("Casual", "Feet"),
                  "suit_torso": ("Suit", "Body"),
                  "soldier_feet": ("Adventurer", "Feet"),
                  "corpsman_feet": ("Worker", "Feet"),
-                 "ragged_feet": ("Worker", "Feet"),
                  "hands": ("Suit", "Body"), "head": ("Suit", "Head")},
 }
 
@@ -541,9 +540,16 @@ def ragged_set(rig):
         patches(surf, ul[0], ul[1], [(0.52, 15, 0.12, 40)], extra)
     publish(rig, "ragged_legs", "legs", "Taped Leg Guards", "ragged", C.build("ragged_legs", dress(rig, "legs", legs, extra), extra))
 
-    src = part(rig, "ragged_feet")
-    feet = C.recolour(src, "Boot_Worn", {"Black": "Sole", "Grey": "Boot_Worn"})
-    surf = C.Surface(src)
+    # the boots: made from the frame's own feet and lower shins (thick_shell: closed, no collar for the shin to show
+    # through -- the pack boot it started from left a crack inside its cuff), a thick sole, the shaft to the lower shin
+    feet_p = [p for p, _ in body.pieces["Feet"]]
+    ll = rig.bones["LowerLeg.L"]
+    shaft = ll[0].z + (ll[1].z - ll[0].z) * 0.55            # (the bone runs to the ground: ~25 cm up the shin)
+    boot = thick_shell(body, feet_p + [p for p, tag in body.pieces["Legs"] if tag.startswith("leg") and centre(p).z < shaft],
+                       0.006, 0.012)
+    sole = thick_shell(body, [p for p in feet_p if newell(p).z < -0.5], 0.012, 0.025)
+    feet = {"Boot_Worn": boot, "Sole": sole}
+    surf = C.Surface({"x": boot})
     extra = {}
     for side in (".L", ".R"):
         fa = foot_axis(rig, side)

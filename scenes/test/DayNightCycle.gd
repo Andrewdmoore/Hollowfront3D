@@ -63,6 +63,12 @@ var _keys: Array[Dictionary] = [
 
 ## Multiplies the ambient light (Atmosphere drops it underground, where no sky light reaches).
 var ambient_scale: float = 1.0
+## Indoors the sky's ambient (blue at night, warm at dusk) gives way to the room's own: indoor_ambient at
+## indoor_ambient_energy, by indoor_blend (0 outdoors .. 1 inside; Atmosphere sets all three, refresh() applies them
+## while the clock is paused). Skin and walls keep their colours inside at any hour.
+var indoor_blend: float = 0.0
+var indoor_ambient: Color = Color(0.56, 0.54, 0.52)
+var indoor_ambient_energy: float = 0.6
 var hour: float = 0.0
 var phase: StringName = &""
 var sun_direction: Vector3 = Vector3.UP
@@ -145,8 +151,8 @@ func _apply() -> void:
 
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
-		env.ambient_light_color = k.amb
-		env.ambient_light_energy = k.amb_e * ambient_scale
+		env.ambient_light_color = (k.amb as Color).lerp(indoor_ambient, indoor_blend)
+		env.ambient_light_energy = lerpf(k.amb_e, indoor_ambient_energy, indoor_blend) * ambient_scale
 		env.fog_light_color = k.fog
 	if _sky_material:
 		_sky_material.set_shader_parameter(&"sky_top_color", k.top)

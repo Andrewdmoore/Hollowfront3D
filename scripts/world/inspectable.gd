@@ -33,6 +33,8 @@ func _ready() -> void:
 	npc_id = "%s_%s" % [kind, index if key == "" else key]
 	_range = 2.6 if kind == "egg" else 2.2
 	_hint = Label3D.new()
+	_hint.no_depth_test = true          # (over the world: never cut by the wall or rock next to it; shown up close only)
+	_hint.render_priority = 10
 	_hint.name = "Hint"
 	_hint.text = {"echo": "[F] Read the datapad", "verse": "[F] Read the scratched plate", "cache": "[F] Open the cache",
 		"egg": "[F] Inspect", "ledger": "[F] Read the ledger", "lore": "[F] Look closer"}[kind]

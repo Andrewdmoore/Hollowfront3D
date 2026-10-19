@@ -40,6 +40,9 @@ func _ready() -> void:
 	mi.rotation_degrees = Vector3(35, 0, 35)
 	_visual.add_child(mi)
 	_label = Label3D.new()
+	_label.no_depth_test = true          # (over the world: never cut by the wall or rock next to it...)
+	_label.render_priority = 10
+	_label.visibility_range_end = 12.0   # (...so only up close, never across the map through walls)
 	_label.text = display_name
 	_label.position.y = 0.95
 	_label.font_size = 28

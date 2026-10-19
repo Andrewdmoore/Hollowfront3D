@@ -149,7 +149,7 @@
 			"weights_from": "body",
 			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/ragged_feet.glb",
-			"pins": ""
+			"pins": "res://assets/gear/clothing/masculine/ragged_feet.pins.json"
 		},
 		"m_ragged_hands": {
 			"body": "masculine",
@@ -329,7 +329,7 @@
 			"weights_from": "body",
 			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/ragged_feet.glb",
-			"pins": ""
+			"pins": "res://assets/gear/clothing/feminine/ragged_feet.pins.json"
 		},
 		"f_ragged_hands": {
 			"body": "feminine",

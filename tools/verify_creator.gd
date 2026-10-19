@@ -78,7 +78,8 @@ func _run() -> void:
 			"masculine" if id.begins_with("m_") else "feminine", id]))
 	var on_disk := 0
 	for body in CharacterParts.body_types():
-		for dir in ["res://assets/characters/parts/", "res://assets/characters/appearance/", "res://assets/characters/clothing/"]:
+		for dir in ["res://assets/characters/parts/", "res://assets/characters/appearance/", "res://assets/characters/clothing/",
+				"res://assets/characters/npc/"]:              # (the named NPCs' own gear: tools/blender/gear/build_npc_gear.py)
 			on_disk += Array(DirAccess.get_files_at(dir + body)).filter(func(f: String) -> bool: return f.ends_with(".scn")).size()
 	_check(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"]
 			and leaked.is_empty() and on_disk == d.parts.size(),

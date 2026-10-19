@@ -43,6 +43,8 @@ func _ready() -> void:
 	pick.add_child(cs)
 	add_child(pick)
 	_hint = Label3D.new()
+	_hint.no_depth_test = true          # (over the world: never cut by the wall or rock next to it; shown up close only)
+	_hint.render_priority = 10
 	_hint.name = "Hint"
 	_hint.text = "[F] Sit"
 	_hint.position.y = 0.75

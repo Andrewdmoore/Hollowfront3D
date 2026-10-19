@@ -8,10 +8,14 @@ extends EditorScenePostImport
 ##  - Lamp lenses, glass, antennas, trim strips etc. get no collision.
 ##  - *_InvisibleCol meshes keep their collision but are hidden (e.g. the Ashen Reaches zone boundary).
 ##  - Light energies from Blender (W -> glTF candela) are rescaled to Godot ranges,
-##    and lamps are tagged for the day/night lamp controller.
+##    and lamps are tagged for the day/night lamp controller. Interior lights are then evened out into soft pools:
+##    the station's rooms and corridors (INTERIOR_*: lower, shorter, near-white instead of cyan), the Reaches
+##    buildings (ZONE_INTERIOR: dim but readable) and the Underdeep tunnel (CAVE_*: work lamps with a real pool of
+##    light, brighter bioluminescence).
 ##  - Desert materials use vertex colour as albedo.
 ##  - Emissive meshes get their emission energy capped by what they are (EMISSION_TIERS): bar bottles / holo table
-##    and screens just glint, ceiling lights stay soft, exterior beacons and lamps stay bright enough to read at night.
+##    and screens just glint, ceiling light panels stay below the glow threshold (no bloom), exterior beacons, lamps
+##    and the cave's work lamps and resin stay bright enough to read (and halo) in the dark.
 ##    Each tier shares one copy of the emissive material.
 ##  - Terrain_Cave_* (the Underdeep cave's inward-facing rock shells) get trimesh collision like the terrain and
 ##    double-sided shadows.
@@ -25,18 +29,40 @@ const NO_COLLISION := [
 	"NoCol", "FloorMarker",
 ]
 ## [name patterns, emission energy multiplier]; first match wins, anything else gets EMISSION_DEFAULT.
-## The WorldEnvironment glow only picks up pixels above its HDR threshold (1.4), so tiers below that don't bloom.
+## The WorldEnvironment glow only picks up pixels above its HDR threshold (2.0: tools/build_outpost_test.gd), so tiers
+## below that don't bloom.
 const EMISSION_TIERS := [
-	[["Bottles", "HoloTable", "Biolum"], 0.9],
+	[["Biolum"], 2.4],
+	[["Bottles", "HoloTable"], 0.9],
 	[["Screen", "Display", "Dials", "Keys", "Alerts", "Icons", "Till", "Jukebox", "BackBar", "Darts_Score",
 		"Counter_Neon", "CoveStrip", "Booth", "Stage_Edge", "Cross", "MedBay_Sign", "WantedBoard", "FloorMarker",
 		"Burners", "Pool_Water", "AccentStrip", "Range_Target", "TradeDeck_Sign", "Scanner", "SightGlass"], 1.2],
-	[["CeilingLight", "Door_Light", "WorkLamp"], 1.5],
+	[["CeilingLight", "Door_Light"], 0.8],
+	[["WorkLamp"], 3.0],
 	[["Beacon", "PerimeterWall_Light", "LightHead", "StringLight", "StringBulbs", "WarningLight", "NavLights",
 		"Exhaust", "Embers", "Sign_Text", "Sign_Tube", "Facade_Strip", "WhipTip", "Lamp", "Lantern"], 3.0],
 ]
-const EMISSION_DEFAULT := 1.5
+const EMISSION_DEFAULT := 1.2
 const ENERGY_SCALE := 1.0 / 2000.0
+## The station's interior omni lights (rooms, corridors): energy scale, range (m: min, max, from 1.8 + 1.6 x energy),
+## and how far their colour goes to a warm white (the cyan panels tinted skin and walls)
+const INTERIOR_ENERGY := 0.45
+const INTERIOR_RANGE := [3.5, 7.5]
+const INTERIOR_WHITE := Color(1.0, 0.95, 0.88)
+const INTERIOR_NEUTRAL := 0.65
+## The ones hung right under a ceiling (above INTERIOR_CEILING m) become a pool and a fill: a spot under the panel
+## pointing down (INTERIOR_POOL: its share of the energy, cone angle in degrees, range) -- a soft pool on the floor
+## and the people in it -- and the omni brought down INTERIOR_FILL[1] m to mid-room with the rest of the energy
+## (INTERIOR_FILL[0]) for the walls. (An omni a hand under the panel burned a white blob into the ceiling.)
+const INTERIOR_CEILING := 2.4
+const INTERIOR_POOL := [0.75, 62.0, 6.5]
+const INTERIOR_FILL := [0.35, 1.2]
+## The Reaches buildings' lamps: energy between these (dim, never black), range (m)
+const ZONE_INTERIOR := [0.6, 1.1, 5.5]
+## The Underdeep tunnel: the work lamps' energy and range, the bioluminescence's energy scale (at least the minimum)
+## and range
+const CAVE_LAMP := [1.7, 7.0]
+const CAVE_BIOLUM := [1.6, 1.0, 6.0]
 const WELD := 1000.0   # position welding precision: 1 mm
 const ZONE_ROOT := "AshenReaches"
 ## [largest dimension below, visible up to (m)]
@@ -64,7 +90,7 @@ func _post_import(scene: Node) -> Object:
 			# The test scene's DayNightCycle sun replaces the baked Blender suns.
 			node.visible = false
 		elif node is OmniLight3D or node is SpotLight3D:
-			_fix_light(node)
+			_fix_light(node, scene.name == ZONE_ROOT)
 			stats.lights += 1
 	print("[outpost_import] %s: %s" % [scene.name, stats])
 	return scene
@@ -119,17 +145,50 @@ func _set_draw_range(mi: MeshInstance3D, stats: Dictionary) -> void:
 			return
 
 
-func _fix_light(l: Light3D) -> void:
+func _fix_light(l: Light3D, zone: bool) -> void:
 	var e := clampf(l.light_energy * ENERGY_SCALE, 0.25, 6.0)
+	var n := String(l.name)
+	var interior := n.contains("Interior") or n.begins_with("Light_Corridor_")
+	var omni_range := clampf(2.5 + 2.2 * e, 4.0, 14.0)
+	if n.begins_with("Light_CaveInterior_WorkLamp"):
+		e = CAVE_LAMP[0]
+		omni_range = CAVE_LAMP[1]
+	elif n.begins_with("Light_CaveInterior_Biolum"):
+		e = maxf(e * CAVE_BIOLUM[0], CAVE_BIOLUM[1])
+		omni_range = CAVE_BIOLUM[2]
+	elif interior and zone:
+		e = clampf(e * 2.0, ZONE_INTERIOR[0], ZONE_INTERIOR[1])
+		omni_range = ZONE_INTERIOR[2]
+	elif interior and l is OmniLight3D:
+		e *= INTERIOR_ENERGY
+		omni_range = clampf(1.8 + 1.6 * e, INTERIOR_RANGE[0], INTERIOR_RANGE[1])
+		l.light_color = l.light_color.lerp(INTERIOR_WHITE, INTERIOR_NEUTRAL)
+		if l.position.y > INTERIOR_CEILING and l.get_parent() != null:
+			var pool := SpotLight3D.new()
+			pool.name = n + "_Pool"
+			pool.light_color = l.light_color
+			pool.light_energy = e * float(INTERIOR_POOL[0])
+			pool.set_meta("on_energy", pool.light_energy)
+			pool.spot_angle = float(INTERIOR_POOL[1])
+			pool.spot_angle_attenuation = 0.6
+			pool.spot_range = float(INTERIOR_POOL[2])
+			pool.spot_attenuation = 1.0
+			pool.shadow_enabled = l.shadow_enabled
+			l.get_parent().add_child(pool)
+			pool.owner = l.owner
+			pool.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), l.position)    # (-Z, the cone, down)
+			pool.add_to_group(&"outpost_lamp", true)
+			pool.add_to_group(&"outpost_lamp_interior", true)
+			e *= float(INTERIOR_FILL[0])
+			l.position.y -= float(INTERIOR_FILL[1])
 	l.light_energy = e
 	l.set_meta("on_energy", e)
 	if l is OmniLight3D:
-		l.omni_range = clampf(2.5 + 2.2 * e, 4.0, 14.0)
+		l.omni_range = omni_range
 		l.omni_attenuation = 1.0
 	else:
 		l.spot_range = 16.0
 		l.spot_attenuation = 1.0
-	var interior := l.name.contains("Interior") or l.name.begins_with("Light_Corridor_")
 	l.add_to_group(&"outpost_lamp", true)
 	l.add_to_group(&"outpost_lamp_interior" if interior else &"outpost_lamp_exterior", true)
 

@@ -336,7 +336,7 @@ func _silhouette(npc: Npc3D) -> PackedByteArray:
 	var copy := Npc3D.new()
 	copy.setup(npc.npc_id)
 	for l in ["Name", "Hint", "QuestMarker"]:
-		(copy.get_node(l) as Node3D).visible = false
+		(copy.get_node("Plates/" + l) as Node3D).visible = false
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	black.albedo_color = Color.BLACK

@@ -210,13 +210,14 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	env.glow_enabled = true
-	# glow: only the brightest emissives (beacons, exterior lamps) bloom, and only into a tight halo
-	env.glow_intensity = 0.5
-	env.glow_strength = 0.9
+	# glow: only the brightest emissives (exterior beacons and lamps, the cave's work lamps and resin) bloom, into a
+	# tight halo; interior ceiling panels stay under the threshold (scenes/test/outpost_import.gd EMISSION_TIERS)
+	env.glow_intensity = 0.32
+	env.glow_strength = 0.8
 	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 1.4
+	env.glow_hdr_threshold = 2.0
 	for level in 7:
-		env.set_glow_level(level, [0.0, 0.8, 0.3, 0.0, 0.0, 0.0, 0.0][level])
+		env.set_glow_level(level, [0.0, 0.6, 0.2, 0.0, 0.0, 0.0, 0.0][level])
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0035
