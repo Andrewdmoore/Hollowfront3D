@@ -2,7 +2,8 @@ extends SceneTree
 ## Cinder Rats faction check (headless): godot --headless --path . -s res://tools/verify_faction.gd
 ## Runs in the test sandbox (tools/test_env.gd). Covers: the four Cinder Rat types, Vex Harrow and the rare elite in
 ## data; the camps in the Workers' Block (levels 5-7) and the Pump Station (6-8), the roaming patrols (3-4 near the
-## station, 8-9 out west), Vex in his office (level 9 elite) and Ashjaw in the canyon cave; every Rat a
+## station, 8-9 out west), Vex in his office (level 9 elite) and Ashjaw in its lair at the dead end of the NW canyon
+## (far from Kassius' rig and the secret canyon cave, which keeps only its cache, echo log and verse); every Rat a
 ## character-system human (skeleton, ragged gear worn, war stripe, a weapon in hand, the AI clips); then, in a test
 ## arena by the gate: patrols walk their route, an aggro call pulls idle Rats beyond social range, the Bruiser's
 ## armor, fleeing at low health, Gunners shooting from cover with a clear line, the Torchman's telegraphed fire
@@ -81,8 +82,12 @@ func _run() -> void:
 		"Vex Harrow in the Workers' Block office (%s)" % [vex.global_position if vex else "missing"])
 	var ashjaw := _scene.find_child("Special_Ashjaw_ashjaw_1", true, false) as EnemyDrone
 	var cave := (zone.get_node("RareSpawn_1") as Node3D).position
-	_check(ashjaw != null and ashjaw.elite and ashjaw.level == 9 and ashjaw.global_position.distance_to(cave) < 2.5,
-		"Ashjaw the Hollow, the rare elite, in the canyon cave")
+	var rig := (zone.get_node("POI_KassiusRig") as Node3D).position
+	var secret := (zone.get_node("Secret_CanyonCave") as Node3D).position
+	_check(ashjaw != null and ashjaw.elite and ashjaw.level == 9 and ashjaw.global_position.distance_to(cave) < 2.5
+		and cave.distance_to(rig) > 100.0 and cave.distance_to(secret) > 100.0,
+		"Ashjaw the Hollow, the rare elite, in its lair in the NW canyon (%.0f m from Kassius' rig, %.0f m from the secret cave)" % [
+			cave.distance_to(rig), cave.distance_to(secret)])
 	var roam := _scene.find_child("Roam_EastRoad_Scavenger", true, false)
 	_check(roam != null and (roam.get("patrol_points") as Array).size() == 4, "the roaming groups have patrol routes")
 

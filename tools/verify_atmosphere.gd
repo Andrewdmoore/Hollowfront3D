@@ -49,6 +49,36 @@ func _run() -> void:
 	_check(count.call("Interior_") == 16 and count.call("Smoke_") == 7 and count.call("DustWisps_") == Atmosphere.DUST_POOL
 			and flick.size() == 28 and count.call("CantinaHaze_") == 2 and atmo._cantina_fan != null, "all effects built")
 
+	# ---- light leaks: walls stop light (outpost_import.gd): every light inside an interior area casts shadows (and its
+	# spots reach no further than INTERIOR_SPOT_RANGE), and so does every outside light whose range reaches into one
+	var rooms := []
+	for area: Node in atmo.get_children():
+		if area is Area3D and String(area.name).begins_with("Interior_") and area.get_child(0) is CollisionShape3D \
+				and (area.get_child(0) as CollisionShape3D).shape is BoxShape3D:
+			var cs := area.get_child(0) as CollisionShape3D
+			rooms.append([cs.global_transform, (cs.shape as BoxShape3D).size * 0.5])
+	var leaks := PackedStringArray()
+	var lights := 0
+	for l: Light3D in scene.find_children("*", "Light3D", true, false):
+		if l is DirectionalLight3D or l == atmo._player_light:
+			continue
+		lights += 1
+		var reach: float = l.omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
+		var inside := false
+		var near := false
+		for r: Array in rooms:
+			var lp: Vector3 = (r[0] as Transform3D).affine_inverse() * l.global_position
+			var half: Vector3 = r[1]
+			var out := Vector3(maxf(absf(lp.x) - half.x, 0), maxf(absf(lp.y) - half.y, 0), maxf(absf(lp.z) - half.z, 0)).length()
+			inside = inside or out == 0.0
+			near = near or out < reach
+		if (inside or near) and not l.shadow_enabled:
+			leaks.append("%s (%s, range %.1f m)" % [l.name, "inside" if inside else "reaches in", reach])
+		elif inside and l is SpotLight3D and reach > 8.01:
+			leaks.append("%s (inside, spot range %.1f m)" % [l.name, reach])
+	print("[atmo] lights: %d, leaking through walls: %s" % [lights, leaks])
+	_check(leaks.is_empty(), "no light through walls: the lights in and reaching into the interiors cast shadows (%d of %d)" % [leaks.size(), lights])
+
 	# ---- ash: outside the walls vs inside the walls vs indoors
 	sun.set_hour(12.0)
 	var samples := {}

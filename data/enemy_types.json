@@ -785,7 +785,7 @@
 		"ashjaw": {
 			"display_name": "Ashjaw the Hollow",
 			"category": "brood",
-			"role": "rare elite: an old ravager that lairs in the canyon cave",
+			"role": "rare elite: an old ravager that lairs at the dead end of the north-west canyon",
 			"max_health": 950.0,
 			"damage": 30.0,
 			"move_speed": 5.4,

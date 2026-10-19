@@ -154,8 +154,8 @@ func _run() -> void:
 	_check(cav_trig != null and seal_trig != null and "Entering: The Breach" in msgs and "Entering: Sealed Tunnel" in msgs
 			and "The way is sealed." in msgs and "The Breach" in on_map and "Sealed Tunnel" in on_map, "cave triggers, entering text, map markers")
 
-	# ---- the Brood: cavern only, clips through the AI (the canyon cave's rare elite, Ashjaw, is Brood too, but lives
-	# in the secret canyon cave, not the cavern: not counted)
+	# ---- the Brood: cavern only, clips through the AI (the rare elite, Ashjaw, is Brood too, but lairs in the NW
+	# canyon, not the cavern: not counted)
 	brood = brood.filter(func(e: EnemyDrone) -> bool: return not EnemyTypes.get_enemy_data(e.enemy_type).get("rare", false))
 	var in_cavern := brood.filter(func(e: EnemyDrone) -> bool:
 		return e.global_position.y < -9.0 and MapMarkers.flat(e.global_position).distance_to(MapMarkers.flat(cavern.global_position)) < 17.0)

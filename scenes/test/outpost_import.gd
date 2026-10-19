@@ -11,7 +11,8 @@ extends EditorScenePostImport
 ##    and lamps are tagged for the day/night lamp controller. Interior lights are then evened out into soft pools:
 ##    the station's rooms and corridors (INTERIOR_*: lower, shorter, near-white instead of cyan), the Reaches
 ##    buildings (ZONE_INTERIOR: dim but readable) and the Underdeep tunnel (CAVE_*: work lamps with a real pool of
-##    light, brighter bioluminescence).
+##    light, brighter bioluminescence). Walls stop the light: interior lights and the bigger exterior ones cast
+##    shadows (EXTERIOR_SHADOW_RANGE).
 ##  - Desert materials use vertex colour as albedo.
 ##  - Emissive meshes get their emission energy capped by what they are (EMISSION_TIERS): bar bottles / holo table
 ##    and screens just glint, ceiling light panels stay below the glow threshold (no bloom), exterior beacons, lamps
@@ -63,6 +64,12 @@ const ZONE_INTERIOR := [0.6, 1.1, 5.5]
 ## and range
 const CAVE_LAMP := [1.7, 7.0]
 const CAVE_BIOLUM := [1.6, 1.0, 6.0]
+## Walls stop light: every interior light casts shadows (and its pool), and so does every exterior spot and every
+## exterior omni reaching EXTERIOR_SHADOW_RANGE m or more -- without, the rooms' lamps lit the street and the terrain
+## through their walls at night and the perimeter / landing-pad floods lit the rooms through their roofs. Interior
+## spots reach INTERIOR_SPOT_RANGE m (the cantina's bar and booth spots reached 16 m, into the corridor next door).
+const EXTERIOR_SHADOW_RANGE := 4.5
+const INTERIOR_SPOT_RANGE := 8.0
 const WELD := 1000.0   # position welding precision: 1 mm
 const ZONE_ROOT := "AshenReaches"
 ## [largest dimension below, visible up to (m)]
@@ -150,6 +157,7 @@ func _fix_light(l: Light3D, zone: bool) -> void:
 	var n := String(l.name)
 	var interior := n.contains("Interior") or n.begins_with("Light_Corridor_")
 	var omni_range := clampf(2.5 + 2.2 * e, 4.0, 14.0)
+	l.shadow_enabled = interior
 	if n.begins_with("Light_CaveInterior_WorkLamp"):
 		e = CAVE_LAMP[0]
 		omni_range = CAVE_LAMP[1]
@@ -187,8 +195,10 @@ func _fix_light(l: Light3D, zone: bool) -> void:
 		l.omni_range = omni_range
 		l.omni_attenuation = 1.0
 	else:
-		l.spot_range = 16.0
+		l.spot_range = INTERIOR_SPOT_RANGE if interior else 16.0
 		l.spot_attenuation = 1.0
+	if not interior and (l is SpotLight3D or omni_range >= EXTERIOR_SHADOW_RANGE):
+		l.shadow_enabled = true
 	l.add_to_group(&"outpost_lamp", true)
 	l.add_to_group(&"outpost_lamp_interior" if interior else &"outpost_lamp_exterior", true)
 

@@ -433,7 +433,7 @@ func _buildings_and_secrets(zone: Node3D, space: PhysicsDirectSpaceState3D, map:
 	var missing := want.filter(func(n: String) -> bool: return not zone.has_node(n))
 	_check(missing.is_empty() and looters.filter(func(n: Node) -> bool: return String(n.name).begins_with("LooterSpawn_WB_")).size() >= 4
 		and looters.filter(func(n: Node) -> bool: return String(n.name).begins_with("LooterSpawn_PS_")).size() >= 3,
-		"the buildings' markers, 12 echo logs, 6 caches, 5 Kassius verses, the secret cave and its rare spawn (missing %s; %d looter spawns)" % [missing, looters.size()])
+		"the buildings' markers, 12 echo logs, 6 caches, 5 Kassius verses, the secret cave, Ashjaw's lair (missing %s; %d looter spawns)" % [missing, looters.size()])
 	var named := zone.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("POI_")).map(func(n: Node) -> String: return String(n.name).trim_prefix("POI_"))
 	var no_disc := named.filter(func(k: String) -> bool: return not zone.has_node("Discovery_" + k))
 	_check(no_disc.is_empty() and zone.has_node("Discovery_CanyonCave"), "a Discovery_ trigger empty at every named location (%d; missing %s)" % [

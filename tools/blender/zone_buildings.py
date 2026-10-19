@@ -27,7 +27,7 @@ DOOR_W, DOOR_H = 2.2, 2.6
 
 # ======================================================================= start clean (re-runnable: renamed or dropped pieces don't linger)
 OWN_COLLS = ("POI_WorkersBlock", "POI_PumpStation", "POI_RelayStation", "POI_QuarantineClinic", "POI_CanyonCave", "Zone_Secrets",
-             "Zone_Buildings_Lights", "Zone_Kessler")
+             "Zone_Buildings_Lights", "Zone_Kessler", "Zone_AshjawLair")
 OWN_MARKERS = ("POI_WorkersBlock", "POI_PumpStation", "POI_RelayStation", "POI_QuarantineClinic", "LooterSpawn_", "BossSpawn_",
                "Secret_", "RareSpawn_", "EchoLog_", "Cache_", "KassiusVerse_", "Discovery_", "Easter_", "Lore_")
 for c in OWN_COLLS:
@@ -441,6 +441,12 @@ PX, PY = 106.0, -160.0
 P_YAW = facing_yaw(PX, PY, 62.0, -142.0)
 pfoot = max(ground(*Frame((PX, PY, 0), P_YAW).at(u, v)[:2]) for u in np.linspace(-13, 13, 9) for v in np.linspace(-10, 10, 7))
 ptop = sand_pad("PumpStation", PX, PY, 15.0, 12.0, P_YAW, CP, top=pfoot + 5.0)
+# the dry reservoir (below): at the embankment's foot, where its slope (0.25 from the top's edge, 12 m out) has come down
+# to the ground, and 7 m on -- inside the slope it lay under 6 m of sand, reachable only in under the pad's edge
+RV = -12.0
+while ptop - 0.25 * (abs(RV) - 12.0) > ground(*Frame((PX, PY, 0), P_YAW).at(-6.0, RV)[:2]) + 0.1 and RV > -60.0:
+    RV -= 0.5
+RX, RY = Frame((PX, PY, 0), P_YAW).at(-6.0, RV - 7.0)[:2]
 PF = Frame((PX, PY, ptop + 0.15), P_YAW)
 cut_pad("PumpStation", PF, 11.2, 8.2)
 PB, PW = -4.4, 7.5                     # basement floor top, wall top
@@ -516,7 +522,6 @@ mark("POI_PumpStation", PF, (-1.0, -5.5, 0.0), size=2.0)
 for i, (x, y, z) in enumerate([(-6.0, -5.5, 0.0), (9.0, 5.5, 0.0), (-2.0, 4.2, 0.0), (5.5, 6.8, PB)], 1):
     mark(f"LooterSpawn_PS_{i}", PF, (x, y, z))
 # the dry reservoir below the embankment (south-west), the skeleton fisher on its rim
-RX, RY = PF.at(-6.0, -26.0)[:2]
 rz = ground_avg(RX, RY, 6) - 0.2
 RF = Frame((RX, RY, rz), P_YAW)
 res = wx(-9.0, 9.0, -6.0, -0.3, 1.4, 0.5) + wx(-9.0, 9.0, 6.0, -0.3, 1.4, 0.5) + wy(-5.74, 5.74, -9.0, -0.3, 1.4, 0.5) \
@@ -594,13 +599,21 @@ front_out = np.maximum(EXT_V0 - V, 0)                                  # in fron
 H = crest - 0.32 * out - 1.2 * front_out
 G = np.array([[ground(*LF.at(u, v)[:2]) + 0.05 for u in us] for v in vs])
 H = np.maximum(H, G)
+# every open edge lies on the ground (an edge standing off it is a tent you walk in under): the sand's height over the
+# ground tapers to nothing over EDGE_TAPER m towards the grid's border (where the ground falls away faster than the
+# slopes) and, beside the bunker (off its roof), towards the cut in front of the door
+EDGE_TAPER = 3.5
+CUT_U = EXT_U + 1.5
+d_out = np.minimum.reduce([us[-1] - np.abs(U), V - vs[0], vs[-1] - V])
+d_cut = np.where(np.abs(U) > 6.4, np.hypot(np.maximum(np.abs(U) - CUT_U, 0), np.maximum(V - EXT_V0, 0)), 1e9)
+H = G + (H - G) * np.clip(np.minimum(d_out, d_cut) / EDGE_TAPER, 0, 1)
 verts = [(LF.at(u, v)[0], LF.at(u, v)[1], H[j, i]) for j, v in enumerate(vs) for i, u in enumerate(us)]
 nu = len(us)
 faces = []
 for j in range(len(vs) - 1):
     for i in range(nu - 1):
         cu_, cv_ = (us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2
-        if cv_ < EXT_V0 + 0.01 and abs(cu_) < EXT_U + 1.5:            # the door side: no sand in front of the wall
+        if cv_ < EXT_V0 + 0.01 and abs(cu_) < CUT_U:                  # the door side: no sand in front of the wall
             continue
         q = (j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i)
         if max(H[j, i], H[j, i + 1], H[j + 1, i + 1], H[j + 1, i]) > min(G[j, i], G[j, i + 1], G[j + 1, i + 1], G[j + 1, i]) + 0.02:
@@ -777,10 +790,57 @@ obj("SecretCave_Biolum_Glow_NoCol", [cylz(-2.0 + 1.1 * k, -2.6 + 0.6 * k, -0.35,
 lamp("Light_SecretCave_Glow", DF, (-1.0, -2.0, 1.0), 6, (0.4, 1.0, 0.8))
 floor_at = lambda u, v: drop(*DF.at(u, v)[:2], z_from=dz + 1.0) - dz          # (from under the dome's ceiling)
 mark("Secret_CanyonCave", DF, (0.0, 0.5, floor_at(0.0, 0.5)), size=1.5, kind="CUBE")
-mark("RareSpawn_1", DF, (0.6, -1.2, floor_at(0.6, -1.2)), size=1.5)
 cache(5, DF, (-2.6, -3.0, floor_at(-2.6, -3.0)), 0.4)
 datapad(10, DF, (2.8, -2.6, floor_at(2.8, -2.6)), -0.6)
 verse(5, DF, (0.0, -3.4, floor_at(0.0, -3.4) + 0.35), 0.0)                     # propped on the cave floor at the back
+
+# ======================================================================= Ashjaw's lair: the far west end of the NW canyon
+# The rare elite (RareSpawn_1: Ashjaw the Hollow, an old Brood ravager) lairs where nobody goes: at the dead end of the
+# NW canyon, ~150 m in from the one way down (zone_terrain.py LAIR_RAMP), under the boundary cliffs. Not a named
+# place (no POI_ marker, nothing on the map): what's left of its kills -- a great ribcage, a skull, bones and a
+# shredded supply crate strewn round the floor -- and a seep of Brood resin glowing at the back. All of it NoCol (the
+# Brood and the player walk through the bone litter; the navmesh stays whole).
+CA = "Zone_AshjawLair"
+AC = Vector((-229.0, 255.0))
+AF = Frame((AC.x, AC.y, ground(*AC)), math.atan2(262.0 - 240.0, -240.0 - -205.0))      # local +x: on up the canyon to its end
+def az(u, v):
+    return ground(*AF.at(u, v)[:2]) - AF.o.z
+ra = np.random.default_rng(1913)
+cage = [seg((-2.6, 0.0, az(-2.6, 0.0) + 0.35), (2.4, 0.2, az(2.4, 0.2) + 0.5), 0.09, 6)]                   # the spine
+for k in range(7):
+    u = -2.0 + 0.7 * k
+    h = 1.9 - 0.1 * abs(k - 3)
+    for side in (-1, 1):
+        if (k, side) in ((5, 1), (2, -1)):
+            continue                                                       # (two snapped off: below)
+        pts = [(u, side * 0.15, az(u, 0.0) + 0.45), (u + 0.1, side * 1.15, az(u, 0.0) + h * 0.8), (u + 0.2, side * 1.45, az(u, side * 1.45) + h * 0.35),
+               (u + 0.25, side * 1.25, az(u, side * 1.25) + 0.05)]
+        cage += [seg(a_, b_, 0.055, 5) for a_, b_ in zip(pts[:-1], pts[1:])]
+skull = xform(roty(lathe([(0.0, 0.0), (0.32, 0.08), (0.42, 0.35), (0.34, 0.75), (0.18, 1.05), (0.0, 1.12)], 8), math.radians(-80)),
+              Matrix.Translation((3.6, -0.8, az(3.6, -0.8) + 0.3)))
+litter = []
+for k in range(16):
+    a_, r_ = ra.uniform(0, 2 * math.pi), ra.uniform(2.2, 7.0)
+    u, v = math.cos(a_) * r_, math.sin(a_) * r_ * 0.7
+    L, t_ = ra.uniform(0.4, 1.1), ra.uniform(0, math.pi)
+    p0, p1 = (u - math.cos(t_) * L / 2, v - math.sin(t_) * L / 2), (u + math.cos(t_) * L / 2, v + math.sin(t_) * L / 2)
+    litter.append(seg((*p0, az(*p0) + 0.04), (*p1, az(*p1) + 0.04), ra.uniform(0.03, 0.06), 4))
+litter += [seg((-1.6, 1.9, az(-1.6, 1.9) + 0.05), (-0.9, 2.6, az(-0.9, 2.6) + 0.05), 0.05, 4),               # the snapped ribs
+           seg((1.5, -2.2, az(1.5, -2.2) + 0.05), (2.3, -2.0, az(2.3, -2.0) + 0.05), 0.05, 4)]
+obj("AshjawLair_Ribcage_NoCol", cage, "sand_light", CA, AF)
+obj("AshjawLair_Skull_NoCol", [skull], "sand_light", CA, AF)
+obj("AshjawLair_Bones_NoCol", litter, "sand_light", CA, AF)
+crate = []
+for k, (u, v, yw, tilt) in enumerate(((-4.6, 2.4, 0.4, 0.5), (-5.4, 1.2, 1.3, -0.3), (-3.9, 3.3, 2.2, 0.9))):
+    plank = rotx(box(-0.55, 0.55, -0.06, 0.06, -0.02, 0.02), tilt)
+    crate.append(xform(rotz(plank, yw), Matrix.Translation((u, v, az(u, v) + 0.06))))
+crate.append(xform(rotz(box(-0.4, 0.4, -0.3, 0.3, 0.0, 0.45), 0.7), Matrix.Translation((-4.9, 2.0, az(-4.9, 2.0) - 0.1))))   # the crate's crushed base
+obj("AshjawLair_ShreddedCrate_NoCol", crate, "olive", CA, AF, rusty=True)
+resin = [cylz(5.6 + 0.5 * k, -1.6 + 0.9 * k - 0.2 * k * k, az(5.6 + 0.5 * k, -1.6 + 0.9 * k - 0.2 * k * k) - 0.1,
+              az(5.6 + 0.5 * k, -1.6 + 0.9 * k - 0.2 * k * k) + 0.12 + 0.04 * k, 0.16 + 0.05 * (k % 2), 6) for k in range(5)]
+obj("AshjawLair_Resin_Glow_NoCol", resin, "coolant", CA, AF)
+light("Light_AshjawLair_Resin", AF, (6.4, -0.6, az(6.4, -0.6) + 1.0), 8, (0.4, 1.0, 0.8), coll=CA, radius=0.15)
+mark("RareSpawn_1", AF, (0.8, -0.6, az(0.8, -0.6)), size=1.5)
 
 # ======================================================================= secrets out in the zone (on the existing points of interest)
 def at_obj(name, du, dv_, yaw_off=0.0):

@@ -83,6 +83,16 @@ CREVASSE = [(275, -9), (272, 4), (281, 26), (276, 52)]          # north arm: sti
 DESCENT = [(262, -6), (266, -16), (269, -28), (270, -37)]
 DESCENT_Z = (1.0, -8.0)
 DESCENT_W = 6.0
+## the way down into the NW canyon (a closed trench otherwise): a ramp cut through its south wall at the east end, from
+## the plain (just under it, 5 m clear of the local terrain's edge) down to the canyon floor; Ashjaw the Hollow lairs
+## at the canyon's far west end (zone_buildings.py). Centreline, floor height at the top / the bottom, floor width.
+LAIR_RAMP = [(-117.0, 205.0), (-118.5, 209.5), (-120.0, 214.0)]
+LAIR_RAMP_Z = (1.0, -4.9)
+LAIR_RAMP_W = 4.0
+## ... and the canyon's floor from there to the lair, cut and filled to an even grade (its mesa noise and dunes made it
+## a chain of basins with humps too steep to walk or navigate): the canyon's centreline, the floor's width, its
+## height at the east end / the west end
+LAIR_FLOOR = (CANYONS[2][0], 12.0, (-4.9, -5.0))
 ## Flat floors cut for points of interest that stand in the terrain itself (not on a sand_pad mound): centre, yaw of
 ## the floor's long axis (degrees, Blender: 0 = +X), flat half-length / half-width, how far it blends out along / across,
 ## floor height. Applied last, so nothing (a road's flattening, the canyon walls, dunes) leaves bumps on it. The chunks'
@@ -93,6 +103,8 @@ DESCENT_W = 6.0
 ##   road ramps down onto it from the NE over 12 m and the canyon floor runs on SW.
 ##   The secret canyon cave (zone_buildings.py): just down-canyon of the rig, the canyon climbs to a mesa step; its
 ##   floor carries the rig's floor on (same height) into a pocket for the cave's dome.
+## the POI floors fade in over this much (m) of the ring past the seam (one grid cell: flat from the second vertex on)
+SEAM_BLEND = 2.5
 FLOORS = {"KassiusRig": ((-213.0, -132.0), 42.0, 13.0, 10.0, 12.0, 4.0, -4.5),
           "CanyonCave": ((-228.5, -146.5), 42.0, 7.5, 7.5, 6.0, 4.0, -4.5)}
 
@@ -111,12 +123,13 @@ def floor_info(x, y):
     return mask, height
 
 
-def descent_info(x, y):
-    """(mask, t): 1 on the trench floor fading to 0 over 2.5 m of wall; t = 0 at the top .. 1 at the mouth."""
+def descent_info(x, y, pts=DESCENT, width=DESCENT_W):
+    """(mask, t): 1 on the trench floor fading to 0 over 2.5 m of wall; t = 0 at the top .. 1 at the mouth (the cave
+    descent, or another trench: its centreline and floor width)."""
     P = np.stack([x, y], -1)
     best = np.full(x.shape, 1e9)
     tb = np.zeros(x.shape)
-    segs = list(zip(DESCENT[:-1], DESCENT[1:]))
+    segs = list(zip(pts[:-1], pts[1:]))
     lens = [float(np.hypot(b[0] - a[0], b[1] - a[1])) for a, b in segs]
     total, acc = sum(lens), 0.0
     for i, ((a, b), L) in enumerate(zip(segs, lens)):
@@ -129,7 +142,7 @@ def descent_info(x, y):
         best = np.where(closer, d, best)
         tb = np.where(closer, (acc + np.minimum(t, 1.0) * L) / total, tb)
         acc += L
-    mask = 1 - smoothstep(DESCENT_W * 0.5, DESCENT_W * 0.5 + 2.5, best)
+    mask = 1 - smoothstep(width * 0.5, width * 0.5 + 2.5, best)
     return mask, tb
 
 
@@ -169,7 +182,16 @@ def zone_height(x, y):
     dm, dt = descent_info(x, y)
     floor = DESCENT_Z[0] + (DESCENT_Z[1] - DESCENT_Z[0]) * dt
     h -= dm * np.maximum(h - floor, 0.0)
-    fm, fz = floor_info(x, y)                       # POI floors (flat, last)
+    pts, fw_, (z0, z1) = LAIR_FLOOR
+    cm, ct = descent_info(x, y, pts, fw_)
+    h += cm * (z0 + (z1 - z0) * ct - h)
+    rm, rt = descent_info(x, y, LAIR_RAMP, LAIR_RAMP_W)            # (cut and filled: an even grade, ~29 degrees)
+    h += rm * (LAIR_RAMP_Z[0] + (LAIR_RAMP_Z[1] - LAIR_RAMP_Z[0]) * rt - h)
+    # POI floors (flat, last), faded out over the ring's first grid cell (SEAM_BLEND): the seam vertices keep the local
+    # terrain's height, so a floor cut near the edge meets it as a rock face, not an open step with nothing under the
+    # local ground's edge (Kassius' rig floor reached past the seam: a 7.6 m slot you walked into and fell through)
+    fm, fz = floor_info(x, y)
+    fm = fm * smoothstep(0.0, SEAM_BLEND, s)
     h = h * (1 - fm) + fz * fm
     return h, w, road, cd
 
@@ -242,7 +264,8 @@ for key, (x0, x1, y0, y1) in CHUNKS.items():
     gn = vnoise(fx, fy, 14.0, 21) * 0.75 + vnoise(fx, fy, 5.0, 22) * 0.25
     gravel = smoothstep(0.68, 0.74, gn + 0.05 * (jit - 0.5))[:, None]
     col = col * (1 - 0.85 * gravel) + GRAVEL * 0.85 * gravel
-    steep = (smoothstep(0.80, 0.55, nor[:, 2]) * fw)[:, None]              # cliffs / canyon walls read as rock
+    ffm, _ = floor_info(fx, fy)
+    steep = (smoothstep(0.80, 0.55, nor[:, 2]) * np.maximum(fw, ffm))[:, None]   # cliffs / canyon walls read as rock
     rock = ROCK * (1 - 0.5 * jit[:, None]) + ROCK_D * 0.5 * jit[:, None]
     col = col * (1 - steep) + rock * steep
     pd = (froad * 0.9)[:, None]

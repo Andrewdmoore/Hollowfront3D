@@ -68,10 +68,11 @@ const ROAMING_RATS := [
 const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 9, 600.0], ["RareSpawn_1", "ashjaw", 9, 1800.0]]
 ## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (caches: the marker's number
 ## is the index; echoes and verses: the one data/secrets.json puts at that marker), Lore_<key> (Kessler's traces), and
-## the easter eggs: [zone mesh, at (Godot), drop to the ground below at runtime].
+## the easter eggs: [zone mesh, at (Godot; null: the mesh's own origin -- the fisher's seat on the dry reservoir's rim,
+## wherever zone_buildings.py puts the reservoir), drop to the ground below at runtime].
 const INSPECT_MARKERS := {"EchoLog_": "echo", "Cache_": "cache", "KassiusVerse_": "verse"}
 const EGGS := [["PumpStation_Graffiti_NoCol", Vector3(105.43, 12.6, 144.6), true],
-	["Easter_SkeletonFisher", Vector3(89.53, 3.2, 147.86), false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
+	["Easter_SkeletonFisher", null, false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
 ## Seats (tools/build_seats.gd finds them in the furniture): a Sittable each.
 const SEATS := "res://data/seats.json"
 ## The Relay Station screen's empty (the ScreenLoop sits on it; not an inspectable: Lore_KesslerHandshake is).
@@ -359,7 +360,8 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	screen.transform = screen_at.transform
 	_own(screen, secrets, root)
 	for egg in EGGS:
-		var e := _inspectable(secrets, root, "Egg_" + String(egg[0]).trim_suffix("_NoCol"), "egg", 0, egg[0], egg[1])
+		var at: Vector3 = egg[1] if egg[1] != null else (zone.get_node(String(egg[0])) as Node3D).position
+		var e := _inspectable(secrets, root, "Egg_" + String(egg[0]).trim_suffix("_NoCol"), "egg", 0, egg[0], at)
 		e.set("snap_to_ground", egg[2])
 	var desk := zone.get_node(LEDGER_MESH) as MeshInstance3D
 	var top := desk.transform * desk.get_aabb()

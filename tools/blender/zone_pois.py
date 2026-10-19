@@ -356,10 +356,11 @@ marker("POI_PerimeterEdge", EX, EY, MK)
 C8 = "POI_KassiusRig"
 KX, KY = -213.0, -132.0
 # the rig stands on the flat canyon floor zone_terrain.py cuts for it (FLOORS["KassiusRig"]), on a pad of bolted deck
-# plates; its footprint (masts' guy anchors included) must be flat or the build stops
+# plates; its footprint (the pad, +/-6.2 x 7.6, and the masts' guy anchors) must be flat or the build stops (its NE corner
+# comes within 3 m of the local terrain's edge, where the floor fades back up to the seam: zone_terrain.SEAM_BLEND)
 KYAW = D(-48)
 foot = [ground(KX + u * math.cos(KYAW) - v * math.sin(KYAW), KY + u * math.sin(KYAW) + v * math.cos(KYAW))
-        for u in np.linspace(-6.0, 6.0, 7) for v in np.linspace(-9.0, 9.0, 9)]        # (rig space: x across, y along)
+        for u in np.linspace(-6.0, 6.0, 7) for v in np.linspace(-8.5, 8.5, 9)]        # (rig space: x across, y along)
 kg = ground(KX, KY)
 assert max(foot) - min(foot) < 0.15, "Kassius' rig floor isn't flat (%.2f..%.2f): run zone_terrain.py first" % (min(foot), max(foot))
 PAD_TOP = 0.15

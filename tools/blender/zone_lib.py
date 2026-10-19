@@ -251,6 +251,9 @@ def ridge(pts, coll, rng, n, size=(2.5, 6.0), avoid=()):
 
 
 # ---------------------------------------------------------------- sand pads: flat walkable ground for structures
+PAD_EDGE_TAPER = 3.75
+
+
 def sand_pad(name, cx, cy, hw, hh, yaw, coll, slope=0.25, top=None, step=1.25):
     """Terrain_Pad_<name>: a sand mound whose flat top (rect hw x hh, rotated by yaw) sits at the highest ground under
     it (or `top`), with walkable slopes down until they meet the dunes. Returns the top height."""
@@ -272,6 +275,10 @@ def sand_pad(name, cx, cy, hw, hh, yaw, coll, slope=0.25, top=None, step=1.25):
             out = math.hypot(max(abs(u) - hw, 0.0), max(abs(v) - hh, 0.0))
             prof = top - slope * out
             g = ground(x, y) + 0.04
+            # the mound's height over the ground tapers to nothing at the grid's border (where the ground falls away
+            # further than `lowest` saw, the slope ends above it: an edge standing off the ground, a tent)
+            edge = min(us[-1] - abs(u), vs[-1] - abs(v))
+            prof = g + (prof - g) * min(max(edge / PAD_EDGE_TAPER, 0.0), 1.0) if prof > g else prof
             verts.append((x, y, max(prof, g)))
             raised.append(prof > g)
     nu = len(us)

@@ -6,7 +6,7 @@ own pipeline: `gear/README.md`.
 
 | .blend | Exports | Built by |
 |---|---|---|
-| `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m) | `ashfall_*.py`, `terrain_desert.py`, `last_light*.py`, `build_interiors.py` |
+| `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m) | `ashfall_*.py`, `terrain_desert.py`, `last_light*.py`, `build_interiors.py` |
 | `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
 
 ## Ashen Reaches build order
@@ -24,8 +24,9 @@ Run the zone's steps in this order, inside the zone .blend:
    ground's heights.
 4. `zone_buildings.py`: the four enterable buildings (Ashwright Workers' Block, Pump Station 3, Old Relay Station,
    the Quarantine Clinic) with their interiors, dim lamps, markers (`POI_*`, `LooterSpawn_*`, `BossSpawn_Vex`,
-   `Secret_PumpRoom`) and the paths to them. It also builds the secret canyon cave (`Secret_CanyonCave`,
-   `RareSpawn_1`), the secrets (`EchoLog_1..12`, `Cache_1..6`, `KassiusVerse_1..5`), the easter eggs and a
+   `Secret_PumpRoom`) and the paths to them. It also builds the secret canyon cave (`Secret_CanyonCave`: a cache,
+   an echo log and a verse), Ashjaw's lair at the dead end of the NW canyon (`RareSpawn_1`, reached by
+   `zone_terrain.py`'s `LAIR_RAMP`), the secrets (`EchoLog_1..12`, `Cache_1..6`, `KassiusVerse_1..5`), the easter eggs and a
    `Discovery_<Name>` empty at every named location. It clears its own collections first, so it is re-runnable,
    and it places the secrets on the points of interest step 3 just built.
 5. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
@@ -47,6 +48,7 @@ godot --headless --path . -s res://tools/build_outpost_test.gd    (the test scen
 godot --path . -s res://tools/render_zone_map.gd                  (the minimap / zone map image; windowed)
 godot --headless --path . --import
 godot --headless --path . -s res://tools/verify_zone.gd
+godot --headless --path . -s res://tools/verify_terrain.gd        (no holes, open seams or sand you can walk in under, whole zone)
 godot --headless --path . -s res://tools/verify_discovery.gd      (Discovery_ triggers, the map reveal, building interiors)
 godot --headless --path . -s res://tools/verify_collectibles.gd   (Ash Echoes, caches, verses, easter eggs, the journal)
 godot --headless --path . -s res://tools/verify_faction.gd        (the Cinder Rats, Vex Harrow, Ashjaw, the quest chain)
@@ -82,6 +84,13 @@ Kassius' rig used to sit at `ground_min()` where the kassius road ends inside th
 damps the canyon cut by 90% there, so the floor under the rig ran from -6 m to +0.6 m, and the rig sank about 4 m.
 `verify_zone.gd` now checks that the floor round its pad is level, that the pad and hull stand on it, and that there is
 a walkway on the navmesh all round.
+
+The floors fade back to the local terrain's height over the ring's first grid cell (`SEAM_BLEND`, 2.5 m past the
+±200 m edge), so keep a floor's footprint at least that far from the edge. Kassius' floor once reached right to the
+seam: the ring's edge dropped 7.6 m under the local terrain's, leaving an open slot you walked into and fell through
+the map. Every sand surface (`sand_pad`, the Relay Station's drift) tapers its height above the ground to nothing
+towards its open edges for the same reason: an edge standing off the ground is a tent you can walk in under.
+`verify_terrain.gd` sweeps the whole zone for holes, open seams and such crawl spaces.
 
 ## Buildings: rules that keep them walkable
 

@@ -53,12 +53,25 @@ obj("Shuttle_Canopy", [loft([(15.0, 0.95, 2.45, 3.0), (16.4, 0.85, 2.35, 2.82), 
 obj("Shuttle_Fin", [([(9.5, -0.07, 2.5), (10.9, -0.07, 2.9), (10.3, -0.07, 3.95), (9.6, -0.07, 3.95),
                       (9.5, 0.07, 2.5), (10.9, 0.07, 2.9), (10.3, 0.07, 3.95), (9.6, 0.07, 3.95)],
                      [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])], "ash_grey_dark", SC, SF)
-wings = []
-for s in (-1, 1):
-    pts = [(11.0, s * 1.2), (14.2, s * 1.2), (13.2, s * 2.55), (11.7, s * 2.55)]
-    wings.append(prism(pts, 1.62, 1.78))
+# the wings: a swept pair at the hull's widest line (its chine, z 1.96 from x 10.3 on), the roots buried in the hull,
+# the engines in their trailing roots, all of it aft of the hatch (x 13.0..14.4, port side: the old wings crossed the
+# doorway and the ramp hung under them like a third, broken wing). Identical either side (s: port -1, starboard +1).
+W_ROOT_Y, W_TIP_Y = 1.05, 3.4                 # (root inside the hull: it is 1.24 wide at the wing's underside)
+W_LE, W_TE = (12.8, 11.2), (9.7, 10.2)        # leading / trailing edge x at the root and at the tip
+W_Z = (1.84, 2.0)
+
+
+def wing_x(edge, y):
+    return edge[0] + (edge[1] - edge[0]) * (y - W_ROOT_Y) / (W_TIP_Y - W_ROOT_Y)
+
+
+def wing_band(y0, y1):
+    return [(wing_x(W_TE, y0), y0), (wing_x(W_LE, y0), y0), (wing_x(W_LE, y1), y1), (wing_x(W_TE, y1), y1)]
+
+
+wings = [prism([(x, s * y) for x, y in wing_band(W_ROOT_Y, W_TIP_Y)], *W_Z) for s in (-1, 1)]
 obj("Shuttle_Wings", wings, "ash_grey_dark", SC, SF)
-obj("Shuttle_WingStripes", [prism([(11.62, s * 2.3), (13.38, s * 2.3), (13.2, s * 2.56), (11.7, s * 2.56)], 1.78, 1.785) for s in (-1, 1)],
+obj("Shuttle_WingStripes", [prism([(x, s * y) for x, y in wing_band(W_TIP_Y - 0.3, W_TIP_Y)], W_Z[1], W_Z[1] + 0.005) for s in (-1, 1)],
     "hazard", SC, SF)
 obj("Shuttle_Engines", [cylx(8.85, 10.6, s * 0.95, 1.95, 0.42, 10) for s in (-1, 1)], "dark_metal", SC, SF, rusty=True)
 obj("Shuttle_Exhaust_NoCol", [cylx(8.8, 8.85, s * 0.95, 1.95, 0.33, 10) for s in (-1, 1)], "cyan", SC, SF)
@@ -70,7 +83,8 @@ obj("Shuttle_Hatch", [box(13.0, 14.4, -1.31, -1.29, 1.2, 2.55)], "dark_metal", S
 rv = [(13.05, -1.32, 1.16), (14.35, -1.32, 1.16), (14.35, -2.9, 0.07), (13.05, -2.9, 0.07)]
 rv = rv + [(x, y, z - 0.07) for x, y, z in rv]
 obj("Shuttle_Ramp", [(rv, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])], "floor_metal", SC, SF)
-obj("Shuttle_NavLights_NoCol", [cbox(12.4, s * 2.56, 1.7, 0.18, 0.04, 0.06) for s in (-1, 1)] + [cbox(18.62, 0, 1.8, 0.04, 0.3, 0.06)], "amber", SC, SF)
+obj("Shuttle_NavLights_NoCol", [cbox((wing_x(W_LE, W_TIP_Y) + wing_x(W_TE, W_TIP_Y)) / 2, s * (W_TIP_Y + 0.02), sum(W_Z) / 2, 0.18, 0.04, 0.06)
+                                 for s in (-1, 1)] + [cbox(18.62, 0, 1.8, 0.04, 0.3, 0.06)], "amber", SC, SF)
 light("Light_Shuttle_Hatch", SF, (13.7, -1.9, 2.8), 40, (1.0, 0.78, 0.5), radius=0.2)
 
 # trainer spot: Pip, the pilot, south of the shuttle
