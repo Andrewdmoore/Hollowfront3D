@@ -325,6 +325,28 @@ The bodies are shaped in three places; all of them are needed for the look:
   apart) is baked into the Idle clip itself (`tools/import_mixamo_clips.gd` `STANCE`), so every model and every tool
   that plays Idle -- the gear fit audit included -- sees it.
 
+### The pelvis, the waist and the hems (v5)
+
+- **One lower body** (`base_body_lib.legs`): the pelvis is two half shells (`PELVIS` rows, `PELVIS_N` points each, front
+  midline round the hip to the back midline) meeting on the midline; at the crotch (`CROTCH`) each side's last ring
+  closes with a gusset on the midline and carries on as the thigh's loft (`LEG`, `LEG_N` points from `LEG_A0`, so the
+  rings line up) to the ankle. The hips flow into the thighs (`PELVIS_THIGH`: the thighs' fronts swell out of it,
+  `PELVIS_GROIN`: the front curves back into the crotch, the glutes over a fold), and the thighs never cross the
+  midline (`LEG_INNER`). No loft is plugged into another.
+- **The belt line** (`BELT`, `WAISTBAND`): every pair of trousers (`build_clothing.trouser_shell` + `waistband()`,
+  NPCs' too) covers the pelvis up to a waistband standing a little proud at the belt line; under trousers the pelvis
+  above it is left out (the torso's bottom row is below the belt line on both frames).
+- **Chest garments end at the waist** (`build_clothing.chest_polys`, `hem_flare`, `thick_shell(level=...)`): a level
+  hem on the waistband's bottom ring -- shirts tucked inside the waistband (`TUCK`), jackets, vests and smocks hanging
+  just over it (flared clear of it); never pelvis below it, so nothing hangs between the legs. Long coats and aprons
+  (NPCs) are Hips skirts outside both legs.
+- **What keeps it clean in motion**: a legs shell never crosses the midline (`thick_shell` caps the offset of vertices
+  facing the other leg); `convert_clothing_parts.gd` finds a vertex's pin within a micrometre (a missed pin fell back
+  to the nearest body vertices facing its way -- for an inner layer, the other thigh's -- and folded the trousers'
+  inner layer out between the legs in Idle).
+- `tools/hip_shots.gd -- <dir> <tag>` renders the hip close-ups (both frames, bare and each starter outfit, front / side
+  / back; walk, run, sit): `assets/renders/characters/hips/before_*` and `after_*`.
+
 The default Idle and Run are Mixamo clips since v4 (`tools/import_mixamo_clips.gd` `ASSIGN`; the pack's are
 `Idle_Pack` / `Run_Pack`); `tools/anim_compare.gd` renders before / after sheets for a swap.
 `tools/character_v3_shots.gd` (cantina: bare / geared, seated) and `tools/character_v4_shots.gd` (idle, combat idle,

@@ -69,7 +69,7 @@
 			"weights_from": "body",
 			"base": false,
 			"glb": "res://assets/gear/clothing/masculine/scrubs_torso.glb",
-			"pins": ""
+			"pins": "res://assets/gear/clothing/masculine/scrubs_torso.pins.json"
 		},
 		"m_scrubs_legs": {
 			"body": "masculine",
@@ -249,7 +249,7 @@
 			"weights_from": "body",
 			"base": false,
 			"glb": "res://assets/gear/clothing/feminine/scrubs_torso.glb",
-			"pins": ""
+			"pins": "res://assets/gear/clothing/feminine/scrubs_torso.pins.json"
 		},
 		"f_scrubs_legs": {
 			"body": "feminine",

@@ -277,7 +277,8 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 				sp = (p / SKIRT_GRID).round() * SKIRT_GRID
 				pk = _key(sp)
 				sn = Vector3.ZERO
-			var pinned: Variant = ref.exact.get(pins[pk]) if pins.has(pk) else null
+			var pin: Variant = _pin(pins, pk)
+			var pinned: Variant = ref.exact.get(pin) if pin != null else null
 			if not cache.has(pk):
 				var hit: Variant = ref.exact.get(pk)
 				cache[pk] = [[int(hit), 1.0]] if hit != null else [[int(pinned), 1.0]] if pinned != null else _nearest(ref, sp, sn, base)
@@ -347,6 +348,21 @@ func _convert(id: String, piece: Dictionary, ref: Dictionary) -> MeshInstance3D:
 
 func _key(p: Vector3) -> Vector3i:
 	return Vector3i(roundi(p.x * 1e6), roundi(p.y * 1e6), roundi(p.z * 1e6))
+
+
+## The body vertex (key) a garment vertex at `pk` is pinned to, or null: its key or one a micrometre off on any axis
+## (the GLB's float positions and the pins' rounded ones can land either side of a rounding step -- missed, a pinned
+## vertex fell back to the nearest body vertices facing its way, and an inner layer's face the other thigh's)
+func _pin(pins: Dictionary, pk: Vector3i) -> Variant:
+	if pins.has(pk):
+		return pins[pk]
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var k := pk + Vector3i(dx, dy, dz)
+				if pins.has(k):
+					return pins[k]
+	return null
 
 
 func _cell(p: Vector3) -> Vector3i:

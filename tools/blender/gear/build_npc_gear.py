@@ -217,26 +217,28 @@ def body_parts(rig):
             [p for p, tag in body.pieces["Legs"] if tag == "pelvis"])
 
 
-def top_shell(rig, sleeve, inner, outer, hem=0.03, below=0.015, open_front=0.0, notch=None, keep=None):
+def top_shell(rig, sleeve, inner, outer, tuck=False, below=0.015, open_front=0.0, notch=None, keep=None):
     """A shirt / jacket / coat top from the body: the torso below the neck join, the arms out to `sleeve` (arm_t: 1
-    elbow, 2 wrist), the top of the pelvis down to `hem` over the hips; `open_front` (degrees): open down the front
-    below the collar; `keep` (polygon centre -> bool): a further filter (a vest's armholes)."""
+    elbow, 2 wrist), down to a level hem just over the trousers' waistband (build_clothing.chest_polys; `tuck`: tucked
+    into it; a coat's skirt is its tails, a Hips skirt outside both legs); `open_front` (degrees): open down the front below the collar; `keep` (polygon centre -> bool): a further
+    filter (a vest's armholes)."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    polys = [p for p in torso if centre(p).z < fr.join - below] + [p for p in pelvis if centre(p).z > hips.z + hem] \
-        + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < sleeve]
+    polys = BC.chest_polys(body, BL.TUCK if tuck else BL.WAISTBAND, below) + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < sleeve]
     if open_front:
         polys = [p for p in polys if not (abs(BC.front_angle(centre(p), hips)) < open_front and centre(p).z < fr.join - 0.06)]
     if keep:
         polys = [p for p in polys if keep(centre(p))]
-    return BC.thick_shell(body, polys, inner, outer, notch=notch)
+    return BC.thick_shell(body, polys, inner, outer, notch=notch, flare=None if tuck else BC.hem_flare(rig),
+                          level=BC.hem_z(body, BL.TUCK if tuck else BL.WAISTBAND))
 
 
-def vest_shell(rig, inner, outer, hem=0.03, open_front=0.0, below=0.04):
+def vest_shell(rig, inner, outer, tuck=False, open_front=0.0, below=0.04):
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    polys = [p for p in torso if centre(p).z < fr.join - below] + [p for p in pelvis if centre(p).z > hips.z + hem]
+    polys = BC.chest_polys(body, BL.TUCK if tuck else BL.WAISTBAND, below)
     if open_front:
         polys = [p for p in polys if not (abs(BC.front_angle(centre(p), hips)) < open_front and centre(p).z < fr.join - 0.06)]
-    return BC.thick_shell(body, polys, inner, outer)
+    return BC.thick_shell(body, polys, inner, outer, flare=None if tuck else BC.hem_flare(rig),
+                          level=BC.hem_z(body, BL.TUCK if tuck else BL.WAISTBAND))
 
 
 def collar(rig, inner, outer, lo=0.04, hi=0.025):
@@ -269,6 +271,7 @@ def skirt(rig, z0, z1, off0, off1, a0=0.0, a1=360.0, thick=0.008, rows=6):
 
 
 def trousers(rig):
+    """Trousers from the waistband down (the waistband itself: BC.waistband, its own material)."""
     return BC.trouser_shell(rig)
 
 
@@ -353,7 +356,7 @@ def mira(rig, h):
     publish(rig, "npc_mira_jacket", "torso", "Technician Jacket", build("npc_mira_jacket", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
-    groups = {"Work_Trousers": tr, "Tech_Jacket_Dark": BC.knee_shells(rig, 0.012, 0.022, spread=0.2)}
+    groups = {"Work_Trousers": tr, "Strap": BC.waistband(rig), "Tech_Jacket_Dark": BC.knee_shells(rig, 0.012, 0.022, spread=0.2)}
     publish(rig, "npc_mira_trousers", "legs", "Work Trousers", build("npc_mira_trousers", BC.dress(rig, "legs", groups, {}), {}))
 
     # the tool belt (Hips): over the jacket's hem
@@ -416,7 +419,7 @@ def kael(rig, h):
     publish(rig, "npc_kael_coat", "torso", "Warden Coat", build("npc_kael_coat", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
-    groups = {"Warden_Trousers": tr, "Armor_Plate": BC.knee_shells(rig, 0.012, 0.028, spread=0.15)}
+    groups = {"Warden_Trousers": tr, "Strap": BC.waistband(rig), "Armor_Plate": BC.knee_shells(rig, 0.012, 0.028, spread=0.15)}
     publish(rig, "npc_kael_trousers", "legs", "Warden Trousers", build("npc_kael_trousers", BC.dress(rig, "legs", groups, {}), {}))
 
     # the pauldron (LeftShoulder): three lames over the left shoulder, rivets, a Trim edge
@@ -460,7 +463,7 @@ def iri(rig, h):
     """Lifewright Iri Calloway: a field-medic coat to the knees (open below the waist, a green cross on a white armband),
     scrub trousers, a med pouch on her belt; the Corpsman's nanite bracer is the class prop (roster cast_emitter)."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    coat = top_shell(rig, 1.75, 0.013, 0.019, hem=0.0)
+    coat = top_shell(rig, 1.75, 0.013, 0.019)
     groups = {"Medic_Coat": coat, "Medic_Coat_Dark": collar(rig, 0.02, 0.03)}
     surf = C.Surface({"x": coat})
     a, b = BC.torso_axis(rig)
@@ -484,7 +487,7 @@ def iri(rig, h):
     publish(rig, "npc_iri_coat_tails", "accessory", "Field-Medic Coat (tails)", build("npc_iri_coat_tails", {}, extra), "Hips", skirt=True)
 
     tr = trousers(rig)
-    publish(rig, "npc_iri_trousers", "legs", "Scrub Trousers", build("npc_iri_trousers", BC.dress(rig, "legs", {"Scrub_Trousers": tr}, {}), {}))
+    publish(rig, "npc_iri_trousers", "legs", "Scrub Trousers", build("npc_iri_trousers", BC.dress(rig, "legs", {"Scrub_Trousers": tr, "Strap": BC.waistband(rig)}, {}), {}))
 
     # the med pouch (Hips): a belt over the coat, a pouch on the right hip with a green cross
     pts = lambda z: band_points(body, z, 0.015, ("Torso", "Legs"))
@@ -504,7 +507,7 @@ def cyrus(rig, h):
     """Deadeye Cyrus Vane: a light recon shirt with a chest rig (crossed webbing, magazine pouches), trousers with thigh
     straps, a long rifle slung on his back (barrel over his left shoulder), a targeting visor over his right eye."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    shirt = top_shell(rig, 1.5, 0.006, 0.011)
+    shirt = top_shell(rig, 1.5, 0.006, 0.011, tuck=True)
     groups = {"Recon_Shirt": shirt}
     surf = C.Surface({"x": shirt})
     a, b = BC.torso_axis(rig)
@@ -517,7 +520,7 @@ def cyrus(rig, h):
     publish(rig, "npc_cyrus_shirt", "torso", "Recon Shirt", build("npc_cyrus_shirt", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
-    groups = {"Recon_Trousers": tr, "Webbing": BC.leg_bands(rig, (0.45, 0.62), 0.012, 0.017, width=0.014)}
+    groups = {"Recon_Trousers": tr, "Strap": BC.waistband(rig), "Webbing": BC.leg_bands(rig, (0.45, 0.62), 0.012, 0.017, width=0.014)}
     publish(rig, "npc_cyrus_trousers", "legs", "Recon Trousers", build("npc_cyrus_trousers", BC.dress(rig, "legs", groups, {}), {}))
 
     # the rifle (UpperChest): across the back from the right hip up over the left shoulder; a strap across the chest
@@ -568,7 +571,7 @@ def pip(rig, h):
     canvas cap over his messy hair, a long rod slung on his back (tip high over his right shoulder, line and lure), a
     wicker creel on his right hip."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    shirt = top_shell(rig, 1.6, 0.004, 0.008)
+    shirt = top_shell(rig, 1.6, 0.004, 0.008, tuck=True)
     vest = vest_shell(rig, 0.012, 0.018, open_front=14)
     groups = {"Pip_Shirt": shirt, "Fishing_Vest": vest}
     surf = C.Surface({"x": vest})
@@ -595,7 +598,7 @@ def pip(rig, h):
         ll = BC.limb(rig, "LowerLeg", side)
         BC.patches(surf, ul[0], ul[1], [(0.55, 20 if side == ".L" else -30, 0.12, 40)], extra)
         BC.patches(surf, ll[0], ll[1], [(0.2, 0, 0.1, 40)], extra)
-    publish(rig, "npc_pip_trousers", "legs", "Patched Trousers", build("npc_pip_trousers", BC.dress(rig, "legs", {"Pip_Trousers": tr}, extra), extra))
+    publish(rig, "npc_pip_trousers", "legs", "Patched Trousers", build("npc_pip_trousers", BC.dress(rig, "legs", {"Pip_Trousers": tr, "Strap": BC.waistband(rig)}, extra), extra))
 
     # the cap (Head): a crown over the hair, a bent brim, a patch; a little crooked
     z0 = h.brow + 0.012
@@ -671,9 +674,9 @@ def tamsin(rig, h):
     """Old Tamsin: a blouse with sleeves rolled to the elbow, a long apron (bib, ties, a skirt to the knee with a pocket
     and stains), trousers, a ladle at her hip, her gray hair pulled back into a bun."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    blouse = top_shell(rig, 1.2, 0.005, 0.009)
+    blouse = top_shell(rig, 1.2, 0.005, 0.009, tuck=True)
     bust = rig.bones["Chest"][0].z
-    groups = {"Cook_Blouse": blouse, "Apron": front_shell(rig, hips.z + 0.04, bust + 0.04, 0.35, 0.013, 0.018)}
+    groups = {"Cook_Blouse": blouse, "Apron": front_shell(rig, hips.z + 0.04, bust + 0.04, 0.35, 0.015, 0.02)}
     surf = C.Surface({"x": blouse})
     a, b = BC.torso_axis(rig)
     extra = {}
@@ -688,7 +691,7 @@ def tamsin(rig, h):
     publish(rig, "npc_tamsin_blouse", "torso", "Cook's Blouse and Apron", build("npc_tamsin_blouse", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
-    publish(rig, "npc_tamsin_trousers", "legs", "Cook's Trousers", build("npc_tamsin_trousers", BC.dress(rig, "legs", {"Cook_Trousers": tr}, {}), {}))
+    publish(rig, "npc_tamsin_trousers", "legs", "Cook's Trousers", build("npc_tamsin_trousers", BC.dress(rig, "legs", {"Cook_Trousers": tr, "Strap": BC.waistband(rig)}, {}), {}))
 
     # the apron's skirt (Hips): the front, waist to knee, a pocket, stains
     knee = rig.bones["LowerLeg.L"][0].z
@@ -732,7 +735,7 @@ def hollis(rig, h):
     """Barkeep Hollis Crane: a shirt with the sleeves rolled up, a buttoned bar vest, dark trousers, a dark half apron
     with a rag in its pocket, a striped bar towel over his right shoulder."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    shirt = top_shell(rig, 1.25, 0.004, 0.008)
+    shirt = top_shell(rig, 1.25, 0.004, 0.008, tuck=True)
     vest = vest_shell(rig, 0.012, 0.018, open_front=0.0, below=0.06)
     groups = {"Bar_Shirt": shirt, "Bar_Vest": vest, "Bar_Shirt_Collar": collar(rig, 0.01, 0.018, lo=0.03, hi=0.03)}
     C.MATERIALS["Bar_Shirt_Collar"] = C.MATERIALS["Bar_Shirt"]
@@ -748,7 +751,7 @@ def hollis(rig, h):
     publish(rig, "npc_hollis_vest", "torso", "Bar Vest", build("npc_hollis_vest", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
-    publish(rig, "npc_hollis_trousers", "legs", "Bar Trousers", build("npc_hollis_trousers", BC.dress(rig, "legs", {"Bar_Trousers": tr}, {}), {}))
+    publish(rig, "npc_hollis_trousers", "legs", "Bar Trousers", build("npc_hollis_trousers", BC.dress(rig, "legs", {"Bar_Trousers": tr, "Strap": BC.waistband(rig)}, {}), {}))
 
     # the towel (UpperChest): folded over the right shoulder, hanging down the chest and the back
     vs = C.Surface({"x": vest + shirt})
@@ -762,7 +765,7 @@ def hollis(rig, h):
 
     # the bar apron (Hips): a dark half apron, waist to above the knee, with a tie and a pocket holding a rag
     knee = rig.bones["LowerLeg.L"][0].z
-    z0, z1, o0, o1 = hips.z + 0.07, knee + 0.06, 0.035, 0.09
+    z0, z1, o0, o1 = BL.BELT[rig.body] - BL.WAISTBAND / 2, knee + 0.06, 0.035, 0.09
     extra = {"Bar_Apron": skirt(rig, z0, z1, o0, o1, a0=-70, a1=70)}
     pts = lambda z: band_points(body, z, 0.015, ("Torso", "Legs"))
     cen = Vector((0, hips.y + 0.01, 0))
@@ -778,8 +781,8 @@ def sol(rig, h):
     """Trader Sol: a layered trader coat (long sleeves, wide cuffs, a scarf, a sash), coat tails to the shin, trousers,
     goggles pushed up on her forehead and a huge frame pack hung with wares (pots, a lantern, rolled rugs, cups)."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    shirt = top_shell(rig, 1.7, 0.004, 0.008)
-    coat = top_shell(rig, 1.62, 0.013, 0.02, hem=0.0, open_front=10)
+    shirt = top_shell(rig, 1.7, 0.004, 0.008, tuck=True)
+    coat = top_shell(rig, 1.62, 0.013, 0.02, open_front=10)
     groups = {"Trader_Shirt": shirt, "Trader_Coat": coat, "Trader_Scarf": collar(rig, 0.024, 0.04, lo=0.08, hi=0.035)}
     surf = C.Surface({"x": coat})
     a, b = BC.torso_axis(rig)
@@ -796,7 +799,7 @@ def sol(rig, h):
     publish(rig, "npc_sol_coat_tails", "accessory", "Layered Trader Coat (tails)", build("npc_sol_coat_tails", {}, extra), "Hips", skirt=True)
 
     tr = trousers(rig)
-    publish(rig, "npc_sol_trousers", "legs", "Trader Trousers", build("npc_sol_trousers", BC.dress(rig, "legs", {"Trader_Trousers": tr}, {}), {}))
+    publish(rig, "npc_sol_trousers", "legs", "Trader Trousers", build("npc_sol_trousers", BC.dress(rig, "legs", {"Trader_Trousers": tr, "Strap": BC.waistband(rig)}, {}), {}))
 
     # the goggles (Head): a strap round the head over the brows, two lenses pushed up on the forehead
     zf = h.brow + 0.035

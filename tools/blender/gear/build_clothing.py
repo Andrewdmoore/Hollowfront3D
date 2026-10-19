@@ -4,9 +4,9 @@
 ##   base layer   base_torso (torso, arms, hands) / base_legs (pelvis with the underwear, legs) / base_feet: the v2 bare
 ##                base bodies (base_body_lib.py: one neutral body per frame), shown where no gear is worn;
 ##                body_ref.json carries their skin weights for the converter, which hands them on to every gear piece
-##   gear         jackets, vests, shirts, trousers (and the Recon Rags whole) made from the frame's own body surface
+##   gear         jackets, vests, shirts, the scrubs smock, trousers (and the Recon Rags whole) made from the frame's own body surface
 ##                (thick_shell: closed, double-sided, pinned to the body vertices they came from: <id>.pins.json);
-##                boots and the scrubs smock from the packs' outfit parts (clothing_lib.py), refitted to the v2 bodies:
+##                boots from the packs' outfit parts (clothing_lib.py), refitted to the v2 bodies:
 ##                pushed out of the body (base_body_lib.fit) before the details go on, the pack skin dropped. Every piece
 ##                gets the base body's skin wherever it leaves it showing (base_body_lib.covered: bare arms, hands, the
 ##                neck), so a piece never shows the old pack body
@@ -38,13 +38,13 @@ SRC = {
     "masculine": {"base_torso": ("Casual2", "Body"), "base_legs": ("Casual2", "Legs"), "base_feet": ("Casual", "Feet"),
                   "suit_torso": ("Suit", "Body"),
                   "soldier_feet": ("Adventurer", "Feet"),
-                  "corpsman_torso": ("Casual", "Body"), "corpsman_feet": ("Worker", "Feet"),
+                  "corpsman_feet": ("Worker", "Feet"),
                   "ragged_feet": ("Adventurer", "Feet"),
                   "hands": ("Suit", "Body"), "head": ("Casual", "Head")},
     "feminine": {"base_torso": ("Casual", "Body"), "base_legs": ("Casual", "Legs"), "base_feet": ("Casual", "Feet"),
                  "suit_torso": ("Suit", "Body"),
                  "soldier_feet": ("Adventurer", "Feet"),
-                 "corpsman_torso": ("Casual", "Body"), "corpsman_feet": ("Worker", "Feet"),
+                 "corpsman_feet": ("Worker", "Feet"),
                  "ragged_feet": ("Worker", "Feet"),
                  "hands": ("Suit", "Body"), "head": ("Suit", "Head")},
 }
@@ -77,11 +77,15 @@ def part(rig, key):
 def dress(rig, slot, groups, extra):
     """A gear piece over the v2 body: its pack skin goes and the base body's skin for `slot` comes in wherever the
     piece's cloth (groups + extra) leaves it showing -- as the cloth's own material where it shows through a hole in
-    the cloth (base_body_lib.patch_holes). Changes `groups` in place."""
+    the cloth (base_body_lib.patch_holes). Trousers (a legs piece reaching the belt line: its waistband) leave out the
+    pelvis above it (the torso's bottom is there, under it). Changes `groups` in place."""
     for name in [n for n in groups if n.startswith(C.SKIN_NAMES)]:
         del groups[name]
     cloth = [p for g in (groups, extra) for polys in g.values() for p in polys]
     kept = BL.patch_holes(groups, BL.covered(BODY[rig.body], slot, cloth), body=BODY[rig.body])
+    belt = BL.BELT[rig.body]
+    if slot == "legs" and any(centre(p).z > belt - 0.01 for p in cloth):
+        kept = {name: [p for p in polys if centre(p).z < belt] for name, polys in kept.items()}
     for name, polys in kept.items():
         groups.setdefault(name, []).extend(polys)
     return groups
@@ -170,17 +174,15 @@ def base_set(rig):
 
 def soldier_set(rig):
     """Recruit Fatigues. The jacket is made from the frame's own body surface (thick_shell; Frame B's pack jacket had
-    no back of its own, its backpack was the back): short sleeves, hanging just over the trouser waistband, a stand
-    collar, padded pieces on the chest and back, a strap round the ribs, patches."""
+    no back of its own, its backpack was the back): short sleeves, a straight hem hanging just over the trousers'
+    waistband (chest_polys), a stand collar, padded pieces on the chest and back, a strap round the ribs, patches."""
     body = BODY[rig.body]
     fr = body.fr
-    hips = rig.bones["Hips"][0]
     torso = [p for p, _ in body.pieces["Torso"]]
     arms = [p for p, _ in body.pieces["Arms"]]
-    pelvis = [p for p, tag in body.pieces["Legs"] if tag == "pelvis"]
-    jacket = thick_shell(body, [p for p in torso if centre(p).z < fr.join - 0.015]
-                         + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < 0.6]
-                         + [p for p in pelvis if centre(p).z > hips.z + 0.03], 0.012, 0.017)
+    jacket = thick_shell(body, chest_polys(body, BL.WAISTBAND, below=0.015)
+                         + [p for p in arms if -0.1 <= BL.arm_t(fr, centre(p)) < 0.6], 0.012, 0.017, flare=hem_flare(rig),
+                         level=hem_z(body, BL.WAISTBAND))
     collar = thick_shell(body, [p for p in torso if fr.join - 0.04 < centre(p).z < fr.join + 0.025], 0.018, 0.026)
     torso_groups = {"Cloth_Primary_Recruit": jacket, "Cloth_Secondary_Recruit": collar}
     surf = C.Surface({"x": jacket})
@@ -199,7 +201,7 @@ def soldier_set(rig):
 
     # the trousers: the frame's own legs, waist to ankle (pack trousers folded into shards at the inner thighs)
     trousers = trouser_shell(rig)
-    legs = {"Cloth_Secondary_Recruit": trousers, "Strap": leg_bands(rig, (0.62,), 0.012, 0.016),
+    legs = {"Cloth_Secondary_Recruit": trousers, "Strap": leg_bands(rig, (0.62,), 0.012, 0.016) + waistband(rig),
             "Padding": knee_shells(rig, 0.012, 0.024, spread=0.2)}
     surf = C.Surface({"x": trousers})
     extra = {}
@@ -222,11 +224,18 @@ def soldier_set(rig):
 
 
 def corpsman_set(rig):
+    """Field Scrubs. The smock is made from the frame's own body surface (thick_shell; the pack shirt it started from
+    hung over the hips with no hem to cut level): a loose crew-neck smock, long sleeves on Frame A, short on Frame B, a
+    straight hem just over the trousers' waistband; cargo pants, worn boots."""
     body = BODY[rig.body]
-    src = part(rig, "corpsman_torso")
-    torso = C.recolour(src, "Cloth_Primary_Scrubs", {"Orange": "Cloth_Primary_Scrubs", "Hair_Brown": "Cloth_Primary_Scrubs",
-                                              "Hair_Blond": "Cloth_Primary_Scrubs", "Brown": "Cloth_Primary_Scrubs"})
-    surf = C.Surface(src)
+    fr = body.fr
+    arms = [p for p, _ in body.pieces["Arms"]]
+    sleeve = 1.85 if fr.A else 0.5
+    smock = thick_shell(body, chest_polys(body, BL.WAISTBAND, below=0.012)
+                        + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < sleeve], 0.009, 0.014, flare=hem_flare(rig),
+                        level=hem_z(body, BL.WAISTBAND))
+    torso = {"Cloth_Primary_Scrubs": smock}
+    surf = C.Surface({"x": smock})
     a, b = torso_axis(rig)
     extra = {}
     # stains down the front, a chest pocket, the medic armband on the left arm
@@ -242,7 +251,7 @@ def corpsman_set(rig):
 
     # the cargo pants: the frame's own legs, waist to ankle
     trousers = trouser_shell(rig)
-    legs = {"Cloth_Secondary_Scrubs": trousers, "Canvas_Dark": knee_shells(rig, 0.0115, 0.0135)}
+    legs = {"Cloth_Secondary_Scrubs": trousers, "Canvas_Dark": knee_shells(rig, 0.0115, 0.0135) + waistband(rig)}
     surf = C.Surface({"x": trousers})
     extra = {}
     for side in (".L", ".R"):
@@ -275,14 +284,16 @@ def newell(p):
     return n.normalized() if n.length > 1e-12 else Vector((0, 0, 1))
 
 
-def thick_shell(body, polys, inner, outer, notch=None, flare=None):
+def thick_shell(body, polys, inner, outer, notch=None, flare=None, level=None):
     """A closed garment layer made from the v2 body's own polygons `polys` (so it follows this frame's chest, hips and
     limbs exactly, not a pack outfit fitted from outside): the outer skin `outer` m out along the body's vertex normals
     (wound like the body: facing out), the inner skin `inner` m out (reversed: facing the body) and a rim joining them
     along every open edge (hems, sleeve ends, the neckline). Closed and double-sided: no hole, no edge or back face to
     see through. `flare` (vertex position -> m): extra offset out (a trouser hem flaring over a boot's shaft).
     `notch` (vertex position -> m): a ragged edge -- each open-edge vertex is moved back into the garment
-    along the surface by that much (small notches along hems and sleeve ends, never holes or spikes)."""
+    along the surface by that much (small notches along hems and sleeve ends, never holes or spikes). `level` (a
+    height): a level hem there -- its vertices go out horizontally (along a sloping hip the normal would lift the hem
+    off its ring, the body under it showing)."""
     keyed = {}
     edges = {}
     for poly in polys:
@@ -296,6 +307,10 @@ def thick_shell(body, polys, inner, outer, notch=None, flare=None):
     for k, v in keyed.items():
         d = body.verts.get(k)
         normal[k] = d["normal"] if d else Vector((0, 0, 1))
+        if level is not None and abs(v.z - level) < 1e-4:
+            h = Vector((normal[k].x, normal[k].y, 0.0))
+            if h.length > 1e-3:
+                normal[k] = h.normalized()
     base = dict(keyed)
     if notch:
         inward = {}
@@ -311,8 +326,20 @@ def thick_shell(body, polys, inner, outer, notch=None, flare=None):
             if depth > 0.0 and t.length > 1e-6:
                 base[k] = keyed[k] + t.normalized() * min(depth, t.length * 0.8)
     more = {k: flare(keyed[k]) if flare else 0.0 for k in keyed}
-    out_p = {k: base[k] + normal[k] * (outer + more[k]) for k in keyed}
-    in_p = {k: base[k] + normal[k] * (inner + more[k]) for k in keyed}
+    # the legs' cloth never crosses the midline: where the thighs meet (LEG_INNER from it), a vertex whose normal points
+    # at the other leg is offset only as far as the midline (both layers in proportion) -- each trouser leg's inner
+    # wall stays out of the other's, so they can't poke through each other as the legs part
+    scale = {}
+    for k, v in keyed.items():
+        d = body.verts.get(k)
+        toward = -normal[k].x * math.copysign(1.0, v.x)
+        reach = outer + more[k]
+        if d and d["piece"] == "Legs" and abs(v.x) > 1e-6 and toward > 1e-3 and reach > 1e-6:
+            scale[k] = min(1.0, max(0.0, abs(v.x) - 0.0005) / toward / reach)
+        else:
+            scale[k] = 1.0
+    out_p = {k: base[k] + normal[k] * (outer + more[k]) * scale[k] for k in keyed}
+    in_p = {k: base[k] + normal[k] * (inner + more[k]) * scale[k] for k in keyed}
     for k in keyed:
         PINS[BL.key(out_p[k])] = keyed[k]
         PINS[BL.key(in_p[k])] = keyed[k]
@@ -330,16 +357,50 @@ def thick_shell(body, polys, inner, outer, notch=None, flare=None):
     return faces
 
 
+def chest_polys(body, hem, below=0.012):
+    """A chest garment's body polygons: the torso from `below` under the neck join down to `hem` under the belt line
+    (BL.BELT), and the pelvis as far down -- a straight, level hem (the pelvis has a ring there), never between the
+    legs. hem BL.WAISTBAND: hanging just over the trousers' waistband (with hem_flare); BL.TUCK: tucked into it."""
+    fr = body.fr
+    lo = BL.BELT[fr.body] - hem
+    return ([p for p, _ in body.pieces["Torso"] if lo < centre(p).z < fr.join - below]
+            + [p for p, tag in body.pieces["Legs"] if tag == "pelvis" and centre(p).z > lo])
+
+
+def hem_z(body, hem):
+    """The height of a chest garment's level hem `hem` under the belt line (chest_polys): thick_shell's `level`."""
+    return round(BL.BELT[body.fr.body] - hem, 4)
+
+
+def hem_flare(rig, amount=0.005):
+    """A chest garment hanging over the trousers' waistband: its extra offset (thick_shell flare), none above the belt
+    line, `amount` from it down, so the hem clears the waistband."""
+    belt = BL.BELT[rig.body]
+    return lambda v: amount * BL.smooth(belt + 0.015, belt, v.z)
+
+
+def trouser_polys(body, lo=-1.0):
+    """The legs' and pelvis' polygons from `lo` up to the waistband's bottom (BL.BELT - BL.WAISTBAND)."""
+    top = BL.BELT[body.fr.body] - BL.WAISTBAND
+    return [p for p, _ in body.pieces["Legs"] if lo < centre(p).z < top]
+
+
 def trouser_shell(rig):
-    """Trousers from the frame's own legs, waist to ankle, the last 12 cm flaring out over the boots' shafts (so the
-    hem hangs over the boot, not through it); the seat a little further out than the legs, so it laps over the join
-    at the crotch (in Idle the thighs move off it)."""
+    """Trousers from the frame's own legs and pelvis, from the waistband (waistband()) to the ankle, the last 12 cm
+    flaring out over the boots' shafts (so the hem hangs over the boot, not through it)."""
     body = BODY[rig.body]
     ll = rig.bones["LowerLeg.L"]
     ankle = ll[1].z
-    pelvis = lambda v: body.verts.get(BL.key(v), {}).get("tag") == "pelvis"
-    return thick_shell(body, [p for p, _ in body.pieces["Legs"]], 0.006, 0.01,
-                       flare=lambda v: 0.012 * BL.smooth(ankle + 0.12, ankle, v.z) + (0.003 if pelvis(v) else 0.0))
+    return thick_shell(body, trouser_polys(body), 0.006, 0.01, flare=lambda v: 0.012 * BL.smooth(ankle + 0.12, ankle, v.z))
+
+
+def waistband(rig, inner=0.002, outer=0.013):
+    """The trousers' waistband: a band of the pelvis' own surface from the belt line (BL.BELT) down BL.WAISTBAND,
+    standing a little proud of the trousers -- a clear line at the waist, every chest garment's hem on or over it."""
+    body = BODY[rig.body]
+    belt = BL.BELT[rig.body]
+    return thick_shell(body, [p for p, tag in body.pieces["Legs"] if tag == "pelvis" and belt - BL.WAISTBAND < centre(p).z < belt],
+                       inner, outer)
 
 
 def knee_shells(rig, inner, outer, half=0.06, spread=0.35):
@@ -388,15 +449,14 @@ def operator_set(rig):
     torso = [p for p, _ in body.pieces["Torso"]]
     arms = [p for p, _ in body.pieces["Arms"]]
     rough = ragged(11)
-    # over the top of the hips (the trousers' waistband over the shirt, the vest over the waistband)
-    pelvis = [p for p, tag in body.pieces["Legs"] if tag == "pelvis" and centre(p).z > hips.z + 0.03]
-    shirt = thick_shell(body, [p for p in torso if centre(p).z < fr.join - 0.012] + pelvis
-                        + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < 0.55], 0.004, 0.008,
-                        notch=lambda v: rough(v) if fr.join - 0.08 > v.z > hips.z + 0.2 else 0.0)
+    # the shirt tucked into the trousers' waistband, the vest's ragged hem just over it
+    shirt = thick_shell(body, chest_polys(body, BL.TUCK) + [p for p in arms if 0.05 <= BL.arm_t(fr, centre(p)) < 0.55],
+                        0.004, 0.008, notch=lambda v: rough(v) if fr.join - 0.08 > v.z > BL.BELT[rig.body] + 0.05 else 0.0,
+                        level=hem_z(body, BL.TUCK))
     # the vest: open down the front below the scarf, no sleeves
-    vest = thick_shell(body, [p for p in torso + pelvis if centre(p).z < fr.join - 0.035
-                              and not (abs(front_angle(centre(p), hips)) < 20 and centre(p).z < fr.join - 0.06)], 0.011, 0.016,
-                       notch=lambda v: rough(v) * 0.8)
+    vest = thick_shell(body, [p for p in chest_polys(body, BL.WAISTBAND, below=0.035)
+                              if not (abs(front_angle(centre(p), hips)) < 20 and centre(p).z < fr.join - 0.06)], 0.011, 0.016,
+                       notch=lambda v: rough(v) * 0.8, flare=hem_flare(rig), level=hem_z(body, BL.WAISTBAND))
     scarf = thick_shell(body, [p for p in torso if fr.join - 0.075 < centre(p).z < fr.join + 0.045], 0.018, 0.032)
     groups = {"Cloth_Secondary_Recon": shirt, "Cloth_Primary_Recon": vest, "Scarf": scarf}
     surf = C.Surface({"x": vest})
@@ -414,9 +474,10 @@ def operator_set(rig):
     legs = [p for p, _ in body.pieces["Legs"]]
     ll = rig.bones["LowerLeg.L"]
     cut = ll[0].z + (ll[1].z - ll[0].z) * 0.62                # mid-shin
-    trousers = thick_shell(body, [p for p in legs if centre(p).z > cut], 0.005, 0.009,
+    trousers = thick_shell(body, trouser_polys(body, cut), 0.005, 0.009,
                            notch=lambda v: rough(v) if v.z < cut + 0.03 else 0.0)
-    groups = {"Canvas_Dark": trousers, "Wrap": leg_bands(rig, (0.62,), 0.010, 0.014, width=0.018)}     # a wrap round each thigh
+    groups = {"Canvas_Dark": trousers, "Wrap": leg_bands(rig, (0.62,), 0.010, 0.014, width=0.018),     # a wrap round each thigh
+              "Strap": waistband(rig)}
     surf = C.Surface({"x": trousers})
     extra = {}
     for side in (".L", ".R"):
@@ -439,20 +500,18 @@ def operator_set(rig):
 # ---------------------------------------------------------------- the ragged line (levels 1-10)
 
 def ragged_set(rig):
-    """The ragged line. The vest is made from the frame's own body surface (thick_shell): a short-sleeved shirt under a
-    vest that hangs over the trouser waistband, scrap plates bolted on, tape, a strap, patches."""
+    """The ragged line. The vest is made from the frame's own body surface (thick_shell): a short-sleeved shirt tucked
+    into the trousers' waistband under a vest whose slightly ragged hem hangs just over it, scrap plates bolted on,
+    tape, a strap, patches."""
     body = BODY[rig.body]
     fr = body.fr
-    hips = rig.bones["Hips"][0]
-    torso_p = [p for p, _ in body.pieces["Torso"]]
     arms_p = [p for p, _ in body.pieces["Arms"]]
-    pelvis = [p for p, tag in body.pieces["Legs"] if tag == "pelvis" and centre(p).z > hips.z + 0.03]
     rough = ragged(23)
-    shirt = thick_shell(body, [p for p in torso_p if centre(p).z < fr.join - 0.012]
-                        + [p for p in arms_p if 0.05 <= BL.arm_t(fr, centre(p)) < 0.5], 0.004, 0.008,
-                        notch=lambda v: rough(v) if v.z < fr.join - 0.08 else 0.0)
-    vest = thick_shell(body, [p for p in torso_p if centre(p).z < fr.join - 0.05] + pelvis, 0.011, 0.016,
-                       notch=lambda v: rough(v) * 0.8)
+    shirt = thick_shell(body, chest_polys(body, BL.TUCK) + [p for p in arms_p if 0.05 <= BL.arm_t(fr, centre(p)) < 0.5],
+                        0.004, 0.008, notch=lambda v: rough(v) if fr.join - 0.08 > v.z > BL.BELT[rig.body] + 0.05 else 0.0,
+                        level=hem_z(body, BL.TUCK))
+    vest = thick_shell(body, chest_polys(body, BL.WAISTBAND, below=0.05), 0.011, 0.016,
+                       notch=lambda v: rough(v) * 0.8, flare=hem_flare(rig), level=hem_z(body, BL.WAISTBAND))
     torso = {"Canvas_Dark": shirt, "Canvas": vest}
     surf = C.Surface({"x": vest})
     a, b = torso_axis(rig)
@@ -472,7 +531,7 @@ def ragged_set(rig):
     shin = ll[0].z + (ll[1].z - ll[0].z) * 0.45
     tape = leg_bands(rig, (0.5, 0.78), 0.012, 0.016) + thick_shell(body, [p for p, tag in body.pieces["Legs"]
                                                                           if tag.startswith("leg") and abs(centre(p).z - shin) < 0.015], 0.012, 0.016)
-    legs = {"Canvas": trousers, "Tape": tape}
+    legs = {"Canvas": trousers, "Tape": tape, "Strap": waistband(rig)}
     surf = C.Surface({"x": trousers})
     extra = {}
     for side in (".L", ".R"):

@@ -64,20 +64,21 @@ class Var:
 
 # ---------------------------------------------------------------- cross-sections and lofts
 
-def section(c, side, fwd, W, F, B, n, p=2.6, bumps=()):
+def section(c, side, fwd, W, F, B, n, p=2.6, bumps=(), a0=0.0, span=2 * math.pi, closed=True):
     """`n` points round centre `c` in the plane of `side` / `fwd`: W the half-width along side, F / B the depth along
     +fwd / -fwd (a superellipse, exponent p: boxier as p grows). bumps: (angle, spread, amount) pushes outwards
-    (angle 0 = fwd, +90 deg = side). Point i is at angle 2 pi i / n."""
+    (angle 0 = fwd, +90 deg = side). Point i is at angle a0 + span i / n (closed: round the whole section) or
+    a0 + span i / (n - 1) (open: from a0 to a0 + span, both ends included)."""
     pts = []
     for i in range(n):
-        a = 2 * math.pi * i / n
+        a = a0 + span * i / (n if closed else n - 1)
         s, co = math.sin(a), math.cos(a)
         x = W * math.copysign(abs(s) ** (2 / p), s)
         y = (F if co >= 0 else B) * math.copysign(abs(co) ** (2 / p), co)
         q = c + side * x + fwd * y
         d = (side * s + fwd * co).normalized()
-        for (a0, spread, amt) in bumps:
-            da = math.atan2(math.sin(a - a0), math.cos(a - a0))
+        for (ab, spread, amt) in bumps:
+            da = math.atan2(math.sin(a - ab), math.cos(a - ab))
             q = q + d * amt * math.exp(-(da / spread) ** 2)
         pts.append(q)
     return pts
@@ -242,7 +243,8 @@ class Frame:
 ## but rounded chest (wider than v3's, still short of v2's box; rounder sections, TORSO_P), a tapered waist, the
 ## shoulders' top a straight slope from the acromion (the shoulder's edge, at the deltoid's height) up to the neck
 ## column (neck_column()) with the trapezius on it (torso_relief). (CharacterBuilder also draws the shoulder and arm
-## joints in a little in Godot: SHOULDER_IN.)
+## joints in a little in Godot: SHOULDER_IN.) The bottom row is inside the pelvis, below the belt line (BELT): the
+## torso and the trousers' waistband always overlap.
 TORSO = {
     "masculine": [
         (0.985, 0.135, 0.088, 0.088), (1.03, 0.132, 0.092, 0.09), (1.09, 0.135, 0.094, 0.09), (1.15, 0.143, 0.1, 0.093),
@@ -250,7 +252,7 @@ TORSO = {
         (1.385, 0.182, 0.106, 0.106), (1.415, 0.183, 0.098, 0.101), (1.44, 0.181, 0.089, 0.093), (1.46, 0.172, 0.08, 0.087),
         (1.48, 0.154, 0.072, 0.083), (1.5, 0.139, 0.067, 0.079), (1.516, 0.122, 0.063, 0.074), (1.53, 0.104, 0.059, 0.066)],
     "feminine": [
-        (1.1, 0.118, 0.082, 0.086), (1.145, 0.105, 0.078, 0.08), (1.19, 0.104, 0.08, 0.08), (1.235, 0.114, 0.085, 0.083),
+        (1.05, 0.13, 0.082, 0.088), (1.1, 0.118, 0.082, 0.086), (1.145, 0.105, 0.078, 0.08), (1.19, 0.104, 0.08, 0.08), (1.235, 0.114, 0.085, 0.083),
         (1.275, 0.125, 0.089, 0.087), (1.31, 0.132, 0.091, 0.09), (1.345, 0.137, 0.091, 0.092), (1.378, 0.14, 0.089, 0.093),
         (1.41, 0.142, 0.085, 0.089), (1.438, 0.144, 0.078, 0.083), (1.46, 0.138, 0.07, 0.076), (1.48, 0.127, 0.062, 0.071),
         (1.5, 0.114, 0.058, 0.068), (1.52, 0.094, 0.055, 0.063), (1.54, 0.072, 0.052, 0.058)],
@@ -494,14 +496,20 @@ def hand(fr, side):
 
 # ---------------------------------------------------------------- legs, pelvis
 
-## Legs (t: 0 hip joint .. 1 knee .. 2 ankle; negative = up into the pelvis): half-width, front, back depth, bumps
-## (angle, spread, amount; "in" angles are towards the body's midline, mirrored per leg). Frame A: muscular -- quad
-## mass, inner thigh, the teardrop over the knee, kneecaps, a two-headed calf. Frame B: LEG_B of it, toned.
+## The lower body is one surface: the pelvis is two half shells (each side's, from the front midline round the hip to
+## the back midline: PELVIS_N points) that meet on the midline, from the waist (inside the torso's bottom) down to the
+## crotch; there each side's last half ring closes into a full ring with a gusset along the midline (the crotch seam:
+## both legs share it) and the thigh carries on as a loft of full rings (LEG_N points, the first at the front-inner
+## LEG_A0, so ring point j sits under the pelvis' point j) to the ankle. No piece is plugged into another: the hips
+## run into the thighs from every side, the glutes into the hamstrings below the glute fold, and the inner thighs only
+## ever touch at the midline.
+##
+## Legs (t: 0 hip joint .. 1 knee .. 2 ankle; below the crotch): half-width, front, back depth, bumps (angle, spread,
+## amount; "in" angles are towards the body's midline). Frame A: muscular -- quad mass (lower down the thigh: no
+## bulbous top), inner thigh, the teardrop over the knee, kneecaps, a two-headed calf. Frame B: LEG_B of it, toned.
 LEG = [
-    (-0.12, 0.055, 0.055, 0.06, ()),
-    (0.05, 0.106, 0.1, 0.096, (("in", 90, 0.5, 0.008), ("", 180, 0.6, 0.004))),
-    (0.25, 0.104, 0.102, 0.096, (("", 0, 0.6, 0.016), ("in", 90, 0.5, 0.014))),
-    (0.45, 0.095, 0.098, 0.088, (("", 0, 0.6, 0.017), ("in", 90, 0.5, 0.011))),
+    (0.25, 0.104, 0.08, 0.096, (("", 0, 0.6, 0.006), ("in", 90, 0.5, 0.008))),
+    (0.45, 0.095, 0.09, 0.088, (("", 0, 0.6, 0.013), ("in", 90, 0.5, 0.011))),
     (0.65, 0.082, 0.087, 0.075, (("", 0, 0.6, 0.013), ("in", 45, 0.4, 0.013))),
     (0.82, 0.06, 0.074, 0.062, (("in", 40, 0.4, 0.014),)),
     (0.93, 0.058, 0.064, 0.056, (("", 0, 0.35, 0.012),)),           # kneecap
@@ -515,21 +523,43 @@ LEG = [
     (1.9, 0.034, 0.035, 0.036, ()),
 ]
 LEG_B = {"thigh": (0.96, 0.95, 1.0), "lower": 0.86, "bumps": 0.55}
-## The thighs' outline in front view (t: (outer x, inner x), m from the midline), replacing the table's width: Frame
-## A's outer line runs straight from the compact pelvis (no wider than the waist) down to the knee, its mass to the
-## front quad and the inner thigh; Frame B's keeps her hip curve, flush with the pelvis (no flare). The inner thighs
-## come close (no gap at the crotch in the idle stance), and KNEE_IN brings the knees and shins a little in.
+LEG_N = 16
+LEG_A0 = math.radians(-45)
+## The thighs' outline in front view (t: (outer x, inner x), m from the midline), replacing the table's width: the
+## outer line carries on from the hips (PELVIS) down to the knee; the inner thighs come close below the crotch, never
+## across the midline (LEG_INNER), and KNEE_IN brings the knees and shins a little in.
 THIGH = {
-    "masculine": {-0.12: (0.118, 0.03), 0.05: (0.146, 0.004), 0.25: (0.153, 0.006), 0.45: (0.159, 0.014), 0.65: (0.164, 0.03)},
-    "feminine": {-0.12: (0.11, 0.03), 0.05: (0.172, 0.004), 0.25: (0.168, 0.006), 0.45: (0.157, 0.014), 0.65: (0.148, 0.026)},
+    "masculine": {0.25: (0.153, 0.006), 0.45: (0.159, 0.014), 0.65: (0.164, 0.03)},
+    "feminine": {0.25: (0.166, 0.006), 0.45: (0.157, 0.014), 0.65: (0.148, 0.026)},
 }
-## pelvis with the boxers: z, half-width, front, back, glute bump; the crotch high and narrow between the thighs
+## the closest a thigh comes to the midline below the crotch (m)
+LEG_INNER = 0.003
+## The pelvis (both frames' boxers), bottom up: z, half-width, front depth, back depth, glute bump round PELVIS_Y.
+## Its top sits just outside the torso's bottom (contain()); the waist widens over the iliac crest to the hips' widest
+## at the trochanters, the glutes stand out behind (the fold under them at the crotch) and the front runs flat from
+## the lower belly to the crotch.
 PELVIS = {
-    "masculine": [(0.89, 0.085, 0.042, 0.055, 0.0), (0.92, 0.132, 0.07, 0.086, 0.012), (0.955, 0.145, 0.09, 0.102, 0.016),
-                  (0.99, 0.143, 0.098, 0.1, 0.008), (1.025, 0.149, 0.103, 0.1, 0.0), (1.055, 0.151, 0.106, 0.1, 0.0)],
-    "feminine": [(0.945, 0.1, 0.048, 0.07, 0.006), (0.975, 0.158, 0.076, 0.104, 0.022), (1.005, 0.174, 0.09, 0.114, 0.024),
-                 (1.05, 0.168, 0.09, 0.112, 0.01), (1.11, 0.126, 0.084, 0.092, 0.0), (1.15, 0.114, 0.081, 0.084, 0.0)],
+    "masculine": [(0.878, 0.152, 0.093, 0.094, 0.01), (0.91, 0.154, 0.093, 0.104, 0.02), (0.945, 0.152, 0.095, 0.106, 0.024),
+                  (0.98, 0.147, 0.095, 0.1, 0.016), (1.015, 0.14, 0.094, 0.094, 0.006), (1.04, 0.138, 0.094, 0.09, 0.0)],
+    "feminine": [(0.948, 0.17, 0.072, 0.108, 0.014), (0.99, 0.174, 0.07, 0.12, 0.026), (1.03, 0.168, 0.07, 0.122, 0.028),
+                 (1.07, 0.15, 0.07, 0.114, 0.016), (1.11, 0.124, 0.068, 0.102, 0.004), (1.14, 0.111, 0.065, 0.098, 0.0)],
 }
+PELVIS_Y = {"masculine": -0.045, "feminine": -0.06}
+## the front of each thigh swelling out of the pelvis (m at the crotch, nothing at the hip joint's height): the thighs'
+## fronts carry on from it with no ledge
+PELVIS_THIGH = {"masculine": 0.02, "feminine": 0.008}
+## the groin: the front's middle curving back over the last few centimetres to the crotch (m at the crotch), so the
+## front runs down into the thighs' inner fronts with no shelf under it
+PELVIS_GROIN = {"masculine": 0.022, "feminine": 0.016}
+PELVIS_N = 13
+## The crotch (the pelvis' bottom ring, where the legs part) and the belt line: the top of every trouser's waistband
+## (BELT - WAISTBAND .. BELT), where every chest garment ends (tucked in, or hanging just over the waistband).
+CROTCH = {"masculine": 0.878, "feminine": 0.948}
+BELT = {"masculine": 1.005, "feminine": 1.08}
+WAISTBAND = 0.03
+## a tucked shirt's hem: this far under the belt line -- the waistband's bottom (inside it, the trousers' top under it;
+## with no trousers, still over the boxers)
+TUCK = WAISTBAND
 BOXER_THIGH = 0.33
 ## How far the knees and shins sit in from the leg bones (m): straight legs under the hips, not bowed
 KNEE_IN = {"masculine": 0.009, "feminine": 0.006}
@@ -548,62 +578,97 @@ def leg_t(fr, side, z):
     return 1.0 + (knee.z - z) / (knee.z - ank.z)
 
 
-def legs(fr):
+def pelvis_zs(fr):
+    """The pelvis' ring heights, bottom (the crotch) up: its rows, halfway between them, and the belt line's (BELT,
+    the waistband's bottom, a tucked hem: these win over a row closer than 6 mm)."""
+    rows = PELVIS[fr.body]
+    belt = BELT[fr.body]
+    fixed = [belt, belt - TUCK, belt - WAISTBAND]
+    zs = [r[0] for r in rows] + [(a[0] + b[0]) / 2 for a, b in zip(rows, rows[1:])]
+    zs = [z for z in zs if z in (rows[0][0], rows[-1][0]) or min(abs(z - k) for k in fixed) >= 0.006]
+    return sorted(set(round(z, 4) for z in zs + fixed))
+
+
+def pelvis_half(fr, z):
+    """The left half ring of the pelvis at z: PELVIS_N points from the front midline round the hip (+x) to the back
+    midline (both ends exactly on it)."""
     m, f, fp, fn = Var.parts()
-    polys = []
-    for side in (".L", ".R"):
-        sgn = 1.0 if side == ".L" else -1.0
-        hip, knee = fr.bone("UpperLeg" + side)
-        _, ank = fr.bone("LowerLeg" + side)
-        rings = []
-        for (t, W, F, B, bumps) in LEG:
-            if t < 0:
-                c = hip + (hip - knee).normalized() * (-t * (knee - hip).length)
-            elif t <= 1.0:
-                c = hip.lerp(knee, t)
-            else:
-                c = knee.lerp(ank, t - 1.0)
-            kw = kf = kbk = 1.0
-            kbump = 1.0
-            if not fr.A:
-                if t < 1.0:
-                    kw, kf, kbk = LEG_B["thigh"]
-                else:
-                    kw = kf = kbk = LEG_B["lower"]
-                kbump = LEG_B["bumps"]
-            if t in THIGH[fr.body]:
-                outer, inner = THIGH[fr.body][t]
-                c = Vector((sgn * (outer + inner) / 2, c.y, c.z))
-                W, kw = (outer - inner) / 2, 1.0
-            if fr.A and t < 1.0:
-                kf *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
-                kbk *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
-            c = c - X * sgn * KNEE_IN[fr.body] * smooth(0.55, 0.9, t) * (1 - smooth(1.4, 1.85, t))
-            thigh = smooth(-0.12, 0.1, t) * (1 - smooth(0.8, 1.0, t))
-            calf = smooth(1.0, 1.15, t) * (1 - smooth(1.55, 1.8, t))
-            s = 1 + thigh * (0.11 * m + 0.16 * fp - 0.09 * fn) + calf * (0.09 * m + 0.1 * fp - 0.07 * fn)
-            kbump *= max(0.0, (1 + 0.8 * m) * (1 - 0.4 * fp))
-            bb = []
-            for (kind, deg, spread, amt) in bumps:
-                ang = math.radians(deg)
-                if kind == "in":                    # towards the midline: -x for the left leg (angle -90 = -x)
-                    ang = -ang * sgn
-                bb.append((ang, spread, amt * kbump))
-            g = LEG_THICK if t >= -0.05 else 1.0
-            rings.append(section(c, X, FRONT, W * kw * s * g, F * kf * s * g, B * kbk * s * g, 12, p=2.3, bumps=bb))
-        polys += [(p, "leg" + side) for p in loft(rings)]
-    rings = []
-    for (z, W, F, B, glute) in PELVIS[fr.body]:
-        c = Vector((0, -0.045 if fr.A else -0.06, z))
-        W += 0.026 * fp - 0.008 * fn
-        B += 0.016 * fp + 0.005 * m
-        F += 0.028 * fp * smooth(0.95, 1.03, z)
-        glute *= max(0.0, 1 + 0.4 * m + 0.3 * fp - 0.2 * fn)
-        rings.append(section(c, X, FRONT, W, F, B, 24, p=2.2,
-                             bumps=((math.radians(148), 0.32, glute), (math.radians(-148), 0.32, glute),
-                                    (math.pi, 0.14, -0.6 * glute))))                 # two glutes, the cleft between
-    polys += [(p, "pelvis") for p in loft(rings)]
-    return polys
+    W, F, B, glute = interp(PELVIS[fr.body], z, (1, 2, 3, 4))
+    W += 0.026 * fp - 0.008 * fn
+    B += 0.016 * fp + 0.005 * m
+    F += 0.028 * fp * smooth(0.95, 1.03, z)
+    glute *= max(0.0, 1 + 0.4 * m + 0.3 * fp - 0.2 * fn)
+    c = Vector((0.0, PELVIS_Y[fr.body], z))
+    quad = PELVIS_THIGH[fr.body] * smooth(fr.bone("UpperLeg.L")[0].z, CROTCH[fr.body], z)
+    groin = PELVIS_GROIN[fr.body] * smooth(CROTCH[fr.body] + 0.045, CROTCH[fr.body], z)
+    pts = section(c, X, FRONT, W, F, B, PELVIS_N, p=2.2, a0=0.0, span=math.pi, closed=False,
+                  bumps=((math.radians(148), 0.32, glute), (math.pi, 0.14, -0.6 * glute),     # a glute, the cleft
+                         (math.radians(35), 0.8, quad), (0.0, 0.4, -groin)))                 # the thigh's front, the groin
+    for i in (0, -1):
+        pts[i].x = 0.0
+    return pts
+
+
+def leg_ring(fr, t, W, F, B, bumps):
+    """The left thigh / leg's ring at t (a LEG row), LEG_N points from LEG_A0, never across LEG_INNER."""
+    m, f, fp, fn = Var.parts()
+    hip, knee = fr.bone("UpperLeg.L")
+    _, ank = fr.bone("LowerLeg.L")
+    c = hip.lerp(knee, t) if t <= 1.0 else knee.lerp(ank, t - 1.0)
+    kw = kf = kbk = 1.0
+    kbump = 1.0
+    if not fr.A:
+        if t < 1.0:
+            kw, kf, kbk = LEG_B["thigh"]
+        else:
+            kw = kf = kbk = LEG_B["lower"]
+        kbump = LEG_B["bumps"]
+    if t in THIGH[fr.body]:
+        outer, inner = THIGH[fr.body][t]
+        c = Vector(((outer + inner) / 2, c.y, c.z))
+        W, kw = (outer - inner) / 2, 1.0
+    if fr.A and t < 1.0:
+        kf *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
+        kbk *= THIGH_A * (1 - smooth(0.7, 1.0, t)) + smooth(0.7, 1.0, t)
+    c = c - X * KNEE_IN[fr.body] * smooth(0.55, 0.9, t) * (1 - smooth(1.4, 1.85, t))
+    thigh = smooth(-0.12, 0.1, t) * (1 - smooth(0.8, 1.0, t))
+    calf = smooth(1.0, 1.15, t) * (1 - smooth(1.55, 1.8, t))
+    s = 1 + thigh * (0.11 * m + 0.16 * fp - 0.09 * fn) + calf * (0.09 * m + 0.1 * fp - 0.07 * fn)
+    kbump *= max(0.0, (1 + 0.8 * m) * (1 - 0.4 * fp))
+    bb = [(-math.radians(deg) if kind == "in" else math.radians(deg), spread, amt * kbump)   # ("in": towards -x)
+          for (kind, deg, spread, amt) in bumps]
+    g = LEG_THICK
+    pts = section(c, X, FRONT, W * kw * s * g, F * kf * s * g, B * kbk * s * g, LEG_N, p=2.3, bumps=bb, a0=LEG_A0)
+    for q in pts:
+        q.x = max(q.x, LEG_INNER)
+    return pts
+
+
+def strip(rings):
+    """Quads joining open rings (point strips) of equal size, no wrap."""
+    return [[rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]]
+            for k in range(len(rings) - 1) for i in range(len(rings[0]) - 1)]
+
+
+def legs(fr):
+    """The pelvis (both half shells, tag "pelvis") and the legs ("leg.L" / ".R") as one surface (see above); the
+    right side is the left mirrored (the rig's legs are symmetric to a millimetre)."""
+    zs = pelvis_zs(fr)
+    halves = [pelvis_half(fr, z) for z in reversed(zs)]       # the waist first, the crotch last
+    crotch = halves[-1]
+    zc = zs[0]
+    # the gusset: the crotch ring's inner points, on the midline from the back to the front, dipping a little
+    gusset = []
+    n_in = LEG_N - PELVIS_N
+    for k in range(1, n_in + 1):
+        u = k / (n_in + 1)
+        gusset.append(Vector((0.0, crotch[-1].y + (crotch[0].y - crotch[-1].y) * u, zc - 0.004 * math.sin(math.pi * u))))
+    rings = [crotch + gusset] + [leg_ring(fr, t, W, F, B, bumps) for (t, W, F, B, bumps) in LEG]
+    left_pelvis = strip(halves)
+    left_leg = loft(rings, cap_start=False, cap_end=True)
+    mirror = lambda poly: [Vector((-v.x, v.y, v.z)) for v in poly]
+    return ([(p, "pelvis") for p in left_pelvis] + [(mirror(p), "pelvis") for p in left_pelvis]
+            + [(p, "leg.L") for p in left_leg] + [(mirror(p), "leg.R") for p in left_leg])
 
 
 # ---------------------------------------------------------------- feet
@@ -891,6 +956,8 @@ def foot_blend(z):
 
 
 def leg_weights(fr, v, side):
+    if abs(v.x) < 1e-4:                                       # (the crotch's gusset: both legs' own, shared evenly)
+        return pelvis_weights(fr, v)
     t = leg_t(fr, side, v.z)
     wu = smooth(-0.1, 0.25, t)
     wl = smooth(0.9, 1.1, t)
@@ -976,7 +1043,7 @@ def shade(body, part, p):
     elif part == "Legs":
         kz = 0.5 if body == "masculine" else 0.52
         m -= 0.08 * gauss(z - kz, 0.03) * smooth(0.0, 0.04, -(p.y + 0.09))                  # round the kneecaps
-        m -= 0.07 * gauss(z - 0.86, 0.025) * smooth(0.0, 0.04, p.y)                        # the glute fold
+        m -= 0.07 * gauss(z - CROTCH[body] + 0.012, 0.025) * smooth(0.0, 0.04, p.y)       # the glute fold
     elif part == "Feet":
         m -= 0.08 * gauss(p.z - 0.004, 0.015)                                                # the sole's edge
     return max(0.7, m)
