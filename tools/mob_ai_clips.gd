@@ -10,7 +10,7 @@ extends SceneTree
 ##     for i in range(24)]; f[0].save('L.gif', save_all=True, append_images=f[1:], duration=250, loop=0)"
 ## assets/renders/mob_ai/before_* are the AI before the WoW-style rework (2026-10-21), after_* after it.
 
-const SPOT := Vector3(-45, 0, -30)        # open dunes on the navmesh, no camp within 50 m
+const SPOT := Vector3(-60, 0, -30)        # open dunes on the navmesh, no camp within 50 m (the before/after clips: -45, -30)
 const FRAMES := 24
 const FRAME_EVERY := 0.25        # game seconds between frames
 const SHEET_COLS := 4

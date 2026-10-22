@@ -191,6 +191,25 @@ func _run() -> void:
 		var board_ok := opened and closed and clicked and not panel.visible
 		_all_ok = _all_ok and board_ok
 		print("[board] NPC_WantedBoard %s | opened=%s closed_on_walk_away=%s right-click opens=%s" % ["OK" if board_ok else "FAIL", opened, closed, clicked])
+	# ---- Kassius Vol: by day at his rig (the zone's NPC_Kassius_Day), by night on the Last Light's band corner
+	var sun: DayNightCycle = scene.get_node("Sun")
+	var was_paused := sun.paused
+	sun.paused = true
+	var spots := {}
+	for h in [12.0, 22.0]:
+		sun.set_hour(h)
+		for i in 3:
+			await physics_frame
+		spots[h] = [spawner.is_present("NPC_Kassius_Day"), spawner.is_present("NPC_Kassius_Night")]
+	var rig := scene.get_node("Zone").find_child("NPC_Kassius_Day", true, false) as Node3D
+	var stage := outpost.find_child("LastLight_Stage_PerformerSpot", true, false) as Node3D
+	var night: Node3D = spawner.spawned.get("NPC_Kassius_Night")
+	var kassius_ok: bool = spots[12.0] == [true, false] and spots[22.0] == [false, true] and rig != null and night != null \
+		and MapMarkers.flat(night.global_position).distance_to(MapMarkers.flat(stage.global_position)) < 0.3
+	_all_ok = _all_ok and kassius_ok
+	print("[npc] Kassius   %s | noon (rig, stage)=%s night=%s | day spot in the zone=%s | night spot on the band corner=%s" % [
+		"OK" if kassius_ok else "FAIL", spots[12.0], spots[22.0], rig != null, night != null and stage != null])
+	sun.paused = was_paused
 	print("[npcs] all ok: ", _all_ok)
 	QuestLog.instance().reset()
 	quit(0 if _all_ok else 1)

@@ -6,8 +6,72 @@ own pipeline: `gear/README.md`.
 
 | .blend | Exports | Built by |
 |---|---|---|
-| `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m) | `ashfall_*.py`, `terrain_desert.py`, `last_light*.py`, `build_interiors.py` |
+| `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m, outcrops, wastes props: `terrain_export.py`) | **by hand**: the .blend is the source of truth (`station_v2.py` made the layout once); `terrain_desert.py` rebuilds the ground from the wall posts |
 | `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
+
+## Ashfall Station (the outpost .blend): edit it by hand
+
+The station is a walled frontier town round an open central plaza. `station_v2.py` built that layout once (2026-10-22)
+on the old hub-and-corridors station and is kept as the record of how; it refuses to run again. From now on, change the
+station in Blender itself and export it. The scripts that built the old layout are in `legacy_station_v1/` for
+reference only: they would rebuild the old station, so don't run them on this .blend.
+
+Layout (Blender metres, +y north; Godot z = -y): the perimeter wall runs x -40..31, y -30..28, with a walkway deck at
+3.2 m all round (stairs up beside each gate) and three gates: the main east gate (31, -7) on the Reaches road, the north
+gate (2, 28) on the mining road and the small west gate (-40, 8). Round the plaza (x -16..10, y -9..9, the drill
+monument at its centre):
+
+- **Main Hall** (north, two storeys): the Concourse below (Tamsin's galley, tables), the Command Post above (Mira, the
+  monitor wall, the map table). The balcony over the plaza and the exterior stair on the east side lead up to it.
+- **Trade Deck** (west): an open-front market hall, Sol behind her counter, two stalls under the awning.
+- **Drill Hall** (south): Kael's dummies inside, Cyrus' firing range in the fenced yard beside it.
+- **Med Bay** (on the west street): Iri.
+- **The Last Light** (east): the cantina's approved interior, turned so its door opens onto the plaza (the old
+  corridor throat is its back door), with the band corner raised for Kassius (NPC_Kassius_Night).
+- **Pip's pool** (the north-west pocket behind the Main Hall): toxic green water (palette tone `toxic`, atlas tile 23),
+  rusted pipes down the hall's wall dripping into it (`Pool_DripSpout_*` empties: `atmosphere.gd` drips), the signs,
+  Pip's lean-to.
+- The sealed mine shaft and the foreman's shack (north-east), the landing pad and the shuttle (south-east), a cargo yard
+  (south-west), a guard booth inside each gate.
+
+Names the game relies on (keep them when editing):
+
+- `NPC_*` empties (collection `NPC_Spawns`) are the NPC spawns (`data/npc_roster.cfg`; the empty's +Y is the way the NPC
+  faces; custom properties `spawn_kind`, `role`, optional `schedule`). Kassius' day spot, `NPC_Kassius_Day`, is in the
+  zone .blend at his rig (`zone_pois.py`).
+- `GuardPost_<Gate>_Booth` / `GuardPost_<Gate>_Gate` empties mark guard spawns, and `GuardPatrol_<Wall>_NN` empties
+  (in order along each wall, at deck height) the patrol paths on the walkway. Both are in the `Guard_Markers` collection.
+- The rooms' floor meshes (`MainHall_Floor`, `CommandPost_Floor`, `TradeDeck_Floor`, `DrillHall_Floor`, `MedBay_Floor`,
+  `GuardBooth_*_Floor`, `LastLight_Floor`) make the indoor areas (`atmosphere.gd` `INTERIOR_FLOORS`). Each floor's
+  origin is at the floor surface, and the area reaches 3.5 m up from there. Interior lamps are
+  `Light_<Place>_Interior_*` (always on).
+- `PerimeterWall_Post_*` give the wall line the terrain is flattened inside (`terrain_desert.py`). The atmosphere's
+  `PERIMETER` and the zone's roads (`zone_pois.py` `ROADS`, and `place_mobs.gd` `ROADS`) start at the gates.
+- Seats are found by name (`tools/build_seats.gd`: `*_Bench_??`, `*_Stool_*_Seat`, `Pool_Bench_Seat`,
+  `Pool_Crate_*`...). Re-run it after moving furniture.
+- Collision follows the importer's rules (below, "Buildings"): walls are separate boxes cut at every opening, `_NoCol`
+  meshes have no collision, and window panes are solid.
+
+After editing the station:
+
+```
+blender -b assets/models/hollowfront_outpost.blend --python tools/blender/outpost_export.py     (hollowfront_outpost.glb)
+```
+
+After moving the perimeter wall (its posts), rebuild the ground and export it too, then rebuild the zone (its roads
+drape over this ground):
+
+```
+blender -b assets/models/hollowfront_outpost.blend --python tools/blender/terrain_desert.py --python-expr "import bpy; bpy.ops.wm.save_mainfile()"
+blender -b assets/models/hollowfront_outpost.blend --python tools/blender/terrain_export.py    (ashen_reaches_terrain.glb)
+blender -b assets/models/zones/ashen_reaches.blend --python tools/blender/zone_build.py
+```
+
+Then, in Godot: `--import`, `tools/build_seats.gd`, `tools/bake_navmesh.gd`, `tools/build_outpost_test.gd`,
+`tools/place_mobs.gd`, `tools/build_outpost_test.gd` again, `tools/render_zone_map.gd` (windowed), and the verify suite.
+`tools/station_v2_render.gd` (windowed) renders the aerial, the plaza and every interior to
+`assets/renders/station_v2/`. `tools/verify_outpost_test.gd` walks a capsule along a route into every building, up
+the stair and onto the balcony; add a route when you add a building.
 
 ## Ashen Reaches build order
 

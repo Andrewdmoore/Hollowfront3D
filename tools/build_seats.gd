@@ -18,9 +18,10 @@ extends SceneTree
 const OUT := "res://data/seats.json"
 const MODELS := ["res://assets/models/hollowfront_outpost.glb", "res://assets/models/ashen_reaches_terrain.glb",
 	"res://assets/models/zones/ashen_reaches.glb"]
-const STOOLS := ["Galley_Stool_*_Seat", "LastLight_Bar_StoolSeats", "CommandPost_CommsChair_Seat", "LastLight_Stool_*_Seat"]
+const STOOLS := ["Galley_Stool_*_Seat", "LastLight_Bar_StoolSeats", "CommandPost_CommsChair_Seat", "LastLight_Stool_*_Seat",
+	"Concourse_Stool_*_Seat"]
 const BOOTH_BENCH := "LastLight_Booth_*_Bench"
-const BENCHES := ["Concourse_Bench_??", "WorkersBlock_CommonRoom_Couch", "RelayStation_Chair"]
+const BENCHES := ["Concourse_Bench_??", "Plaza_Bench_??", "WorkersBlock_CommonRoom_Couch", "RelayStation_Chair"]
 const LEDGES := ["Pool_Bench_Seat"]
 const CRATES := ["Wastes_Campfire_CrateSeat_*", "Pool_Crate_*", "WorkerCamp_Crates"]
 ## what a seat without a back turns towards (mesh name patterns; the nearest centre within FOCUS_RANGE)

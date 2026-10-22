@@ -19,7 +19,7 @@ extends SceneTree
 ##   death     the corpse doesn't slide (its body stays put while Death plays) and stays lootable; respawn timers
 ##             come from the type unless the spawn point sets one
 
-const SPOT := Vector3(-45, 0, -30)
+const SPOT := Vector3(-60, 0, -30)        # open dunes on the navmesh, 20 m off the station's north-west corner
 const TICK := 1.0 / 60.0
 
 var _ok := true

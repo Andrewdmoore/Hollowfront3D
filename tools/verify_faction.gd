@@ -179,11 +179,11 @@ func _run() -> void:
 	var hp0: float = _player.get("health")
 	var at_spot := false
 	var spots := {}
-	for i in 420:
+	for i in 600:                         # (10 s: the first spot can take most of a cover pick to reach)
 		await physics_frame
 		at_spot = at_spot or MapMarkers.flat(gunner.global_position).distance_to(MapMarkers.flat(gunner._cover_point)) < 1.0
 		spots[gunner._cover_point] = true
-	_check(at_spot and float(_player.get("health")) < hp0 and spots.size() >= 2, "it takes up its spot, shoots from there and moves on (player %.0f -> %.0f; %d spots in 7 s)" % [
+	_check(at_spot and float(_player.get("health")) < hp0 and spots.size() >= 2, "it takes up its spot, shoots from there and moves on (player %.0f -> %.0f; %d spots in 10 s)" % [
 		hp0, float(_player.get("health")), spots.size()])
 	gunner.queue_free()
 

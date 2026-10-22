@@ -82,8 +82,9 @@ func _run() -> void:
 	# ---- ash: outside the walls vs inside the walls vs indoors
 	sun.set_hour(12.0)
 	var samples := {}
-	for spot in [["outside gate", Vector3(40, 0.6, 8)], ["inside walls", Vector3(18, 0.3, 14)], ["hub (indoors)", Vector3(0.6, 0.2, 0)],
-			["corridor C", Vector3(-10, 0.2, 0)], ["drill hall", Vector3(-20, 0.2, 0)], ["back outside", Vector3(18, 0.3, 14)]]:
+	# (Godot XZ; the station's rooms: tools/blender/station_v2.py, Blender (x, y) = Godot (x, -z))
+	for spot in [["outside gate", Vector3(40, 0.6, 8)], ["inside walls", Vector3(18, 0.3, 14)], ["concourse", Vector3(-13, 0.3, -18)],
+			["trade deck", Vector3(-26, 0.3, 3)], ["drill hall", Vector3(-15, 0.3, 21)], ["back outside", Vector3(18, 0.3, 14)]]:
 		player.global_position = spot[1]
 		player.velocity = Vector3.ZERO
 		for i in 90:
@@ -92,7 +93,7 @@ func _run() -> void:
 		print("[ash] %-14s amount_ratio=%.2f indoor_blend=%.2f wind_db=%.1f hum_db=%.1f" % [spot[0], atmo.ash.amount_ratio,
 			atmo.indoor_blend, atmo._wind_player.volume_db, atmo._hum_player.volume_db])
 	_check(samples["outside gate"] > samples["inside walls"] and samples["inside walls"] > 0.0, "ash denser outside the walls")
-	_check(samples["hub (indoors)"] == 0.0 and samples["corridor C"] == 0.0 and samples["drill hall"] == 0.0, "no ash emitted indoors")
+	_check(samples["concourse"] == 0.0 and samples["trade deck"] == 0.0 and samples["drill hall"] == 0.0, "no ash emitted indoors")
 	_check(samples["back outside"] > 0.0, "ash resumes outdoors")
 
 	# ---- flicker / pulse at night

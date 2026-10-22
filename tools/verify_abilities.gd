@@ -697,6 +697,7 @@ func _corpsman() -> void:
 	_check(not _ab.is_casting() and _last == "Out of range", "Nano Beam on Mira from 40 m: '%s'" % _last)
 	Targeting.instance().clear_target()
 	_player.health = 60.0
+	_teleport(SPOT)                                # (open ground: from Mira's spot + 40 m the drone would be behind the wall)
 	var d := await _spawn_drone(_player.global_position + Vector3(0, 0, -10))
 	d.apply_freeze(120.0)
 	d.notice(_player)                                # a drone fighting you: healing yourself makes it angrier

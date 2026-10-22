@@ -114,5 +114,25 @@
 			"Found a seam out past the foundry ruins once. Never found it again.",
 			"Buy me a drink and I'll tell you where not to dig."
 		]
+	},
+	"NPC_Kassius_Day": {
+		"type": "flavor",
+		"portrait": "",
+		"placeholder": true,
+		"lines": [
+			"Shh. Hear that? No? Put your hand on the hull. There. That isn't the wind.",
+			"Twelve years I've been taping it. It doesn't loop. It answers.",
+			"I leave a verse wherever the ground listens. You'll find them, or they'll find you."
+		]
+	},
+	"NPC_Kassius_Night": {
+		"type": "flavor",
+		"portrait": "",
+		"placeholder": true,
+		"lines": [
+			"Pull up a crate. This next one's for the crews who didn't come up.",
+			"The bass line? Same note the ground hums at three in the morning. Nobody notices. They all go quiet anyway.",
+			"Sober tonight. Mostly. Don't tell Hollis."
+		]
 	}
 }

@@ -35,9 +35,9 @@ const MAX_SLOPE_DEG := 26.0
 ## Road centrelines (Godot XZ).
 const ROADS := [
 	[Vector2(26, 7), Vector2(262, 7)],                                                        # main road, gate -> Perimeter's Edge
-	[Vector2(-4, -22), Vector2(-6, -60), Vector2(-12, -108), Vector2(-12, -150)],                 # north, Mining Rig
-	[Vector2(14.5, 22), Vector2(16, 70), Vector2(22, 118), Vector2(20, 150)],                    # south, Hauler
-	[Vector2(-27, -12), Vector2(-80, -10), Vector2(-140, -14), Vector2(-200, -16), Vector2(-222, -18)],  # west, Sensor Array
+	[Vector2(2, -28.6), Vector2(0, -60), Vector2(-12, -108), Vector2(-12, -150)],                # north, Mining Rig
+	[Vector2(38, 10.5), Vector2(38, 34), Vector2(26, 55), Vector2(16, 70), Vector2(22, 118), Vector2(20, 150)],  # south, Hauler
+	[Vector2(-41.2, -8), Vector2(-80, -10), Vector2(-140, -14), Vector2(-200, -16), Vector2(-222, -18)],  # west, Sensor Array
 	[Vector2(-120, -13), Vector2(-150, 40), Vector2(-180, 95), Vector2(-200, 116), Vector2(-210, 128)],  # south-west, Kassius
 	[Vector2(72, 10), Vector2(76, 40), Vector2(78, 64)],                                          # spur, worker camp
 	[Vector2(118, 10), Vector2(134, -22), Vector2(149, -52)],                                     # spur, Foundry

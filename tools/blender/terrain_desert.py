@@ -29,7 +29,9 @@ def vnoise(x, y, scale, seed):
     return (R(ix, iy) * (1 - fx) + R(ix + 1, iy) * fx) * (1 - fy) + (R(ix, iy + 1) * (1 - fx) + R(ix + 1, iy + 1) * fx) * fy
 
 # ---------------------------------------------------------------- perimeter polygon
-posts = [o.location for o in bpy.data.objects if o.name.startswith("PerimeterWall_Post_")]
+# (unique: two runs can share a corner post position; a zero-length edge breaks the distance below)
+posts = list({(round(o.location.x, 2), round(o.location.y, 2)): o.location for o in bpy.data.objects
+              if o.name.startswith("PerimeterWall_Post_")}.values())
 cx = sum(p.x for p in posts) / len(posts); cy = sum(p.y for p in posts) / len(posts)
 poly = np.array(sorted([(p.x, p.y) for p in posts], key=lambda p: math.atan2(p[1] - cy, p[0] - cx)))
 A, B = poly, np.roll(poly, -1, axis=0)
@@ -125,6 +127,9 @@ for j in range(n - 1):
             faces += [(a, b, d), (b, c, d)]
 ter = bpy.data.objects["Terrain_Ground"]
 old_me = ter.data
+# the ground as it was, to move the wastes props (campfire, beacons, wrecks...) by however much it changes under them
+_om = [ter.matrix_world @ v.co for v in old_me.vertices]
+OLD_BVH = BVHTree.FromPolygons([tuple(v) for v in _om], [tuple(p.vertices) for p in old_me.polygons])
 me = bpy.data.meshes.new("Terrain_Ground")
 me.from_pydata(verts.tolist(), [], faces)
 me.validate()
@@ -201,6 +206,13 @@ for o in bpy.data.objects:
             o["_orig_z"] = o.location.z
         o.location.z = o["_orig_z"] + ground_z(o.location.x, o.location.y)
         moved += 1
+wastes = bpy.data.collections.get("Ashen_Wastes")
+for o in (wastes.all_objects if wastes else []):
+    x, y = o.matrix_world.translation.x, o.matrix_world.translation.y
+    was = OLD_BVH.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1)))[0]
+    if was is not None:
+        o.location.z += ground_z(x, y) - was.z
+        moved += 1
 
 # ---------------------------------------------------------------- low-poly rock outcrops beyond the wall
 coll = bpy.data.collections.get("Desert_Outcrops") or bpy.data.collections.new("Desert_Outcrops")
@@ -239,3 +251,10 @@ print("terrain verts", len(verts), "faces", F, "| dirt faces", int(mat_idx.sum()
       "| max h", round(float(H.max()), 2), "| yard max |h|", round(float(np.abs(H[D < 0]).max()), 4),
       "| props reseated", moved, "| outcrop rocks", made)
 print("gate cam ground z", round(ground_z(54.41, -2.48), 3), "| outside gate z", round(ground_z(33.5, -8), 3))
+
+# ---------------------------------------------------------------- outcrops onto the shared palette atlas (as atlas_uv.py)
+exec(open(r"C:\Dev\hollowfront3d\tools\blender\ashfall_lib.py").read())
+for ob in coll.objects:
+    map_object(ob)
+if rock_mat.users == 0:
+    bpy.data.materials.remove(rock_mat)

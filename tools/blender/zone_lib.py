@@ -185,6 +185,8 @@ def beacon(x, y, coll, lit=True, broken=False):
     obj(f"Zone_RoadBeacon_{i:02d}_Lamp", [tilt(cylz(0, 0, 1.25, 1.42, 0.09, 8))], "glass_dark" if broken else "amber", coll, BF)
     if lit and not broken:
         light(f"Light_ZoneBeacon_{i:02d}", BF, (0, 0, 1.6), 12, (1.0, 0.35, 0.15), coll=coll, radius=0.05)
+    else:
+        remove(f"Light_ZoneBeacon_{i:02d}")      # (a re-run with the roads changed: an earlier, lit beacon's light)
 
 
 def beacons_along(P, coll, every=24.0, side=3.6, light_every=3, start=8.0, stop=8.0, broken_after=None):

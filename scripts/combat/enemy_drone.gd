@@ -433,9 +433,18 @@ func _fight_melee(delta: float, target: Node3D) -> void:
 	var diff := angle_difference(a_me, atan2(slot.x - tp.x, slot.z - tp.z))
 	var lane := _flat(slot, tp) + _body_radius() * 2.0 + BODY_GAP
 	var dest := slot
-	if absf(diff) > 0.45 and _flat(global_position, tp) < lane + 0.3:
+	var alone: bool = (_rings.get(target.get_instance_id(), {}) as Dictionary).get("angles", {}).size() <= 1
+	if not alone and absf(diff) > 0.45 and _flat(global_position, tp) < lane + 0.3:      # (alone: nobody to go round)
 		var a := a_me + clampf(diff, -0.8, 0.8)
 		dest = tp + Vector3(sin(a), 0, cos(a)) * lane
+	if reach and _off_slot > SLOT_PATIENCE:
+		# in reach and its slot still out of the way (round the far side, or nowhere to stand): it stops walking, turns
+		# to the target and swings from where it is (until the target steps out of reach)
+		_move_toward(global_position, 0.0)
+		_face(target, delta)
+		_try_attack(target)
+		_check_reach(delta, true)
+		return
 	if off > ARRIVE:
 		_move_toward(dest, _speed(), target)
 	else:
@@ -444,7 +453,7 @@ func _fight_melee(delta: float, target: Node3D) -> void:
 		_face_moving(delta)
 	else:
 		_face(target, delta)
-	var settled := off <= SLOT_SLACK and not _touching()
+	var settled := (off <= SLOT_SLACK and not _touching()) or _speed() <= 0.0      # (rooted: it swings from where it stands)
 	_off_slot = _off_slot + delta if reach and not settled else 0.0
 	if reach and (settled or _off_slot > SLOT_PATIENCE):
 		_try_attack(target)

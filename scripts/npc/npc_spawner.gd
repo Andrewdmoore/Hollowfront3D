@@ -1,12 +1,19 @@
 class_name NpcSpawner
 extends Node3D
-## Spawns every [NPC_*] section of data/npc_roster.cfg at the matching spawn empty in the outpost model:
-## sections with a model become Npc3D, role "interactable" becomes Terminal3D. Position and facing come from
-## the empty (its -Z is the facing direction).
+## Spawns every [NPC_*] section of data/npc_roster.cfg at the matching spawn empty in the outpost model (or in the
+## zone: Kassius at his rig): sections with a model become Npc3D, role "interactable" becomes Terminal3D. Position and
+## facing come from the empty (its -Z is the facing direction).
+## schedule (roster, optional): "day" (dawn and day) or "night" (dusk and night) -- the NPC is only there then: out of
+## its hours it leaves the scene tree (no model, no talking), driven by the DayNightCycle. One character can have a day
+## and a night section (NPC_Kassius_Day at his rig, NPC_Kassius_Night on the Last Light's stage).
 
 @export var spawn_root: NodePath = ^"../Outpost"
+## Further roots searched for spawn empties not in the outpost.
+@export var extra_roots: Array[NodePath] = [^"../Zone"]
+@export var day_night_path: NodePath = ^"../Sun"
 
 var spawned := {}     # section id -> node
+var _schedule := {}   # section id -> "day" / "night"
 
 
 func _ready() -> void:
@@ -14,10 +21,19 @@ func _ready() -> void:
 	if root == null:
 		push_error("NpcSpawner: no spawn root at %s" % spawn_root)
 		return
+	var roots: Array[Node] = [root]
+	for p in extra_roots:
+		var r := get_node_or_null(p)
+		if r:
+			roots.append(r)
 	for section in CharacterCatalog.config().get_sections():
 		if not section.begins_with("NPC_"):
 			continue
-		var marker := root.find_child(section, true, false) as Node3D
+		var marker: Node3D = null
+		for r in roots:
+			marker = r.find_child(section, true, false) as Node3D
+			if marker:
+				break
 		if marker == null:
 			push_warning("NpcSpawner: no spawn empty named %s" % section)
 			continue
@@ -37,4 +53,39 @@ func _ready() -> void:
 		var fwd := -xf.basis.z
 		node.global_transform = Transform3D(Basis(Vector3.UP, atan2(-fwd.x, -fwd.z)), xf.origin)
 		spawned[section] = node
+		var sched := String(CharacterCatalog.get_value(section, "schedule", ""))
+		if sched in ["day", "night"]:
+			_schedule[section] = sched
 	print("[npcs] spawned %d: %s" % [spawned.size(), ", ".join(PackedStringArray(spawned.keys()))])
+	var dn := get_node_or_null(day_night_path) as DayNightCycle
+	if dn:
+		dn.time_of_day.connect(func(_h: float, _phase: StringName) -> void: _apply_schedule(dn.is_night()))
+		_apply_schedule(dn.is_night())
+	else:
+		_apply_schedule(false)
+
+
+## Is `id` there now (spawned, and within its hours)?
+func is_present(id: String) -> bool:
+	var n: Node = spawned.get(id)
+	return n != null and n.is_inside_tree()
+
+
+## Puts each scheduled NPC in the tree during its hours and takes it out otherwise (kept, not freed).
+func _apply_schedule(night: bool) -> void:
+	for id in _schedule:
+		var n: Node3D = spawned[id]
+		var want: bool = (_schedule[id] == "night") == night
+		if want and n.get_parent() == null:
+			var xf := n.transform
+			add_child(n)
+			n.transform = xf
+		elif not want and n.get_parent() == self:
+			remove_child(n)
+
+
+func _exit_tree() -> void:
+	for id in _schedule:
+		var n: Node = spawned[id]
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.queue_free()

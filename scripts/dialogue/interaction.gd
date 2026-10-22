@@ -14,6 +14,10 @@ signal dialogue_closed(npc_id: String)
 ## Emitted when the player walks out of range: every open panel closes.
 signal force_close
 
+## Interactables more than this far above / below the player are on another floor (the Main Hall: the Concourse's
+## seats under the Command Post) and out of reach, however close they are across the floor.
+const FLOOR_GAP := 2.0
+
 var dialogue_active := false
 ## The NPC / terminal currently being talked to or used.
 var current: Node = null
@@ -61,6 +65,8 @@ func nearest_in_range() -> Node:
 	var best: Node = null
 	var best_d := INF
 	for n in _tree().get_nodes_in_group(&"interactable"):
+		if n is Node3D and absf((n as Node3D).global_position.y - player.global_position.y) > FLOOR_GAP:
+			continue
 		var d := flat_distance(player, n)
 		if d <= float(n.interact_range) and d < best_d:
 			best = n

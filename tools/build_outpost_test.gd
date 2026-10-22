@@ -100,7 +100,7 @@ const DRONE_CAMPS := [
 ## and starter camps spawn.
 const MOB_SPAWNS := "res://data/mob_spawns.json"
 const QUEST_PICKUPS := [
-	["pump_filter", "Pump Filter Cartridge", Vector3(-10.42, 0.2, 9.05)],
+	["pump_filter", "Pump Filter Cartridge", Vector3(-28.6, 1.5, -2.9)],      # on a crate in the Trade Deck's back corner
 	["sporeleaf", "Sporeleaf", Vector3(39, 30, -3)], ["sporeleaf", "Sporeleaf", Vector3(45, 30, -9)],
 	["sporeleaf", "Sporeleaf", Vector3(53, 30, 3)], ["sporeleaf", "Sporeleaf", Vector3(60, 30, -5)],
 	["sporeleaf", "Sporeleaf", Vector3(56, 30, 24)],

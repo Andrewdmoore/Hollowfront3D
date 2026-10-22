@@ -1,5 +1,7 @@
 ## Ashen Reaches: roads, beacons, ridges, the 8 points of interest, markers and the zone boundary.
-## Blender XY metres, station at the origin, gate at (33.5, -8), main road along y = -7 (east).
+## Blender XY metres, station at the origin, gate at (33.5, -8), main road along y = -7 (east). The station's other gates
+## (tools/blender/station_v2.py): north (2, 28) for the mining road, west (-40, 8) for the sensor-array road; the
+## hauler road leaves the main road outside the east gate.
 exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_lib.py").read())
 rng = np.random.default_rng(2026)
 MK = "Zone_Markers"
@@ -7,9 +9,9 @@ MK = "Zone_Markers"
 # ======================================================================= roads (+ beacons)
 RC, BC = "Zone_Roads", "Zone_Beacons"
 ROADS = {   # draped strips over the local terrain; they continue into the zone ring, where the ground is flattened
-    "North_MiningRig": [(-4, 22), (-6, 60), (-12, 108), (-12, 150)],
-    "South_Hauler": [(14.5, -22), (16, -70), (22, -118), (20, -150)],
-    "West_SensorArray": [(-27, 12), (-80, 10), (-140, 14), (-200, 16), (-222, 18)],
+    "North_MiningRig": [(2, 28.6), (0, 60), (-12, 108), (-12, 150)],
+    "South_Hauler": [(38, -10.5), (38, -34), (26, -55), (16, -70), (22, -118), (20, -150)],
+    "West_SensorArray": [(-41.2, 8), (-80, 10), (-140, 14), (-200, 16), (-222, 18)],
     "SouthWest_Kassius": [(-120, 13), (-150, -40), (-180, -95), (-200, -116), (-210, -128)],
     "Spur_WorkerCamp": [(72, -10), (76, -40), (78, -64)],
     "Spur_Foundry": [(118, -10), (134, 22), (149, 52)],
@@ -395,6 +397,12 @@ obj("KassiusRig_GroundCables_NoCol", [seg((-3.9, -0.5, 0.05), (0.0, 0.0, 0.05), 
     "dark_metal", C8, KF)
 light("Light_KassiusRig_Lamp", KF, (-3.9, -0.4, 2.4), 8, (0.9, 0.75, 0.55), coll=C8, radius=0.1)
 marker("POI_KassiusRig", KX, KY, MK, z=kz)
+# Kassius Vol himself, by day: at his instrument racks, turned to the road's end (NpcSpawner, data/npc_roster.cfg
+# NPC_Kassius_Day; by night he plays the Last Light's band corner: NPC_Kassius_Night in the outpost .blend)
+kp = KF.at(-2.5, -1.6, 0.0)
+road_end = ROADS["SouthWest_Kassius"][-1]
+kd = empty("NPC_Kassius_Day", WORLD, (kp.x, kp.y, kz), math.atan2(-(road_end[0] - kp.x), road_end[1] - kp.y), C8)
+kd["spawn_kind"] = "npc"; kd["role"] = "kassius"; kd["schedule"] = "day"
 
 # ======================================================================= sealed boundary: invisible collision walls just inside the cliff crests
 BD = "Zone_Boundary"

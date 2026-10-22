@@ -2,8 +2,8 @@ class_name Atmosphere
 extends Node3D
 ## Atmosphere for the outpost test scene, built at runtime from the scene's own geometry:
 ##  1. Falling ash around the player: denser outside the perimeter walls and heavier still out in the Ashen Reaches
-##     (up to ZONE_ASH_BOOST at ZONE_ASH_DISTANCE), none indoors. Interior Area3Ds (hub, corridors, buildings, from
-##     their floor meshes) fade the emitter out while the player is inside, and matching
+##     (up to ZONE_ASH_BOOST at ZONE_ASH_DISTANCE), none indoors. Interior Area3Ds (the station's rooms, from their floor
+##     meshes: INTERIOR_FLOORS) fade the emitter out while the player is inside, and matching
 ##     GPUParticlesCollisionBox3Ds delete any flake that drifts into a building from outside.
 ##  2. Wind-blown dust wisps across the whole zone: ground anchors on a DUST_SPACING grid (raycast once at startup),
 ##     and a pool of DUST_POOL emitters kept on the anchors nearest the player.
@@ -29,6 +29,7 @@ extends Node3D
 ## 10. The Ashen Reaches buildings (Workers' Block, Pump Station and its hidden room, Relay Station, Quarantine Clinic)
 ##     and the secret canyon cave: an interior area each (ZONE_INTERIORS, a box from the walls mesh) counts as indoors
 ##     -- no ash, no wind -- and the ruin ambience (creaks, drips, settling metal) takes over from the station hum.
+## 12. Pip's pool: toxic green drips fall from the rusted pipes' spouts (Pool_DripSpout_* empties) into the water.
 
 const AUDIO_WIND := "res://assets/audio/ambient/wind_outside.ogg"
 const AUDIO_HUM := "res://assets/audio/ambient/station_hum.ogg"
@@ -41,10 +42,12 @@ const AUDIO_RUIN := "res://assets/audio/ambient/ruin_interior.ogg"
 const ZONE_INTERIORS := [["WorkersBlock_Walls", 1.0], ["PumpStation_Walls", 0.2], ["PumpStation_HiddenRoom_Walls", 0.0],
 	["RelayStation_Walls", 0.2], ["QuarantineClinic_Walls", 0.2], ["Terrain_SecretCave_Dome", 0.3]]
 
-## Perimeter wall bounds (Godot XZ); ash is lighter inside them.
-const PERIMETER := Rect2(-31.0, -20.6, 61.6, 42.2)
-const INTERIOR_FLOORS := ["Hub_Floor", "Corridor_A_Floor", "Corridor_B_Floor", "Corridor_C_Floor",
-	"Building_A_Floor", "Building_B_Floor", "Building_C_Floor", "Corridor_D_Floor", "LastLight_Floor"]
+## Perimeter wall bounds (Godot XZ: Blender x -40..31, y -30..28, tools/blender/station_v2.py); ash is lighter inside.
+const PERIMETER := Rect2(-40.0, -28.0, 71.0, 58.0)
+## The station's rooms: each floor mesh (its origin at the floor surface) gives an interior area INTERIOR_HEIGHT tall.
+## The Main Hall's upper floor (CommandPost_Floor) is a room of its own above the Concourse (MainHall_Floor).
+const INTERIOR_FLOORS := ["MainHall_Floor", "CommandPost_Floor", "TradeDeck_Floor", "DrillHall_Floor", "MedBay_Floor",
+	"GuardBooth_East_Floor", "GuardBooth_North_Floor", "GuardBooth_West_Floor", "LastLight_Floor"]
 const INTERIOR_HEIGHT := 3.5
 const STACKS := ["Wastes_Foundry_Stack_01", "Wastes_Foundry_Stack_02", "Wastes_Foundry_Stack_03", "Wastes_Foundry_Stack_04"]
 ## Zone smoke sources: [mesh, colour, particle size, amount].
@@ -138,6 +141,7 @@ func _ready() -> void:
 	_build_campfire()
 	_build_pulses()
 	_build_cantina()
+	_build_pool_drips()
 	_build_cave()
 	_build_zone_interiors()
 	_build_audio()
@@ -857,7 +861,7 @@ func _build_audio() -> void:
 	audio.add_child(water)
 	var pool := _find_mesh("Pool_Water")
 	if pool:
-		water.global_position = pool.global_position
+		water.global_position = (pool.global_transform * pool.get_aabb()).get_center()
 	for pair in [[_wind_player, AUDIO_WIND], [_hum_player, AUDIO_HUM], [crackle, AUDIO_CAMPFIRE], [water, AUDIO_POOL],
 			[_cave_player, AUDIO_CAVE], [_ruin_player, AUDIO_RUIN]]:
 		var stream := _load_loop(pair[1])
@@ -891,6 +895,37 @@ func _on_time_of_day(hour: float, _phase: StringName) -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+## 12. Toxic drips from each of the pool pipes' spouts, falling to the water (Pool_Water's top) below.
+func _build_pool_drips() -> void:
+	var outpost := get_node_or_null(^"../Outpost")
+	var pool := _find_mesh("Pool_Water")
+	if outpost == null or pool == null:
+		return
+	var water_y := (pool.global_transform * pool.get_aabb()).end.y
+	for spout: Node3D in outpost.find_children("Pool_DripSpout_*", "Node3D", true, false):
+		var fall := maxf(spout.global_position.y - water_y, 0.2)
+		var drips := GPUParticles3D.new()
+		drips.name = "PoolDrips_" + String(spout.name).trim_prefix("Pool_DripSpout_")
+		drips.amount = 4
+		drips.lifetime = sqrt(2.0 * fall / 9.8)
+		drips.randomness = 0.3
+		drips.visibility_aabb = AABB(Vector3(-0.3, -fall - 0.2, -0.3), Vector3(0.6, fall + 0.4, 0.6))
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3.DOWN
+		pm.spread = 1.5
+		pm.initial_velocity_min = 0.0
+		pm.initial_velocity_max = 0.15
+		pm.gravity = Vector3(0, -9.8, 0)
+		pm.scale_min = 0.7
+		pm.scale_max = 1.1
+		pm.color = Color(0.5, 1.0, 0.28, 0.9)
+		drips.process_material = pm
+		drips.draw_pass_1 = _billboard_quad(Vector2(0.035, 0.08), BaseMaterial3D.BLEND_MODE_ADD, BaseMaterial3D.SHADING_MODE_UNSHADED)
+		drips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(drips)
+		drips.global_position = spout.global_position
+
 
 func _find_mesh(mesh_name: String) -> MeshInstance3D:
 	return get_parent().find_child(mesh_name, true, false) as MeshInstance3D

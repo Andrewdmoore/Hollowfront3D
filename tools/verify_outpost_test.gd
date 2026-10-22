@@ -52,16 +52,25 @@ func _run() -> void:
 	var space := scene.get_world_3d().direct_space_state
 	var outpost := scene.get_node("Outpost")
 
-	# ---------------- collision walk test
+	# ---------------- collision walk test (Ashfall Station v2: the plaza and the buildings round it, tools/blender/station_v2.py;
+	# Blender metres, the third value a height where the route climbs)
 	var routes := {}
-	routes["gate -> hub door -> hub"] = [_b2g(33.5, -8), _b2g(28, -7), _b2g(20, -1), _b2g(6, 0.2), _b2g(4.6, 0), _b2g(2.5, 0), _b2g(0.5, 0)]
-	for k in ["A", "B", "C"]:
-		var fl: Node3D = outpost.get_node("Corridor_%s_Floor" % k)
-		var n := fl.global_basis.x.normalized()
-		var lc: float = (fl as MeshInstance3D).get_aabb().size.x
-		var f := fl.global_position
-		var bc: Vector3 = (outpost.get_node("Building_%s_Floor" % k) as Node3D).global_position
-		routes["hub -> corridor %s -> building %s" % [k, k]] = [_b2g(0.5, 0), f - n * 1.0, f + n * (lc * 0.5), f + n * (lc + 1.0), bc]
+	routes["east gate -> plaza -> Concourse"] = [_b2g(33.5, -8), _b2g(28, -7), _b2g(12, -7), _b2g(6.5, -7), _b2g(6.5, 7), _b2g(-13, 7.2),
+		_b2g(-13, 10), _b2g(-13, 13.5), _b2g(-13, 16.8)]
+	routes["stair -> balcony -> Command Post"] = [_b2g(2.5, 25.0), _b2g(-1.15, 23.2), _b2g(-1.15, 22.4, 0.12), _b2g(-1.15, 13.4, 4.5),
+		_b2g(-1.15, 11.0, 4.5), _b2g(-8.8, 10.7, 4.5), _b2g(-8.8, 12.6, 4.5), _b2g(-8.8, 15.0, 4.5)]
+	routes["plaza -> Trade Deck counter"] = [_b2g(-10, -1.0), _b2g(-16.5, -1.0), _b2g(-22, -1.0), _b2g(-24.8, -1.6)]
+	routes["plaza -> Drill Hall"] = [_b2g(0, -7.5), _b2g(0, -10.5), _b2g(-12, -11.5), _b2g(-15, -14.5), _b2g(-15, -17), _b2g(-15, -20)]
+	routes["plaza -> training yard -> range"] = [_b2g(0, -8.5), _b2g(0, -14), _b2g(3, -15.6)]
+	routes["west street -> Med Bay"] = [_b2g(-16, 8), _b2g(-33.5, 8), _b2g(-33.5, 11.5), _b2g(-33.5, 14), _b2g(-33.5, 16.3)]
+	routes["lane -> Pip's pool"] = [_b2g(-26, 10), _b2g(-27.3, 11.5), _b2g(-27.3, 17.6), _b2g(-27.6, 19.0), _b2g(-29.4, 20.6), _b2g(-29.45, 21.4)]
+	routes["north gate -> plaza"] = [_b2g(2, 31), _b2g(2, 26), _b2g(2.5, 15), _b2g(2, 8)]
+	routes["west gate -> street"] = [_b2g(-44, 8), _b2g(-38, 8), _b2g(-20, 8)]
+	var door := outpost.find_child("LastLight_Door_Frame", true, false) as MeshInstance3D
+	var hall: Vector3 = (outpost.find_child("LastLight_Floor", true, false) as Node3D).global_position
+	var dc := (door.global_transform * door.get_aabb()).get_center() * Vector3(1, 0, 1)
+	var inward := ((hall - dc) * Vector3(1, 0, 1)).normalized()
+	routes["plaza -> The Last Light"] = [_b2g(6, 4), dc - inward * 2.5, dc, dc + inward * 2.0]
 	var player: CharacterBody3D = scene.get_node("TestPlayer3D")
 	var capsule := (player.get_node("CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
 	print("[walk] player capsule radius=%.2f height=%.2f" % [capsule.radius, capsule.height])
@@ -99,7 +108,7 @@ func _run() -> void:
 	# ---------------- player animation: drive the controller with simulated input
 	var tree: AnimationTree = player.get_node("Visual/AnimationTree")
 	var playback: AnimationNodeStateMachinePlayback = tree.get("parameters/loco/playback")
-	player.global_position = _b2g(28.5, -14) + Vector3.UP * 0.2    # open yard, clear lane westward to x=11
+	player.global_position = _b2g(28.5, -7) + Vector3.UP * 0.2    # the main road inside the east gate, clear westward to the plaza
 	(player.get_node("CameraPivot") as Node3D).global_rotation.y = deg_to_rad(90.0)   # camera looks west; W walks west
 	for i in 20:
 		await physics_frame
