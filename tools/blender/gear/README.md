@@ -378,7 +378,9 @@ builds it on the NPC's frame the way `build_clothing.py` builds clothing (it imp
 | Warden Kael Drauggr | A | warden coat with chest plate and gorget, armoured trousers | three-lame pauldron (LeftShoulder), gun belt and holstered sidearm (Hips) | one huge shoulder |
 | Lifewright Iri Calloway | B | field-medic coat with a green-cross armband, scrub trousers | coat tails to the knee (Hips, skirt), med pouch (Hips); nanite bracer | long open coat, ponytail |
 | Deadeye Cyrus Vane | A | recon shirt with chest rig, trousers with thigh straps | long rifle slung across the back (UpperChest), targeting visor (Head) | barrel over the left shoulder, hand on hip |
-| Pip | A | shirt under a patched fishing vest with lures, patched trousers | battered cap (Head), fishing rod (UpperChest), wicker creel (Hips) | rod tip far over the right shoulder, cap |
+| Pip | A | patched teal coolant-tech coveralls (hazard bands, name tape, knee pads) | tinted goggles (Head), rebreather hung round the neck and tool harness (UpperChest), tool belt with glowing sample vials (Hips); the telescoping rod is a held prop | wild gray hair, rod held out over his pool |
+| Kassius Vol | A | long worn signal coat (high collar, lapels, patches) over a dark shirt, worn trousers | mane of long curls (Head; Hair* takes the hair colour), coat tails to the shin (Hips, skirt), signal harness with three lit antennae, a transceiver and cables (UpperChest); the instrument is a held prop | the mane, the antennae over his head |
+| Ashfall Security (both frames) | A, B | security armour (plates, shoulder caps, bracers, amber unit stripe), armoured trousers | duty belt with holstered sidearm (Hips), helmet with the visor down or raised (two pieces, Head: fitted round every face of the frame over a buzz cut), radio pack with whip antenna (UpperChest, some of them); the carbine is a held prop | helmet, plates, carbine |
 | Old Tamsin | B | blouse with rolled sleeves and apron bib, trousers | apron skirt (Hips, skirt), ladle (Hips), bun (Head; Hair* takes the hair colour) | bun on the crown, long apron |
 | Barkeep Hollis Crane | A | shirt with rolled sleeves under a bar vest, trousers | bar towel over the right shoulder (UpperChest), dark half apron (Hips, skirt) | top knot, towel, half apron |
 | Trader Sol | B | layered trader coat with scarf and sash, trousers | coat tails (Hips, skirt), goggles pushed up (Head), frame pack with wares (UpperChest) | towering pack, poles, lantern |
@@ -391,6 +393,27 @@ godot --path . --resolution 1920x1080 -s res://tools/npc_renders.gd     (assets/
                                                                     turnarounds, face close-ups)
 godot --path . --resolution 1920x1080 -s res://tools/verify_npcs.gd [-- res://assets/renders/npcs/ingame]
 ```
+
+The guards share one kit: `[uniform.security]` in the roster (one look per body type) under each `[Guard_*]`'s own
+face, colours, helmet and radio (`CharacterCatalog.appearance_for`: the section's keys win, accessories add up).
+
+**Held props** (`build_npc_props.py` -> `assets/props/npc/`: the security carbine, Pip's rod, Kassius' instrument and
+amp) are gear-library primitives on the atlas, not items. Roster `props` hands one to
+`scripts/npc/hold_pose_modifier.gd`, which places it in the body's own axes every frame and puts the hands on its
+sockets (two-bone IK, fists from the `Run_Shoot` fingers): `rifle_ready` / `rifle_aim` / `rifle_slung`, `rod`,
+`instrument` / `instrument_slung`; plus the `salute` / `nod` gestures and turning the head to look. `set_props` sets
+one down beside the NPC (the amp), `fishing_line` hangs Pip's line from the rod tip to the water.
+
+```
+blender -b --factory-startup --python tools/blender/gear/build_npc_props.py
+```
+
+Mixamo clips worth downloading for them (Y Bot, "Without Skin", 30 fps, In Place; drop into `assets/packs/mixamo/`
+named as the clip, then `tools/import_mixamo_clips.gd`): **Guitar Playing** -> `Guitar_Playing.fbx` (Kassius' roster
+`play_clip`: picked up automatically, it then drives his hands instead of the procedural strum), **Salute**, **Rifle
+Idle** / **Rifle Aiming Idle**, **Rifle Walk** / **Walking With Rifle**, **Head Nod Yes**, **Standing Idle Looking
+Around** (gate guards) and something for Pip -- search "fishing" (a cast / idle-holding pose). Only `Guitar_Playing`
+is wired up so far; the others would replace procedural poses.
 
 `verify_npcs` checks each look against the roster: no mouth, the NPC's own garments, every accessory on its bone (a
 bone both frames have), the stances and the bracer. It also renders flat-black silhouettes from the front and the side

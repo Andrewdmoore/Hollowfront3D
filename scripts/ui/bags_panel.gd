@@ -1,7 +1,7 @@
 class_name BagsPanel
 extends CanvasLayer
-## The bags (ported from the 2D bag.gd), toggled with B ("toggle_bags"; Esc closes): the Inventory's 20 slots in a
-## 5 x 4 grid, quest items below, Credits at the bottom. Hover for the item tooltip, right-click a consumable to use
+## The bags (ported from the 2D bag.gd), toggled with B ("toggle_bags"; Esc closes): the Inventory's slots (20, more
+## with bag upgrades) in a grid 5 wide, quest items below, Credits at the bottom. Hover for the item tooltip, right-click a consumable to use
 ## it or gear to equip it, drag gear onto the character sheet's slots. Bottom right, above the XP bar, like WoW's backpack.
 
 const COLUMNS := 5
@@ -17,6 +17,7 @@ var _slots: Array[ItemSlot] = []
 
 func _ready() -> void:
 	layer = 6
+	add_to_group(&"bags_panel")
 	panel = Control.new()
 	panel.name = "Panel"
 	panel.theme = load("res://assets/ui/ui_theme.tres")
@@ -54,11 +55,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 6)
 	_grid.add_theme_constant_override("v_separation", 6)
 	vb.add_child(_grid)
-	for i in Inventory.BAG_SIZE:
-		var s := ItemSlot.new(SLOT)
-		s.pressed.connect(_on_slot_pressed)
-		_grid.add_child(s)
-		_slots.append(s)
+	_fit_slots(Inventory.BAG_SIZE)
 	_quest_head = UIKit.label("QUEST ITEMS", 15, UIKit.CYAN, "head")
 	vb.add_child(_quest_head)
 	_quest_row = HFlowContainer.new()
@@ -120,10 +117,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## One ItemSlot per bag slot (bag upgrades add rows; the panel grows upwards).
+func _fit_slots(n: int) -> void:
+	while _slots.size() < n:
+		var s := ItemSlot.new(SLOT)
+		s.pressed.connect(_on_slot_pressed)
+		_grid.add_child(s)
+		_slots.append(s)
+	while _slots.size() > n:
+		var s: ItemSlot = _slots.pop_back()
+		s.queue_free()
+	panel.offset_top = -600 - ceili(float(n - Inventory.BAG_SIZE) / COLUMNS) * (SLOT + 6)
+
+
 func _refresh() -> void:
 	if not panel.visible:
 		return
 	var ql := QuestLog.instance()
+	_fit_slots(ql.bags.capacity())
 	for i in _slots.size():
 		_slots[i].set_item(ql.bags.get_item(i), i)
 	for c in _quest_row.get_children():
@@ -139,3 +150,4 @@ func _refresh() -> void:
 func _on_slot_pressed(s: ItemSlot, button: MouseButton) -> void:
 	if button == MOUSE_BUTTON_RIGHT and s.index >= 0:
 		ItemSlot.activate(s.index, get_tree().get_first_node_in_group(&"player"))
+		_refresh()

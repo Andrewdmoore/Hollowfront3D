@@ -292,16 +292,17 @@ func _refresh() -> void:
 	for c in _bags.get_children():
 		c.queue_free()
 	var quest_names := ql.quest_items.keys()
-	var total := ceili(float(Inventory.BAG_SIZE + quest_names.size()) / BAG_COLUMNS) * BAG_COLUMNS
+	var size := ql.bags.capacity()
+	var total := ceili(float(size + quest_names.size()) / BAG_COLUMNS) * BAG_COLUMNS
 	for i in total:
 		var s := ItemSlot.new(SLOT)
-		if i < Inventory.BAG_SIZE:
+		if i < size:
 			s.set_item(ql.bags.get_item(i), i)
 			s.pressed.connect(_on_slot_pressed)
 			s.mouse_entered.connect(func() -> void: compare_with(s.item))
 			s.mouse_exited.connect(func() -> void: compare_with(null))
-		elif i - Inventory.BAG_SIZE < quest_names.size():
-			var item_name := String(quest_names[i - Inventory.BAG_SIZE])
+		elif i - size < quest_names.size():
+			var item_name := String(quest_names[i - size])
 			s.set_quest_item(item_name, int(ql.quest_items[item_name]))
 		_bags.add_child(s)
 

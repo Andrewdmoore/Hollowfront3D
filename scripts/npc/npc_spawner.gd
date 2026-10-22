@@ -6,6 +6,9 @@ extends Node3D
 ## schedule (roster, optional): "day" (dawn and day) or "night" (dusk and night) -- the NPC is only there then: out of
 ## its hours it leaves the scene tree (no model, no talking), driven by the DayNightCycle. One character can have a day
 ## and a night section (NPC_Kassius_Day at his rig, NPC_Kassius_Night on the Last Light's stage).
+## [Guard_*] sections are Ashfall Security (Guard3D): `post` names the GuardPost_* empty it stands at, `patrol` the
+## GuardPatrol_<wall> route whose _01, _02 ... empties it walks (it starts at the first); every guard knows the gates
+## (the GuardPost_*_Gate empties) it defends.
 
 @export var spawn_root: NodePath = ^"../Outpost"
 ## Further roots searched for spawn empties not in the outpost.
@@ -26,21 +29,40 @@ func _ready() -> void:
 		var r := get_node_or_null(p)
 		if r:
 			roots.append(r)
+	var gates: Array[Vector3] = []
+	for g in root.find_children("GuardPost_*_Gate", "", true, false):
+		gates.append((g as Node3D).global_position)
 	for section in CharacterCatalog.config().get_sections():
-		if not section.begins_with("NPC_"):
+		var guard := section.begins_with("Guard_")
+		if not section.begins_with("NPC_") and not guard:
 			continue
+		var marker_name := section
+		var path: Array[Vector3] = []
+		if guard:
+			var route := String(CharacterCatalog.get_value(section, "patrol", ""))
+			if route != "":
+				var pts := root.find_children(route + "_*", "", true, false)
+				pts.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name) < String(b.name))
+				for pt in pts:
+					path.append((pt as Node3D).global_position)
+				marker_name = String(pts[0].name) if not pts.is_empty() else route
+			else:
+				marker_name = String(CharacterCatalog.get_value(section, "post", ""))
 		var marker: Node3D = null
 		for r in roots:
-			marker = r.find_child(section, true, false) as Node3D
+			marker = r.find_child(marker_name, true, false) as Node3D
 			if marker:
 				break
 		if marker == null:
-			push_warning("NpcSpawner: no spawn empty named %s" % section)
+			push_warning("NpcSpawner: no spawn empty named %s" % marker_name)
 			continue
 		var node: Node3D
-		if String(CharacterCatalog.get_value(section, "role", "")) == "interactable":
+		if guard:
+			node = Guard3D.new()
+			(node as Guard3D).configure(Guard3D.Mode.PATROL if not path.is_empty() else Guard3D.Mode.POST, path, gates)
+		elif String(CharacterCatalog.get_value(section, "role", "")) == "interactable":
 			node = Terminal3D.new()
-		elif CharacterCatalog.model_for(section) != "" or CharacterCatalog.get_value(section, "appearance") is Dictionary:
+		elif CharacterCatalog.model_for(section) != "" or CharacterCatalog.appearance_for(section) is Dictionary:
 			node = Npc3D.new()
 		else:
 			continue

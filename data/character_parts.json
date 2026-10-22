@@ -1153,6 +1153,66 @@
 			"source": "res://assets/gear/appearance/feminine/f_headwear_worker_hardhat.glb",
 			"style": "worker_hardhat"
 		},
+		"f_npc_guard_armor": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Armour",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_armor.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/feminine/npc_guard_armor.glb"
+		},
+		"f_npc_guard_belt": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Duty Belt",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_belt.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_guard_belt.glb"
+		},
+		"f_npc_guard_helmet": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_helmet.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_guard_helmet.glb"
+		},
+		"f_npc_guard_helmet_open": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet (visor up)",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_helmet_open.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_guard_helmet_open.glb"
+		},
+		"f_npc_guard_radio": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Radio Pack",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_radio.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/feminine/npc_guard_radio.glb"
+		},
+		"f_npc_guard_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Trousers",
+			"scene": "res://assets/characters/npc/feminine/f_npc_guard_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/feminine/npc_guard_trousers.glb"
+		},
 		"f_npc_iri_coat": {
 			"body": "feminine",
 			"class": "npc_gear",
@@ -2945,6 +3005,66 @@
 			"slot": "accessory",
 			"source": "res://assets/gear/npc/masculine/npc_cyrus_visor.glb"
 		},
+		"m_npc_guard_armor": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Armour",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_armor.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_guard_armor.glb"
+		},
+		"m_npc_guard_belt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Duty Belt",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_belt.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_guard_belt.glb"
+		},
+		"m_npc_guard_helmet": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_helmet.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_guard_helmet.glb"
+		},
+		"m_npc_guard_helmet_open": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet (visor up)",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_helmet_open.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_guard_helmet_open.glb"
+		},
+		"m_npc_guard_radio": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Radio Pack",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_radio.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_guard_radio.glb"
+		},
+		"m_npc_guard_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_guard_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_guard_trousers.glb"
+		},
 		"m_npc_hollis_apron": {
 			"body": "masculine",
 			"class": "npc_gear",
@@ -3025,55 +3145,115 @@
 			"slot": "legs",
 			"source": "res://assets/gear/npc/masculine/npc_kael_trousers.glb"
 		},
-		"m_npc_pip_cap": {
+		"m_npc_kassius_coat": {
 			"body": "masculine",
 			"class": "npc_gear",
 			"colors": "named",
-			"name": "Battered Cap",
-			"scene": "res://assets/characters/npc/masculine/m_npc_pip_cap.scn",
-			"set": "npc",
-			"slot": "accessory",
-			"source": "res://assets/gear/npc/masculine/npc_pip_cap.glb"
-		},
-		"m_npc_pip_creel": {
-			"body": "masculine",
-			"class": "npc_gear",
-			"colors": "named",
-			"name": "Wicker Creel",
-			"scene": "res://assets/characters/npc/masculine/m_npc_pip_creel.scn",
-			"set": "npc",
-			"slot": "accessory",
-			"source": "res://assets/gear/npc/masculine/npc_pip_creel.glb"
-		},
-		"m_npc_pip_rod": {
-			"body": "masculine",
-			"class": "npc_gear",
-			"colors": "named",
-			"name": "Fishing Rod",
-			"scene": "res://assets/characters/npc/masculine/m_npc_pip_rod.scn",
-			"set": "npc",
-			"slot": "accessory",
-			"source": "res://assets/gear/npc/masculine/npc_pip_rod.glb"
-		},
-		"m_npc_pip_trousers": {
-			"body": "masculine",
-			"class": "npc_gear",
-			"colors": "named",
-			"name": "Patched Trousers",
-			"scene": "res://assets/characters/npc/masculine/m_npc_pip_trousers.scn",
-			"set": "npc",
-			"slot": "legs",
-			"source": "res://assets/gear/npc/masculine/npc_pip_trousers.glb"
-		},
-		"m_npc_pip_vest": {
-			"body": "masculine",
-			"class": "npc_gear",
-			"colors": "named",
-			"name": "Patched Fishing Vest",
-			"scene": "res://assets/characters/npc/masculine/m_npc_pip_vest.scn",
+			"name": "Long Signal Coat",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kassius_coat.scn",
 			"set": "npc",
 			"slot": "torso",
-			"source": "res://assets/gear/npc/masculine/npc_pip_vest.glb"
+			"source": "res://assets/gear/npc/masculine/npc_kassius_coat.glb"
+		},
+		"m_npc_kassius_coat_tails": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Long Signal Coat (tails)",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kassius_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_kassius_coat_tails.glb"
+		},
+		"m_npc_kassius_harness": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Signal Harness",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kassius_harness.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_kassius_harness.glb"
+		},
+		"m_npc_kassius_mane": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Mane of Curls",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kassius_mane.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_kassius_mane.glb"
+		},
+		"m_npc_kassius_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Worn Trousers",
+			"scene": "res://assets/characters/npc/masculine/m_npc_kassius_trousers.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_kassius_trousers.glb"
+		},
+		"m_npc_pip_coverall_legs": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Coolant Coveralls (legs)",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_coverall_legs.scn",
+			"set": "npc",
+			"slot": "legs",
+			"source": "res://assets/gear/npc/masculine/npc_pip_coverall_legs.glb"
+		},
+		"m_npc_pip_coveralls": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Coolant Coveralls",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_coveralls.scn",
+			"set": "npc",
+			"slot": "torso",
+			"source": "res://assets/gear/npc/masculine/npc_pip_coveralls.glb"
+		},
+		"m_npc_pip_goggles": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tinted Goggles",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_goggles.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_goggles.glb"
+		},
+		"m_npc_pip_harness": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Harness",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_harness.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_harness.glb"
+		},
+		"m_npc_pip_rebreather": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Rebreather",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_rebreather.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_rebreather.glb"
+		},
+		"m_npc_pip_toolbelt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Belt",
+			"scene": "res://assets/characters/npc/masculine/m_npc_pip_toolbelt.scn",
+			"set": "npc",
+			"slot": "accessory",
+			"source": "res://assets/gear/npc/masculine/npc_pip_toolbelt.glb"
 		},
 		"m_piercing_brow_bar_lean": {
 			"body": "masculine",

@@ -10,9 +10,12 @@ extends SceneTree
 ## no mouth anywhere, its own NPC gear -- class npc_gear, never player loot -- and accessories), every accessory skinned
 ## to the humanoid bone its manifest names (bones both frames have: they carry over to other bodies), the stances (Mira
 ## holds her tablet up, Cyrus's hand is on his hip), Iri's nanite bracer, and every silhouette distinct: flat black
-## renders from the front and the side, compared pair by pair (windowed runs only).
+## renders from the front and the side, compared pair by pair (windowed runs only). Last, every spawned NPC (the
+## guards and both Kassius spots too) is reachable on the navmesh from the east gate (_reachable).
 
-const ORDER := ["NPC_Mira", "NPC_Pip", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Tamsin", "NPC_Vendor"]
+## (Trader Sol opens her shop instead of a dialogue: tools/verify_vendor.gd; the guards: tools/verify_guards.gd.)
+## An NPC with faces_player=false (Pip at his pool) keeps its facing and doesn't wave: its head turns to you instead.
+const ORDER := ["NPC_Mira", "NPC_Pip", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Tamsin"]
 ## The named NPCs with their own looks
 const NAMED := ["NPC_Mira", "NPC_Kael", "NPC_Iri", "NPC_Cyrus", "NPC_Pip", "NPC_Tamsin", "NPC_Bartender", "NPC_Vendor"]
 const NPC_MANIFEST := "res://assets/gear/npc/manifest.json"
@@ -88,6 +91,9 @@ func _run() -> void:
 		var to_player := (player.global_position - npc.global_position) * Vector3(1, 0, 1)
 		var facing := -(npc.get_node("Visual") as Node3D).global_basis.z
 		var face_err := rad_to_deg(facing.signed_angle_to(to_player.normalized(), Vector3.UP))
+		if not npc.faces_player:              # keeps its facing (no wave), looks at you
+			waved = npc.hold_pose != null and npc.hold_pose.look_target != Vector3.INF
+			face_err = rad_to_deg(facing.signed_angle_to(-npc.global_basis.z, Vector3.UP))
 		# talk
 		Input.parse_input_event(_action("interact", true))
 		await physics_frame
@@ -210,9 +216,86 @@ func _run() -> void:
 	print("[npc] Kassius   %s | noon (rig, stage)=%s night=%s | day spot in the zone=%s | night spot on the band corner=%s" % [
 		"OK" if kassius_ok else "FAIL", spots[12.0], spots[22.0], rig != null, night != null and stage != null])
 	sun.paused = was_paused
+	await _reachable(scene, spawner)
 	print("[npcs] all ok: ", _all_ok)
 	QuestLog.instance().reset()
 	quit(0 if _all_ok else 1)
+
+
+## Every NPC can be walked to by the player: a navigation mesh baked here for the player's size (radius 0.3 m, 1.8 m
+## tall: the drones' baked mesh is for 0.75 m bodies and leaves the walkways and booths out) over the station's
+## collision, and a path from just outside the east gate that ends within REACH (inside talking range: the barkeep is
+## behind his round bar) of where each one stands (a patrol guard: both ends of its walkway); Kassius by day the same way over his rig's canyon, from
+## RIG_APPROACH metres in front of him.
+const REACH := 2.6
+const GATE := Vector3(33.5, 0.05, 8.0)
+const STATION_BOX := AABB(Vector3(-48, -3, -34), Vector3(90, 14, 68))
+const RIG_APPROACH := 14.0
+
+
+func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
+	for n in ["Terrain", "Outpost", "Zone"]:
+		scene.get_node(n).add_to_group(&"reach_source", true)
+	var bad: Array[String] = []
+	var n_ok := 0
+	var station := await _player_map(scene, STATION_BOX)
+	var day: Node3D = spawner.spawned.get("NPC_Kassius_Day")
+	var rig_at := day.transform.origin
+	var rig := await _player_map(scene, AABB(rig_at - Vector3(30, 15, 30), Vector3(60, 30, 60)))
+	for id: String in spawner.spawned:
+		var n: Node3D = spawner.spawned[id]
+		var spots: Array[Vector3] = [n.transform.origin]
+		if n is Guard3D and not (n as Guard3D).patrol.is_empty():
+			spots = [(n as Guard3D).patrol[0], (n as Guard3D).patrol[-1]]
+		var map := rig if n == day else station
+		var start := GATE if n != day else rig_at + (-day.transform.basis.z) * RIG_APPROACH
+		var from := NavigationServer3D.map_get_closest_point(map, start)
+		for at in spots:
+			var path := NavigationServer3D.map_get_path(map, from, at, true)
+			var end: Vector3 = path[-1] if not path.is_empty() else from
+			var gap := Vector2(end.x - at.x, end.z - at.z).length()
+			if gap <= REACH and absf(end.y - at.y) < 1.6:
+				n_ok += 1
+			else:
+				bad.append("%s (the path ends %.1f m away)" % [id, gap])
+	_all_ok = _all_ok and bad.is_empty()
+	print("[npc] reach     %s | %d spots walkable at the player's size (from the east gate; Kassius' rig from its canyon)%s" % [
+		"OK" if bad.is_empty() else "FAIL", n_ok, "" if bad.is_empty() else " | unreachable: " + ", ".join(PackedStringArray(bad))])
+	for m in [station, rig]:
+		for r in NavigationServer3D.map_get_regions(m):
+			NavigationServer3D.free_rid(r)
+		NavigationServer3D.free_rid(m)
+
+
+## A navigation map of a player-sized mesh baked over `box` (the static world's collision).
+func _player_map(scene: Node3D, box: AABB) -> RID:
+	var nm := NavigationMesh.new()
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_collision_mask = 1
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nm.geometry_source_group_name = &"reach_source"
+	nm.cell_size = 0.1
+	nm.cell_height = 0.1
+	nm.agent_radius = 0.3
+	nm.agent_height = 1.8
+	nm.agent_max_climb = 0.3
+	nm.agent_max_slope = 40.0
+	nm.region_min_size = 1.0
+	nm.filter_baking_aabb = box
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, scene)
+	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	var map := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
+	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
+	NavigationServer3D.map_set_active(map, true)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, map)
+	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	for i in 4:
+		await physics_frame
+	NavigationServer3D.map_force_update(map)
+	return map
 
 
 ## The named NPCs' looks (see the file doc).

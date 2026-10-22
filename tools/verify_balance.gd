@@ -71,6 +71,7 @@ func _run() -> void:
 	_scene = load("res://scenes/test/outpost_test.tscn").instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
+	Guard3D.stand_down = true             # (the east gate's guards would join the fights at SPOT: the numbers are the class's alone)
 	_ql = QuestLog.instance()
 	for i in 30:
 		await physics_frame

@@ -635,10 +635,12 @@ func _spawn(type: String, at: Vector3) -> EnemyDrone:
 	return e
 
 
-## Stops it wandering off its spawn point (wander target = spawn, no new pick).
+## Stops it wandering off its spawn point (wander target = spawn, and any new pick lands on it too: reaching the
+## target picks another one inside wander_radius).
 func _pin(m: EnemyDrone) -> void:
 	m._wander_target = m.spawn_position
 	m._wander_timer = 1e6
+	m.wander_radius = 0.01
 	m.velocity = Vector3.ZERO
 
 

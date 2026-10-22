@@ -1,7 +1,8 @@
 extends SceneTree
 ## The named NPCs as the game builds them (Npc3D from data/npc_roster.cfg: the look, their own garments and
 ## accessories, stance, the bracer), rendered (windowed):
-##   godot --path . --resolution 1920x1080 -s res://tools/npc_renders.gd [-- <out_dir>]     (default assets/renders/npcs)
+##   godot --path . --resolution 1920x1080 -s res://tools/npc_renders.gd [-- <out_dir> [<section>,<section>...]]
+##   (default assets/renders/npcs and the eight below; any roster sections can be named: the guards, Kassius ...)
 ##   lineup.png             all 8 side by side in their idle, three-quarter view, names over their heads
 ##   lineup_silhouette.png  the same as flat black shapes on a pale ground: each must read on its own
 ##   <npc>_turnaround.png   front, three-quarter, side and back
@@ -28,23 +29,24 @@ func _initialize() -> void:
 	if not TestEnv.start(self, "npc_renders", ""):
 		return
 	var a := OS.get_cmdline_user_args()
-	_run.call_deferred(a[0] if a.size() > 0 else OUT)
+	_run.call_deferred(a[0] if a.size() > 0 else OUT, Array(a[1].split(",")) if a.size() > 1 else NPCS)
 
 
-func _run(out_dir: String) -> void:
+func _run(out_dir: String, ids: Array) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	_build_stage()
 	var npcs: Array[Npc3D] = []
-	for i in NPCS.size():
+	for i in ids.size():
 		var n := Npc3D.new()
-		if not n.setup(NPCS[i]):
-			push_error("can't build %s" % NPCS[i])
+		if not n.setup(ids[i]):
+			push_error("can't build %s" % ids[i])
 			continue
 		_stage.add_child(n)
-		n.position = Vector3((i - (NPCS.size() - 1) * 0.5) * SPACING, 0, 0)
+		n.position = Vector3((i - (ids.size() - 1) * 0.5) * SPACING, 0, 0)
 		n.rotation.y = PI                      # (facing the camera at +Z)
-		for l in ["Hint", "QuestMarker"]:
-			(n.get_node("Plates/" + l) as Node3D).visible = false
+		for l in ["Hint", "QuestMarker", "Subtitle"]:
+			if n.has_node("Plates/" + l):
+				(n.get_node("Plates/" + l) as Node3D).visible = false
 		npcs.append(n)
 	await _frames(30)
 	# the lineup: three-quarter from the front, names on
@@ -52,7 +54,8 @@ func _run(out_dir: String) -> void:
 	for n in npcs:
 		n.get_node("Visual").rotation.y = -0.35
 	_cam.fov = 20.5
-	_cam.look_at_from_position(Vector3(0, 1.6, 17.5), Vector3(0, 1.08, 0))
+	var back := 17.5 * maxf(1.0, npcs.size() / 8.0)          # (more than the eight: the camera backs off)
+	_cam.look_at_from_position(Vector3(0, 1.6 * back / 17.5, back), Vector3(0, 1.08, 0))
 	await _shot(out_dir.path_join("lineup.png"))
 	# the silhouettes: every mesh flat black, no names, a pale ground
 	for n in npcs:

@@ -71,9 +71,26 @@ C.MATERIALS.update({
     "Pack_Frame": ((0.3, 0.22, 0.14), 0.7, 0.0), "Brass": ((0.72, 0.52, 0.22), 0.35, 0.85),
     "Copper": ((0.62, 0.32, 0.18), 0.4, 0.85), "Rug_Red": ((0.6, 0.15, 0.12), 0.95, 0.0),
     "Rug_Blue": ((0.18, 0.28, 0.5), 0.95, 0.0), "Goggle_Lens": ((0.12, 0.2, 0.18), 0.1, 0.6),
+    # Pip v2: coolant tech
+    "Coverall": ((0.2, 0.38, 0.42), 0.88, 0.0), "Coverall_Dark": ((0.11, 0.2, 0.22), 0.85, 0.0),
+    "Coverall_Patch": ((0.5, 0.36, 0.2), 0.92, 0.0), "Name_Tape": ((0.85, 0.83, 0.76), 0.9, 0.0),
+    "Rebreather": ((0.1, 0.1, 0.11), 0.6, 0.1), "Filter_Teal": ((0.16, 0.5, 0.5), 0.5, 0.4),
+    "Goggle_Frame": ((0.16, 0.15, 0.14), 0.5, 0.5), "Harness": ((0.25, 0.2, 0.14), 0.75, 0.0),
+    "Gauge_Face": ((0.85, 0.85, 0.8), 0.4, 0.0), "Line_Coil": ((0.55, 0.85, 0.75), 0.6, 0.0),
+    # Ashfall Security
+    "Sec_Suit": ((0.14, 0.17, 0.21), 0.85, 0.0), "Sec_Suit_Dark": ((0.09, 0.1, 0.12), 0.85, 0.0),
+    "Sec_Plate": ((0.42, 0.45, 0.48), 0.45, 0.7), "Sec_Plate_Dark": ((0.2, 0.22, 0.25), 0.5, 0.65),
+    "Sec_Stripe": ((0.95, 0.6, 0.12), 0.55, 0.0),
+    # Kassius
+    "Kassius_Coat": ((0.3, 0.17, 0.12), 0.9, 0.0), "Kassius_Coat_Dark": ((0.16, 0.09, 0.07), 0.88, 0.0),
+    "Kassius_Patch": ((0.36, 0.33, 0.24), 0.92, 0.0), "Kassius_Shirt": ((0.17, 0.17, 0.18), 0.9, 0.0),
+    "Kassius_Trousers": ((0.15, 0.14, 0.13), 0.92, 0.0), "Harness_Leather": ((0.18, 0.12, 0.08), 0.7, 0.0),
+    "Cable_Black": ((0.05, 0.05, 0.05), 0.55, 0.0), "Cable_Red": ((0.5, 0.08, 0.06), 0.55, 0.0),
+    "Hair_Mane": ((0.5, 0.5, 0.5), 0.85, 0.0),
 })
 ## Glowing materials: name -> (sRGB colour, emission energy)
 GLOWS = {"Screen_Cyan": ((0.3, 0.85, 0.95), 2.2), "Lens_Red": ((1.0, 0.18, 0.12), 3.0), "Led_Green": ((0.3, 1.0, 0.4), 3.0),
+         "Goggle_Tint": ((0.35, 0.75, 0.3), 0.6), "Sec_Visor": ((0.32, 0.2, 0.06), 0.35), "Visor_Amber": ((1.0, 0.62, 0.2), 2.5),
          "Lantern_Amber": ((1.0, 0.65, 0.25), 2.5), "Scope_Lens": ((0.45, 0.8, 1.0), 1.5)}
 
 pieces = {}
@@ -294,7 +311,8 @@ class Head:
 
     def __init__(self, body, face, hair):
         d = os.path.join(G.GEAR_DIR, "appearance", body)
-        self.skin = glb_points(os.path.join(d, face + ".glb"))
+        # (a list of faces: a piece several looks share -- the guards' helmet -- fits round all of them)
+        self.skin = [v for f in ([face] if isinstance(face, str) else face) for v in glb_points(os.path.join(d, f + ".glb"))]
         self.hair = glb_points(os.path.join(d, hair + ".glb")) if hair else []
         self.top = max(v.z for v in self.skin)
         self.hair_top = max([v.z for v in self.hair] + [self.top])
@@ -567,28 +585,25 @@ def cyrus(rig, h):
 
 
 def pip(rig, h):
-    """Pip: a faded work shirt under a patched fishing vest covered in pockets and lures, patched trousers, a battered
-    canvas cap over his messy hair, a long rod slung on his back (tip high over his right shoulder, line and lure), a
-    wicker creel on his right hip."""
+    """Pip, the station's coolant tech turned fisherman: patched coolant-tech coveralls (teal, hazard bands on the
+    sleeves, a name tape, knee pads, patches everywhere), a rebreather hung round his neck, tinted goggles over his eyes
+    under the wild gray hair, a tool harness across the chest (a gauge, a wrench, a coolant canister) and a tool belt
+    with sample vials. His fishing rig is a held prop (assets/props/npc/pip_rod.glb)."""
     body, fr, hips, torso, arms, pelvis = body_parts(rig)
-    shirt = top_shell(rig, 1.6, 0.004, 0.008, tuck=True)
-    vest = vest_shell(rig, 0.012, 0.018, open_front=14)
-    groups = {"Pip_Shirt": shirt, "Fishing_Vest": vest}
-    surf = C.Surface({"x": vest})
+    top = top_shell(rig, 1.62, 0.011, 0.017)
+    groups = {"Coverall": top, "Coverall_Dark": collar(rig, 0.02, 0.032, lo=0.05, hi=0.03)}
+    surf = C.Surface({"x": top})
     a, b = BC.torso_axis(rig)
     extra = {}
-    for i, (t, g) in enumerate(((0.42, -40), (0.42, -22), (0.42, 22), (0.42, 40), (0.7, -34), (0.7, 34))):
-        add(extra, "Vest_Pocket", C.slab(surf, a, b, t - 0.07, t + 0.07, g - 8, g + 8, 0.002, 0.012, nt=2, na=2, wobble=0.002, seed=i))
-    BC.patches(surf, a, b, [(0.3, 150, 0.1, 30), (0.6, 200, 0.08, 24), (0.25, 60, 0.07, 18)], extra)
-    for i, (t, g, m) in enumerate(((0.82, -32, "Lure_Red"), (0.8, -42, "Lure_Yellow"), (0.84, 30, "Lure_Blue"), (0.79, 40, "Lure_Red"))):
-        hit = surf.at(a, b, t, g)
-        if hit:
-            p, d = hit
-            add(extra, m, A.blob(p + d * 0.026, (0.009, 0.009, 0.018)))
-            add(extra, "Tool_Steel", cyl(p + d * 0.02 + Vector((0, 0, -0.018)), p + d * 0.02 + Vector((0, 0, -0.03)), 0.002, 4))
+    add(extra, "Coverall_Dark", C.slab(surf, a, b, 0.3, 0.95, -4, 4, 0.003, 0.004, nt=4, na=1))                 # the zip
+    add(extra, "Coverall_Dark", C.slab(surf, a, b, 0.66, 0.8, 18, 44, 0.003, 0.009, nt=2, na=2, seed=2))       # chest pocket
+    add(extra, "Name_Tape", C.slab(surf, a, b, 0.82, 0.86, -40, -16, 0.004, 0.002, nt=1, na=2))
+    BC.patches(surf, a, b, [(0.42, -36, 0.1, 26), (0.62, 150, 0.12, 30), (0.3, 205, 0.08, 22), (0.55, 60, 0.07, 18)], extra,
+               name="Coverall_Patch")
     for side in (".L", ".R"):
-        add(extra, "Pip_Shirt", arm_band(rig, side, 1.55, 0.06, 0.01, 0.016))                         # rolled cuffs
-    publish(rig, "npc_pip_vest", "torso", "Patched Fishing Vest", build("npc_pip_vest", BC.dress(rig, "torso", groups, extra), extra))
+        add(extra, "HiVis", arm_band(rig, side, 0.5, 0.05, 0.018, 0.021))
+        add(extra, "Coverall_Dark", arm_band(rig, side, 1.58, 0.06, 0.017, 0.024))                       # rolled cuffs
+    publish(rig, "npc_pip_coveralls", "torso", "Patched Coolant Coveralls", build("npc_pip_coveralls", BC.dress(rig, "torso", groups, extra), extra))
 
     tr = trousers(rig)
     surf = C.Surface({"x": tr})
@@ -596,78 +611,290 @@ def pip(rig, h):
     for side in (".L", ".R"):
         ul = BC.limb(rig, "UpperLeg", side)
         ll = BC.limb(rig, "LowerLeg", side)
-        BC.patches(surf, ul[0], ul[1], [(0.55, 20 if side == ".L" else -30, 0.12, 40)], extra)
-        BC.patches(surf, ll[0], ll[1], [(0.2, 0, 0.1, 40)], extra)
-    publish(rig, "npc_pip_trousers", "legs", "Patched Trousers", build("npc_pip_trousers", BC.dress(rig, "legs", {"Pip_Trousers": tr, "Strap": BC.waistband(rig)}, extra), extra))
+        BC.patches(surf, ul[0], ul[1], [(0.5, 25 if side == ".L" else -35, 0.12, 40)], extra, name="Coverall_Patch")
+        BC.patches(surf, ll[0], ll[1], [(0.75, 180, 0.12, 40)], extra, name="Coverall_Patch")
+    groups = {"Coverall": tr, "Strap": BC.waistband(rig), "Coverall_Dark": BC.knee_shells(rig, 0.012, 0.03, spread=0.15),
+              "HiVis": BC.leg_bands(rig, (0.3,), 0.012, 0.016, width=0.012)}
+    publish(rig, "npc_pip_coverall_legs", "legs", "Patched Coolant Coveralls (legs)", build("npc_pip_coverall_legs", BC.dress(rig, "legs", groups, extra), extra))
 
-    # the cap (Head): a crown over the hair, a bent brim, a patch; a little crooked
-    z0 = h.brow + 0.012
+    # the rebreather (UpperChest): a half mask hung under his chin on its strap, two filter canisters, a hose
+    tpts = lambda z: band_points(body, z, 0.02, ("Torso",))
+    front = lambda z: hips.y + 0.01 - support(tpts(z), Vector((0, hips.y + 0.01, z)), 0)
+    back = lambda z: hips.y + 0.01 + support(tpts(z), Vector((0, hips.y + 0.01, z)), 180)
+    zm = fr.join - 0.045
+    mc = Vector((0.0, front(zm) - 0.035, zm))
+    extra = {"Rebreather": A.blob(mc, (0.05, 0.032, 0.042), seg=10, rings=5)}
+    for sx in (1, -1):
+        c0 = mc + Vector((sx * 0.045, -0.012, -0.012))
+        add(extra, "Filter_Teal", cyl(c0, c0 + Vector((sx * 0.03, -0.022, -0.012)), 0.022, 10))
+        add(extra, "Tool_Steel", cyl(c0 + Vector((sx * 0.03, -0.022, -0.012)), c0 + Vector((sx * 0.034, -0.025, -0.014)), 0.018, 10))
+    add(extra, "Tool_Steel", cyl(mc + Vector((0, -0.03, -0.004)), mc + Vector((0, -0.038, -0.006)), 0.014, 8))       # valve
+    strap = [mc + Vector((0.05, 0.01, 0.0)), Vector((0.075, front(fr.join) + 0.01, fr.join + 0.01)),
+             Vector((0.07, -0.03, fr.join + 0.035)), Vector((0.0, back(fr.join - 0.02) + 0.012, fr.join + 0.03)),
+             Vector((-0.07, -0.03, fr.join + 0.035)), Vector((-0.075, front(fr.join) + 0.01, fr.join + 0.01)), mc + Vector((-0.05, 0.01, 0.0))]
+    add(extra, "Strap", A.tube(strap, [0.006] * len(strap), sides=4))
+    hose = [mc + Vector((-0.02, 0.0, -0.04)), Vector((-0.06, front(1.38) - 0.03, 1.38)), Vector((-0.11, front(1.3) - 0.035, 1.3)),
+            Vector((-0.16, front(1.28) - 0.0, 1.27))]
+    add(extra, "Rebreather", A.tube(hose, [0.011] * len(hose), sides=6))
+    publish(rig, "npc_pip_rebreather", "accessory", "Rebreather", build("npc_pip_rebreather", {}, extra), "UpperChest")
+
+    # the goggles (Head): tinted lenses over his eyes, a padded frame, the strap round the back through his hair
+    extra = {"Strap": head_ring(h, h.eye + 0.016, h.eye - 0.006, 0.006, 0.006, a0=60, a1=300)}
+    fy = h.front(h.eye)
+    for sx in (1, -1):
+        c = Vector((h.cx + sx * 0.034, fy - 0.016, h.eye + 0.004))
+        ax = Vector((sx * 0.12, -1, 0)).normalized()
+        add(extra, "Goggle_Frame", cyl(c - ax * 0.012, c + ax * 0.01, 0.025, 12))
+        add(extra, "Goggle_Tint", cyl(c + ax * 0.01, c + ax * 0.013, 0.02, 12))
+        side = Vector((h.cx + sx * (h.reach(h.eye, 90.0 * sx) + 0.006), h.cy - 0.005, h.eye + 0.005))
+        add(extra, "Strap", A.tube([c + Vector((sx * 0.024, 0.0, 0.0)), side], [0.006, 0.006], sides=4))
+    add(extra, "Goggle_Frame", box(Vector((h.cx, fy - 0.02, h.eye + 0.006)), (0.022, 0.012, 0.012)))
+    publish(rig, "npc_pip_goggles", "accessory", "Tinted Goggles", build("npc_pip_goggles", {}, extra), "Head")
+
+    # the tool harness (UpperChest): two straps over the shoulders crossing on a ring plate, a pressure gauge, a
+    # wrench, a coolant canister on the back strap
+    ring = Vector((0.0, front(1.28) - 0.022, 1.28))
+    extra = {"Tool_Steel": cyl(ring + Vector((0, 0.004, 0)), ring + Vector((0, -0.008, 0)), 0.028, 10)}
+    for sx in (1, -1):
+        st = [ring + Vector((sx * 0.02, 0.0, 0.015)), Vector((sx * 0.1, front(1.38) - 0.016, 1.38)),
+              Vector((sx * 0.12, front(fr.join - 0.04) - 0.014, fr.join - 0.04)), Vector((sx * 0.125, -0.05, fr.join + 0.012)),
+              Vector((sx * 0.12, back(fr.join - 0.05) + 0.014, fr.join - 0.05)), Vector((-sx * 0.02, back(1.25) + 0.016, 1.22)),
+              Vector((-sx * 0.16, back(1.1) + 0.012, 1.08))]
+        add(extra, "Harness", A.tube(st, [0.012] * len(st), sides=4))
+        low = [ring + Vector((sx * 0.02, 0.0, -0.015)), Vector((sx * 0.13, front(1.16) - 0.014, 1.14)),
+               Vector((sx * 0.19, front(1.08) - 0.0, 1.06))]
+        add(extra, "Harness", A.tube(low, [0.011] * len(low), sides=4))
+    g = Vector((0.12, front(1.34) - 0.03, 1.34))                                                          # the gauge
+    add(extra, "Tool_Steel", cyl(g + Vector((0, 0.012, 0)), g + Vector((0, -0.01, 0)), 0.028, 12))
+    add(extra, "Gauge_Face", cyl(g + Vector((0, -0.01, 0)), g + Vector((0, -0.012, 0)), 0.023, 12))
+    add(extra, "Lens_Red", box(g + Vector((0.006, -0.0135, 0.006)), (0.003, 0.001, 0.018), Matrix.Rotation(math.radians(-35), 3, "Y")))
+    w = Vector((-0.11, front(1.2) - 0.03, 1.2))                                                           # the wrench
+    add(extra, "Tool_Steel", box(w, (0.014, 0.008, 0.17), Matrix.Rotation(math.radians(20), 3, "Y")))
+    add(extra, "Tool_Steel", box(w + Vector((-0.03, 0, 0.08)), (0.045, 0.01, 0.03), Matrix.Rotation(math.radians(20), 3, "Y")))
+    cn = Vector((-0.09, back(1.3) + 0.05, 1.3))                                                            # the canister
+    add(extra, "Filter_Teal", cyl(cn + Vector((0, 0, -0.1)), cn + Vector((0, 0, 0.1)), 0.04, 10))
+    add(extra, "Tool_Steel", cyl(cn + Vector((0, 0, 0.1)), cn + Vector((0, 0, 0.13)), 0.018, 8))
+    add(extra, "Led_Green", cyl(cn + Vector((0, -0.04, 0.02)), cn + Vector((0, -0.043, 0.02)), 0.008, 6))
+    publish(rig, "npc_pip_harness", "accessory", "Tool Harness", build("npc_pip_harness", {}, extra), "UpperChest")
+
+    # the tool belt (Hips): pouches, a vial holder with three glowing sample vials, a coil of spare line
+    pts = lambda z: band_points(body, z, 0.015, ("Torso", "Legs"))
+    zb = hips.z + 0.05
+    cen = Vector((0, hips.y + 0.01, 0))
+    extra = {"Harness": ring_shell(pts, zb + 0.024, zb - 0.024, cen, 0.028, 0.028, 0.009)}
+    p, d = on_ring(pts(zb), cen, zb, 0, 0.038)
+    add(extra, "Tool_Steel", box(p, (0.055, 0.012, 0.045), tangent_rot(d)))
+    for i, ang in enumerate((55, 120, -125)):
+        p, d = on_ring(pts(zb - 0.035), cen, zb - 0.035, ang, 0.055)
+        add(extra, "Coverall_Dark" if i % 2 else "Harness", box(p, (0.08, 0.045, 0.09), tangent_rot(d)))
+    p, d = on_ring(pts(zb - 0.04), cen, zb - 0.04, -62, 0.05)
+    rot = tangent_rot(d)
+    add(extra, "Harness", box(p, (0.085, 0.03, 0.05), rot))
+    for k in range(3):
+        v = p + rot @ Vector((-0.026 + 0.026 * k, 0.012, 0.03))
+        add(extra, "Led_Green", cyl(v + Vector((0, 0, -0.02)), v + Vector((0, 0, 0.045)), 0.008, 6))
+        add(extra, "Tool_Steel", cyl(v + Vector((0, 0, 0.045)), v + Vector((0, 0, 0.055)), 0.009, 6))
+    p, d = on_ring(pts(zb - 0.06), cen, zb - 0.06, 95, 0.05)
+    add(extra, "Line_Coil", A.torus(p, d, 0.04, 0.012, seg=12, sides=4))
+    publish(rig, "npc_pip_toolbelt", "accessory", "Tool Belt", build("npc_pip_toolbelt", {}, extra), "Hips")
+
+
+def guard(rig, h):
+    """Ashfall Security: a padded slate undersuit with armour plates (chest, abdomen, back, shoulder caps, bracers),
+    an amber unit stripe across the chest and round the left arm, armoured trousers with knee plates and thigh straps,
+    a duty belt (pouches, a holstered sidearm), a helmet with a tinted visor (down, or raised: two pieces) and a radio
+    pack some of them wear on the back. Built on both frames; the faces under the helmet vary (the helmet is fitted to
+    every face of the frame with a buzz cut under it). The rifle is a held prop (assets/props/npc/security_rifle.glb)."""
+    body, fr, hips, torso, arms, pelvis = body_parts(rig)
+    suit = top_shell(rig, 1.92, 0.011, 0.016)
+    groups = {"Sec_Suit": suit, "Sec_Plate_Dark": collar(rig, 0.026, 0.044, lo=0.055, hi=0.035)}
+    surf = C.Surface({"x": suit})
+    a, b = BC.torso_axis(rig)
+    extra = {}
+    BC.plate(surf, a, b, 0.52, 0.9, -52, 52, extra, lift=0.004, thick=0.014, seed=11, plate_mat="Sec_Plate")
+    BC.plate(surf, a, b, 0.33, 0.5, -42, 42, extra, lift=0.004, thick=0.011, seed=12, plate_mat="Sec_Plate_Dark")
+    BC.plate(surf, a, b, 0.46, 0.9, 130, 230, extra, lift=0.004, thick=0.012, seed=13, plate_mat="Sec_Plate")
+    add(extra, "Sec_Stripe", C.slab(surf, a, b, 0.76, 0.8, -50, 50, 0.0185, 0.003, nt=1, na=5))
+    add(extra, "Sec_Stripe", C.slab(surf, a, b, 0.64, 0.71, 22, 36, 0.0185, 0.003, nt=1, na=1))             # the badge
+    add(extra, "Sec_Plate_Dark", C.slab(surf, a, b, 0.25, 0.32, -60, 60, 0.004, 0.006, nt=1, na=6))         # the belt line
+    for side in (".L", ".R"):
+        add(extra, "Sec_Plate", arm_band(rig, side, 0.16, 0.1, 0.024, 0.038))                               # shoulder caps
+        add(extra, "Sec_Plate_Dark", arm_band(rig, side, 1.72, 0.12, 0.02, 0.03))                           # bracers
+        add(extra, "Sec_Suit_Dark", arm_band(rig, side, 1.0, 0.05, 0.018, 0.026))                           # elbow pads
+    add(extra, "Sec_Stripe", arm_band(rig, ".L", 0.5, 0.03, 0.019, 0.024))
+    publish(rig, "npc_guard_armor", "torso", "Ashfall Security Armour", build("npc_guard_armor", BC.dress(rig, "torso", groups, extra), extra))
+
+    tr = trousers(rig)
+    groups = {"Sec_Suit_Dark": tr, "Strap": BC.waistband(rig), "Sec_Plate": BC.knee_shells(rig, 0.012, 0.03, spread=0.12),
+              "Webbing": BC.leg_bands(rig, (0.4, 0.62), 0.012, 0.017, width=0.013)}
+    publish(rig, "npc_guard_trousers", "legs", "Ashfall Security Trousers", build("npc_guard_trousers", BC.dress(rig, "legs", groups, {}), {}))
+
+    # the duty belt (Hips): over the armour's hem; pouches, a radio clip, a holstered sidearm on the right thigh
+    pts = lambda z: band_points(body, z, 0.015, ("Torso", "Legs"))
+    zb = hips.z + 0.055
+    cen = Vector((0, hips.y + 0.01, 0))
+    extra = {"Webbing": ring_shell(pts, zb + 0.025, zb - 0.025, cen, 0.03, 0.03, 0.01)}
+    p, d = on_ring(pts(zb), cen, zb, 0, 0.041)
+    add(extra, "Sec_Plate", box(p, (0.06, 0.012, 0.045), tangent_rot(d)))
+    add(extra, "Sec_Stripe", box(p + d * 0.007, (0.03, 0.004, 0.012), tangent_rot(d)))
+    for i, ang in enumerate((28, 58, 128, 160, 200, 232)):
+        p, d = on_ring(pts(zb - 0.03), cen, zb - 0.03, ang, 0.055)
+        add(extra, "Webbing" if i % 2 else "Sec_Suit_Dark", box(p, (0.065, 0.04, 0.08), tangent_rot(d)))
+    legp = lambda z: band_points(body, z, 0.015, ("Legs",))
+    zh = zb - 0.14
+    p, d = on_ring(legp(zh), cen, zh, -92, 0.032)
+    rot = tangent_rot(d)
+    add(extra, "Sec_Suit_Dark", box(p, (0.07, 0.045, 0.19), rot))
+    add(extra, "Webbing", box(p + Vector((0, 0, 0.115)), (0.02, 0.02, 0.06), rot))
+    grip = p + Vector((0, 0, 0.11)) + rot @ Vector((-0.025, 0.0, 0.0))
+    add(extra, "Gun_Metal", box(grip, (0.08, 0.032, 0.05), rot))
+    publish(rig, "npc_guard_belt", "accessory", "Duty Belt", build("npc_guard_belt", {}, extra), "Hips")
+
+    # the helmet (Head): a dome over the buzz cut, a skirt round the sides and back, a crest ridge, ear guards with a
+    # lamp, an amber stripe; the visor down over the eyes, or raised onto the brow
+    z0 = h.brow + 0.004
     ctr = h.c(z0)
-    rx = h.reach(z0, 90.0) + 0.012
-    ry = (h.reach(z0, 0.0) + h.reach(z0, 180.0)) / 2 + 0.012
+    rx = max(h.reach(z0, 90.0), h.reach(z0, -90.0)) + 0.022
+    ry = (h.reach(z0, 0.0) + h.reach(z0, 180.0)) / 2 + 0.024
     ctr.y += (h.reach(z0, 180.0) - h.reach(z0, 0.0)) / 2
-    rz = h.hair_top - z0 + 0.012
-    extra = {"Cap_Canvas": C.ellipsoid_shell(ctr, Vector((rx, ry, rz)), 0, 90, 0.007, n_az=18, n_el=5)}
-    add(extra, "Patch", C.ellipsoid_shell(ctr, Vector((rx + 0.002, ry + 0.002, rz + 0.002)), 30, 55, 0.003, n_az=3, n_el=2, az0=120, az1=160))
-    add(extra, "Trim", C.ellipsoid_shell(ctr, Vector((rx + 0.003, ry + 0.003, rz)), 0, 7, 0.004, n_az=18, n_el=1))
-    brim = []
-    n = 10
-    for j in range(n + 1):
-        az = math.radians(-75 + 150 * j / n)
-        dd = Vector((math.sin(az), -math.cos(az), 0.0))
-        inner = ctr + Vector((dd.x * rx, dd.y * ry, 0.0))
-        outer = inner + dd * (0.075 * math.cos(az * 0.9)) + Vector((0, 0, -0.012))
-        brim.append((inner, outer))
-    for j in range(n):
-        (i0, o0), (i1, o1) = brim[j], brim[j + 1]
-        dz = Vector((0, 0, 0.006))
-        add(extra, "Cap_Canvas", [[i0, i1, o1, o0], [i0 - dz, o0 - dz, o1 - dz, i1 - dz], [o0, o1, o1 - dz, o0 - dz], [i1, i0, i0 - dz, i1 - dz]])
-    add(extra, "Cap_Canvas", [[brim[0][0], brim[0][1], brim[0][1] - Vector((0, 0, 0.006)), brim[0][0] - Vector((0, 0, 0.006))],
-                              [brim[-1][1], brim[-1][0], brim[-1][0] - Vector((0, 0, 0.006)), brim[-1][1] - Vector((0, 0, 0.006))]])
-    lure_at = ctr + Vector((rx * 0.75, -ry * 0.55, rz * 0.45))
-    add(extra, "Lure_Yellow", A.blob(lure_at, (0.007, 0.007, 0.014)))
-    ob = build("npc_pip_cap", {}, extra)
-    ob.data.transform(Matrix.Translation(ctr) @ Matrix.Rotation(math.radians(7), 4, "Y") @ Matrix.Rotation(math.radians(-4), 4, "X") @ Matrix.Translation(-ctr))
-    publish(rig, "npc_pip_cap", "accessory", "Battered Cap", ob, "Head")
+    rz = h.hair_top - z0 + 0.024
+    shell = {"Sec_Plate": C.ellipsoid_shell(ctr, Vector((rx, ry, rz)), 0, 90, 0.008, n_az=24, n_el=6)}
+    add(shell, "Sec_Plate", head_ring(h, z0 + 0.006, z0 - 0.105, 0.022, 0.008, a0=78, a1=282, n=28))
+    add(shell, "Sec_Plate_Dark", C.ellipsoid_shell(ctr, Vector((rx + 0.006, ry + 0.006, rz + 0.008)), 8, 88, 0.006, n_az=2, n_el=6, az0=-7, az1=7))
+    add(shell, "Sec_Plate_Dark", C.ellipsoid_shell(ctr, Vector((rx + 0.003, ry + 0.003, rz)), 0, 6, 0.006, n_az=24, n_el=1))     # the rim
+    add(shell, "Sec_Stripe", C.ellipsoid_shell(ctr, Vector((rx + 0.002, ry + 0.002, rz + 0.002)), 18, 24, 0.004, n_az=24, n_el=1))
+    for sx in (1, -1):
+        ec = Vector((h.cx + sx * (h.reach(h.ear, 90.0 * sx) + 0.02), h.cy, h.ear))
+        add(shell, "Sec_Plate_Dark", cyl(ec - Vector((sx * 0.012, 0, 0)), ec + Vector((sx * 0.014, 0, 0)), 0.04, 12))
+    lamp = Vector((h.cx + h.reach(h.ear, 90.0) + 0.04, h.cy - 0.02, h.ear + 0.03))
+    add(shell, "Sec_Plate_Dark", box(lamp, (0.02, 0.05, 0.025)))
+    add(shell, "Visor_Amber", box(lamp + Vector((0, -0.0255, 0)), (0.016, 0.002, 0.018)))
+    for variant, (vt, vb, off) in (("down", (h.brow + 0.008, h.eye - 0.04, 0.03)), ("up", (z0 + 0.075, z0 + 0.02, rz * 0.0))):
+        extra = {k: list(v) for k, v in shell.items()}
+        if variant == "down":
+            add(extra, "Sec_Visor", head_ring(h, vt, vb, off, 0.005, a0=-82, a1=82, n=24))
+            add(extra, "Visor_Amber", head_ring(h, h.eye + 0.004, h.eye, off + 0.0015, 0.002, a0=-40, a1=40, n=12))
+        else:
+            vis = C.ellipsoid_shell(ctr, Vector((rx + 0.01, ry + 0.012, rz + 0.012)), 26, 52, 0.005, n_az=12, n_el=3, az0=-80, az1=80)
+            add(extra, "Sec_Visor", vis)
+        pid = "npc_guard_helmet" if variant == "down" else "npc_guard_helmet_open"
+        publish(rig, pid, "accessory", "Security Helmet" + (" (visor up)" if variant == "up" else ""), build(pid, {}, extra), "Head")
 
-    # the rod (UpperChest): from his left hip up past his right shoulder, a cork grip, a reel, the line and a lure
+    # the radio pack (UpperChest): a box on the back plate, a whip antenna over the left shoulder, a handset cable
     tpts = lambda z: band_points(body, z, 0.02, ("Torso",))
     back = lambda z: hips.y + 0.01 + support(tpts(z), Vector((0, hips.y + 0.01, z)), 180)
-    lo = Vector((0.2, back(1.0) + 0.05, 0.9))
-    hi = Vector((-0.5, back(1.4) + 0.08, 2.35))
-    fwd = (hi - lo).normalized()
-    extra = {"Cork": cyl(lo, lo + fwd * 0.28, 0.016, 8)}
-    rod = [lo + fwd * 0.28, lo + fwd * 0.8, hi]
-    add(extra, "Rod_Carbon", A.tube(rod, [0.011, 0.007, 0.003], sides=6))
-    for t in (0.5, 0.75, 0.95):
-        add(extra, "Tool_Steel", A.torus(lo + fwd * ((hi - lo).length * t), fwd, 0.009, 0.0018, seg=6, sides=3))
-    reel = lo + fwd * 0.33 + Vector((0, 0.04, 0))
-    add(extra, "Tool_Steel", cyl(reel + Vector((-0.02, 0, 0)), reel + Vector((0.02, 0, 0)), 0.035, 10))
-    add(extra, "Tool_Steel", box(reel + Vector((0, -0.025, 0)), (0.012, 0.03, 0.012)))
-    line = [hi, hi + Vector((0.02, 0.01, -0.12)), hi + Vector((0.04, 0.015, -0.32))]
-    add(extra, "Bar_Shirt", A.tube(line, [0.0015] * 3, sides=3))
-    add(extra, "Lure_Red", A.blob(line[-1] + Vector((0, 0, -0.015)), (0.01, 0.01, 0.02)))
-    add(extra, "Strap", A.tube([lo + fwd * 0.12 + Vector((0, 0.01, 0)), Vector((0.18, back(1.25) + 0.01, 1.25)),
-                                Vector((0.12, back(1.42) + 0.0, 1.45))], [0.008] * 3, sides=4))
-    publish(rig, "npc_pip_rod", "accessory", "Fishing Rod", build("npc_pip_rod", {}, extra), "UpperChest")
+    zc = 1.26 if rig.body == "masculine" else 1.3
+    by = back(zc) + 0.035
+    extra = {"Sec_Suit_Dark": box(Vector((0.0, by + 0.05, zc)), (0.24, 0.1, 0.28))}
+    add(extra, "Sec_Plate_Dark", box(Vector((0.0, by + 0.102, zc + 0.04)), (0.18, 0.006, 0.12)))
+    add(extra, "Led_Green", box(Vector((0.06, by + 0.106, zc + 0.08)), (0.014, 0.004, 0.008)))
+    add(extra, "Visor_Amber", box(Vector((0.03, by + 0.106, zc + 0.08)), (0.014, 0.004, 0.008)))
+    add(extra, "Gun_Metal", cyl(Vector((0.09, by + 0.05, zc + 0.14)), Vector((0.11, by + 0.07, h.top + 0.42)), 0.005, 5))
+    add(extra, "Gun_Metal", cyl(Vector((0.09, by + 0.05, zc + 0.13)), Vector((0.09, by + 0.05, zc + 0.17)), 0.014, 6))
+    publish(rig, "npc_guard_radio", "accessory", "Radio Pack", build("npc_guard_radio", {}, extra), "UpperChest")
 
-    # the creel (Hips): a wicker basket on his right hip, its strap over the vest's hem to the left side
-    pts = lambda z: band_points(body, z, 0.015, ("Torso", "Legs"))
-    cen = Vector((0, hips.y + 0.01, 0))
-    zc = hips.z - 0.06
-    p, d = on_ring(band_points(body, zc, 0.015, ("Legs",)), cen, zc, -100, 0.1)
-    rot = tangent_rot(d)
-    extra = {"Cork": box(p, (0.26, 0.15, 0.2), rot)}
-    for k in range(4):
-        add(extra, "Vest_Pocket", box(p + Vector((0, 0, -0.07 + 0.045 * k)), (0.265, 0.155, 0.012), rot))   # the weave
-    add(extra, "Pip_Trousers", box(p + Vector((0, 0, 0.105)), (0.27, 0.16, 0.02), rot))                    # the lid
-    add(extra, "Lure_Red", box(p + Vector((0, 0, 0.12)) + rot @ Vector((0, 0.06, 0)), (0.05, 0.02, 0.012), rot))
-    zb = hips.z + 0.05
-    strap = [p + Vector((0, 0, 0.1)) + rot @ Vector((0.11, 0, 0)), on_ring(pts(zb), cen, zb, -60, 0.03)[0],
-             on_ring(pts(zb + 0.02), cen, zb + 0.02, 0, 0.03)[0], on_ring(pts(zb + 0.02), cen, zb + 0.02, 70, 0.03)[0],
-             on_ring(pts(zb), cen, zb, 140, 0.03)[0], on_ring(pts(zb), cen, zb, 200, 0.03)[0], p + Vector((0, 0, 0.1)) - rot @ Vector((0.11, 0, 0))]
-    add(extra, "Strap", A.tube(strap, [0.007] * len(strap), sides=4))
-    publish(rig, "npc_pip_creel", "accessory", "Wicker Creel", build("npc_pip_creel", {}, extra), "Hips")
+
+def kassius(rig, h):
+    """Kassius Vol, the musician who has been taping the hum for years: a long worn coat (high collar, patched, open
+    below the chest, tails to the shin) over a dark shirt, worn trousers, a harness on his back carrying a small
+    transceiver and three little antennae with signal cables running over his shoulders and down the coat, and a big
+    mane of long dark curls (a Head piece over a short base cut: the roster's hair colour). His instrument and amp are
+    props (assets/props/npc/kassius_instrument.glb, kassius_amp.glb)."""
+    body, fr, hips, torso, arms, pelvis = body_parts(rig)
+    shirt = top_shell(rig, 1.7, 0.004, 0.008, tuck=True)
+    coat = top_shell(rig, 1.78, 0.013, 0.02, open_front=14)
+    groups = {"Kassius_Shirt": shirt, "Kassius_Coat": coat, "Kassius_Coat_Dark": collar(rig, 0.03, 0.05, lo=0.06, hi=0.06)}
+    surf = C.Surface({"x": coat})
+    a, b = BC.torso_axis(rig)
+    extra = {}
+    for sx in (1, -1):                                                                                  # lapels
+        add(extra, "Kassius_Coat_Dark", C.slab(surf, a, b, 0.68, 0.93, sx * 14, sx * 34, 0.003, 0.006, nt=3, na=2, wobble=0.002, seed=4 + sx))
+    BC.patches(surf, a, b, [(0.45, 150, 0.12, 30), (0.66, 210, 0.08, 22), (0.38, -50, 0.08, 20), (0.58, 48, 0.07, 16)], extra,
+               name="Kassius_Patch")
+    add(extra, "Kassius_Coat_Dark", C.slab(surf, a, b, 0.35, 0.47, 40, 62, 0.003, 0.012, nt=2, na=2, seed=8))     # a pocket
+    for side in (".L", ".R"):
+        add(extra, "Kassius_Coat_Dark", arm_band(rig, side, 1.72, 0.09, 0.02, 0.03))                         # wide cuffs
+    add(extra, "Kassius_Patch", arm_band(rig, ".R", 0.75, 0.06, 0.02, 0.026))
+    publish(rig, "npc_kassius_coat", "torso", "Long Signal Coat", build("npc_kassius_coat", BC.dress(rig, "torso", groups, extra), extra))
+
+    knee = rig.bones["LowerLeg.L"][0].z
+    extra = {"Kassius_Coat": skirt(rig, hips.z + 0.08, knee - 0.2, 0.04, 0.14, a0=20, a1=340, rows=8)}
+    publish(rig, "npc_kassius_coat_tails", "accessory", "Long Signal Coat (tails)", build("npc_kassius_coat_tails", {}, extra), "Hips", skirt=True)
+
+    tr = trousers(rig)
+    surf = C.Surface({"x": tr})
+    extra = {}
+    for side in (".L", ".R"):
+        ul = BC.limb(rig, "UpperLeg", side)
+        BC.patches(surf, ul[0], ul[1], [(0.6, 10 if side == ".L" else -20, 0.1, 36)], extra, name="Kassius_Patch")
+    publish(rig, "npc_kassius_trousers", "legs", "Worn Trousers", build("npc_kassius_trousers", BC.dress(rig, "legs", {"Kassius_Trousers": tr, "Strap": BC.waistband(rig)}, extra), extra))
+
+    # the signal harness (UpperChest): shoulder straps to a back frame, a transceiver box, three antennae with lit tips,
+    # cables over the shoulders down the coat's front
+    tpts = lambda z: band_points(body, z, 0.02, ("Torso",))
+    back = lambda z: hips.y + 0.01 + support(tpts(z), Vector((0, hips.y + 0.01, z)), 180)
+    front = lambda z: hips.y + 0.01 - support(tpts(z), Vector((0, hips.y + 0.01, z)), 0)
+    zc = 1.25
+    by = back(zc) + 0.045
+    extra = {"Harness_Leather": box(Vector((0.0, by + 0.012, zc)), (0.26, 0.018, 0.3))}
+    add(extra, "Gun_Metal", box(Vector((0.0, by + 0.05, zc - 0.02)), (0.16, 0.06, 0.13)))                     # transceiver
+    for k, col in enumerate(("Led_Green", "Lens_Red", "Screen_Cyan")):
+        add(extra, col, box(Vector((-0.05 + 0.05 * k, by + 0.081, zc + 0.02)), (0.012, 0.003, 0.008)))
+    for x, top_z, col in ((-0.1, h.top + 0.16, "Lens_Red"), (0.02, h.top + 0.3, "Screen_Cyan"), (0.11, h.top + 0.08, "Led_Green")):
+        base = Vector((x, by + 0.03, zc + 0.15))
+        tip = Vector((x * 1.4, by + 0.07, top_z))
+        add(extra, "Tool_Steel", cyl(base, base.lerp(tip, 0.45), 0.006, 5))
+        add(extra, "Tool_Steel", cyl(base.lerp(tip, 0.45), tip, 0.0035, 5))
+        add(extra, "Tool_Steel", cyl(base.lerp(tip, 0.45) - Vector((0, 0, 0.01)), base.lerp(tip, 0.45) + Vector((0, 0, 0.01)), 0.009, 6))
+        add(extra, col, A.blob(tip, (0.011, 0.011, 0.011)))
+    for sx in (1, -1):
+        st = [Vector((sx * 0.1, by + 0.01, zc + 0.14)), Vector((sx * 0.105, back(fr.join - 0.04) + 0.018, fr.join - 0.01)),
+              Vector((sx * 0.11, -0.05, fr.join + 0.022)), Vector((sx * 0.115, front(fr.join - 0.06) - 0.024, fr.join - 0.06)),
+              Vector((sx * 0.13, front(1.3) - 0.026, 1.3)), Vector((sx * 0.17, front(1.2) + 0.01, 1.2))]
+        add(extra, "Harness_Leather", A.tube(st, [0.012] * len(st), sides=4))
+        cab = [Vector((sx * 0.05, by + 0.08, zc - 0.05)), Vector((sx * 0.14, by + 0.05, zc + 0.1)),
+               Vector((sx * 0.16, back(fr.join - 0.03) + 0.03, fr.join + 0.0)), Vector((sx * 0.16, -0.05, fr.join + 0.045)),
+               Vector((sx * 0.16, front(fr.join - 0.05) - 0.038, fr.join - 0.05)), Vector((sx * 0.15, front(1.34) - 0.045, 1.34)),
+               Vector((sx * 0.13, front(1.22) - 0.05, 1.2)), Vector((sx * 0.1, front(1.12) - 0.04, 1.1))]
+        add(extra, "Cable_Red" if sx > 0 else "Cable_Black", A.tube(cab, [0.006] * len(cab), sides=5))
+    publish(rig, "npc_kassius_harness", "accessory", "Signal Harness", build("npc_kassius_harness", {}, extra), "UpperChest")
+
+    # the mane (Head): a voluminous shell over the scalp and long curls round the sides and back to the shoulders,
+    # the face left clear; Hair_* takes the roster's hair colour
+    rng = __import__("random").Random(1977)
+    z_line = h.brow + 0.02
+    vol = lambda z, a_: h.reach(z, a_) + 0.03 + 0.012 * max(0.0, -math.cos(math.radians(a_)))
+    zc0 = h.c(0)
+    extra = {"Hair_Mane": C.ellipsoid_shell(Vector((h.cx, h.cy + 0.012, z_line)),
+                                           Vector((h.reach(z_line, 90.0) + 0.055, (h.reach(z_line, 0) + h.reach(z_line, 180)) / 2 + 0.055,
+                                                   h.hair_top - z_line + 0.06)), 0, 90, 0.012, n_az=24, n_el=6)}
+    polys = []
+    curls = 0
+    zs = [z_line - 0.02 - 0.035 * i for i in range(9)]
+    for i, z in enumerate(zs):
+        lo_a = 62 if z > h.eye - 0.02 else 78 + 6 * i                     # the face stays clear; lower curls further back
+        for k in range(18):
+            a_ = lo_a + (360 - 2 * lo_a) * (k + rng.uniform(-0.3, 0.3)) / 17
+            pts = h.at(z) or h.at(z, 0.03)
+            r = support(pts, h.c(z), a_) if pts else 0.09
+            r = max(r, 0.07) + 0.045 + 0.04 * (i / len(zs)) + rng.uniform(-0.006, 0.012)
+            d = d_at(a_)
+            c = Vector((h.cx, h.cy, z)) + d * r
+            s = rng.uniform(0.028, 0.042) * (1.0 - 0.2 * i / len(zs))
+            polys += A.blob(c, (s, s, s * 1.3), rot=Matrix.Rotation(rng.uniform(-0.6, 0.6), 3, "Z"), seg=6, rings=4)
+            if rng.random() < 0.35:
+                polys += A.torus(c + d * s * 0.5, d, s * 0.7, s * 0.3, seg=7, sides=3)
+            curls += 1
+    for k in range(40):                                                 # curls over the crown and the hairline
+        az = rng.uniform(-180, 180)
+        el = math.radians(rng.uniform(15, 80))
+        dd = Vector((math.sin(math.radians(az)) * math.cos(el), -math.cos(math.radians(az)) * math.cos(el), math.sin(el)))
+        c = Vector((h.cx, h.cy + 0.012, z_line)) + Vector((dd.x * (h.reach(z_line, 90.0) + 0.06), dd.y * ((h.reach(z_line, 0) + h.reach(z_line, 180)) / 2 + 0.06),
+                                                          dd.z * (h.hair_top - z_line + 0.065)))
+        s = rng.uniform(0.026, 0.038)
+        polys += A.blob(c, (s, s, s), seg=6, rings=4)
+    add(extra, "Hair_Mane", polys)
+    publish(rig, "npc_kassius_mane", "accessory", "Mane of Curls", build("npc_kassius_mane", {}, extra), "Head")
 
 
 def tamsin(rig, h):
@@ -851,17 +1078,21 @@ def sol(rig, h):
     publish(rig, "npc_sol_pack", "accessory", "Trader's Frame Pack", build("npc_sol_pack", {}, extra), "UpperChest")
 
 
-## npc id -> (frame, face, hair, builder): the faces and hair must match the NPC's roster look (data/npc_roster.cfg),
+## npc id -> [(frame, face (or faces), hair, builder)]: the faces and hair must match the NPC's roster look (data/npc_roster.cfg),
 ## so the head pieces fit them
 NPCS = {
-    "mira": ("feminine", "f_head_sharp", "f_hair_short_crop", mira),
-    "kael": ("masculine", "m_head_rugged", "m_hair_short_crop", kael),
-    "iri": ("feminine", "f_head_soft", "f_hair_ponytail", iri),
-    "cyrus": ("masculine", "m_head_lean", "m_hair_slicked_back", cyrus),
-    "pip": ("masculine", "m_head_rugged", "m_hair_messy", pip),
-    "tamsin": ("feminine", "f_head_standard", "f_hair_slicked_back", tamsin),
-    "hollis": ("masculine", "m_head_standard", "m_hair_top_knot", hollis),
-    "sol": ("feminine", "f_head_standard", "f_hair_braids", sol),
+    "mira": [("feminine", "f_head_sharp", "f_hair_short_crop", mira)],
+    "kael": [("masculine", "m_head_rugged", "m_hair_short_crop", kael)],
+    "iri": [("feminine", "f_head_soft", "f_hair_ponytail", iri)],
+    "cyrus": [("masculine", "m_head_lean", "m_hair_slicked_back", cyrus)],
+    "pip": [("masculine", "m_head_rugged", "m_hair_messy", pip)],
+    "tamsin": [("feminine", "f_head_standard", "f_hair_slicked_back", tamsin)],
+    "hollis": [("masculine", "m_head_standard", "m_hair_top_knot", hollis)],
+    "sol": [("feminine", "f_head_standard", "f_hair_braids", sol)],
+    "kassius": [("masculine", "m_head_lean", "", kassius)],
+    # Ashfall Security: both frames, every face of the frame under the helmet (a buzz cut)
+    "guard": [("masculine", ["m_head_rugged", "m_head_lean", "m_head_standard"], "m_hair_buzz", guard),
+              ("feminine", ["f_head_standard", "f_head_sharp", "f_head_soft"], "f_hair_buzz", guard)],
 }
 
 
@@ -871,16 +1102,15 @@ def main():
         with open(MANIFEST) as f:
             pieces.update(json.load(f).get("pieces", {}))
     for body in ("masculine", "feminine"):
-        todo = [n for n, spec in NPCS.items() if spec[0] == body and (not only or n in only)]
+        todo = [(n, spec) for n, specs in NPCS.items() for spec in specs if spec[0] == body and (not only or n in only)]
         if not todo:
             continue
         BC.BODY[body] = BL.Body(BL.Frame(body))          # (resets the scene)
         rig = C.Rig(body)
         rig.part("Casual", "Body")
-        for n in todo:
+        for n, (_, face, hair, fn) in todo:
             for k in [k for k in pieces if k.startswith("%s_npc_%s_" % (body[0], n))]:
                 del pieces[k]
-            _, face, hair, fn = NPCS[n]
             fn(rig, Head(body, face, hair))
     os.makedirs(NPC_DIR, exist_ok=True)
     with open(MANIFEST, "w") as f:

@@ -41,6 +41,8 @@ Names the game relies on (keep them when editing):
   zone .blend at his rig (`zone_pois.py`).
 - `GuardPost_<Gate>_Booth` / `GuardPost_<Gate>_Gate` empties mark guard spawns, and `GuardPatrol_<Wall>_NN` empties
   (in order along each wall, at deck height) the patrol paths on the walkway. Both are in the `Guard_Markers` collection.
+  Ashfall Security uses them (`[Guard_*]` in data/npc_roster.cfg, scripts/npc/guard_3d.gd): a guard at each post, one
+  patrol per wall, and the `_Gate` posts are the gates the guards defend -- keep the names when moving them.
 - The rooms' floor meshes (`MainHall_Floor`, `CommandPost_Floor`, `TradeDeck_Floor`, `DrillHall_Floor`, `MedBay_Floor`,
   `GuardBooth_*_Floor`, `LastLight_Floor`) make the indoor areas (`atmosphere.gd` `INTERIOR_FLOORS`). Each floor's
   origin is at the floor surface, and the area reaches 3.5 m up from there. Interior lamps are

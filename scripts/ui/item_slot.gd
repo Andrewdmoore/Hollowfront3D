@@ -96,13 +96,17 @@ func _on_gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## Bag right-click (2D bag_slot.gd): uses a consumable, equips gear (swapping out what was there).
+## Bag right-click (2D bag_slot.gd): sells it while a vendor's shop is open (ShopWindow), else uses a consumable,
+## equips gear (swapping out what was there).
 static func activate(index: int, player: Node) -> void:
 	var ql := QuestLog.instance()
 	var it := ql.bags.get_item(index)
 	if it == null:
 		return
-	if it.is_consumable():
+	var shop := (Engine.get_main_loop() as SceneTree).get_first_node_in_group(&"shop_window")
+	if shop and shop.is_open():
+		shop.sell_from_bags(index)
+	elif it.is_consumable():
 		ql.bags.use_item(index, player)
 	elif Equipment.is_equippable(it):
 		ql.gear.equip_from(ql.bags, index)
@@ -154,6 +158,14 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	if it.is_consumable() and it.effect_type == "heal":
 		lines.append(["Restores %.0f HP" % it.effect_amount, UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])
+	elif it.is_consumable() and it.effect_type == "regen":
+		lines.append(["Restores %.0f HP over %.0f s" % [it.effect_amount, Item.REGEN_TIME], UIKit.HEALTH])
+		lines.append(["Right-click to use", UIKit.TEXT_DIM])
+	elif it.is_consumable() and it.effect_type == "bag":
+		lines.append(["Right-click to use", UIKit.TEXT_DIM])
+	if it.description != "":
+		var dl := it.description
+		lines.append([dl, UIKit.AMBER_DIM.lightened(0.3)])
 	if it.weapon_speed > 0.0:
 		var r := it.damage_range()
 		lines.append(["%.0f - %.0f Damage      Speed %.2f" % [r.x, r.y, it.weapon_speed], UIKit.TEXT])

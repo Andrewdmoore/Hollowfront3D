@@ -4,6 +4,10 @@ extends CanvasLayer
 ## lines, Accept/Decline on a quest offer, Turn In when a quest is ready, Close at the end).
 ## Quest lines come from QuestLog / data/quests.json (any NPC whose display_name is a quest giver); everything else
 ## (portrait, fishing / vendor / trainer lines) from data/npc_dialogue.json.
+## The entry is the NPC's dialogue_id (roster `dialogue`: the guards share "Guard", both Kassius sections
+## "NPC_Kassius"); "lines_day" / "lines_night" come before "lines" for an NPC with that roster schedule; type "guard"
+## says one line of repeat_one_of. Vendors (data/vendors.json): with nothing quest-related to say they open their
+## shop straight away (ShopWindow, the greeting in its header); otherwise the last line has a Trade button.
 ## Space = Continue / Accept / Turn In, Esc = Decline / Close. The mouse is freed while a panel is open so buttons can be
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
 
@@ -32,11 +36,21 @@ var _end_action := "none"
 var _active_quest := ""
 ## The Wanted Board's bounty rows (built in code under the board's Body).
 var _bounties: VBoxContainer
+## Opens the vendor's shop (shown on the last line when the NPC is a vendor).
+var _trade_button: Button
+var _npc: Node
+var _vendor := false
 
 
 func _ready() -> void:
 	_panel.visible = false
 	_board.visible = false
+	_trade_button = _close_button.duplicate() as Button
+	_trade_button.name = "TradeButton"
+	_trade_button.text = "Trade"
+	_close_button.get_parent().add_child(_trade_button)
+	_close_button.get_parent().move_child(_trade_button, _close_button.get_index())
+	_trade_button.pressed.connect(_open_shop)
 	_apply_style()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if parsed is Dictionary:
@@ -78,7 +92,7 @@ func _apply_style() -> void:
 	_body_label.add_theme_font_override("font", UIKit.font("medium"))
 	_body_label.add_theme_font_size_override("font_size", 17)
 	_body_label.add_theme_color_override("font_color", UIKit.TEXT)
-	for b in [_accept_button, _turn_in_button]:
+	for b in [_accept_button, _turn_in_button, _trade_button]:
 		b.add_theme_color_override("font_color", UIKit.AMBER)
 	var box := _board.get_node("Box")
 	(box.get_node("Title") as Label).add_theme_font_override("font", UIKit.font("head_bold"))
@@ -120,11 +134,17 @@ func _input(event: InputEvent) -> void:
 
 func _on_npc_interacted(npc: Node) -> void:
 	var id := String(npc.npc_id)
-	var entry: Dictionary = _data.get(id, {})
+	var entry: Dictionary = _data.get(String(npc.get("dialogue_id")) if npc.get("dialogue_id") else id, {})
+	_npc = npc
+	_vendor = Vendor.is_vendor(id)
 	_name_label.text = String(npc.display_name)
 	_show_portrait(String(entry.get("portrait", "")))
 	_build_conversation(id, String(npc.display_name), entry)
 	QuestLog.instance().set_flag("met:" + id)
+	if _vendor and _end_action == "none" and _quest_free:
+		var shop := get_tree().get_first_node_in_group(&"shop_window")
+		if shop and shop.open(npc, String(_lines[0])):
+			return
 	_line_index = 0
 	_body_label.text = String(_lines[0])
 	_panel.visible = true
@@ -204,6 +224,10 @@ func _bounty_row(quest_id: String, state: int) -> Control:
 
 ## Picks the lines for this NPC: talk / deliver objectives aimed at them first, then their quests (ready to turn in,
 ## in progress, available: same priority as the 2D _setup_quest_dialogue), then their usual lines by type.
+## _quest_free: nothing quest-related was said (a vendor can go straight to its shop).
+var _quest_free := true
+
+
 func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> void:
 	var ql := QuestLog.instance()
 	_end_action = "none"
@@ -211,12 +235,14 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 	_lines = []
 	_lines.append_array(ql.record_talk(npc_name))
 	_lines.append_array(_optional_lines(id, entry))
+	_quest_free = _lines.is_empty()
 	var npc_type := String(entry.get("type", "flavor"))
 	var first_meeting: Array = entry.get("first_meeting", [])
 	if npc_type == "fishing" and not first_meeting.is_empty() and not ql.flags.has("met:" + id):
 		_lines.append_array(first_meeting)            # Pip teaches before he asks for anything (as 2D)
 		return
 	if _setup_quest_dialogue(npc_name):
+		_quest_free = false
 		return
 	match npc_type:
 		"questgiver":
@@ -229,7 +255,12 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 			if not greet.is_empty():
 				_lines.append(greet.pick_random())
 			_lines.append_array(entry.get("lines", []))
+		"guard":
+			var pool: Array = entry.get("repeat_one_of", [])
+			_lines.append(pool.pick_random() if not pool.is_empty() else "Move along.")
 		_:
+			var sched := String(CharacterCatalog.get_value(id, "schedule", ""))
+			_lines.append_array(entry.get("lines_" + sched, []) if sched != "" else [])
 			_lines.append_array(entry.get("lines", []))
 	if _lines.is_empty():
 		_lines = ["..."]
@@ -302,6 +333,15 @@ func _refresh_buttons() -> void:
 	_decline_button.visible = is_last and _end_action == "accept_decline"
 	_close_button.visible = is_last and _end_action == "none"
 	_turn_in_button.visible = is_last and _end_action == "turn_in"
+	_trade_button.visible = is_last and _vendor and _end_action != "turn_in"
+
+
+## The Trade button: the dialogue gives way to the vendor's shop (the conversation stays open).
+func _open_shop() -> void:
+	var shop := get_tree().get_first_node_in_group(&"shop_window")
+	if shop and _npc and is_instance_valid(_npc):
+		_hide_all()
+		shop.open(_npc)
 
 
 func _on_accept() -> void:

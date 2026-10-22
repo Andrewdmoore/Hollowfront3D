@@ -13,7 +13,7 @@ const GATE_SPAWN := Vector3(33.5, 0.05, 8.0)   # just outside the east gate (Ble
 ## Zone points of interest: POI_<key> empty in ashen_reaches.glb -> [location_id, display name, aliases, box size,
 ## (optional) metres the box reaches below the marker (default 8), (optional) approach message].
 ## Each becomes a QuestTrigger3D. Aliases are the 2D quests' own location ids: frontier_far_edge = Mira's "What the
-## Drones Saw", static_ridge = Dax's "Static" (the signal), camp_one_lookout = Sana's "The Empty Bunk" (the lookout).
+## Drones Saw", static_ridge = Kassius' "Static" (the signal), camp_one_lookout = Sana's "The Empty Bunk" (the lookout).
 ## Mira's kill quests point at their camps through their "poi" field in data/quests.json (supply_camp, foundry).
 const POIS := {
 	"SupplyCamp": ["supply_camp", "Supply Camp", [], Vector3(34, 40, 34)],
@@ -511,6 +511,10 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	bags.name = "Bags"
 	bags.set_script(load("res://scripts/ui/bags_panel.gd"))
 	_own(bags, root, root)
+	var shop := CanvasLayer.new()
+	shop.name = "ShopWindow"
+	shop.set_script(load("res://scripts/ui/shop_window.gd"))
+	_own(shop, root, root)
 	var loot := CanvasLayer.new()
 	loot.name = "LootWindow"
 	loot.set_script(load("res://scripts/ui/loot_window.gd"))

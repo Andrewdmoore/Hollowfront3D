@@ -92,8 +92,9 @@ static func _roll_rarity(level: int, max_rarity: int = Item.Rarity.RELIC) -> Ite
 
 
 ## Builds a random item for an enemy of `enemy_level` (`rarity` forces the tier, tests; -1 = roll, up to `max_rarity`;
-## a Relic is only ever made at max level), optionally in `slot` with base name `base`.
-static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "", max_rarity: int = Item.Rarity.RELIC) -> Item:
+## a Relic is only ever made at max level), optionally in `slot` with base name `base`. `ragged`: that ragged-line
+## catalog item (levels 1-10; a vendor's stock: data/vendors.json) instead of a random one for the slot.
+static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "", max_rarity: int = Item.Rarity.RELIC, ragged := "") -> Item:
 	var level := maxi(enemy_level, 1)
 	var item := Item.new()
 	item.slot_type = slot if slot != "" else SLOT_TYPES[randi() % SLOT_TYPES.size()]
@@ -110,7 +111,7 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	if base == "" and level <= int(GearCatalog.stat_budget().get("ragged_max_level", 10)):
 		var rids := ragged_ids(item.slot_type)
 		if not rids.is_empty():
-			ragged_id = String(rids.pick_random())
+			ragged_id = ragged if ragged in rids else String(rids.pick_random())
 			var rg := GearCatalog.item(ragged_id)
 			item.gear_id = ragged_id
 			b = String(rg.get("weapon_kind", rg.get("display_name", b)))

@@ -60,13 +60,35 @@ static func instantiate_model(model_id: String, height: float = -1.0) -> Node3D:
 ## The model for a roster section ([player] / [NPC_*]): its `appearance` (a CharacterAppearance dictionary: a look built
 ## from the character creator's parts) if it has one, else its `model` id. Null if neither works.
 static func instantiate_for(section: String, height: float = -1.0) -> Node3D:
-	var app: Variant = get_value(section, "appearance", null)
+	var app: Variant = appearance_for(section)
 	if app is Dictionary:
 		var model := CharacterBuilder.build(CharacterAppearance.from_dict(app), height)
 		if model:
 			model.set_meta(&"model_id", "appearance")
 		return model
 	return instantiate_model(model_for(section), height)
+
+
+## A roster section's look (a CharacterAppearance dictionary), or null: its `appearance`, laid over its `uniform`'s
+## (a [uniform.<id>] section: one appearance per body type -- the shared kit, e.g. Ashfall Security's armour) when it
+## names one; the section's own keys win, accessories add up.
+static func appearance_for(section: String) -> Variant:
+	var own: Variant = get_value(section, "appearance", null)
+	var uniform := String(get_value(section, "uniform", ""))
+	if uniform == "" or not own is Dictionary:
+		return own
+	var body := String((own as Dictionary).get("body_type", "masculine"))
+	var base: Variant = config().get_value("uniform." + uniform, body, null)
+	if not base is Dictionary:
+		push_warning("CharacterCatalog: %s: no %s look in [uniform.%s]" % [section, body, uniform])
+		return own
+	var out: Dictionary = (base as Dictionary).duplicate(true)
+	for k in own:
+		if k == "accessories":
+			out[k] = (out.get(k, []) as Array) + (own[k] as Array)
+		else:
+			out[k] = own[k]
+	return out
 
 
 ## Scales / turns an instantiated model in place.

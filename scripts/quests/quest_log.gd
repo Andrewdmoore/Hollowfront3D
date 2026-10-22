@@ -395,7 +395,7 @@ func use_save(path: String) -> void:
 	save_path = path
 	_quests.clear()
 	quest_items.clear()
-	bags.slots.fill(null)
+	bags.reset_slots()
 	for slot in gear.slots:
 		gear.slots[slot] = null
 	bar_layouts.clear()
@@ -414,7 +414,7 @@ func use_save(path: String) -> void:
 func reset() -> void:
 	_quests.clear()
 	quest_items.clear()
-	bags.slots.fill(null)            # (not bags.clear() / gear.clear(): those queue a save of the file being deleted)
+	bags.reset_slots()            # (not bags.clear() / gear.clear(): those queue a save of the file being deleted)
 	for slot in gear.slots:
 		gear.slots[slot] = null
 	bar_layouts.clear()

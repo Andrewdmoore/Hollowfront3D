@@ -1,6 +1,66 @@
 {
 	"_about": "NPC gear built by tools/blender/gear/build_npc_gear.py (pack character space): each named NPC's own garments (weights_from \"body\") and rigid accessories (weights_from \"bone:<Bone>\"); tools/convert_clothing_parts.gd turns them into character parts of class npc_gear.",
 	"pieces": {
+		"f_npc_guard_armor": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_armor.glb",
+			"name": "Ashfall Security Armour",
+			"pins": "res://assets/gear/npc/feminine/npc_guard_armor.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_npc_guard_belt": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_belt.glb",
+			"name": "Duty Belt",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"f_npc_guard_helmet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_helmet.glb",
+			"name": "Security Helmet",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"f_npc_guard_helmet_open": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_helmet_open.glb",
+			"name": "Security Helmet (visor up)",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"f_npc_guard_radio": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_radio.glb",
+			"name": "Radio Pack",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"f_npc_guard_trousers": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/npc/feminine/npc_guard_trousers.glb",
+			"name": "Ashfall Security Trousers",
+			"pins": "res://assets/gear/npc/feminine/npc_guard_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
 		"f_npc_iri_coat": {
 			"base": false,
 			"body": "feminine",
@@ -231,6 +291,66 @@
 			"slot": "accessory",
 			"weights_from": "bone:Head"
 		},
+		"m_npc_guard_armor": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_armor.glb",
+			"name": "Ashfall Security Armour",
+			"pins": "res://assets/gear/npc/masculine/npc_guard_armor.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_npc_guard_belt": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_belt.glb",
+			"name": "Duty Belt",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
+		},
+		"m_npc_guard_helmet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_helmet.glb",
+			"name": "Security Helmet",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_guard_helmet_open": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_helmet_open.glb",
+			"name": "Security Helmet (visor up)",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_guard_radio": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_radio.glb",
+			"name": "Radio Pack",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_guard_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_guard_trousers.glb",
+			"name": "Ashfall Security Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_guard_trousers.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
 		"m_npc_hollis_apron": {
 			"base": false,
 			"body": "masculine",
@@ -311,55 +431,115 @@
 			"slot": "legs",
 			"weights_from": "body"
 		},
-		"m_npc_pip_cap": {
+		"m_npc_kassius_coat": {
 			"base": false,
 			"body": "masculine",
-			"glb": "res://assets/gear/npc/masculine/npc_pip_cap.glb",
-			"name": "Battered Cap",
+			"glb": "res://assets/gear/npc/masculine/npc_kassius_coat.glb",
+			"name": "Long Signal Coat",
+			"pins": "res://assets/gear/npc/masculine/npc_kassius_coat.pins.json",
+			"set": "npc",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_npc_kassius_coat_tails": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kassius_coat_tails.glb",
+			"name": "Long Signal Coat (tails)",
 			"pins": "",
 			"set": "npc",
 			"slot": "accessory",
-			"weights_from": "bone:Head"
+			"weights_from": "skirt:Hips"
 		},
-		"m_npc_pip_creel": {
+		"m_npc_kassius_harness": {
 			"base": false,
 			"body": "masculine",
-			"glb": "res://assets/gear/npc/masculine/npc_pip_creel.glb",
-			"name": "Wicker Creel",
-			"pins": "",
-			"set": "npc",
-			"slot": "accessory",
-			"weights_from": "bone:Hips"
-		},
-		"m_npc_pip_rod": {
-			"base": false,
-			"body": "masculine",
-			"glb": "res://assets/gear/npc/masculine/npc_pip_rod.glb",
-			"name": "Fishing Rod",
+			"glb": "res://assets/gear/npc/masculine/npc_kassius_harness.glb",
+			"name": "Signal Harness",
 			"pins": "",
 			"set": "npc",
 			"slot": "accessory",
 			"weights_from": "bone:UpperChest"
 		},
-		"m_npc_pip_trousers": {
+		"m_npc_kassius_mane": {
 			"base": false,
 			"body": "masculine",
-			"glb": "res://assets/gear/npc/masculine/npc_pip_trousers.glb",
-			"name": "Patched Trousers",
-			"pins": "res://assets/gear/npc/masculine/npc_pip_trousers.pins.json",
+			"glb": "res://assets/gear/npc/masculine/npc_kassius_mane.glb",
+			"name": "Mane of Curls",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_kassius_trousers": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_kassius_trousers.glb",
+			"name": "Worn Trousers",
+			"pins": "res://assets/gear/npc/masculine/npc_kassius_trousers.pins.json",
 			"set": "npc",
 			"slot": "legs",
 			"weights_from": "body"
 		},
-		"m_npc_pip_vest": {
+		"m_npc_pip_coverall_legs": {
 			"base": false,
 			"body": "masculine",
-			"glb": "res://assets/gear/npc/masculine/npc_pip_vest.glb",
-			"name": "Patched Fishing Vest",
-			"pins": "res://assets/gear/npc/masculine/npc_pip_vest.pins.json",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_coverall_legs.glb",
+			"name": "Patched Coolant Coveralls (legs)",
+			"pins": "res://assets/gear/npc/masculine/npc_pip_coverall_legs.pins.json",
+			"set": "npc",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_npc_pip_coveralls": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_coveralls.glb",
+			"name": "Patched Coolant Coveralls",
+			"pins": "res://assets/gear/npc/masculine/npc_pip_coveralls.pins.json",
 			"set": "npc",
 			"slot": "torso",
 			"weights_from": "body"
+		},
+		"m_npc_pip_goggles": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_goggles.glb",
+			"name": "Tinted Goggles",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Head"
+		},
+		"m_npc_pip_harness": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_harness.glb",
+			"name": "Tool Harness",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_pip_rebreather": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_rebreather.glb",
+			"name": "Rebreather",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:UpperChest"
+		},
+		"m_npc_pip_toolbelt": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/npc/masculine/npc_pip_toolbelt.glb",
+			"name": "Tool Belt",
+			"pins": "",
+			"set": "npc",
+			"slot": "accessory",
+			"weights_from": "bone:Hips"
 		}
 	}
 }

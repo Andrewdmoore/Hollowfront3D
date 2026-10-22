@@ -48,7 +48,7 @@
 			"Credits talk, friend. What'll it be?"
 		],
 		"lines": [
-			"(Trading isn't open in the 3D build yet.)"
+			"Have a look. Gear for every stretch of the Reaches, stims, rations, bags that don't split."
 		]
 	},
 	"NPC_Kael": {
@@ -115,24 +115,41 @@
 			"Buy me a drink and I'll tell you where not to dig."
 		]
 	},
-	"NPC_Kassius_Day": {
+	"NPC_Kassius": {
 		"type": "flavor",
 		"portrait": "",
-		"placeholder": true,
+		"_note": "Kassius Vol (NPC_Kassius_Day at his rig, NPC_Kassius_Night on the Last Light's stage: roster dialogue=\"NPC_Kassius\"). Verse-like, never explanatory (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md). He gives \"Static\" (data/quests.json); these are his lines once it's done.",
+		"lines_day": [
+			"The wind carries numbers out here. Most men only hear the wind.",
+			"Every antenna on my back is listening to a different floor of the world. The lowest one never stops talking.",
+			"They sealed the deep with fire and lies. The deep does not forget. Neither do I."
+		],
+		"lines_night": [
+			"Sit. Drink. This next one has no words. The words are underneath.",
+			"The bass line? Same note the ground hums at three in the morning. Nobody notices. They all go quiet anyway.",
+			"Play it loud enough and the hum plays back. That's not an echo. Echoes don't change the melody."
+		],
 		"lines": [
-			"Shh. Hear that? No? Put your hand on the hull. There. That isn't the wind.",
 			"Twelve years I've been taping it. It doesn't loop. It answers.",
 			"I leave a verse wherever the ground listens. You'll find them, or they'll find you."
 		]
 	},
-	"NPC_Kassius_Night": {
-		"type": "flavor",
+	"Guard": {
+		"type": "guard",
 		"portrait": "",
-		"placeholder": true,
-		"lines": [
-			"Pull up a crate. This next one's for the crews who didn't come up.",
-			"The bass line? Same note the ground hums at three in the morning. Nobody notices. They all go quiet anyway.",
-			"Sober tonight. Mostly. Don't tell Hollis."
+		"_note": "Ashfall Security: every [Guard_*] in data/npc_roster.cfg talks from this section (roster dialogue=\"Guard\"). One line a talk, at random.",
+		"repeat_one_of": [
+			"Keep your weapon holstered inside the walls. Out there, do what you have to.",
+			"Gates close at dusk. Officially. Unofficially, we let anyone in who's still breathing.",
+			"If a drone follows you home, lead it to the gate. We'll handle it.",
+			"Stay off the walkway unless you're on the roster. Wind up here will throw you.",
+			"Quiet shift so far. I hate quiet shifts.",
+			"Mira says the drones are scared of something. I say a drone's a drone. Then I lie awake.",
+			"Pip's pool is not a water supply. Read the signs. Please. We've had to pump three stomachs this month.",
+			"Seen the Cinder Rats out past the east road? Don't. Not alone.",
+			"Kassius plays the Last Light most nights. Says the ground sings along. Don't ask him about it unless you've got an hour.",
+			"Ashfall Security. We hold the line so you don't have to. Mostly.",
+			"Move along, recruit. Nothing to see but ash."
 		]
 	}
 }

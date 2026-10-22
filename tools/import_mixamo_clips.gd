@@ -5,7 +5,9 @@ extends SceneTree
 ##   Cast_Release.fbx   a one-handed spell release / throw (played as the spell leaves the hand)
 ## Suggested Mixamo searches (Y Bot, "Without Skin", 30 fps, In Place where offered): "Spell Casting" or
 ## "Standing 2H Magic Area Attack" for Cast_Channel, "Standing 1H Magic Attack" or "Standing 1H Cast Spell" for
-## Cast_Release. Any other <Name>.fbx is baked in as <Name>.
+## Cast_Release. Any other <Name>.fbx is baked in as <Name>: Guitar_Playing.fbx (Mixamo "Guitar Playing") becomes
+## Kassius Vol's stage clip (data/npc_roster.cfg play_clip); other NPC clips worth having: tools/blender/gear/README.md
+## "Held props".
 ## Dances for the chat's /dance go in their own "social" library (res://assets/animations/social.res, looping; the
 ## player loads it when it exists): name them Dance_<Anything>.fbx (Dance_Hiphop.fbx, Dance_Salsa.fbx...); /dance picks
 ## one at random, /dance 1, /dance 2... one by its place in name order. Mixamo searches: "Hip Hop Dancing", "Salsa

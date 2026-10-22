@@ -581,7 +581,7 @@ for wall_name, pts in paths.items():
 
 # guard booths (one per gate) + their guard posts
 BOOTHS = {"East": (25.0, 27.6, -2.8, -0.2, "S", (26.3, -4.2), (1, 0)), "North": (5.2, 7.8, 23.0, 25.6, "W", (4.4, 24.3), (0, 1)),
-          "West": (-37.6, -35.0, 10.0, 12.6, "E", (-37.2, 8.0), (-1, 0))}
+          "West": (-37.6, -35.0, 10.0, 12.6, "E", (-37.2, 5.2), (-1, 0))}   # (the west post beside its narrow gate, not in it)
 for g, (bx0, bx1, by0, by1, door, post, look) in BOOTHS.items():
     pre = f"GuardBooth_{g}"
     col = collection(pre, collection(GC))

@@ -109,7 +109,13 @@ const ITEM_MIGRATION: Dictionary = {
 ## The stat bonuses a catalog weapon_stats row can carry (Item property names).
 const WEAPON_ROW_STATS: Array[String] = ["power", "precision", "vitality", "synapse", "healing_power"]
 
-## Predefined consumable items. Used by vendors and debug commands.
+## Gear's sell value grows this much per item level above 1 (a level 10 piece sells for 3.7x a level 1 one).
+const SELL_PER_LEVEL := 0.3
+
+## Predefined stock items (consumables, bag upgrades, crafting and fishing supplies), by id. Used by vendors
+## (data/vendors.json) and debug commands. effect_type: "heal" (at once), "regen" (effect_amount HP over REGEN_TIME:
+## rations), "bag" (the bags grow to effect_amount slots: Inventory.MAX_SIZE at most).
+const REGEN_TIME := 12.0
 const CONSUMABLES: Dictionary = {
 	"health_stim": {
 		"item_name": "Health Stim",
@@ -126,6 +132,65 @@ const CONSUMABLES: Dictionary = {
 		"effect_type": "heal",
 		"effect_amount": 120.0,
 		"sell_value": 15,
+	},
+	"field_medkit": {
+		"item_name": "Field Medkit", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
+		"effect_type": "heal", "effect_amount": 150.0, "sell_value": 12,
+		"description": "Sealed trauma kit: foam, staples, a stim. Restores a lot of health at once.",
+	},
+	"adrenal_stim": {
+		"item_name": "Adrenal Stim", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "heal", "effect_amount": 80.0, "sell_value": 8,
+		"description": "Jab it in the thigh. You'll feel fine. Mostly.",
+	},
+	"ration_pack": {
+		"item_name": "Ration Pack", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 120.0, "sell_value": 3,
+		"description": "Station-issue protein brick. Eat it out of a fight: health comes back over 12 seconds.",
+	},
+	"dried_ashfish": {
+		"item_name": "Dried Ashfish", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 60.0, "sell_value": 2,
+		"description": "Pip swears it's safe. Health comes back over 12 seconds.",
+	},
+	"patched_satchel": {
+		"item_name": "Patched Satchel", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "bag", "effect_amount": 24.0, "sell_value": 20,
+		"description": "Use: your bags hold 24 items.",
+	},
+	"haulers_pack": {
+		"item_name": "Hauler's Pack", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
+		"effect_type": "bag", "effect_amount": 28.0, "sell_value": 60,
+		"description": "Use: your bags hold 28 items.",
+	},
+	"frame_pack": {
+		"item_name": "Trader's Frame Pack", "slot_type": "consumable", "rarity": Rarity.RECLAIMED,
+		"effect_type": "bag", "effect_amount": 32.0, "sell_value": 150,
+		"description": "Use: your bags hold 32 items. Sol's own design.",
+	},
+	"scrap_wire": {
+		"item_name": "Scrap Wire", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,
+		"description": "Crafting material.",
+	},
+	"solder_spool": {
+		"item_name": "Solder Spool", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 2,
+		"description": "Crafting material.",
+	},
+	"coolant_gel": {
+		"item_name": "Coolant Gel", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 2,
+		"description": "Crafting material.",
+	},
+	"spare_line": {
+		"item_name": "Spare Fishing Line", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,
+		"description": "Fishing supply.",
+	},
+	"glow_lure": {
+		"item_name": "Glow Lure", "slot_type": "material", "rarity": Rarity.FIELD_TESTED, "sell_value": 4,
+		"description": "Fishing supply. Filter-Eels can't resist it, says Pip.",
+	},
+	"bait_grubs": {
+		"item_name": "Bait Grubs", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,
+		"description": "Fishing supply. Still wriggling.",
 	},
 }
 
@@ -178,6 +243,8 @@ const CONSUMABLES: Dictionary = {
 ## Consumable effect: "" means not usable.
 @export var effect_type: String = ""
 @export var effect_amount: float = 0.0
+## A line of flavour / use text for the tooltip ("" = none).
+@export var description: String = ""
 
 
 func get_rarity_color() -> Color:
@@ -204,10 +271,14 @@ func get_max_stack() -> int:
 	return MAX_STACK_SIZE if is_stackable() else 1
 
 
+## What a vendor pays for one: the explicit sell_value, else by rarity -- and for gear, more per item level.
 func get_sell_value() -> int:
 	if sell_value > 0:
 		return sell_value
-	return RARITY_SELL_VALUES.get(rarity, 5)
+	var base := int(RARITY_SELL_VALUES.get(rarity, 5))
+	if is_gear() and item_level > 1:
+		return roundi(base * (1.0 + SELL_PER_LEVEL * (item_level - 1)))
+	return base
 
 
 func get_buy_price() -> int:
@@ -276,6 +347,8 @@ func to_dict() -> Dictionary:
 	if effect_type != "":
 		data["effect_type"] = effect_type
 		data["effect_amount"] = effect_amount
+	if description != "":
+		data["description"] = description
 	return data
 
 
@@ -315,6 +388,7 @@ static func from_dict(data: Dictionary) -> Item:
 	item.weapon_kind = String(data.get("weapon_kind", ""))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))
+	item.description = String(data.get("description", ""))
 	item.apply_catalog_stats()
 	if item.slot_type == "primary_weapon" and item.weapon_speed <= 0.0:
 		item._fill_weapon_stats()
@@ -420,5 +494,6 @@ static func create_consumable(consumable_id: String, count: int = 1) -> Item:
 	item.effect_type = template.get("effect_type", "")
 	item.effect_amount = template.get("effect_amount", 0.0)
 	item.sell_value = template.get("sell_value", 0)
+	item.description = template.get("description", "")
 	item.stack_count = count
 	return item

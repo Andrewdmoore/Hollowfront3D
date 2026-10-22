@@ -8,6 +8,14 @@ extends Node3D
 ## the idle. Roster cast_emitter (a class id): that class's cast emitter prop on the model (Iri wears the Corpsman's
 ## nanite bracer). The look itself -- face, hair, colours, the NPC's own garments and accessories -- is the roster
 ## appearance (CharacterBuilder).
+## Roster props (HoldPoseModifier): [{model, hold, grip}]: a prop scene the pose modifier places in its hands (or
+## slung), the hands put on its sockets; `hold` is the starting hold (Guard3D switches them), `grip` the gear catalog
+## attach rule the right hand holds it by. play_clip: a clip that, when the library has it (a Mixamo download),
+## replaces the idle and drives the hands (the prop is still placed). set_props: [{model, at, yaw}] things set down
+## beside it (Kassius' amp), in its own frame. fishing_line: {to_y, color}: a line from the prop's Socket_Tip down to
+## that height with a glowing lure. faces_player=false: keeps its resting facing (a fisherman at his pool, a musician
+## to his audience) and only turns its head. dialogue: the data/npc_dialogue.json section it talks from (default its
+## own id: the guards share one). subtitle: a second line under the name ("<Ashfall Security>").
 ## A friendly target for support abilities: it has health (it never takes damage today, but heals restore it, so a
 ## Corpsman can practise on the station's people), takes absorb shields, and is in the "allies" group with the
 ## party members to come.
@@ -16,6 +24,8 @@ const FACE_RANGE := 3.0
 const TURN_SPEED := 6.0
 
 var npc_id := ""
+## The data/npc_dialogue.json section it talks from.
+var dialogue_id := ""
 var display_name := ""
 var role := "npc"
 var idle_animation := "Idle"
@@ -43,13 +53,23 @@ var _hint_label: Label3D
 var _marker: Label3D
 var _waved := false
 var _rest_yaw := 0.0
+var faces_player := true
+## Greets with a wave the first time the player walks up.
+var waves := true
+var hold_pose: HoldPoseModifier
+var _model: Node3D
+var _line: MeshInstance3D
+var _lure: MeshInstance3D
+var _line_to_y := 0.0
 
 
 ## Builds the NPC under this node. Returns false if the model can't be created.
 func setup(id: String) -> bool:
 	npc_id = id
 	name = id
+	dialogue_id = String(CharacterCatalog.get_value(id, "dialogue", id))
 	display_name = String(CharacterCatalog.get_value(id, "display_name", id))
+	faces_player = bool(CharacterCatalog.get_value(id, "faces_player", true))
 	role = String(CharacterCatalog.get_value(id, "role", "npc"))
 	idle_animation = String(CharacterCatalog.get_value(id, "idle_animation", "Idle"))
 	pose = String(CharacterCatalog.get_value(id, "pose", "stand"))
@@ -76,6 +96,9 @@ func setup(id: String) -> bool:
 	_visual.add_child(_anim)
 	_anim.root_node = _anim.get_path_to(model)
 	_anim.add_animation_library(&"", CharacterCatalog.animation_library())
+	var clip := String(CharacterCatalog.get_value(id, "play_clip", ""))
+	if clip != "" and _anim.has_animation(clip):
+		idle_animation = clip
 	if not _anim.has_animation(idle_animation):
 		push_warning("%s: no animation '%s', using Idle" % [id, idle_animation])
 		idle_animation = "Idle"
@@ -93,6 +116,37 @@ func setup(id: String) -> bool:
 		sp.name = "Stance"
 		sp.stance = stance
 		model.get_node("%GeneralSkeleton").add_child(sp)
+	_model = model
+	var props: Variant = CharacterCatalog.get_value(id, "props", [])
+	if props is Array and not (props as Array).is_empty():
+		var spec: Dictionary = props[0]
+		var sk := model.get_node("%GeneralSkeleton") as Skeleton3D
+		var p := _load_prop(String(spec.get("model", "")))
+		if p:
+			p.name = "Prop"
+			sk.add_child(p)
+			hold_pose = HoldPoseModifier.new()
+			hold_pose.name = "Hold"
+			hold_pose.grip_rule = String(spec.get("grip", "weapon"))
+			hold_pose.hands_from_clip = clip != "" and idle_animation == clip
+			sk.add_child(hold_pose)
+			for side in ["Right", "Left"]:
+				var g := HandGrip.create(sk, side + "Hand", "Run_Shoot", 0.0)
+				if g:
+					g.name = "Grip" + side
+					sk.add_child(g)
+					hold_pose.grips[side] = g
+			hold_pose.set_prop(p)
+			hold_pose.set_hold(String(spec.get("hold", "none")))
+	for sp: Dictionary in CharacterCatalog.get_value(id, "set_props", []):
+		var p := _load_prop(String(sp.get("model", "")))
+		if p:
+			var at: Array = sp.get("at", [0, 0, 0])
+			p.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(sp.get("yaw", 0.0)))), Vector3(at[0], at[1], at[2]))
+			add_child(p)
+	var line: Variant = CharacterCatalog.get_value(id, "fishing_line", null)
+	if line is Dictionary and hold_pose:
+		_make_line(line)
 
 	var height := float(CharacterCatalog.get_value("defaults", "height", 1.8))
 	var body := StaticBody3D.new()
@@ -113,6 +167,10 @@ func setup(id: String) -> bool:
 	_plates.name = "Plates"
 	add_child(_plates)
 	_name_label = _label("Name", display_name, height + 0.26, 30, Color(1, 0.85, 0.2))
+	var sub := String(CharacterCatalog.get_value(id, "subtitle", ""))
+	if sub != "":
+		_name_label.position.y += 0.1
+		_label("Subtitle", sub, height + 0.24, 22, Color(0.85, 0.8, 0.6))
 	_hint_label = _label("Hint", "[F] Talk", height + 0.12, 22, Color(0.85, 0.95, 1.0))
 	_hint_label.visible = false
 	_marker = _label("QuestMarker", "!", height + 0.5, 84, Color(1, 0.85, 0.2))
@@ -136,25 +194,130 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if shield:
 		shield.process(delta)
+	if _line:
+		_update_line()
 	var player := Interaction.instance().get_player()
 	if player == null or _visual == null:
 		return
 	var d := Interaction.flat_distance(self, player)
-	var talking := Interaction.instance().current == self
-	var target_yaw := _rest_yaw
-	if d <= FACE_RANGE or talking:
-		if pose != "sit":
-			var local := global_basis.inverse() * (player.global_position - global_position)
-			target_yaw = atan2(-local.x, -local.z)
-		if not _waved:
-			_waved = true
-			_anim.play(&"Wave", 0.25)
-	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
+	_behave(delta, player, d)
 	_hint_label.visible = d <= interact_range and not Interaction.instance().dialogue_active
 	_plate_timer -= delta
 	if _plate_timer <= 0.0:
 		_plate_timer = PLATE_CHECK
 		_plates.visible = _head_in_view(player)
+
+
+## This frame's turning and greeting (Guard3D does its own): faces the player when close or talking (seated, or
+## faces_player=false: only the head turns), waves the first time.
+func _behave(delta: float, player: Node3D, d: float) -> void:
+	var talking := Interaction.instance().current == self
+	var target_yaw := _rest_yaw
+	var close := d <= FACE_RANGE or talking
+	if close:
+		if pose != "sit" and faces_player:
+			var local := global_basis.inverse() * (player.global_position - global_position)
+			target_yaw = atan2(-local.x, -local.z)
+		if not _waved and waves:
+			_waved = true
+			if hold_pose == null or hold_pose.hold in ["none", "rifle_slung", "instrument_slung"]:
+				_anim.play(&"Wave", 0.25)
+	if hold_pose:
+		hold_pose.look_target = player.global_position + Vector3.UP * 1.5 if close and not faces_player else Vector3.INF
+	turn_visual(target_yaw, delta)
+
+
+func turn_visual(target_yaw: float, delta: float) -> void:
+	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
+
+
+## The model's facing (yaw, the node's own frame).
+func visual_yaw() -> float:
+	return _visual.rotation.y if _visual else 0.0
+
+
+func play_once(clip: String, blend := 0.25) -> void:
+	if _anim and _anim.has_animation(clip):
+		_anim.play(clip, blend)
+
+
+## Loops `clip` (no restart if it's already playing) at `speed`.
+func play_loop(clip: String, blend := 0.3, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	if _anim.current_animation != clip:
+		_anim.play(clip, blend)
+	_anim.speed_scale = speed
+
+
+## A prop scene (a GLB) in the gear library's Standard-Issue look (the shared atlas on GEAR_Body).
+static func _load_prop(path: String) -> Node3D:
+	if path == "" or not ResourceLoader.exists(path):
+		push_error("Npc3D: no prop %s" % path)
+		return null
+	var p := (load(path) as PackedScene).instantiate() as Node3D
+	GearCatalog.apply_tier(p, "standard_issue")
+	return p
+
+
+func _make_line(spec: Dictionary) -> void:
+	_line_to_y = float(spec.get("to_y", 0.0))
+	var col: Array = spec.get("color", [0.3, 0.95, 1.0])
+	var c := Color(col[0], col[1], col[2])
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.albedo_color = Color(0.75, 0.85, 0.85, 0.7)
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0018
+	cm.bottom_radius = 0.0018
+	cm.height = 1.0
+	cm.radial_segments = 4
+	cm.rings = 1
+	cm.material = lm
+	_line = MeshInstance3D.new()
+	_line.name = "FishingLine"
+	_line.mesh = cm
+	_line.top_level = true
+	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_line)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = c * 0.4
+	gm.emission_enabled = true
+	gm.emission = c
+	gm.emission_energy_multiplier = 4.0
+	var sm := SphereMesh.new()
+	sm.radius = 0.022
+	sm.height = 0.06
+	sm.radial_segments = 8
+	sm.rings = 4
+	sm.material = gm
+	_lure = MeshInstance3D.new()
+	_lure.name = "Lure"
+	_lure.mesh = sm
+	_lure.top_level = true
+	add_child(_lure)
+	var glow := OmniLight3D.new()
+	glow.light_color = c
+	glow.light_energy = 0.6
+	glow.omni_range = 1.4
+	glow.shadow_enabled = false
+	_lure.add_child(glow)
+
+
+## The line hangs from the rod's tip straight down to the water (a little sway), the lure at its end.
+func _update_line() -> void:
+	var tip := hold_pose.socket_global("Socket_Tip")
+	if tip == Vector3.INF:
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var end := Vector3(tip.x + sin(t * 0.7) * 0.03, _line_to_y, tip.z + cos(t * 0.5) * 0.03)
+	var v := end - tip
+	var length := maxf(v.length(), 0.01)
+	var y := v / length
+	var x := y.cross(Vector3.FORWARD).normalized() if absf(y.dot(Vector3.FORWARD)) < 0.99 else Vector3.RIGHT
+	_line.global_transform = Transform3D(Basis(x, y * length, x.cross(y).normalized()), tip + v * 0.5)
+	_lure.global_position = end + Vector3.UP * (0.02 + sin(t * 1.9) * 0.015)
 
 
 ## Whether the camera sees this NPC's head (no world geometry between them; the NPC's own body and the player's

@@ -599,8 +599,8 @@
 		{
 			"id": "static",
 			"title": "Static",
-			"giver": "Recruit Dax Correia",
-			"description": "Stand where Dax's comm picks up the signal strongest, southwest past the second camp, and see what's really out there.",
+			"giver": "Kassius Vol",
+			"description": "Kassius Vol wants you to stand where the signal is strongest, out at the Sensor Array to the west, and listen to what's really out there.",
 			"prerequisite": "",
 			"level": 3,
 			"xp_kills": 10,
@@ -609,7 +609,7 @@
 				"type": "location",
 				"id": "static_ridge",
 				"label": "Find where the signal is strongest, out at the Sensor Array to the west.",
-				"complete_text": "Return to Dax -- tell him what you heard.",
+				"complete_text": "Return to Kassius Vol -- tell him what you heard.",
 				"story_lines": [
 					"Your comm crackles here, unprompted -- a few bars of music, tinny and warped, gone before you can place the tune.",
 					"Underneath it, just once, something that might be a voice. Or might not be.",
@@ -623,16 +623,18 @@
 			},
 			"dialogue": {
 				"available": [
-					"Hey -- you're headed out to the Reaches, right? Can I ask you something strange?",
-					"My comm's been picking up something at night. Not command traffic. Music, maybe, and something underneath it.",
-					"It's strongest southwest, past the second camp. Would you just... stand out there a minute? Tell me if you catch it too."
+					"You hear it too. Don't shake your head -- your hand went to your ear. Everyone's does, the first week.",
+					"Static, they call it. Static has no rhythm. This keeps time.",
+					"West, where the old Sensor Array still points its dishes at nothing. Stand under them. Let it find you.",
+					"Then come back and tell me the shape of what you heard. Not the words. The shape."
 				],
 				"in_progress": [
-					"Southwest of the second camp. That's where it's loudest. Let me know what you hear."
+					"The Sensor Array, west. Stand still under the dishes. The ground talks to the patient."
 				],
 				"ready": [
-					"You heard it. You actually heard it.",
-					"I don't know what it is. Or who. But I'm not imagining it. Thank you."
+					"...A few bars of music, and something underneath. Yes. Yes.",
+					"It is not singing to us. It is singing to something else. And something else is singing back.",
+					"Keep that in your pocket, friend. One day you'll need to know the tune."
 				]
 			}
 		},

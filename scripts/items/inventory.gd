@@ -2,11 +2,13 @@ class_name Inventory
 extends RefCounted
 ## The player's bags (ported from the 2D player_data.gd inventory): BAG_SIZE slots holding an Item or null; stackable
 ## items merge into existing stacks first. QuestLog owns one (QuestLog.instance().bags) and saves it with the rest of
-## the progress. Gear can't be equipped yet (no equipment slots in 3D); consumables are used with a right-click.
+## the progress. Consumables are used with a right-click. The bags start at BAG_SIZE slots and grow with bag upgrades
+## (Item effect "bag", bought from Trader Sol) up to MAX_SIZE; the size is saved (to_list() is the whole array).
 
 signal changed
 
 const BAG_SIZE := 20
+const MAX_SIZE := 32
 
 var slots: Array = []
 
@@ -86,6 +88,23 @@ func use_item(index: int, player: Node) -> bool:
 				return false
 			player.heal(item.effect_amount)
 			QuestLog.instance().notify.emit("Used %s, restored %.0f HP." % [item.item_name, item.effect_amount], "system")
+		"regen":
+			if player.health >= player.max_health:
+				QuestLog.instance().notify.emit("Already at full health.", "system")
+				return false
+			var ticks := 6
+			for i in ticks:
+				player.get_tree().create_timer(Item.REGEN_TIME / ticks * (i + 1)).timeout.connect(func() -> void:
+					if is_instance_valid(player) and not (player.has_method("is_dead") and player.is_dead()):
+						player.heal(item.effect_amount / ticks))
+			QuestLog.instance().notify.emit("Ate %s: health returns over %.0f seconds." % [item.item_name, Item.REGEN_TIME], "system")
+		"bag":
+			var want := mini(int(item.effect_amount), MAX_SIZE)
+			if slots.size() >= want:
+				QuestLog.instance().notify.emit("Your bags are already that big.", "system")
+				return false
+			slots.resize(want)
+			QuestLog.instance().notify.emit("Your bags now hold %d items." % want, "system")
 		_:
 			return false
 	if item.stack_count > 1:
@@ -101,13 +120,25 @@ func clear() -> void:
 	changed.emit()
 
 
+## How many slots the bags have now.
+func capacity() -> int:
+	return slots.size()
+
+
+## Back to the starting size, empty (a new character / another save).
+func reset_slots() -> void:
+	slots.clear()
+	slots.resize(BAG_SIZE)
+
+
 func to_list() -> Array:
 	return slots.map(func(s: Variant) -> Variant: return (s as Item).to_dict() if s != null else null)
 
 
 func from_list(list: Array) -> void:
-	slots.fill(null)
-	for i in mini(list.size(), BAG_SIZE):
+	slots.clear()
+	slots.resize(clampi(list.size(), BAG_SIZE, MAX_SIZE))
+	for i in mini(list.size(), slots.size()):
 		if list[i] is Dictionary:
 			slots[i] = Item.from_dict(list[i])
 	changed.emit()
