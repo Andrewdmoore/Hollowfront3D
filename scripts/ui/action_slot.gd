@@ -1,6 +1,7 @@
 class_name ActionSlot
 extends Control
-## One action-bar button: dark chamfered well, the ability's colour plate with its initials, a clockwise cooldown
+## One action-bar button: dark chamfered well, the ability's icon (UIIcons; its colour plate with its initials if it has
+## none), a clockwise cooldown
 ## sweep (WoW style) with the seconds left, the keybind top-left and the name along the bottom. Tints: "range" (red,
 ## target out of reach), "resource" (blue, not enough Focus / Rage / Energy), "locked" (grey, level too low); an
 ## amber glow while its buff / DoT runs or it's being cast (pulsing for a toggle that's on: Attack while auto-attacking). As the 2D ability_slot.gd: left-click uses it, drag it to
@@ -58,10 +59,11 @@ func set_ability(a: Ability) -> void:
 	tooltip_text = a.ability_name if a else ""       # non-empty: Godot asks _make_custom_tooltip() for the panel
 	_name.text = a.ability_name if a else ""
 	var initials := ""
-	if a:
+	if a and a.icon_texture == null:
 		for w in a.ability_name.split(" ", false):
 			initials += w.substr(0, 1)
 	_glyph.text = initials.substr(0, 2).to_upper()
+	_name.visible = a != null and a.icon_texture == null      # (the icon says what it is; the tooltip names it)
 	queue_redraw()
 
 
@@ -146,7 +148,9 @@ func _draw() -> void:
 	var outer := _chamfer(r, CHAMFER)
 	draw_colored_polygon(outer, Color(0.025, 0.028, 0.03, 0.95))
 	var inner := _chamfer(r.grow(-3.0), CHAMFER - 1.5)
-	if ability:
+	if ability and ability.icon_texture:
+		draw_texture_rect(ability.icon_texture, r.grow(-2.0), false)
+	elif ability:
 		var top := ability.icon_color.lerp(Color.WHITE, 0.08)
 		var bottom := ability.icon_color.darkened(0.55)
 		var cols := PackedColorArray()

@@ -129,7 +129,7 @@ func _run() -> void:
 	_check(cosh != null and cosh != v.stock[gear_i].item and cosh.item_level == 7 and cosh.weapon_damage > 0.0,
 		"bought a level 7 %s (its own copy, weapon stats %.0f dmg)" % [cosh.item_name if cosh else "?", cosh.weapon_damage if cosh else 0.0])
 
-	# ---- the bag upgrade
+	# ---- a bag: it goes into the first free bag slot (bottom right) and adds its slots
 	v.buy(_index(v, "Patched Satchel"))
 	var sat := -1
 	for i in ql.bags.capacity():
@@ -139,11 +139,27 @@ func _run() -> void:
 	await _frames(3)
 	bags._refresh()
 	var grid: GridContainer = bags.panel.find_child("Grid", true, false)
+	var bag1: GridContainer = bags.panel.find_child("Bag1", true, false)
 	var saved := ql.to_save_dict()
 	var other := Inventory.new()
 	other.from_list(saved.inventory)
-	_check(ql.bags.capacity() == 24 and grid.get_child_count() == 24 and other.capacity() == 24,
-		"the Patched Satchel: bags of %d, the panel shows %d, the save keeps %d" % [ql.bags.capacity(), grid.get_child_count(), other.capacity()])
+	other.bags_from_list(saved.bags_equipped)
+	var legacy := Inventory.new()                  # a save from before the bag slots: a 28-slot backpack
+	var old_list: Array = []
+	old_list.resize(28)
+	legacy.from_list(old_list)
+	legacy.bags_from_list([])
+	_check(ql.bags.capacity() == 24 and ql.bags.bags_equipped[0] != null and ql.bags.bags_equipped[0].item_name == "Patched Satchel"
+			and ql.bags.count_of("Patched Satchel") == 0 and grid.get_child_count() == 20 and bag1 != null and bag1.get_child_count() == 4
+			and other.capacity() == 24 and other.bags_equipped[0] != null and legacy.capacity() == 28 and legacy.bags_equipped[0].item_name == "Hauler's Pack",
+		"the Patched Satchel goes into bag slot 1: bags of %d (backpack %d + bag %d), the save keeps %d, an old 28-slot save gets a %s" % [
+			ql.bags.capacity(), grid.get_child_count(), bag1.get_child_count() if bag1 else 0, other.capacity(),
+			legacy.bags_equipped[0].item_name if legacy.bags_equipped[0] else "-"])
+	ql.bags.unequip_bag(0)
+	_check(ql.bags.capacity() == 20 and ql.bags.count_of("Patched Satchel") == 1 and ql.bags.bags_equipped[0] == null,
+		"an empty bag comes off back into the bags (%d slots)" % ql.bags.capacity())
+	ql.bags.equip_bag(ql.bags.slots.find(ql.bags.slots.filter(func(s: Variant) -> bool: return s != null and s.item_name == "Patched Satchel")[0]))
+	await _frames(2)
 
 	# ---- selling
 	shop.show_tab("sell")

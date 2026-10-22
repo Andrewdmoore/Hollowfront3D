@@ -1,0 +1,506 @@
+extends SceneTree
+## Builds the HUD's 64x64 icons from simple vector symbols (signed distance fields, so every edge is antialiased) in
+## one style: a dark rounded-square frame with a metal rim, a radial glow in the category colour, a bold light
+## symbol with a dark outline and a soft glow. Categories (colour): damage (red), damage_amber (amber: shots, burns,
+## damage buffs), heal (green), control (cyan: slows, freezes, interrupts), utility (blue), spec (purple: the spec
+## routes' abilities, placeholders until the talent port), status (buff / debuff states), ui (micro-menu / bags:
+## gunmetal with an amber symbol).
+##   assets/icons/abilities/<slug>.png   every ability (Ability.from_dict finds it by the ability's name), incl. Attack
+##   assets/icons/status/<slug>.png      Slowed, Rooted, Frozen, Shield, Burning
+##   assets/icons/ui/<slug>.png          the micro-menu and bag slots
+## slug = the name lower-case, non-alphanumerics to "_" (UIIcons.slug). Run: godot --headless --path . -s res://tools/build_icons.gd
+
+const SIZE := 64
+const OUT := "res://assets/icons"
+
+const COLORS := {
+	"damage": Color(0.92, 0.26, 0.18), "damage_amber": Color(1.0, 0.6, 0.16), "heal": Color(0.36, 0.86, 0.42),
+	"control": Color(0.3, 0.82, 0.97), "utility": Color(0.38, 0.56, 1.0), "spec": Color(0.72, 0.42, 0.98),
+	"ui": Color(1.0, 0.68, 0.22),
+}
+
+## name -> [category, symbol, folder]
+const ICONS := {
+	# general + Operator
+	"Attack": ["damage_amber", "crosshair", "abilities"],
+	"Rail Shot": ["damage", "rail", "abilities"],
+	"Holo-Decoy": ["utility", "decoy", "abilities"],
+	"Hotshot": ["damage_amber", "hot_round", "abilities"],
+	"Target Acquired": ["damage_amber", "eye_reticle", "abilities"],
+	"Rimeshot": ["control", "ice_round", "abilities"],
+	# Soldier
+	"Crush": ["damage", "hammer", "abilities"],
+	"Plasma Bash": ["damage_amber", "shield_bash", "abilities"],
+	"Shockwave": ["damage_amber", "shockwave", "abilities"],
+	# Corpsman
+	"Nano Beam": ["heal", "beam_plus", "abilities"],
+	"Triage": ["heal", "cross", "abilities"],
+	"Pulse": ["damage", "burst", "abilities"],
+	"Regen Field": ["heal", "field", "abilities"],
+	"Adrenal Boost": ["utility", "bolt", "abilities"],
+	# spec routes (placeholders until the talent port)
+	"Mending Pulse": ["spec", "shield_plus", "abilities"],
+	"Suture": ["spec", "suture", "abilities"],
+	"Triage Protocol": ["spec", "hex_cross", "abilities"],
+	"Overcharge": ["spec", "ring_bolt", "abilities"],
+	"Wasting": ["spec", "skull", "abilities"],
+	"Parasite": ["spec", "bug", "abilities"],
+	"Outbreak": ["spec", "spores", "abilities"],
+	"Pandemic": ["spec", "chain_spores", "abilities"],
+	"Blight": ["spec", "drop", "abilities"],
+	"Taunt": ["spec", "shout", "abilities"],
+	"Blade Rush": ["spec", "blade", "abilities"],
+	"Frag Grenade": ["spec", "grenade", "abilities"],
+	"Cryo Round": ["spec", "snowflake", "abilities"],
+	# states on the buff / debuff rows
+	"Slowed": ["control", "hourglass", "status"],
+	"Rooted": ["control", "shackle", "status"],
+	"Frozen": ["control", "snowflake", "status"],
+	"Shield": ["utility", "shield", "status"],
+	"Burning": ["damage_amber", "flame", "status"],
+	# micro-menu and bags
+	"Character": ["ui", "person", "ui"],
+	"Spellbook": ["ui", "book", "ui"],
+	"Talents": ["ui", "tree", "ui"],
+	"Quest Log": ["ui", "scroll", "ui"],
+	"Collections": ["ui", "journal", "ui"],
+	"Map": ["ui", "map", "ui"],
+	"Social": ["ui", "people", "ui"],
+	"Settings": ["ui", "gear", "ui"],
+	"Help": ["ui", "question", "ui"],
+	"Backpack": ["ui", "backpack", "ui"],
+	"Bag Slot": ["ui", "bag_empty", "ui"],
+	"Patched Satchel": ["ui", "satchel", "ui"],
+	"Hauler's Pack": ["ui", "backpack", "ui"],
+	"Trader's Frame Pack": ["ui", "frame_pack", "ui"],
+	# the collections journal's cards
+	"Ash Echo": ["control", "datapad", "ui"],
+	"Verse": ["spec", "note", "ui"],
+	"Cache": ["damage_amber", "crate", "ui"],
+	"Discovery": ["heal", "pin", "ui"],
+	"Easter Egg": ["utility", "egg", "ui"],
+}
+
+
+func _initialize() -> void:
+	var n := 0
+	for icon_name: String in ICONS:
+		var spec: Array = ICONS[icon_name]
+		var dir := OUT.path_join(spec[2])
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+		var img := render(spec[0], _symbol(String(spec[1])))
+		img.save_png(dir.path_join(slug(icon_name) + ".png"))
+		n += 1
+	print("[icons] %d icons -> %s" % [n, OUT])
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:                            # a quick contact sheet (review): 10 per row at 2x
+		var cols := 10
+		var sheet := Image.create(cols * 136, ceili(ICONS.size() / float(cols)) * 136, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color(0.2, 0.2, 0.22))
+		var i := 0
+		for icon_name: String in ICONS:
+			var spec: Array = ICONS[icon_name]
+			var im := Image.load_from_file(ProjectSettings.globalize_path(OUT.path_join(spec[2]).path_join(slug(icon_name) + ".png")))
+			im.resize(128, 128, Image.INTERPOLATE_NEAREST)
+			sheet.blend_rect(im, Rect2i(0, 0, 128, 128), Vector2i((i % cols) * 136 + 4, (i / cols) * 136 + 4))
+			i += 1
+		sheet.save_png(args[0])
+	quit()
+
+
+static func slug(s: String) -> String:
+	var out := ""
+	for ch in s.to_lower():
+		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	while out.contains("__"):
+		out = out.replace("__", "_")
+	return out.trim_suffix("_").trim_prefix("_")
+
+
+# ------------------------------------------------------------------ rendering
+## Renders one icon: frame + symbol (ops in unit coordinates, y down).
+static func render(category: String, ops: Array) -> Image:
+	var col: Color = COLORS[category]
+	var ui := category == "ui"
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var px := 1.0 / SIZE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(category) ^ ops.size()
+	for y in SIZE:
+		for x in SIZE:
+			var p := Vector2((x + 0.5) * px, (y + 0.5) * px)
+			# the frame: a rounded square, 2 px metal rim, the well inside
+			var df := _sd_rbox(p, Vector2(0.5, 0.5), Vector2(0.5, 0.5), 0.17)
+			var a_frame := clampf(0.5 - df / px, 0.0, 1.0)
+			if a_frame <= 0.0:
+				continue
+			var di := _sd_rbox(p, Vector2(0.5, 0.5), Vector2(0.5 - 3.0 * px, 0.5 - 3.0 * px), 0.14)
+			var inner := clampf(0.5 - di / px, 0.0, 1.0)
+			var r := p.distance_to(Vector2(0.5, 0.42)) / 0.62
+			var bg: Color
+			if ui:
+				bg = Color(0.13, 0.14, 0.155).lerp(Color(0.05, 0.055, 0.06), clampf(r, 0.0, 1.0))
+			else:
+				bg = (col * 0.55).lerp(col * 0.13, clampf(r, 0.0, 1.0))
+				bg.a = 1.0
+			bg = bg * (0.94 + 0.08 * rng.randf())
+			bg.a = 1.0
+			var rim := Color(0.42, 0.44, 0.46).lerp(Color(0.16, 0.17, 0.18), p.y)
+			var c := rim.lerp(bg, inner)
+			# the symbol: shadow, glow, outline, fill
+			var d := _sdf(p, ops)
+			var shadow := clampf(0.5 - (_sdf(p - Vector2(0, 2.0 * px), ops) - 1.5 * px) / px, 0.0, 1.0) * 0.55 * inner
+			c = c.lerp(Color(0, 0, 0), shadow)
+			var glow := clampf(1.0 - d / (5.0 * px), 0.0, 1.0)
+			c = c.lerp(col.lightened(0.2), glow * glow * 0.45 * inner)
+			var outline := clampf(0.5 - (d - 1.6 * px) / px, 0.0, 1.0)
+			c = c.lerp(Color(0.03, 0.03, 0.035), outline * inner)
+			var fill := clampf(0.5 - d / px, 0.0, 1.0)
+			var top := Color(1.0, 0.97, 0.9) if ui else Color(1, 1, 1).lerp(col, 0.18)
+			var bottom := UIKit.AMBER.darkened(0.15) if ui else col.lightened(0.45)
+			var sym := top.lerp(bottom, clampf((p.y - 0.15) / 0.75, 0.0, 1.0))
+			c = c.lerp(sym, fill * inner)
+			# gloss on the upper half, bevel line under the rim
+			c = c.lerp(Color(1, 1, 1), 0.06 * inner * clampf(1.0 - p.y * 2.2, 0.0, 1.0))
+			c.a = a_frame
+			img.set_pixel(x, y, c)
+	return img
+
+
+## Signed distance of p to the symbol (union of ops; "sub" ops cut holes).
+static func _sdf(p: Vector2, ops: Array) -> float:
+	var d := 1e9
+	for op: Array in ops:
+		var kind: String = op[0]
+		var cut := kind.begins_with("-")
+		var k := kind.trim_prefix("-")
+		var v: float
+		match k:
+			"circle":
+				v = p.distance_to(Vector2(op[1], op[2])) - float(op[3])
+			"ring":
+				v = absf(p.distance_to(Vector2(op[1], op[2])) - float(op[3])) - float(op[4])
+			"seg":
+				v = _sd_seg(p, Vector2(op[1], op[2]), Vector2(op[3], op[4])) - float(op[5])
+			"poly":
+				v = _sd_poly(p, op[1])
+			"box":
+				v = _sd_rbox(p, Vector2(op[1], op[2]), Vector2(op[3], op[4]), float(op[5]) if op.size() > 5 else 0.0)
+			"arc":
+				v = _sd_arc(p, Vector2(op[1], op[2]), float(op[3]), float(op[4]), deg_to_rad(op[5]), deg_to_rad(op[6]))
+			_:
+				continue
+		d = maxf(d, -v) if cut else minf(d, v)
+	return d
+
+
+static func _sd_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+static func _sd_rbox(p: Vector2, c: Vector2, half: Vector2, r: float) -> float:
+	var q := (p - c).abs() - half + Vector2(r, r)
+	return Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - r
+
+
+static func _sd_poly(p: Vector2, v: PackedVector2Array) -> float:
+	var d := (p - v[0]).length_squared()
+	var s := 1.0
+	var j := v.size() - 1
+	for i in v.size():
+		var e := v[j] - v[i]
+		var w := p - v[i]
+		var b := w - e * clampf(w.dot(e) / e.dot(e), 0.0, 1.0)
+		d = minf(d, b.length_squared())
+		var c1 := p.y >= v[i].y
+		var c2 := p.y < v[j].y
+		var c3 := e.x * w.y > e.y * w.x
+		if (c1 and c2 and c3) or (not c1 and not c2 and not c3):
+			s = -s
+		j = i
+	return s * sqrt(d)
+
+
+## A band of half-width w round radius r, from angle a0 to a1 (radians, y down), round ends.
+static func _sd_arc(p: Vector2, c: Vector2, r: float, w: float, a0: float, a1: float) -> float:
+	var q := p - c
+	var ang := atan2(q.y, q.x)
+	var span := wrapf(a1 - a0, 0.0, TAU)
+	var rel := wrapf(ang - a0, 0.0, TAU)
+	if rel <= span:
+		return absf(q.length() - r) - w
+	var e0 := c + Vector2(cos(a0), sin(a0)) * r
+	var e1 := c + Vector2(cos(a0 + span), sin(a0 + span)) * r
+	return minf(p.distance_to(e0), p.distance_to(e1)) - w
+
+
+# ------------------------------------------------------------------ the symbols
+static func _pts(arr: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(0, arr.size(), 2):
+		out.append(Vector2(arr[i], arr[i + 1]))
+	return out
+
+
+## Rotates / scales a point list about a centre.
+static func _xf(pts: PackedVector2Array, ang_deg: float, c := Vector2(0.5, 0.5), s := 1.0, move := Vector2.ZERO) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var a := deg_to_rad(ang_deg)
+	for p in pts:
+		out.append(c + ((p - c) * s).rotated(a) + move)
+	return out
+
+
+static func _star_lines(c: Vector2, r0: float, r1: float, n: int, w: float, phase := 0.0) -> Array:
+	var out: Array = []
+	for i in n:
+		var a := phase + TAU * i / n
+		var d := Vector2(cos(a), sin(a))
+		out.append(["seg", c.x + d.x * r0, c.y + d.y * r0, c.x + d.x * r1, c.y + d.y * r1, w])
+	return out
+
+
+static func _snowflake(c: Vector2, r: float, w: float) -> Array:
+	var out: Array = _star_lines(c, 0.0, r, 6, w, PI / 2.0)
+	for i in 6:
+		var a := PI / 2.0 + TAU * i / 6
+		var d := Vector2(cos(a), sin(a))
+		var m := c + d * r * 0.62
+		for s in [-1.0, 1.0]:
+			var b := d.rotated(s * 0.75)
+			out.append(["seg", m.x, m.y, m.x + b.x * r * 0.3, m.y + b.y * r * 0.3, w * 0.8])
+	return out
+
+
+static func _bullet(c: Vector2, ang: float, l: float, w: float) -> PackedVector2Array:
+	# a round pointing along +x before rotation
+	var pts := _pts([-0.5, -0.5, 0.15, -0.5, 0.5, 0.0, 0.15, 0.5, -0.5, 0.5])
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + Vector2(p.x * l, p.y * w).rotated(deg_to_rad(ang)))
+	return out
+
+
+static func _flame(c: Vector2, s: float) -> PackedVector2Array:
+	var pts := _pts([0.0, 0.5, -0.32, 0.28, -0.36, -0.02, -0.18, -0.26, -0.12, -0.08, 0.0, -0.5, 0.14, -0.2, 0.22, -0.32,
+		0.36, -0.02, 0.32, 0.28])
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + p * s)
+	return out
+
+
+static func _shield(c: Vector2, s: float) -> PackedVector2Array:
+	var pts := _pts([-0.4, -0.42, 0.0, -0.5, 0.4, -0.42, 0.38, 0.05, 0.2, 0.32, 0.0, 0.48, -0.2, 0.32, -0.38, 0.05])
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + p * s)
+	return out
+
+
+static func _bolt(c: Vector2, s: float) -> PackedVector2Array:
+	var pts := _pts([0.08, -0.5, -0.3, 0.06, -0.04, 0.06, -0.12, 0.5, 0.3, -0.1, 0.04, -0.1, 0.16, -0.5])
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + p * s)
+	return out
+
+
+static func _person(c: Vector2, s: float) -> Array:
+	return [["circle", c.x, c.y - 0.16 * s / 0.6, 0.11 * s / 0.6],
+		["poly", _xf(_pts([-0.24, 0.42, -0.2, 0.12, -0.08, 0.04, 0.08, 0.04, 0.2, 0.12, 0.24, 0.42]), 0.0, Vector2.ZERO, s / 0.6, c)]]
+
+
+static func _symbol(id: String) -> Array:
+	var C := Vector2(0.5, 0.5)
+	match id:
+		"crosshair":
+			var o: Array = [["ring", 0.5, 0.5, 0.25, 0.04], ["circle", 0.5, 0.5, 0.05]]
+			o.append_array(_star_lines(C, 0.14, 0.36, 4, 0.035, 0.0))
+			return o
+		"rail":
+			var o: Array = [["poly", _xf(_pts([0.14, 0.47, 0.66, 0.44, 0.66, 0.38, 0.88, 0.5, 0.66, 0.62, 0.66, 0.56, 0.14, 0.53]), -35.0)]]
+			for k in 3:
+				var off := Vector2(-0.05, 0.12 + 0.07 * k).rotated(deg_to_rad(-35.0))
+				o.append(["seg", 0.18 + off.x, 0.6 + off.y, 0.42 + off.x, 0.6 + off.y - 0.17, 0.018])
+			return o
+		"decoy":
+			var o: Array = _person(Vector2(0.4, 0.55), 0.62)
+			o.append(["ring", 0.66, 0.36, 0.085, 0.025])
+			o.append(["arc", 0.66, 0.78, 0.2, 0.025, 200.0, 340.0])
+			for k in 3:
+				o.append(["seg", 0.78, 0.5 + 0.08 * k, 0.88, 0.5 + 0.08 * k, 0.015])
+			return o
+		"hot_round":
+			return [["poly", _xf(_flame(Vector2(0.36, 0.64), 0.56), 220.0, Vector2(0.36, 0.64))], ["-poly", _bullet(Vector2(0.6, 0.4), -40.0, 0.5, 0.3)],
+				["poly", _bullet(Vector2(0.6, 0.4), -40.0, 0.46, 0.22)]]
+		"eye_reticle":
+			var o: Array = [["ring", 0.5, 0.5, 0.3, 0.03]]
+			o.append_array(_star_lines(C, 0.24, 0.4, 4, 0.03, 0.0))
+			o.append(["poly", _pts([0.26, 0.5, 0.38, 0.4, 0.5, 0.37, 0.62, 0.4, 0.74, 0.5, 0.62, 0.6, 0.5, 0.63, 0.38, 0.6])])
+			o.append(["-circle", 0.5, 0.5, 0.075])
+			o.append(["circle", 0.5, 0.5, 0.035])
+			return o
+		"ice_round":
+			var o: Array = [["poly", _bullet(Vector2(0.4, 0.6), -40.0, 0.5, 0.22)]]
+			o.append_array(_snowflake(Vector2(0.7, 0.3), 0.19, 0.026))
+			return o
+		"hammer":
+			return [["poly", _xf(_pts([0.24, 0.2, 0.76, 0.2, 0.76, 0.42, 0.24, 0.42]), 30.0, Vector2(0.5, 0.31))],
+				["seg", 0.47, 0.37, 0.24, 0.8, 0.05], ["seg", 0.62, 0.68, 0.8, 0.62, 0.022], ["seg", 0.6, 0.78, 0.82, 0.8, 0.022]]
+		"shield_bash":
+			var o: Array = [["poly", _shield(Vector2(0.44, 0.52), 0.6)]]
+			o.append(["-poly", _shield(Vector2(0.44, 0.52), 0.36)])
+			o.append_array(_star_lines(Vector2(0.44, 0.5), 0.36, 0.46, 5, 0.03, -1.2))
+			o.append(["circle", 0.44, 0.52, 0.07])
+			return o
+		"shockwave":
+			var o: Array = [["box", 0.5, 0.8, 0.38, 0.03]]
+			for k in 3:
+				o.append(["arc", 0.5, 0.8, 0.14 + 0.11 * k, 0.03, 200.0, 340.0])
+			o.append(["poly", _pts([0.44, 0.78, 0.44, 0.58, 0.5, 0.5, 0.56, 0.58, 0.56, 0.78])])
+			return o
+		"beam_plus":
+			return [["seg", 0.18, 0.82, 0.56, 0.44, 0.045], ["seg", 0.18, 0.82, 0.56, 0.44, 0.01],
+				["box", 0.66, 0.34, 0.2, 0.06, 0.02], ["box", 0.66, 0.34, 0.06, 0.2, 0.02]]
+		"cross":
+			return [["box", 0.5, 0.5, 0.32, 0.12, 0.03], ["box", 0.5, 0.5, 0.12, 0.32, 0.03]]
+		"burst":
+			var o: Array = [["circle", 0.5, 0.5, 0.14], ["ring", 0.5, 0.5, 0.25, 0.025]]
+			o.append_array(_star_lines(C, 0.3, 0.42, 8, 0.03, 0.2))
+			return o
+		"field":
+			return [["ring", 0.5, 0.56, 0.3, 0.03], ["arc", 0.5, 0.56, 0.38, 0.022, 200.0, 290.0], ["arc", 0.5, 0.56, 0.38, 0.022, 20.0, 110.0],
+				["box", 0.5, 0.56, 0.16, 0.055, 0.02], ["box", 0.5, 0.56, 0.055, 0.16, 0.02]]
+		"bolt":
+			return [["poly", _bolt(C, 0.82)]]
+		"shield_plus":
+			return [["poly", _shield(C, 0.74)], ["-box", 0.5, 0.47, 0.17, 0.06], ["-box", 0.5, 0.47, 0.06, 0.17]]
+		"suture":
+			var o: Array = [["seg", 0.2, 0.8, 0.78, 0.22, 0.03], ["ring", 0.8, 0.2, 0.05, 0.018]]
+			for k in 4:
+				var t := 0.22 + 0.16 * k
+				var m := Vector2(0.2, 0.8).lerp(Vector2(0.78, 0.22), t)
+				o.append(["seg", m.x - 0.09, m.y - 0.09, m.x + 0.09, m.y + 0.09, 0.022])
+			return o
+		"hex_cross":
+			var hex := PackedVector2Array()
+			for i in 6:
+				hex.append(C + Vector2(cos(TAU * i / 6.0), sin(TAU * i / 6.0)) * 0.38)
+			return [["poly", hex], ["-poly", _xf(hex, 0.0, C, 0.8)], ["box", 0.5, 0.5, 0.2, 0.07, 0.02], ["box", 0.5, 0.5, 0.07, 0.2, 0.02]]
+		"ring_bolt":
+			return [["ring", 0.5, 0.5, 0.34, 0.035], ["poly", _bolt(C, 0.56)]]
+		"skull":
+			return [["circle", 0.5, 0.44, 0.27], ["box", 0.5, 0.7, 0.14, 0.1, 0.03], ["-circle", 0.4, 0.45, 0.07], ["-circle", 0.6, 0.45, 0.07],
+				["-poly", _pts([0.5, 0.54, 0.46, 0.62, 0.54, 0.62])], ["-box", 0.45, 0.76, 0.012, 0.05], ["-box", 0.55, 0.76, 0.012, 0.05]]
+		"bug":
+			var o: Array = [["circle", 0.5, 0.58, 0.17], ["circle", 0.5, 0.34, 0.1], ["seg", 0.45, 0.26, 0.36, 0.14, 0.018], ["seg", 0.55, 0.26, 0.64, 0.14, 0.018]]
+			for k in 3:
+				var y := 0.48 + 0.1 * k
+				o.append(["seg", 0.36, y, 0.18, y - 0.06 + 0.06 * k, 0.022])
+				o.append(["seg", 0.64, y, 0.82, y - 0.06 + 0.06 * k, 0.022])
+			o.append(["-seg", 0.5, 0.45, 0.5, 0.72, 0.012])
+			return o
+		"spores":
+			var o: Array = [["circle", 0.5, 0.5, 0.14]]
+			for i in 7:
+				var a := TAU * i / 7.0 + 0.3
+				var r := 0.3 if i % 2 == 0 else 0.36
+				o.append(["circle", 0.5 + cos(a) * r, 0.5 + sin(a) * r, 0.055 if i % 2 == 0 else 0.04])
+			return o
+		"chain_spores":
+			return [["seg", 0.26, 0.7, 0.5, 0.3, 0.025], ["seg", 0.5, 0.3, 0.74, 0.7, 0.025], ["seg", 0.26, 0.7, 0.74, 0.7, 0.025],
+				["circle", 0.26, 0.7, 0.12], ["circle", 0.5, 0.3, 0.12], ["circle", 0.74, 0.7, 0.12]]
+		"drop":
+			return [["poly", _pts([0.5, 0.14, 0.62, 0.36, 0.72, 0.52, 0.7, 0.68, 0.6, 0.8, 0.5, 0.83, 0.4, 0.8, 0.3, 0.68, 0.28, 0.52, 0.38, 0.36])],
+				["-circle", 0.43, 0.6, 0.05], ["-circle", 0.57, 0.6, 0.05], ["circle", 0.5, 0.92, 0.035]]
+		"shout":
+			var o: Array = [["box", 0.36, 0.42, 0.06, 0.22, 0.03], ["circle", 0.36, 0.78, 0.065]]
+			for k in 3:
+				o.append(["arc", 0.4, 0.5, 0.18 + 0.1 * k, 0.025, -50.0, 50.0])
+			return o
+		"blade":
+			var o: Array = [["poly", _xf(_pts([0.5, 0.08, 0.57, 0.2, 0.56, 0.66, 0.44, 0.66, 0.43, 0.2]), 40.0, Vector2(0.5, 0.5))],
+				["seg", 0.3, 0.68, 0.48, 0.84, 0.03], ["seg", 0.24, 0.8, 0.32, 0.88, 0.04]]
+			for k in 3:
+				o.append(["seg", 0.12, 0.3 + 0.1 * k, 0.32, 0.3 + 0.1 * k, 0.016])
+			return o
+		"grenade":
+			return [["circle", 0.5, 0.58, 0.25], ["box", 0.5, 0.3, 0.1, 0.06, 0.02], ["seg", 0.58, 0.28, 0.74, 0.44, 0.03], ["ring", 0.4, 0.24, 0.06, 0.018],
+				["-box", 0.5, 0.58, 0.25, 0.012], ["-box", 0.5, 0.58, 0.012, 0.25]]
+		"snowflake":
+			return _snowflake(C, 0.36, 0.035)
+		"hourglass":
+			return [["box", 0.5, 0.18, 0.24, 0.035, 0.01], ["box", 0.5, 0.82, 0.24, 0.035, 0.01],
+				["poly", _pts([0.3, 0.22, 0.7, 0.22, 0.54, 0.5, 0.7, 0.78, 0.3, 0.78, 0.46, 0.5])], ["-poly", _pts([0.38, 0.27, 0.62, 0.27, 0.5, 0.42])],
+				["-poly", _pts([0.5, 0.6, 0.6, 0.73, 0.4, 0.73])]]
+		"shackle":
+			return [["ring", 0.5, 0.36, 0.17, 0.045], ["box", 0.5, 0.64, 0.24, 0.17, 0.04], ["-circle", 0.5, 0.6, 0.05], ["-box", 0.5, 0.7, 0.02, 0.07]]
+		"shield":
+			return [["poly", _shield(C, 0.76)], ["-poly", _shield(C, 0.5)], ["poly", _shield(C, 0.36)]]
+		"flame":
+			return [["poly", _flame(Vector2(0.5, 0.52), 0.76)], ["-poly", _flame(Vector2(0.5, 0.66), 0.34)]]
+		"person":
+			return _person(Vector2(0.5, 0.56), 0.8)
+		"book":
+			return [["box", 0.36, 0.5, 0.16, 0.28, 0.03], ["box", 0.64, 0.5, 0.16, 0.28, 0.03], ["-box", 0.5, 0.5, 0.012, 0.3],
+				["-box", 0.36, 0.4, 0.1, 0.012], ["-box", 0.36, 0.5, 0.1, 0.012], ["-box", 0.64, 0.4, 0.1, 0.012], ["-box", 0.64, 0.5, 0.1, 0.012]]
+		"tree":
+			return [["seg", 0.5, 0.84, 0.5, 0.5, 0.035], ["seg", 0.5, 0.56, 0.28, 0.34, 0.03], ["seg", 0.5, 0.56, 0.72, 0.34, 0.03],
+				["seg", 0.5, 0.5, 0.5, 0.22, 0.03], ["circle", 0.28, 0.32, 0.09], ["circle", 0.72, 0.32, 0.09], ["circle", 0.5, 0.2, 0.09],
+				["box", 0.5, 0.86, 0.16, 0.03]]
+		"scroll":
+			return [["box", 0.5, 0.5, 0.24, 0.3, 0.02], ["circle", 0.26, 0.2, 0.06], ["circle", 0.74, 0.8, 0.06], ["box", 0.5, 0.2, 0.26, 0.06, 0.03],
+				["box", 0.5, 0.8, 0.26, 0.06, 0.03], ["-box", 0.5, 0.44, 0.035, 0.12], ["-circle", 0.5, 0.64, 0.04]]
+		"journal":
+			var star := PackedVector2Array()
+			for i in 10:
+				var r := 0.16 if i % 2 == 0 else 0.07
+				var a := -PI / 2.0 + TAU * i / 10.0
+				star.append(Vector2(0.53, 0.5) + Vector2(cos(a), sin(a)) * r)
+			return [["box", 0.53, 0.5, 0.26, 0.34, 0.03], ["box", 0.24, 0.5, 0.04, 0.34, 0.02], ["-poly", star]]
+		"map":
+			return [["poly", _pts([0.14, 0.26, 0.38, 0.18, 0.62, 0.26, 0.86, 0.18, 0.86, 0.74, 0.62, 0.82, 0.38, 0.74, 0.14, 0.82])],
+				["-seg", 0.38, 0.2, 0.38, 0.74, 0.012], ["-seg", 0.62, 0.28, 0.62, 0.8, 0.012], ["-circle", 0.5, 0.48, 0.05]]
+		"people":
+			var o: Array = _person(Vector2(0.38, 0.6), 0.6)
+			o.append_array(_person(Vector2(0.64, 0.54), 0.6))
+			return o
+		"gear":
+			var o: Array = [["circle", 0.5, 0.5, 0.26]]
+			for i in 8:
+				var a := TAU * i / 8.0
+				o.append(["poly", _xf(_pts([0.45, 0.12, 0.55, 0.12, 0.56, 0.26, 0.44, 0.26]), rad_to_deg(a))])
+			o.append(["-circle", 0.5, 0.5, 0.1])
+			return o
+		"question":
+			return [["arc", 0.5, 0.36, 0.16, 0.05, 160.0, 400.0], ["seg", 0.5, 0.52, 0.5, 0.62, 0.05], ["circle", 0.5, 0.8, 0.055]]
+		"backpack":
+			return [["box", 0.5, 0.56, 0.26, 0.3, 0.08], ["arc", 0.5, 0.28, 0.12, 0.03, 180.0, 360.0], ["-box", 0.5, 0.48, 0.2, 0.012],
+				["box", 0.5, 0.7, 0.14, 0.09, 0.03], ["-box", 0.5, 0.66, 0.1, 0.01]]
+		"bag_empty":
+			return [["box", 0.5, 0.56, 0.26, 0.3, 0.08], ["-box", 0.5, 0.56, 0.21, 0.25, 0.05], ["arc", 0.5, 0.28, 0.12, 0.03, 180.0, 360.0]]
+		"satchel":
+			return [["box", 0.5, 0.6, 0.3, 0.22, 0.06], ["arc", 0.5, 0.42, 0.24, 0.03, 180.0, 360.0], ["poly", _pts([0.22, 0.4, 0.78, 0.4, 0.72, 0.6, 0.28, 0.6])],
+				["-poly", _pts([0.26, 0.44, 0.74, 0.44, 0.69, 0.56, 0.31, 0.56])], ["box", 0.5, 0.58, 0.05, 0.05, 0.01]]
+		"frame_pack":
+			return [["box", 0.5, 0.52, 0.22, 0.32, 0.05], ["seg", 0.24, 0.16, 0.24, 0.9, 0.03], ["seg", 0.76, 0.16, 0.76, 0.9, 0.03],
+				["seg", 0.24, 0.2, 0.76, 0.2, 0.025], ["-box", 0.5, 0.4, 0.16, 0.012], ["-box", 0.5, 0.6, 0.16, 0.012]]
+		"datapad":
+			return [["box", 0.5, 0.5, 0.26, 0.34, 0.05], ["-box", 0.5, 0.44, 0.19, 0.22, 0.02], ["box", 0.5, 0.36, 0.13, 0.025],
+				["box", 0.46, 0.46, 0.09, 0.025], ["box", 0.5, 0.56, 0.13, 0.025], ["circle", 0.5, 0.76, 0.04]]
+		"note":
+			return [["circle", 0.36, 0.72, 0.1], ["circle", 0.68, 0.64, 0.1], ["seg", 0.45, 0.72, 0.45, 0.26, 0.03], ["seg", 0.77, 0.64, 0.77, 0.18, 0.03],
+				["poly", _pts([0.42, 0.22, 0.8, 0.12, 0.8, 0.24, 0.42, 0.34])]]
+		"crate":
+			return [["box", 0.5, 0.56, 0.32, 0.28, 0.03], ["-box", 0.5, 0.56, 0.26, 0.22], ["seg", 0.24, 0.34, 0.76, 0.78, 0.035],
+				["seg", 0.24, 0.78, 0.76, 0.34, 0.035], ["box", 0.5, 0.26, 0.34, 0.05, 0.02]]
+		"pin":
+			return [["circle", 0.5, 0.38, 0.22], ["poly", _pts([0.32, 0.5, 0.68, 0.5, 0.5, 0.88])], ["-circle", 0.5, 0.38, 0.09]]
+		"egg":
+			return [["poly", _pts([0.5, 0.14, 0.62, 0.2, 0.71, 0.34, 0.75, 0.52, 0.72, 0.7, 0.62, 0.82, 0.5, 0.86, 0.38, 0.82, 0.28, 0.7, 0.25, 0.52, 0.29, 0.34, 0.38, 0.2])],
+				["-poly", _pts([0.3, 0.5, 0.38, 0.44, 0.46, 0.52, 0.54, 0.44, 0.62, 0.52, 0.7, 0.44, 0.72, 0.5, 0.62, 0.58, 0.54, 0.5, 0.46, 0.58, 0.38, 0.5, 0.3, 0.56])]]
+	push_error("build_icons: no symbol %s" % id)
+	return [["circle", 0.5, 0.5, 0.2]]

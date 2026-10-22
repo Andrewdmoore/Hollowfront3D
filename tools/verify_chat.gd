@@ -11,7 +11,8 @@ extends SceneTree
 ##    to the floor (the cantina patrons' SitPoseModifier), /cheer throws the hands over the head, /dance dances (a
 ##    "social" library clip when baked, else EmotePoseModifier; /dance 2 picks one), /clear, /help, an unknown command
 ##  - moving cancels an emote; while the input is open the movement keys type instead of moving
-##  - the box: bottom left just above the XP bar, small type, about 6 history lines; Enter opens the input, Enter
+##  - the box: in the bottom left corner, left of the action bar (the XP bar is under the action bar), small type, about
+##    6 history lines; Enter opens the input, Enter
 ##    sends, Esc cancels; tabs filter the history by channel; idle it fades out and a new message brings it back; the
 ##    resize clamps to MIN_SIZE..MAX_SIZE with the bottom left fixed
 
@@ -233,14 +234,14 @@ func _layout() -> void:
 	var hud := _box.get_parent()
 	while hud and not hud is CanvasLayer:
 		hud = hud.get_parent()
-	var xp := hud.get("_xp_bar") as Control if hud else null
+	var bar := hud.find_child("AbilityBar", true, false) as Control if hud else null
 	var r := _box.get_global_rect()
-	var xr := xp.get_global_rect() if xp else Rect2()
+	var br := bar.get_global_rect() if bar else Rect2()
 	var vp := _box.get_viewport_rect().size
 	var lines := _box.visible_lines()
-	_check(xp != null and r.position.x <= 24.0 and r.end.y <= xr.position.y and xr.position.y - r.end.y < 16.0
+	_check(bar != null and r.position.x <= 24.0 and r.end.y <= vp.y and vp.y - r.end.y < 16.0 and r.end.x < br.position.x
 		and r.position.x + r.size.x < vp.x * 0.4 and ChatBox.FONT <= 16 and lines >= 5 and lines <= 7,
-		"bottom left just above the XP bar (box %s, XP bar top %.0f), small type (%d px), %d history lines" % [r, xr.position.y, ChatBox.FONT, lines])
+		"bottom left corner, left of the action bar (box %s, bar from x %.0f), small type (%d px), %d history lines" % [r, br.position.x, ChatBox.FONT, lines])
 
 
 func _tabs_fade_resize() -> void:

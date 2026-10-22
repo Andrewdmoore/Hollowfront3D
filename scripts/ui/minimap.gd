@@ -4,7 +4,7 @@ extends CanvasLayer
 ## centred on the player, with the player arrow (camera heading), enemy and NPC blips in range, point-of-interest
 ## diamonds and quest objective markers -- the last two clamp to the edge as direction pointers when out of range,
 ## as 2D's static markers did. The zone / location name sits on a plate underneath, in a chunky
-## beveled bezel with small map / quest log / character buttons down its left side.
+## beveled bezel (the windows' buttons are on the micro-menu, bottom right: MicroMenu).
 
 const SIZE := 240.0                ## panel is SIZE x SIZE pixels (2D: 160)
 const MARGIN := 24.0
@@ -91,36 +91,6 @@ func _ready() -> void:
 	_location.clip_text = true
 	plate.add_child(_location)
 
-	# small buttons down the bezel's left side: map, quest log, character, settings
-	var y := MARGIN + 14.0
-	for b in [["MAP", "toggle_map", "Zone map (M)"], ["LOG", "toggle_quest_log", "Quest log (L)"],
-			["CHR", "toggle_character", "Character (C)"], ["SET", "toggle_settings", "Settings (O)"]]:
-		var btn := Button.new()
-		btn.name = "Btn" + b[0]
-		btn.text = b[0]
-		btn.tooltip_text = b[2]
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_override("font", UIKit.font("mono"))
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.anchor_left = 1.0
-		btn.anchor_right = 1.0
-		btn.offset_right = -SIZE - MARGIN - BEZEL * 2.0 - 6.0
-		btn.offset_left = btn.offset_right - 48.0
-		btn.offset_top = y
-		btn.offset_bottom = y + 30.0
-		var action: String = b[1]
-		btn.pressed.connect(func() -> void: _send_action(action))
-		root.add_child(btn)
-		y += 36.0
-
-
-## Fires an input action as if its key was pressed, so the button and the key share one code path.
-func _send_action(action: String) -> void:
-	for pressed in [true, false]:
-		var ev := InputEventAction.new()
-		ev.action = action
-		ev.pressed = pressed
-		Input.parse_input_event(ev)
 
 
 func _process(delta: float) -> void:

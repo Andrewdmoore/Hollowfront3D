@@ -1,16 +1,16 @@
 class_name Spellbook
 extends CanvasLayer
-## The spellbook (ported from the 2D spellbook.gd / spellbook_slot.gd), toggled with P ("toggle_spellbook"; Esc
-## closes): every ability of the player's class, sorted by unlock level, one tab per spec route (abilities with a
+## The spellbook (ported from the 2D spellbook.gd / spellbook_slot.gd), toggled with P ("toggle_spellbook"; the
+## micro-menu; Esc closes), in the shared window frame (UIWindow): every ability of the player's class, sorted by unlock level, one tab per spec route (abilities with a
 ## spec_id; "General" for the rest, so a class's routes get their own tabs once they exist in the data). Each entry:
-## icon, name, cost / cast / range / cooldown line, and either the level it unlocks at (dimmed, can't be dragged) or
+## icon (UIIcons), name, cost / cast / range / cooldown line, and either the level it unlocks at (dimmed, can't be dragged) or
 ## "drag to your bar". Drag an unlocked entry onto an action-bar slot to place it there. Hover for the tooltip.
 
 const W := 560.0
 const H := 640.0
 
 var panel: Control
-var _title: Label
+var _window: UIWindow
 var _tabs: HBoxContainer
 var _list: VBoxContainer
 var _tab := ""
@@ -47,21 +47,12 @@ func _ready() -> void:
 	panel.offset_bottom = H * 0.5
 	panel.visible = false
 	add_child(panel)
-	UIKit.decorate(panel, UIKit.CYAN)
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 20)
-	panel.add_child(m)
+	var content := UIWindow.frame(panel, "spellbook", "SPELLBOOK", "P", UIKit.CYAN, close)
+	_window = UIWindow.of(panel)
 	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vb.add_theme_constant_override("separation", 8)
-	m.add_child(vb)
-	var header := HBoxContainer.new()
-	vb.add_child(header)
-	_title = UIKit.label("SPELLBOOK", 26, UIKit.CYAN, "head_bold")
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_title)
-	header.add_child(UIKit.label("[P]", 16, UIKit.TEXT_DIM, "mono"))
+	content.add_child(vb)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 6)
 	vb.add_child(_tabs)
@@ -105,12 +96,6 @@ func entry(ability_name: String) -> SpellEntry:
 	return null
 
 
-func _input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_spellbook") and not Interaction.instance().dialogue_active:
 		toggle()
@@ -123,7 +108,7 @@ func _refresh() -> void:
 		return
 	var known: Array[Ability] = _player.abilities.known
 	var level: int = _player.stats.level
-	_title.text = "SPELLBOOK  ·  %s" % String(_player.stats.class_data.get("display_name", "")).to_upper()
+	_window.set_title("SPELLBOOK  ·  %s" % String(_player.stats.class_data.get("display_name", "")).to_upper())
 	# tabs: General + one per spec route that has abilities
 	var tab_ids: Array[String] = [""]
 	for a in known:
@@ -135,11 +120,8 @@ func _refresh() -> void:
 		c.queue_free()
 	var routes: Dictionary = _player.stats.class_data.get("routes", {})
 	for id in tab_ids:
-		var b := Button.new()
-		b.text = "GENERAL" if id == "" else String(routes.get(id, {}).get("display_name", id.capitalize())).to_upper()
-		b.toggle_mode = true
+		var b := UIKit.tab_button("GENERAL" if id == "" else String(routes.get(id, {}).get("display_name", id.capitalize())).to_upper())
 		b.button_pressed = id == _tab
-		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func() -> void:
 			_tab = id
 			_refresh())

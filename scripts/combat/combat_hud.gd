@@ -7,19 +7,24 @@ extends CanvasLayer
 ##              gold / silver corner trim for bosses / elites; under it the target's cast bar while it casts (red
 ##              "INTERRUPTED" when stopped), then the debuffs you put on it (DoTs, slow / root / freeze), or on a friendly
 ##              target your HoTs and its shield
-##   bottom     the cast bar (ability colour; "Interrupted" in red), under it the auto-attack swing timer (while
+##   bottom     (WoW's bottom bar) the action bar in the centre with the XP bar under it, the micro-menu (MicroMenu:
+##              Character .. Help) to its right and the bag slots (BagBar: backpack + 3 bags) at the far right;
+##              above the action bar the cast bar (ability colour; "Interrupted" in red), under it the auto-attack swing timer (while
 ##              auto-attack is on; GameSettings show_swing_timer, on by default; dimmed while a cast pauses it), the
 ##              9-slot action bar (the Attack slot glows and pulses while auto-attack is on) in a metal frame (keybinds,
 ##              cooldown + GCD sweeps, out-of-range / no-resource tints, a glow while its buff / DoT runs; click to use,
-##              drag to rearrange, drop spellbook abilities on it, drag off to clear), and below it the full-width XP bar
-##              (20 segments; hover for "Level X — current/needed (percent)")
+##              drag to rearrange, drop spellbook abilities on it, drag off to clear; icons from UIIcons), and below it
+##              the XP bar (20 segments; hover for "Level X — current/needed (percent)")
 ##   bottom left  the chat box (ChatBox) just above the XP bar: say / emotes, system, the combat log (the ability
 ##              warnings -- "Out of range"... --, hits, kills and XP) and loot
-## plus a small crosshair while the mouse is captured and the settings window (SettingsPanel, O).
+## plus a small crosshair while the mouse is captured, the settings window (SettingsPanel, O) and the Talents (N),
+## Social (Y) and Help (H) windows (SimpleWindow).
 
 const SLOT := 64.0
 const SLOT_GAP := 6.0
-const XP_HEIGHT := 16.0
+const XP_HEIGHT := 14.0
+## gap under the XP bar, and between the XP bar and the action bar
+const BOTTOM_GAP := 6.0
 const FRAME_SIZE := Vector2(440, 112)
 const CAST_W := 380.0
 const SWING_W := 240.0
@@ -60,9 +65,11 @@ var _buff_row: HBoxContainer
 var _debuff_row: HBoxContainer
 
 
-## A buff / debuff icon: chamfered plate in the ability colour with its initials, seconds left below; tooltip.
+## A buff / debuff icon: the ability's (or the state's) icon -- UIIcons; a chamfered plate in the ability colour with its
+## initials if there is none --, seconds left below; tooltip.
 class AuraIcon extends Control:
 	var color := Color.WHITE
+	var texture: Texture2D
 	var _glyph: Label
 	var _time: Label
 
@@ -82,14 +89,22 @@ class AuraIcon extends Control:
 		if c != color:
 			color = c
 			queue_redraw()
+		var tex := UIIcons.aura(aura_name)
+		if tex != texture:
+			texture = tex
+			queue_redraw()
 		var initials := ""
-		for w in aura_name.replace("-", " ").split(" ", false):
-			initials += w.substr(0, 1)
+		if texture == null:
+			for w in aura_name.replace("-", " ").split(" ", false):
+				initials += w.substr(0, 1)
 		_glyph.text = initials.substr(0, 2).to_upper()
 		_time.text = "%d" % ceili(seconds) if seconds < 60.0 else "%dm" % ceili(seconds / 60.0)
 		tooltip_text = tip
 
 	func _draw() -> void:
+		if texture:
+			draw_texture_rect(texture, Rect2(0, 0, AURA, AURA), false)
+			return
 		var c := 5.0
 		var pts := PackedVector2Array([Vector2(c, 0), Vector2(AURA - c, 0), Vector2(AURA, c), Vector2(AURA, AURA - c),
 				Vector2(AURA - c, AURA), Vector2(c, AURA), Vector2(0, AURA - c), Vector2(0, c)])
@@ -196,8 +211,8 @@ func _ready() -> void:
 	ab.anchor_bottom = 1.0
 	ab.offset_left = -bar_w * 0.5
 	ab.offset_right = bar_w * 0.5
-	ab.offset_top = -bar_h - XP_HEIGHT - 8.0
-	ab.offset_bottom = -XP_HEIGHT - 8.0
+	ab.offset_top = -bar_h - XP_HEIGHT - BOTTOM_GAP * 2.0
+	ab.offset_bottom = -XP_HEIGHT - BOTTOM_GAP * 2.0
 	root.add_child(ab)
 	UIKit.decorate(ab, UIKit.AMBER).chamfer = 12.0
 	for i in count:
@@ -211,12 +226,38 @@ func _ready() -> void:
 		_slots.append(s)
 	_xp_bar = XpBar.new()
 	_xp_bar.name = "XpBar"
-	_xp_bar.anchor_left = 0.0
-	_xp_bar.anchor_right = 1.0
+	_xp_bar.anchor_left = 0.5
+	_xp_bar.anchor_right = 0.5
 	_xp_bar.anchor_top = 1.0
 	_xp_bar.anchor_bottom = 1.0
-	_xp_bar.offset_top = -XP_HEIGHT
+	_xp_bar.offset_left = -bar_w * 0.5
+	_xp_bar.offset_right = bar_w * 0.5
+	_xp_bar.offset_top = -XP_HEIGHT - BOTTOM_GAP
+	_xp_bar.offset_bottom = -BOTTOM_GAP
 	root.add_child(_xp_bar)
+	# micro-menu right of the action bar, the bag slots at the far right (both centred on the action bar's height)
+	var micro := MicroMenu.new()
+	micro.name = "MicroMenu"
+	micro.anchor_left = 0.5
+	micro.anchor_right = 0.5
+	micro.anchor_top = 1.0
+	micro.anchor_bottom = 1.0
+	micro.offset_left = bar_w * 0.5 + 18.0
+	micro.offset_right = micro.offset_left + MicroMenu.width()
+	micro.offset_top = ab.offset_top + (bar_h - MicroMenu.BUTTON) * 0.5
+	micro.offset_bottom = micro.offset_top + MicroMenu.BUTTON
+	root.add_child(micro)
+	var bag_bar := BagBar.new()
+	bag_bar.name = "BagBar"
+	bag_bar.anchor_left = 1.0
+	bag_bar.anchor_right = 1.0
+	bag_bar.anchor_top = 1.0
+	bag_bar.anchor_bottom = 1.0
+	bag_bar.offset_right = -18.0
+	bag_bar.offset_left = bag_bar.offset_right - BagBar.width()
+	bag_bar.offset_top = ab.offset_top + (bar_h - BagBar.SLOT) * 0.5
+	bag_bar.offset_bottom = bag_bar.offset_top + BagBar.SLOT
+	root.add_child(bag_bar)
 
 	# ---- cast bar (above the action bar)
 	_cast = Control.new()
@@ -228,8 +269,8 @@ func _ready() -> void:
 	_cast.anchor_bottom = 1.0
 	_cast.offset_left = -CAST_W * 0.5
 	_cast.offset_right = CAST_W * 0.5
-	_cast.offset_top = -bar_h - XP_HEIGHT - 8.0 - 58.0
-	_cast.offset_bottom = -bar_h - XP_HEIGHT - 8.0 - 18.0
+	_cast.offset_top = ab.offset_top - 58.0
+	_cast.offset_bottom = ab.offset_top - 18.0
 	root.add_child(_cast)
 	var cf := UIKit.decorate(_cast, UIKit.AMBER, false)
 	cf.chamfer = 6.0
@@ -257,6 +298,21 @@ func _ready() -> void:
 	_swing.add_child(_swing_bar)
 	_swing.visible = false
 	add_child(SettingsPanel.new())
+	add_child(SimpleWindow.make("talents", "TALENTS", "N", "toggle_talents", UIKit.AMBER, Vector2(620, 420), [
+		["Spec routes", UIKit.AMBER, 22, true],
+		["Each class splits into two routes (the Soldier's Vanguard and Starblade, the Corpsman's Biosmith and Plaguebringer, the Operator's Marksman and Suppressor), each with its own abilities and talents.", UIKit.TEXT, 17],
+		["The talent trees come with the talent port. Their abilities already have their icons (purple) and will show up in the spellbook under their route's tab.", UIKit.TEXT_DIM, 16]]))
+	add_child(SimpleWindow.make("social", "SOCIAL / PARTY", "Y", "toggle_social", UIKit.CYAN, Vector2(560, 360), [
+		["Party", UIKit.CYAN, 22, true],
+		["Not in a party.", UIKit.TEXT, 17],
+		["Friends, party invites and the party frames come with multiplayer.", UIKit.TEXT_DIM, 16]]))
+	var help: Array = [["Keybinds", UIKit.AMBER, 22, true]]
+	for row in [["W A S D", "move (Shift: walk)"], ["Right / left mouse", "turn the camera; click to target, right-click to attack / talk"],
+			["1 - 9", "action bar"], ["Tab", "next target"], ["F", "interact"], ["Esc", "close the newest window, then clear the target"],
+			["C", "character"], ["P", "spellbook"], ["N", "talents"], ["L", "quest log"], ["J", "collections"], ["M", "map"],
+			["B", "bags"], ["Y", "social / party"], ["O", "settings"], ["H", "help"]]:
+		help.append(["%-20s %s" % [row[0], row[1]], UIKit.TEXT, 17])
+	add_child(SimpleWindow.make("help", "HELP", "H", "toggle_help", UIKit.CYAN, Vector2(640, 640), help))
 
 	# ---- chat (bottom left, over the XP bar) + crosshair
 	chat_box = ChatBox.new()
@@ -267,7 +323,7 @@ func _ready() -> void:
 	chat_box.anchor_bottom = 1.0
 	chat_box.offset_left = 16.0
 	chat_box.offset_right = 16.0 + chat_size.x
-	chat_box.offset_bottom = -XP_HEIGHT - 8.0
+	chat_box.offset_bottom = -BOTTOM_GAP
 	chat_box.offset_top = chat_box.offset_bottom - chat_size.y
 	_crosshair = Control.new()
 	_crosshair.anchor_left = 0.5

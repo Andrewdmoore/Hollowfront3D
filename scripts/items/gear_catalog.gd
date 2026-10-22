@@ -137,6 +137,8 @@ static func tier_name(tier_id: String) -> String:
 ## and rarity: the model -- or, for clothing, the garment as worn -- on a dark rounded square tinted by the rarity), or
 ## null for an item without one.
 static func icon(it: Item) -> Texture2D:
+	if it and it.effect_type == "bag":
+		return UIIcons.ui(it.item_name)             # (the bags: tools/build_icons.gd)
 	if it == null or not has(it.gear_id):
 		return null
 	var path := "%s/%s_%s.png" % [ICON_DIR, it.gear_id, tier_for_rarity(it.rarity)]

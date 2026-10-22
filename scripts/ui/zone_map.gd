@@ -1,6 +1,7 @@
 class_name ZoneMap
 extends CanvasLayer
-## Full zone map, toggled with M ("toggle_map"; Esc closes): the whole Ashen Reaches map image with the station and
+## The zone map, toggled with M ("toggle_map"; the micro-menu's Map button; Esc closes), in the shared window frame
+## (UIWindow): the whole Ashen Reaches map image with the station and
 ## every location the player has discovered named (DiscoveryTrigger3D; the rest stay unmarked until found), drone camps with their level, the player arrow and tracked quest objectives
 ## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend.
 
@@ -18,20 +19,18 @@ func _ready() -> void:
 	_tex = MapMarkers.map_texture()
 	panel = Control.new()
 	panel.name = "Panel"
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.theme = load("res://assets/ui/ui_theme.tres")
+	panel.size = Vector2(MAX_SIZE + 2.0 * UIWindow.PAD + 60.0, MAX_SIZE + UIWindow.HEADER + 110.0)
+	panel.position = ((Vector2(1920, 1080) - panel.size) * 0.5).floor()
 	panel.visible = false
 	add_child(panel)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(dim)
+	var content := UIWindow.frame(panel, "map", MapMarkers.ZONE_NAME.to_upper() + "  ·  MAP", "M", UIKit.CYAN, close)
 	_view = Control.new()
 	_view.name = "MapView"
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_draw_view)
-	panel.add_child(_view)
+	content.add_child(_view)
 
 
 func is_open() -> bool:
@@ -49,12 +48,6 @@ func close() -> void:
 	panel.visible = false
 
 
-func _input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_map") and not Interaction.instance().dialogue_active:
 		toggle()
@@ -69,8 +62,8 @@ func _process(_delta: float) -> void:
 ## Screen rect the map image occupies.
 func map_rect() -> Rect2:
 	var vs := _view.size
-	var s := minf(MAX_SIZE, vs.y - 160.0)
-	return Rect2(Vector2((vs.x - s) * 0.5, (vs.y - s) * 0.5 + 20.0), Vector2(s, s))
+	var s := minf(MAX_SIZE, minf(vs.y - 60.0, vs.x - 40.0))
+	return Rect2(Vector2((vs.x - s) * 0.5, 16.0), Vector2(s, s))
 
 
 func world_to_screen(p: Vector3) -> Vector2:
@@ -86,7 +79,6 @@ func _draw_view() -> void:
 		_view.draw_texture_rect(_tex, r, false, Color(0.85, 0.85, 0.85))
 	else:
 		_view.draw_rect(r, Color(0.3, 0.27, 0.22))
-	_text(font, Vector2(r.position.x, r.position.y - 34.0), MapMarkers.ZONE_NAME.to_upper(), 30, COL_TITLE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(font, r.position + Vector2(r.size.x * 0.5 - 6.0, 22.0), "N", 18, COL_TEXT)
 
 	# drone camps

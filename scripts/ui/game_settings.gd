@@ -5,10 +5,13 @@ extends RefCounted
 ## Options (key: default):
 ##   show_swing_timer: true    the auto-attack swing timer bar under the cast bar (CombatHud)
 ##   chat_size: (440, 190)     the chat box's size (ChatBox; its resize grip)
+##   music_volume: 0.8         0..1, the "Music" audio bus (Kassius' song: KassiusMusic)
+##   window:<id>               where a window was dragged to (UIWindow)
 
 signal changed(key: String, value: Variant)
 
-const DEFAULTS := {"show_swing_timer": true, "chat_size": Vector2(440, 190)}
+const DEFAULTS := {"show_swing_timer": true, "chat_size": Vector2(440, 190), "music_volume": 0.8}
+const MUSIC_BUS := "Music"
 
 ## Where it's stored; verify scripts point it at a scratch file.
 static var path := "user://settings.cfg"
@@ -25,7 +28,9 @@ static func instance() -> GameSettings:
 
 
 func get_value(key: String) -> Variant:
-	return _cfg.get_value("ui", key, DEFAULTS.get(key))
+	if not _cfg.has_section_key("ui", key):
+		return DEFAULTS.get(key)
+	return _cfg.get_value("ui", key)
 
 
 func get_bool(key: String) -> bool:
@@ -37,4 +42,20 @@ func set_value(key: String, value: Variant) -> void:
 		return
 	_cfg.set_value("ui", key, value)
 	_cfg.save(path)
+	if key == "music_volume":
+		apply_music_volume()
 	changed.emit(key, value)
+
+
+## The "Music" bus (made on first use, under Master) at the music_volume setting. Returns its index.
+static func apply_music_volume() -> int:
+	var i := AudioServer.get_bus_index(MUSIC_BUS)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, MUSIC_BUS)
+		AudioServer.set_bus_send(i, &"Master")
+	var v := clampf(float(instance().get_value("music_volume")), 0.0, 1.0)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(i, v <= 0.001)
+	return i

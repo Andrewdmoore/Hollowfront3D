@@ -2,15 +2,21 @@ class_name Inventory
 extends RefCounted
 ## The player's bags (ported from the 2D player_data.gd inventory): BAG_SIZE slots holding an Item or null; stackable
 ## items merge into existing stacks first. QuestLog owns one (QuestLog.instance().bags) and saves it with the rest of
-## the progress. Consumables are used with a right-click. The bags start at BAG_SIZE slots and grow with bag upgrades
-## (Item effect "bag", bought from Trader Sol) up to MAX_SIZE; the size is saved (to_list() is the whole array).
+## the progress. Consumables are used with a right-click. The backpack has BAG_SIZE slots; the three bag slots (WoW's,
+## bottom right of the HUD) take bags (Item effect "bag", bought from Trader Sol: effect_amount = the slots it adds).
+## `slots` is one flat array: the backpack's, then each equipped bag's in bag-slot order (bag_range()). Equipping a bag
+## (right-click it, or drop it on a bag slot) adds its slots; a bag only comes off empty. Saved: to_list() (every slot)
+## and bags_to_list(); saves from before the bag slots (a bigger backpack) get the bag that makes up the difference.
 
 signal changed
 
 const BAG_SIZE := 20
-const MAX_SIZE := 32
+const BAG_SLOTS := 3
+const MAX_SIZE := BAG_SIZE + BAG_SLOTS * 12
 
 var slots: Array = []
+## The equipped bags (Item or null), bag slots 1..3.
+var bags_equipped: Array = [null, null, null]
 
 
 func _init() -> void:
@@ -99,12 +105,7 @@ func use_item(index: int, player: Node) -> bool:
 						player.heal(item.effect_amount / ticks))
 			QuestLog.instance().notify.emit("Ate %s: health returns over %.0f seconds." % [item.item_name, Item.REGEN_TIME], "system")
 		"bag":
-			var want := mini(int(item.effect_amount), MAX_SIZE)
-			if slots.size() >= want:
-				QuestLog.instance().notify.emit("Your bags are already that big.", "system")
-				return false
-			slots.resize(want)
-			QuestLog.instance().notify.emit("Your bags now hold %d items." % want, "system")
+			return equip_bag(index)
 		_:
 			return false
 	if item.stack_count > 1:
@@ -129,6 +130,110 @@ func capacity() -> int:
 func reset_slots() -> void:
 	slots.clear()
 	slots.resize(BAG_SIZE)
+	bags_equipped = [null, null, null]
+
+
+## How many slots a bag item adds.
+static func bag_size(item: Item) -> int:
+	return int(item.effect_amount) if item and item.effect_type == "bag" else 0
+
+
+## [first index, count] of bag slot k's slots in `slots` (k 0..2; count 0 when the slot is empty).
+func bag_range(k: int) -> Vector2i:
+	var start := BAG_SIZE
+	for i in k:
+		start += bag_size(bags_equipped[i])
+	return Vector2i(start, bag_size(bags_equipped[k]))
+
+
+## Which bag (-1 = the backpack, 0..2 = a bag slot) slot `index` belongs to.
+func bag_of(index: int) -> int:
+	for k in BAG_SLOTS:
+		var r := bag_range(k)
+		if index >= r.x and index < r.x + r.y:
+			return k
+	return -1
+
+
+## Puts the bag item at bag index `index` in bag slot `k` (-1: the first free one); its slots open at once.
+func equip_bag(index: int, k := -1) -> bool:
+	var item := get_item(index)
+	if bag_size(item) <= 0:
+		return false
+	if k < 0:
+		k = bags_equipped.find(null)
+	if k < 0 or k >= BAG_SLOTS or bags_equipped[k] != null:
+		QuestLog.instance().notify.emit("No free bag slot." if k < 0 else "That bag slot is taken.", "system")
+		return false
+	var bag := item
+	if item.stack_count > 1:
+		item.stack_count -= 1
+		bag = Item.from_dict(item.to_dict())
+		bag.stack_count = 1
+	else:
+		slots[index] = null
+	var start := bag_range(k).x
+	bags_equipped[k] = bag
+	for i in bag_size(bag):
+		slots.insert(start, null)
+	QuestLog.instance().notify.emit("%s equipped: your bags hold %d items." % [bag.item_name, slots.size()], "system")
+	changed.emit()
+	return true
+
+
+## Takes the bag out of bag slot k into the bags (it must be empty, and there must be a free slot for it elsewhere).
+func unequip_bag(k: int) -> bool:
+	var bag: Item = bags_equipped[k]
+	if bag == null:
+		return false
+	var r := bag_range(k)
+	for i in range(r.x, r.x + r.y):
+		if slots[i] != null:
+			QuestLog.instance().notify.emit("Empty the %s first." % bag.item_name, "system")
+			return false
+	var free := -1
+	for i in slots.size():
+		if slots[i] == null and (i < r.x or i >= r.x + r.y):
+			free = i
+			break
+	if free < 0:
+		QuestLog.instance().notify.emit("Your bags are full.", "system")
+		return false
+	for i in r.y:
+		slots.remove_at(r.x)
+	if free > r.x:
+		free -= r.y
+	slots[free] = bag
+	bags_equipped[k] = null
+	changed.emit()
+	return true
+
+
+func bags_to_list() -> Array:
+	return bags_equipped.map(func(b: Variant) -> Variant: return (b as Item).to_dict() if b != null else null)
+
+
+## Restores the bag slots (after from_list()). A save from before them -- a backpack grown past BAG_SIZE, no bags --
+## gets the bags that make up the difference (Item.CONSUMABLES' bags: 12 / 8 / 4 slots).
+func bags_from_list(list: Array) -> void:
+	bags_equipped = [null, null, null]
+	for k in mini(list.size(), BAG_SLOTS):
+		if list[k] is Dictionary:
+			bags_equipped[k] = Item.from_dict(list[k])
+	if list.is_empty():
+		var extra := slots.size() - BAG_SIZE
+		var k := 0
+		for id in ["frame_pack", "haulers_pack", "patched_satchel"]:
+			var n := bag_size(Item.create_consumable(id))
+			while extra >= n and n > 0 and k < BAG_SLOTS:
+				bags_equipped[k] = Item.create_consumable(id)
+				extra -= n
+				k += 1
+	var want := BAG_SIZE
+	for b in bags_equipped:
+		want += bag_size(b)
+	slots.resize(want)
+	changed.emit()
 
 
 func to_list() -> Array:

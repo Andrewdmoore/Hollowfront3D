@@ -162,7 +162,8 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 		lines.append(["Restores %.0f HP over %.0f s" % [it.effect_amount, Item.REGEN_TIME], UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])
 	elif it.is_consumable() and it.effect_type == "bag":
-		lines.append(["Right-click to use", UIKit.TEXT_DIM])
+		lines.append(["Bag  ·  %d slots" % int(it.effect_amount), UIKit.TEXT])
+		lines.append(["Right-click to equip in a free bag slot", UIKit.TEXT_DIM])
 	if it.description != "":
 		var dl := it.description
 		lines.append([dl, UIKit.AMBER_DIM.lightened(0.3)])

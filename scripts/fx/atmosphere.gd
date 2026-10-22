@@ -20,6 +20,7 @@ extends Node3D
 ##  7. Dusk (and a little at dawn): thicker fog and more ash, driven by DayNightCycle.time_of_day.
 ##  8. The Last Light cantina: a faint volumetric haze under the dome (lit by the bar's own lamps), the hub's slow vent
 ##     fan, and old screens that stutter now and then.
+##     Kassius' song plays from the band corner while he performs at night (KassiusMusic; when its file is there).
 ##  9. The Underdeep cave (Perimeter's Edge): one interior area (Interior_Cave, a box per rock shell) counts as indoors
 ##     (no ash, no wind), the sky light fades (DayNightCycle.ambient_scale), the haze thins, the cave ambience takes
 ##     over from the station hum, and the mine's dying work lamps stutter. More work lamps hang from the tunnel's roof
@@ -145,6 +146,9 @@ func _ready() -> void:
 	_build_pulses()
 	_build_station_lamps()
 	_build_cantina()
+	var music := KassiusMusic.new()
+	music.name = "KassiusMusic"
+	add_child(music)
 	_build_pool_drips()
 	_build_cave()
 	_build_zone_interiors()

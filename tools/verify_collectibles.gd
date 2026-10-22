@@ -133,8 +133,8 @@ func _run() -> void:
 		"the journal lists the found log and hides the rest (%s | %s)" % [b1.text if b1 else "-", b2.text if b2 else "-"])
 	if b1:
 		b1.pressed.emit()
-	_check(reader.is_open() and reader.text() == String(first.text), "a found log opens again from the journal")
-	reader.close()
+	_check(coll.reading_text() == String(first.text) and coll.reading_title() == String(first.title),
+		"a found log opens again in the journal's reading pane")
 	coll.close()
 	var xp0 := _ql.xp
 	for n in range(1, 13):

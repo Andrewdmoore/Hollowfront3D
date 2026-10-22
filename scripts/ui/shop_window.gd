@@ -8,7 +8,8 @@ extends CanvasLayer
 ##   SELL     your bags' items with what they fetch; Sell, or right-click a bag slot while the shop is open (ItemSlot);
 ##            Sell Junk
 ##   BUYBACK  the last 12 things you sold, for what they sold for
-## Your Credits at the bottom. Closes with Esc, the X, or walking away (Interaction.force_close); closing ends the
+## Your Credits at the bottom. In the shared window frame (UIWindow: the vendor's name in the header, drag it, the
+## position is kept). Closes with Esc, the X, or walking away (Interaction.force_close); closing ends the
 ## conversation. Group "shop_window".
 
 const ROW_H := 52.0
@@ -18,7 +19,7 @@ var vendor: Vendor
 var npc: Node
 var tab := "buy"
 var filter := ""
-var _title: Label
+var _window: UIWindow
 var _greeting: Label
 var _tabs := {}
 var _filters: HFlowContainer
@@ -34,31 +35,16 @@ func _ready() -> void:
 	panel = Control.new()
 	panel.name = "Panel"
 	panel.theme = load("res://assets/ui/ui_theme.tres")
-	panel.position = Vector2(60, 110)
+	panel.position = Vector2(60, 150)
 	panel.size = Vector2(560, 780)
 	panel.visible = false
 	add_child(panel)
-	UIKit.decorate(panel, UIKit.AMBER)
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 18)
-	panel.add_child(m)
+	var content := UIWindow.frame(panel, "vendor", "VENDOR", "", UIKit.AMBER, close)
+	_window = UIWindow.of(panel)
 	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vb.add_theme_constant_override("separation", 8)
-	m.add_child(vb)
-	var header := HBoxContainer.new()
-	vb.add_child(header)
-	_title = UIKit.label("", 24, UIKit.AMBER, "head_bold")
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_title)
-	var x := Button.new()
-	x.name = "Close"
-	x.text = "X"
-	x.focus_mode = Control.FOCUS_NONE
-	x.custom_minimum_size = Vector2(34, 30)
-	x.pressed.connect(close)
-	header.add_child(x)
+	content.add_child(vb)
 	_greeting = UIKit.label("", 16, UIKit.TEXT_DIM, "medium")
 	_greeting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_greeting)
@@ -66,11 +52,8 @@ func _ready() -> void:
 	tabs.add_theme_constant_override("separation", 6)
 	vb.add_child(tabs)
 	for t in [["buy", "BUY"], ["sell", "SELL"], ["buyback", "BUYBACK"]]:
-		var b := Button.new()
+		var b := UIKit.tab_button(t[1])
 		b.name = "Tab_" + t[0]
-		b.text = t[1]
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(120, 36)
 		b.pressed.connect(show_tab.bind(t[0]))
 		tabs.add_child(b)
@@ -129,7 +112,7 @@ func open(who: Node, greeting := "") -> bool:
 		return false
 	vendor = v
 	npc = who
-	_title.text = String(who.display_name).to_upper()
+	_window.set_title(String(who.display_name).to_upper())
 	_greeting.text = greeting
 	_greeting.visible = greeting != ""
 	_status.text = ""
@@ -168,12 +151,6 @@ func show_tab(which: String) -> void:
 func set_filter(cat: String) -> void:
 	filter = cat
 	_rebuild()
-
-
-func _input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
 
 
 func _on_changed() -> void:

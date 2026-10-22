@@ -2,7 +2,7 @@ extends SceneTree
 ## Item UI check (windowed: hovers with the real mouse, renders the icons and the paper doll):
 ##   godot --path . --resolution 1920x1080 -s res://tools/verify_item_ui.gd [-- <shot_dir>]
 ## With its own save. Covers: item icons (tools/build_gear_icons.gd: one per gear model and rarity, 64 x 64) in the bags,
-## the character sheet's gear slots and bags, the loot window and the quest log's reward item; hovering an item in each
+## the character sheet's gear slots, the bags beside it (hover: the sheet's rows show the change), the loot window and the quest log's reward item; hovering an item in each
 ## of those shows the full tooltip -- its icon, stats and the green / red comparison with what's equipped; the character
 ## sheet is a paper doll (gear slots down both sides of a large model wearing the gear, the weapons under it, stats
 ## beside) whose model turns when dragged; the sky clock runs a 2 h day (data/world.json); the dialogue box is the
@@ -49,7 +49,7 @@ func _run() -> void:
 	print("[item_ui] ---- world clock, dialogue box")
 	_check(is_equal_approx(sun.cycle_length_minutes, 120.0), "a full day / night cycle takes %.0f min of real time (data/world.json)" % sun.cycle_length_minutes)
 	var box := _scene.get_node("DialogueBox/Root/Panel") as Control
-	_check(box.size.x <= 860.0 and box.size.y <= 290.0, "dialogue box is compact: %s (was 1200 x 390)" % box.size)
+	_check(box.size.x <= 860.0 and box.size.y <= 290.0 + UIWindow.HEADER, "dialogue box is compact: %s with the window header (was 1200 x 390)" % box.size)
 
 	print("[item_ui] ---- icons")
 	var icons := 0
@@ -97,9 +97,14 @@ func _run() -> void:
 	tip = await _hover(weapon_slot)
 	_check(weapon_slot.icon_texture() != null and _has(tip, [String(weapon_slot.item.item_name), "Damage", "Right-click to unequip"]) and tip.icon,
 		"character sheet weapon slot: icon, tooltip with damage (%s)" % weapon_slot.item.item_name)
-	var sheet_bag: ItemSlot = sheet._bags.get_child(bi[1])
+	bags.open()                                  # (the bags beside the character window: hovering compares on its rows)
+	await process_frame
+	var sheet_bag: ItemSlot = bags.slot(bi[1])
 	tip = await _hover(sheet_bag)
-	_check(sheet_bag.icon_texture() != null and _has(tip, [hat.item_name, "vs equipped"]) and tip.icon, "character sheet bag slot: %s, icon, comparison" % hat.item_name)
+	var deltas: Dictionary = sheet.compare_deltas()
+	_check(sheet_bag.icon_texture() != null and _has(tip, [hat.item_name, "vs equipped"]) and tip.icon and not deltas.is_empty(),
+		"bags beside the character window: %s, icon, comparison, and the stat rows show the change (%d rows)" % [hat.item_name, deltas.size()])
+	bags.close()
 	tip = await _hover(sheet.gear_slot("belt"))
 	_check(_has(tip, ["Belt", "Empty"]), "an empty gear slot names the slot")
 

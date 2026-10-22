@@ -187,3 +187,62 @@ static func bar(color: Color) -> ProgressBar:
 	b.add_theme_stylebox_override("background", bg)
 	b.add_theme_stylebox_override("fill", fill)
 	return b
+
+
+## A tooltip body for plain text: the first line as a title, the rest dimmer (the HUD's buttons' tooltips).
+static func tooltip(text: String) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var lines := text.split("\n")
+	for i in lines.size():
+		var l := label(lines[i], 19 if i == 0 else 16, AMBER if i == 0 else TEXT_DIM, "head_bold" if i == 0 else "medium")
+		vb.add_child(l)
+	return vb
+
+
+## A window tab (Character / Proficiencies ..., the collections' categories): toggle button, amber when selected.
+static func tab_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 36)
+	b.add_theme_font_override("font", font("head"))
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_color_override("font_color", TEXT_DIM)
+	b.add_theme_color_override("font_hover_color", TEXT)
+	b.add_theme_color_override("font_pressed_color", AMBER)
+	b.add_theme_color_override("font_hover_pressed_color", AMBER)
+	var normal := box(Color(0.04, 0.045, 0.05, 0.9), METAL_DARK, 1, 5.0, 10.0)
+	var hover := box(Color(0.07, 0.075, 0.085, 0.95), METAL, 1, 5.0, 10.0)
+	var pressed := box(Color(0.09, 0.075, 0.05, 0.95), AMBER_DIM, 1, 5.0, 10.0)
+	pressed.border_width_bottom = 3
+	pressed.border_color = AMBER
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+	return b
+
+
+## A collapsible section's header ("▾  OFFENSE"): a flat toggle button, open to start with.
+static func section_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = "▾  " + text
+	b.toggle_mode = true
+	b.button_pressed = true
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", font("head_bold"))
+	b.add_theme_font_size_override("font_size", 17)
+	for k in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, CYAN)
+	var line := StyleBoxFlat.new()
+	line.bg_color = Color(0, 0, 0, 0)
+	line.border_color = Color(CYAN_DIM, 0.6)
+	line.border_width_bottom = 1
+	line.set_content_margin_all(4)
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, line)
+	return b

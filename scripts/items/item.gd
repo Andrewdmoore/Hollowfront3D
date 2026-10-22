@@ -114,7 +114,7 @@ const SELL_PER_LEVEL := 0.3
 
 ## Predefined stock items (consumables, bag upgrades, crafting and fishing supplies), by id. Used by vendors
 ## (data/vendors.json) and debug commands. effect_type: "heal" (at once), "regen" (effect_amount HP over REGEN_TIME:
-## rations), "bag" (the bags grow to effect_amount slots: Inventory.MAX_SIZE at most).
+## rations), "bag" (a bag for one of the three bag slots: effect_amount more slots; Inventory.equip_bag()).
 const REGEN_TIME := 12.0
 const CONSUMABLES: Dictionary = {
 	"health_stim": {
@@ -155,18 +155,18 @@ const CONSUMABLES: Dictionary = {
 	},
 	"patched_satchel": {
 		"item_name": "Patched Satchel", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
-		"effect_type": "bag", "effect_amount": 24.0, "sell_value": 20,
-		"description": "Use: your bags hold 24 items.",
+		"effect_type": "bag", "effect_amount": 4.0, "sell_value": 20,
+		"description": "4-slot bag. Use it, or drop it on a bag slot, to carry 4 more items.",
 	},
 	"haulers_pack": {
 		"item_name": "Hauler's Pack", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
-		"effect_type": "bag", "effect_amount": 28.0, "sell_value": 60,
-		"description": "Use: your bags hold 28 items.",
+		"effect_type": "bag", "effect_amount": 8.0, "sell_value": 60,
+		"description": "8-slot bag. Use it, or drop it on a bag slot, to carry 8 more items.",
 	},
 	"frame_pack": {
 		"item_name": "Trader's Frame Pack", "slot_type": "consumable", "rarity": Rarity.RECLAIMED,
-		"effect_type": "bag", "effect_amount": 32.0, "sell_value": 150,
-		"description": "Use: your bags hold 32 items. Sol's own design.",
+		"effect_type": "bag", "effect_amount": 12.0, "sell_value": 150,
+		"description": "12-slot bag, Sol's own design. Use it, or drop it on a bag slot, to carry 12 more items.",
 	},
 	"scrap_wire": {
 		"item_name": "Scrap Wire", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,

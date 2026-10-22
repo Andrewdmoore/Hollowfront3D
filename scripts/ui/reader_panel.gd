@@ -1,8 +1,8 @@
 class_name ReaderPanel
 extends CanvasLayer
 ## A framed text panel for things you read or inspect in the world -- Ash Echo datapads, Kassius' verse fragments,
-## easter eggs, Vex's ledger, an opened cache -- and for re-reading them from the collection panel (J). Esc, F or
-## Close shuts it; walking away from what you're reading closes it too (Interaction.force_close).
+## easter eggs, Vex's ledger, an opened cache. In the shared window frame (UIWindow: what you're reading in the
+## header). Esc, F or Close shuts it; walking away from what you're reading closes it too (Interaction.force_close).
 ## Access: ReaderPanel.instance() (created under /root on first use, like Interaction).
 
 const WIDTH := 640.0
@@ -10,6 +10,8 @@ const WIDTH := 640.0
 static var _instance: ReaderPanel
 
 var _panel: Panel
+var _v: VBoxContainer
+var _window: UIWindow
 var _title: Label
 var _subtitle: Label
 var _body: Label
@@ -32,25 +34,19 @@ func _init() -> void:
 	root.theme = load("res://assets/ui/ui_theme.tres")
 	add_child(root)
 	_panel = Panel.new()
-	_panel.anchor_left = 0.5
-	_panel.anchor_right = 0.5
-	_panel.anchor_top = 0.5
-	_panel.anchor_bottom = 0.5
-	_panel.offset_left = -WIDTH * 0.5
-	_panel.offset_right = WIDTH * 0.5
-	_panel.offset_top = -230.0
-	_panel.offset_bottom = 230.0
+	_panel.name = "Panel"
+	_panel.position = Vector2((1920.0 - WIDTH) * 0.5, 540.0 - 250.0)
+	_panel.size = Vector2(WIDTH, 500.0)
 	root.add_child(_panel)
-	UIKit.decorate(_panel, UIKit.CYAN)
 	var v := VBoxContainer.new()
+	_v = v
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 30.0
-	v.offset_right = -30.0
-	v.offset_top = 22.0
-	v.offset_bottom = -22.0
+	v.offset_left = 14.0
+	v.offset_right = -14.0
+	v.offset_top = 4.0
 	v.add_theme_constant_override("separation", 10)
-	_panel.add_child(v)
 	_title = UIKit.label("", 26, UIKit.AMBER, "head_bold", HORIZONTAL_ALIGNMENT_CENTER)
+	_title.visible = false                   # (the window's header shows it)
 	v.add_child(_title)
 	_subtitle = UIKit.label("", 16, UIKit.CYAN, "head", HORIZONTAL_ALIGNMENT_CENTER)
 	v.add_child(_subtitle)
@@ -69,6 +65,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	var content := UIWindow.frame(_panel, "reader", "", "", UIKit.CYAN, close)
+	_window = UIWindow.of(_panel)
+	_window.set_title(_title.text.to_upper())
+	content.add_child(_v)
 	Interaction.instance().force_close.connect(_on_force_close)
 
 
@@ -88,6 +88,8 @@ func title() -> String:
 ## Interaction's current node, so walking away closes the panel); null when opened from a menu.
 func open(title_text: String, subtitle_text: String, body: String, source: Node = null) -> void:
 	_title.text = title_text
+	if _window:
+		_window.set_title(title_text.to_upper())
 	_subtitle.text = subtitle_text
 	_subtitle.visible = subtitle_text != ""
 	_body.text = body
@@ -110,6 +112,6 @@ func _on_force_close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _panel.visible:
 		return
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact"):              # (Esc: UIWindow)
 		close()
 		get_viewport().set_input_as_handled()

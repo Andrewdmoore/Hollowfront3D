@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Quest journal (ported from the 2D quest_log_panel.gd, sizes x1.5 for 1080p): grouped quest list on the left,
 ## details (giver, flavor line, description, live progress, rewards) on the right, ABANDON / TRACK / CLOSE below.
-## L toggles, Esc closes. Frontier HUD style (UIKit frame, theme buttons). The 2D Fishing Log tab is left out until fishing is ported.
+## L toggles (the micro-menu's Quest Log button), Esc closes. Shared window frame (UIWindow), theme buttons. The 2D Fishing Log tab is left out until fishing is ported.
 
 const S := 1.5
 const COL_CYAN := UIKit.CYAN
@@ -47,8 +47,7 @@ func _ready() -> void:
 	panel.offset_bottom = 380
 	panel.visible = false
 	add_child(panel)
-	UIKit.decorate(panel, UIKit.AMBER)
-	_build_ui_children()
+	_build_ui_children(UIWindow.frame(panel, "quest_log", "QUEST LOG", "L", UIKit.AMBER, close))
 	_log = QuestLog.instance()
 	_log.quest_state_changed.connect(func(_id: String) -> void:
 		if panel.visible:
@@ -71,12 +70,6 @@ func close() -> void:
 	panel.visible = false
 
 
-func _input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_quest_log") and not Interaction.instance().dialogue_active:
 		toggle()
@@ -85,33 +78,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ------------------------------------------------------------------ construction (as 2D)
 
-func _build_ui_children() -> void:
-	var margin := MarginContainer.new()
-	for side in ["margin_left", "margin_right"]:
-		margin.add_theme_constant_override(side, int(8 * S))
-	for side in ["margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, int(6 * S))
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(margin)
+## The panel's content (in the window frame's content area: UIWindow).
+func _build_ui_children(frame_content: Control) -> void:
 	var root_vbox := VBoxContainer.new()
+	root_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_vbox.add_theme_constant_override("separation", int(4 * S))
-	margin.add_child(root_vbox)
-
-	var header := HBoxContainer.new()
-	root_vbox.add_child(header)
-	var title := Label.new()
-	title.text = "JOURNAL"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_override("font", UIKit.font("head_bold"))
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", COL_GOLD)
-	header.add_child(title)
-	var hint := Label.new()
-	hint.text = "[L]"
-	hint.add_theme_font_override("font", UIKit.font("mono"))
-	hint.add_theme_font_size_override("font_size", int(11 * S))
-	hint.add_theme_color_override("font_color", COL_SUBTEXT)
-	header.add_child(hint)
+	frame_content.add_child(root_vbox)
 
 	var content := HBoxContainer.new()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL

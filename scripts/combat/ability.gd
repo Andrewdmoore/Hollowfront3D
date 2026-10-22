@@ -98,6 +98,8 @@ static func from_dict(d: Dictionary) -> Ability:
 			a.icon_texture = load(d[key]) if ResourceLoader.exists(d[key]) else null
 		elif key in a:
 			a.set(key, d[key])
+	if a.icon_texture == null:
+		a.icon_texture = UIIcons.ability(a.ability_name)      # (tools/build_icons.gd: one per ability, by name)
 	return a
 
 
@@ -182,12 +184,24 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 	return lines
 
 
-## A tooltip panel body (title in the ability colour, then tooltip_lines()), sized for 1080p.
+## A tooltip panel body (its icon and title in the ability colour, then tooltip_lines()), sized for 1080p.
 func tooltip(stats: PlayerStats, resource_name := "Focus", level := 99) -> Control:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
 	vb.custom_minimum_size.x = 320
-	vb.add_child(UIKit.label(ability_name, 21, icon_color.lightened(0.15), "head_bold"))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	if icon_texture:
+		var ic := TextureRect.new()
+		ic.texture = icon_texture
+		ic.custom_minimum_size = Vector2(40, 40)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(ic)
+	var title := UIKit.label(ability_name, 21, icon_color.lightened(0.15), "head_bold")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	vb.add_child(head)
 	for l: Array in tooltip_lines(stats, resource_name, level):
 		var lab := UIKit.label(String(l[0]), 18, l[1], "medium")
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

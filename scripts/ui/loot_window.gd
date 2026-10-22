@@ -2,13 +2,14 @@ class_name LootWindow
 extends CanvasLayer
 ## The loot window (WoW-style), opened by right-clicking a LootCorpse in reach: the corpse's name, one row per entry
 ## (Credits, then items in their rarity colours, with the item tooltip), LOOT ALL. Click a row to take it. Closes with
-## Esc, the X, when the corpse is emptied or gone, or when the player walks out of reach. Group "loot_window".
+## Esc, the X, when the corpse is emptied or gone, or when the player walks out of reach. Shared window frame
+## (UIWindow), opened by the mouse. Group "loot_window".
 
 const ROW_H := 56.0
 
 var panel: Control
 var corpse: LootCorpse
-var _title: Label
+var _window: UIWindow
 var _rows: VBoxContainer
 var _loot_all: Button
 
@@ -31,29 +32,12 @@ func _ready() -> void:
 	panel.size = Vector2(340, 200)
 	panel.visible = false
 	add_child(panel)
-	UIKit.decorate(panel, UIKit.AMBER)
-
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 14)
-	panel.add_child(m)
+	var content := UIWindow.frame(panel, "loot", "LOOT", "", UIKit.AMBER, close)
+	_window = UIWindow.of(panel)
 	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vb.add_theme_constant_override("separation", 6)
-	m.add_child(vb)
-	var header := HBoxContainer.new()
-	vb.add_child(header)
-	_title = UIKit.label("", 21, UIKit.AMBER, "head_bold")
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.clip_text = true
-	header.add_child(_title)
-	var x := Button.new()
-	x.name = "Close"
-	x.text = "X"
-	x.custom_minimum_size = Vector2(34, 30)
-	x.pressed.connect(close)
-	header.add_child(x)
-	vb.add_child(HSeparator.new())
+	content.add_child(vb)
 	_rows = VBoxContainer.new()
 	_rows.name = "Rows"
 	_rows.add_theme_constant_override("separation", 4)
@@ -76,7 +60,7 @@ func open(c: LootCorpse) -> void:
 		corpse.emptied.disconnect(close)
 	corpse = c
 	corpse.emptied.connect(close)
-	_title.text = corpse.display_name().to_upper()
+	_window.set_title(corpse.display_name().to_upper())
 	_rebuild()
 	panel.visible = true
 	var vp := panel.get_viewport_rect().size
@@ -115,12 +99,6 @@ func _process(_delta: float) -> void:
 		close()
 
 
-func _input(event: InputEvent) -> void:
-	if panel.visible and event.is_action_pressed("ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
-
-
 func _rebuild() -> void:
 	for r in _rows.get_children():
 		_rows.remove_child(r)
@@ -129,7 +107,7 @@ func _rebuild() -> void:
 		_add_row(null, corpse.credits)
 	for it in corpse.items:
 		_add_row(it, 0)
-	panel.size = Vector2(340, 28 + 14 * 2 + 40 + _rows.get_child_count() * (ROW_H + 4) + 48)
+	panel.size = Vector2(340, UIWindow.HEADER + 6.0 + UIWindow.PAD + 48 + _rows.get_child_count() * (ROW_H + 4) + 8)
 
 
 func _add_row(it: Item, credits: int) -> void:

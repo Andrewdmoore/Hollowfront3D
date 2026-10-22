@@ -337,7 +337,7 @@ func record_talk(npc_name: String) -> Array[String]:
 
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
-		"inventory": bags.to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate()}
+		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate()}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -351,6 +351,7 @@ func apply_save_dict(data: Dictionary) -> void:
 	for k in data.get("quest_items", {}):
 		quest_items[String(k)] = int(data["quest_items"][k])
 	bags.from_list(data.get("inventory", []))
+	bags.bags_from_list(data.get("bags_equipped", []))
 	gear.from_dict(data.get("equipped", {}))
 	player_class = String(data.get("player_class", ""))
 	bar_layouts = data.get("bar_layouts", {}).duplicate(true)

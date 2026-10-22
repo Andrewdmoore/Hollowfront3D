@@ -8,7 +8,8 @@ extends CanvasLayer
 ## "NPC_Kassius"); "lines_day" / "lines_night" come before "lines" for an NPC with that roster schedule; type "guard"
 ## says one line of repeat_one_of. Vendors (data/vendors.json): with nothing quest-related to say they open their
 ## shop straight away (ShopWindow, the greeting in its header); otherwise the last line has a Trade button.
-## Space = Continue / Accept / Turn In, Esc = Decline / Close. The mouse is freed while a panel is open so buttons can be
+## Both are in the shared window frame (UIWindow: the NPC's name / WANTED BOARD in the header, drag it, the position
+## is kept). Space = Continue / Accept / Turn In, Esc = Decline / Close (the newest window first). The mouse is freed while a panel is open so buttons can be
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
 
 const DATA := "res://data/npc_dialogue.json"
@@ -81,8 +82,10 @@ func _ready() -> void:
 ## Frontier HUD look (UIKit): framed gunmetal panels, Chakra Petch names / titles, Rajdhani body text, amber
 ## primary buttons (Accept / Turn In).
 func _apply_style() -> void:
-	UIKit.decorate(_panel, UIKit.AMBER)
-	UIKit.decorate(_board, UIKit.HEALTH_ENEMY)
+	UIWindow.frame(_panel, "dialogue", "", "", UIKit.AMBER, _close, false)
+	UIWindow.frame(_board, "wanted_board", "WANTED BOARD", "", UIKit.HEALTH_ENEMY, _close, false)
+	_name_label.visible = false                 # (the header shows the name)
+	(_board.get_node("Box/Title") as Label).visible = false
 	var frame := _portrait.get_parent() as Panel
 	frame.add_theme_stylebox_override("panel", UIKit.box(Color(0.02, 0.025, 0.03, 0.96), UIKit.METAL, 2, 8.0, 0.0))
 	_placeholder_label.add_theme_color_override("font_color", Color(UIKit.CYAN_DIM, 0.45))
@@ -118,10 +121,7 @@ func current_text() -> String:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
-	if event.is_action_pressed("ui_cancel"):
-		_close()
-		get_viewport().set_input_as_handled()
-	elif _panel.visible and event is InputEventKey and event.pressed and not event.echo \
+	if _panel.visible and event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode == KEY_SPACE:
 		if _continue_button.visible:
 			_advance()
@@ -138,6 +138,7 @@ func _on_npc_interacted(npc: Node) -> void:
 	_npc = npc
 	_vendor = Vendor.is_vendor(id)
 	_name_label.text = String(npc.display_name)
+	UIWindow.of(_panel).set_title(String(npc.display_name).to_upper())
 	_show_portrait(String(entry.get("portrait", "")))
 	_build_conversation(id, String(npc.display_name), entry)
 	QuestLog.instance().set_flag("met:" + id)
