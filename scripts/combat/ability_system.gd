@@ -551,6 +551,8 @@ func _use_damage(ability: Ability, target: Node) -> void:
 	if ability.bonus_threat_multiplier > 0.0 and target.has_method("add_threat"):
 		target.add_threat(caster, amount * ability.bonus_threat_multiplier)
 	_apply_control(ability, target)
+	if ability.interrupts and target.has_method("interrupt_cast") and target.interrupt_cast(caster):
+		Chat.instance().combat("You interrupt %s." % String(target.get("enemy_name")))
 	_engage(ability)               # a weapon attack on a target engages it, as in WoW
 
 

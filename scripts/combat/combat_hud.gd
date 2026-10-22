@@ -4,8 +4,9 @@ extends CanvasLayer
 ##              in the class's resource colour; follows a class switch); below it the active buffs, HoTs and shield
 ##              (time left, tooltip)
 ##   next to it target frame: portrait slot, name, level badge in the difficulty colour, category, health with percent,
-##              gold / silver corner trim for bosses / elites; below it the debuffs you put on it (DoTs, slow / root /
-##              freeze), or on a friendly target your HoTs and its shield
+##              gold / silver corner trim for bosses / elites; under it the target's cast bar while it casts (red
+##              "INTERRUPTED" when stopped), then the debuffs you put on it (DoTs, slow / root / freeze), or on a friendly
+##              target your HoTs and its shield
 ##   bottom     the cast bar (ability colour; "Interrupted" in red), under it the auto-attack swing timer (while
 ##              auto-attack is on; GameSettings show_swing_timer, on by default; dimmed while a cast pauses it), the
 ##              9-slot action bar (the Attack slot glows and pulses while auto-attack is on) in a metal frame (keybinds,
@@ -49,6 +50,10 @@ var _cast: Control
 var _cast_bar: ProgressBar
 var _cast_name: Label
 var _cast_time: Label
+## The target's cast bar (a casting enemy), under the target frame.
+var _t_cast: Control
+var _t_cast_bar: ProgressBar
+var _t_cast_name: Label
 var _swing: Control
 var _swing_bar: ProgressBar
 var _buff_row: HBoxContainer
@@ -168,6 +173,15 @@ func _ready() -> void:
 	_debuff_row.position = Vector2(484, 20 + FRAME_SIZE.y + 6)
 	_debuff_row.add_theme_constant_override("separation", 6)
 	root.add_child(_debuff_row)
+	_t_cast = Control.new()
+	_t_cast.name = "TargetCastBar"
+	_t_cast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_t_cast.position = Vector2(480, 20 + FRAME_SIZE.y + 4)
+	_t_cast.size = Vector2(FRAME_SIZE.x, 30)
+	root.add_child(_t_cast)
+	_t_cast_bar = _put(_t_cast, UIKit.bar(UIKit.AMBER), Vector2(4, 2), Vector2(FRAME_SIZE.x - 8, 26))
+	_t_cast_name = _put(_t_cast_bar, UIKit.label("", 16, Color(1, 1, 1), "bold"), Vector2(8, 0), Vector2(FRAME_SIZE.x - 24, 26))
+	_t_cast.visible = false
 
 	# ---- action bar (bottom centre) and the XP bar below it
 	var count := AbilitySystem.SLOT_COUNT
@@ -305,6 +319,7 @@ func _process(delta: float) -> void:
 		_t_text.text = "%d / %d" % [ceili(t.health), int(t.max_health)]
 		_t_pct.text = "%.0f%%" % (100.0 * t.health / maxf(t.max_health, 1.0))
 		_t_level.add_theme_color_override("font_color", DifficultyColors.get_color(t.level, _player.stats.level))
+	_sync_target_cast(t if has_t else null)
 	var ab: AbilitySystem = _player.abilities
 	for i in _slots.size():
 		var ability: Ability = ab.slots[i]
@@ -430,6 +445,24 @@ func _sync_auras(row: HBoxContainer, entries: Array) -> void:
 			var e: Array = entries[i]
 			icon.show_aura(e[0], e[1], e[2], e[3])
 			icon.set_meta(&"aura", e[0])
+
+
+## The target's cast bar: amber while it casts, red "INTERRUPTED" for a moment after; the debuffs move down under it.
+func _sync_target_cast(t: Node) -> void:
+	var c: Dictionary = t.cast_progress() if t and t.has_method("cast_progress") else {}
+	var casting: bool = c.get("casting", false)
+	_t_cast.visible = casting or float(c.get("interrupted", 0.0)) > 0.0
+	if _t_cast.visible:
+		(_t_cast_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UIKit.AMBER if casting else UIKit.HEALTH_ENEMY
+		_t_cast_bar.max_value = maxf(float(c.time), 0.01)
+		_t_cast_bar.value = float(c.elapsed) if casting else _t_cast_bar.max_value
+		_t_cast_name.text = String(c.name) if casting else "%s: INTERRUPTED" % String(c.name)
+	_debuff_row.position.y = 20 + FRAME_SIZE.y + (40 if _t_cast.visible else 6)
+
+
+## The target cast bar's text while it shows ("" when hidden).
+func target_cast_text() -> String:
+	return _t_cast_name.text if _t_cast.visible else ""
 
 
 ## An ability warning ("Out of range", "Not ready yet"...): a line in the chat's combat log.

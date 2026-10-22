@@ -61,6 +61,8 @@ extends Resource
 ## Root: can't move but still attacks. Freeze: can't move or attack.
 @export var root_duration := 0.0
 @export var freeze_duration := 0.0
+## Interrupts the target's cast (an enemy's cast bar: EnemyDrone.interrupt_cast()).
+@export var interrupts := false
 ## trap arm delay (s)
 @export var arm_delay := 0.0
 ## Bonus damage multiplier vs rooted / frozen targets.
@@ -171,6 +173,8 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 		lines.append(["Roots for %.1fs" % root_duration, cc])
 	if freeze_duration > 0.0:
 		lines.append(["Freezes for %.1fs" % freeze_duration, cc])
+	if interrupts:
+		lines.append(["Interrupts the target's cast", cc])
 	if description != "":
 		lines.append([description, UIKit.TEXT])
 	if unlock_level > 1:

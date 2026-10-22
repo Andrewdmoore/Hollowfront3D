@@ -32,3 +32,5 @@ desktop.ini
 # tools/convert_character_models.gd); authoring tools that read the packs need them on disk.
 assets/packs/
 assets/Packs/
+# mob_ai_clips.gd raw frames (the sheets and GIFs are committed)
+assets/renders/mob_ai/frames/

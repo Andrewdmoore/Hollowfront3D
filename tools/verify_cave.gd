@@ -169,8 +169,9 @@ func _run() -> void:
 	player.health = 1.0e6
 	var skitter: EnemyDrone = brood.filter(func(e: EnemyDrone) -> bool: return e.enemy_type == "skitter")[0]
 	var spitter: EnemyDrone = brood.filter(func(e: EnemyDrone) -> bool: return e.enemy_type == "spitter")[0]
+	# the player 9 m from it on the cavern side (mobs need line of sight to aggro: outwards is the cave's rock)
 	var away := (skitter.global_position - cavern.global_position) * Vector3(1, 0, 1)
-	player.global_position = skitter.global_position + away.normalized() * 9.0 + Vector3.UP * 0.2
+	player.global_position = skitter.global_position - away.normalized() * 9.0 + Vector3.UP * 0.2
 	player.velocity = Vector3.ZERO
 	var seen := {}
 	var spit_from := 0.0

@@ -454,7 +454,7 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 			var slot: Array = slots[i]
 			var sp := _spawn_point(enemies, root, "Rats_%s_%d_%s" % [area, i + 1, String(slot[0]).trim_prefix("cinder_").capitalize()],
 				marker.position + Vector3.UP * 0.5, slot[0], slot[1], slot[2], slot[3])
-			sp.set("respawn_time", 90.0)
+			# (respawn: the type's respawn_time)
 	for group: Array in ROAMING_RATS:
 		var route: Array[Vector3] = []
 		for xz: Vector2 in group[2]:

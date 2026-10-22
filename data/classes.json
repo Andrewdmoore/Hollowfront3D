@@ -209,7 +209,8 @@
 				"cast_range": 5.0,
 				"cooldown": 4.0,
 				"cost": 25.0,
-				"description": "Drive your weapon into the target with a burst of plasma energy."
+				"interrupts": true,
+				"description": "Drive your weapon into the target with a burst of plasma energy that breaks its concentration."
 			},
 			{
 				"ability_name": "Shockwave",

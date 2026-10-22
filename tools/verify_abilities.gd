@@ -329,6 +329,7 @@ func _run() -> void:
 	_player.heal(9999.0)
 
 	print("[abilities] ---- Holo-Decoy (aggro drop)")
+	drone.level = _player.stats.level      # an even match: its full aggro radius (a gray mob's is 30%)
 	_check(drone.state == EnemyDrone.State.AGGRO and drone.has_threat_on(_player), "the drone is fighting the player")
 	await _wait(1.1)
 	_key(KEY_3)
@@ -337,7 +338,7 @@ func _run() -> void:
 	var decoy := _scene.find_child("HoloDecoy", true, false)
 	_check(not drone.has_threat_on(_player) and drone.state != EnemyDrone.State.AGGRO and decoy != null, "Holo-Decoy: aggro dropped, hologram left behind")
 	await _wait(2.0)
-	_check(drone.state != EnemyDrone.State.AGGRO and drone.global_position.distance_to(_player.global_position) < drone.aggro_radius,
+	_check(drone.state != EnemyDrone.State.AGGRO and drone.global_position.distance_to(_player.global_position) < drone.aggro_range(_player),
 		"it ignores the player for the decoy's duration although in aggro range (%.1f m)" % drone.global_position.distance_to(_player.global_position))
 	var hold: float = _ab.find_ability("Holo-Decoy").duration
 	await _wait(hold - 2.0 + 1.0)

@@ -909,35 +909,30 @@ enemy_type = "cinder_scavenger"
 count = 2
 radius = 1.5
 level_override = 5
-respawn_time = 90.0
 
 [node name="Rats_WB_2_Gunner" type="Node3D" parent="Enemies" unique_id=921572802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.593512, 7.3442564, -143.8996)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_gunner"
 level_override = 5
-respawn_time = 90.0
 
 [node name="Rats_WB_3_Torchman" type="Node3D" parent="Enemies" unique_id=1361188614]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.535763, 7.3442564, -134.42914)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_torchman"
 level_override = 6
-respawn_time = 90.0
 
 [node name="Rats_WB_4_Gunner" type="Node3D" parent="Enemies" unique_id=1897667856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.442913, 10.944257, -144.0853)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_gunner"
 level_override = 6
-respawn_time = 90.0
 
 [node name="Rats_WB_5_Bruiser" type="Node3D" parent="Enemies" unique_id=2022156609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.79298, 10.944257, -138.97867)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_bruiser"
 level_override = 7
-respawn_time = 90.0
 
 [node name="Rats_PS_1_Scavenger" type="Node3D" parent="Enemies" unique_id=1231904684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.18129, 11.592596, 152.36424)
@@ -946,7 +941,6 @@ enemy_type = "cinder_scavenger"
 count = 2
 radius = 1.5
 level_override = 6
-respawn_time = 90.0
 
 [node name="Rats_PS_2_Gunner" type="Node3D" parent="Enemies" unique_id=475744540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.682816, 11.592596, 170.4124)
@@ -955,21 +949,18 @@ enemy_type = "cinder_gunner"
 count = 2
 radius = 1.5
 level_override = 7
-respawn_time = 90.0
 
 [node name="Rats_PS_3_Torchman" type="Node3D" parent="Enemies" unique_id=290948263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110.64456, 11.592596, 159.73917)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_torchman"
 level_override = 7
-respawn_time = 90.0
 
 [node name="Rats_PS_4_Bruiser" type="Node3D" parent="Enemies" unique_id=126732889]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110.211235, 7.192596, 167.6652)
 script = ExtResource("21_dr3gp")
 enemy_type = "cinder_bruiser"
 level_override = 8
-respawn_time = 90.0
 
 [node name="Roam_EastRoad_Scavenger" type="Node3D" parent="Enemies" unique_id=93683403]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 40, 50)

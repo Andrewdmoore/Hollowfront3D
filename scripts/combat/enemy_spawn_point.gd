@@ -1,7 +1,7 @@
 class_name EnemySpawnPoint
 extends Node3D
 ## Keeps `count` enemies of `enemy_type` alive around this point (ported from the 2D spawn_point.gd): each slot
-## respawns `respawn_time` seconds after its enemy dies. Positions are scattered within `radius` and dropped onto the
+## respawns respawn_delay() seconds after its enemy dies (the type's timer unless the point sets its own). Positions are scattered within `radius` and dropped onto the
 ## ground below (place the point high above uneven terrain). The class comes from the type (create_enemy: CinderRat for
 ## the humanoid Cinder Rats); patrol_points (world positions) make each Rat walk that route while idle.
 
@@ -11,7 +11,8 @@ const WORLD_LAYER := 1
 @export var count := 1
 @export var radius := 0.0
 @export var level_override := 0
-@export var respawn_time := 30.0
+## Seconds before a dead slot respawns: < 0 = the type's respawn_time (enemy_types.json; 30 s without one), 0 = never.
+@export var respawn_time := -1.0
 ## How far each enemy wanders from where it spawned (0 = the type default, enemy_types.json wander_radius). Roaming
 ## solo mobs use a large one.
 @export var wander_radius := 0.0
@@ -62,11 +63,19 @@ static func create_enemy(type: String) -> EnemyDrone:
 	return e
 
 
+## Seconds a dead slot waits to respawn (0 = never).
+func respawn_delay() -> float:
+	if respawn_time >= 0.0:
+		return respawn_time
+	return float(EnemyTypes.get_enemy_data(enemy_type).get("respawn_time", 30.0))
+
+
 func _on_died(_drone: EnemyDrone, index: int) -> void:
 	drones[index] = null
-	if respawn_time <= 0.0 or not is_inside_tree():
+	var wait := respawn_delay()
+	if wait <= 0.0 or not is_inside_tree():
 		return
-	await get_tree().create_timer(respawn_time).timeout
+	await get_tree().create_timer(wait).timeout
 	if is_inside_tree():
 		_spawn_slot(index)
 

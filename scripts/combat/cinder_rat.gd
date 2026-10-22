@@ -10,8 +10,13 @@ extends EnemyDrone
 ##   patrol    patrol_points (set by the spawn point): idle Rats walk the route instead of milling about
 ##   call      aggro shouts for help: idle Cinder Rats within call_radius join in
 ##   cover     behavior "ranged_cover" (Gunners, Vex): shoot from points at preferred_range, close to something solid,
-##             with a clear line of fire to the target; move to a new one every few seconds, or when the shot is blocked
-##   flee      once, under FLEE_BELOW health: flee_chance to run for FLEE_TIME, then back into the fight
+##             with a clear line of fire to the target, clear of the other Rats' spots; move to a new one every few
+##             seconds, or when the shot is blocked
+##   flee      once, under FLEE_BELOW health: flee_chance to run for FLEE_TIME (slower than a run, as in WoW) -- to the
+##             nearest idle Cinder Rat within HELP_RANGE if there is one, pulling it and its mates in when it gets
+##             there ("Help!"), else away from the target -- then back into the fight. The Brood and beasts never flee
+##   attacks   the weapon's swing / shot lands on the clip's impact frame (IMPACT, per attack clip); shots and grenades
+##             leave from the weapon's muzzle socket (the right hand without a weapon)
 ##   armor     the type's armor fraction of every hit is ignored (the Bruiser's scrap plate)
 ##   grenade   (Torchman) the attack is a FireGrenade: a ring where it lands, the blast telegraph seconds later
 ##   vex       (mechanic "vex", Vex Harrow) a smoke bomb and a jump to a new spot every smoke_interval seconds; at
@@ -19,6 +24,10 @@ extends EnemyDrone
 
 const FLEE_BELOW := 0.3
 const FLEE_TIME := 3.5
+const FLEE_SPEED := 0.8
+const HELP_RANGE := 40.0
+## Running to a mate for help keeps the flight going this long at most.
+const FLEE_HELP_MAX := 8.0
 const COVER_REPICK := Vector2(4.0, 6.0)
 ## Seconds to reach a firing spot before picking another.
 const TRAVEL_GIVE_UP := 6.0
@@ -28,6 +37,9 @@ const CALLS := ["Over here!", "Rats, on me!", "Fresh meat!", "Get 'em!", "Intrud
 const FLEE_SHOUTS := ["I'm out!", "Not worth it!", "Cover me!"]
 ## The humanoid clip each AI clip name plays when the type doesn't say.
 const CLIPS := {"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Attack": "Punch_Right", "Hit": "HitRecieve", "Death": "Death"}
+## Where each attack clip's blow lands (fraction of the clip): the striking hand furthest forward (the slash's
+## follow-through, the punch's full extension); the pistol fires on its first recoil frame.
+const IMPACT := {"Sword_Slash": 0.33, "Punch_Right": 0.68, "Gun_Shoot": 0.1}
 
 ## Clip set per (idle clip, attack clip): duplicates, so the shared library's loop modes stay as they are.
 static var _libraries := {}
@@ -50,6 +62,10 @@ var _cover_timer := 0.0
 var _travel_timer := 0.0
 var _smoke_interval := 14.0
 var _smoke_timer := 0.0
+## The idle Rat a fleeing one runs to for help.
+var _help: CinderRat
+var _fled_for := 0.0
+var _weapon: Node3D
 
 
 func _ready() -> void:
@@ -61,6 +77,7 @@ func _ready() -> void:
 	mechanic = String(data.get("mechanic", ""))
 	_smoke_interval = float(data.get("smoke_interval", 14.0))
 	_smoke_timer = _smoke_interval * 0.6
+	attack_impact = float(IMPACT.get(String(data.get("attack_clip", "Punch_Right")), 0.5))
 	ichor_color = Color(0.55, 0.06, 0.04)
 	super._ready()
 
@@ -99,7 +116,7 @@ func _build_model(data: Dictionary) -> Node3D:
 	CharacterGear.apply(model, worn)
 	var weapon := String(data.get("weapon", ""))
 	if weapon != "" and GearCatalog.has(weapon):
-		GearCatalog.attach(model, weapon, String(data.get("weapon_tier", "standard_issue")))
+		_weapon = GearCatalog.attach(model, weapon, String(data.get("weapon_tier", "standard_issue")))
 	model.basis = model.basis.scaled(Vector3.ONE * float(data.get("scale", 1.0)))
 	_anim = AnimationPlayer.new()
 	_anim.name = "AnimationPlayer"
@@ -143,6 +160,8 @@ func _pick_new_wander_target() -> void:
 
 
 func _enter_aggro(trigger: Node3D, alert_neighbors := true) -> void:
+	if state == State.RETURNING or state == State.DEAD:
+		return
 	var was_idle := state != State.AGGRO
 	var callable: Array[CinderRat] = []
 	if alert_neighbors and was_idle and call_radius > 0.0:
@@ -168,6 +187,7 @@ func _enter_idle() -> void:
 		posture.set_target(1.0)
 	fled = false
 	_flee_timer = 0.0
+	_help = null
 	_cover_point = Vector3.INF
 	if mechanic == "vex":
 		_smoke_timer = _smoke_interval * 0.6
@@ -178,15 +198,41 @@ func _enter_idle() -> void:
 		guards.clear()
 
 
-func _process_aggro(delta: float) -> void:
-	var target := _get_attack_target()
-	if target == null or _flat(target.global_position, spawn_position) > leash_range:
-		_enter_returning()
-		return
+func uses_ring() -> bool:
+	return super.uses_ring() and _flee_timer <= 0.0
+
+
+func _eye_height() -> float:
+	return EYE_HEIGHT * float(EnemyTypes.get_enemy_data(enemy_type).get("scale", 1.0))
+
+
+## Shots and grenades leave from the weapon's muzzle (the right hand without one).
+func muzzle_point() -> Vector3:
+	var m := GearCatalog.muzzle(_weapon) if _weapon and is_instance_valid(_weapon) else null
+	if m:
+		return m.global_position
+	var sk := _model.find_child("GeneralSkeleton", true, false) as Skeleton3D if _model else null
+	var hand := sk.find_bone("RightHand") if sk else -1
+	if hand >= 0:
+		return sk.global_transform * sk.get_bone_global_pose(hand).origin
+	return aim_point() + Vector3.UP * 0.6 + (-global_basis.z) * 0.4
+
+
+func _fight(delta: float, target: Node3D) -> void:
 	if _flee_timer > 0.0:
 		_flee_timer -= delta
-		var away := (global_position - target.global_position) * Vector3(1, 0, 1)
-		_move_toward(global_position + away.normalized() * 4.0, _speed() * 1.1)
+		_fled_for += delta
+		var dest := global_position + ((global_position - target.global_position) * Vector3(1, 0, 1)).normalized() * 4.0
+		if _help and is_instance_valid(_help) and _help.state == State.IDLE:
+			dest = _help.global_position
+			if _fled_for < FLEE_HELP_MAX:
+				_flee_timer = maxf(_flee_timer, 0.2)      # keeps running until it's close enough to be heard
+			if _flat(global_position, dest) < call_radius:
+				_call_for_help(target)
+				_help = null
+				_flee_timer = minf(_flee_timer, 1.0)
+		_move_toward(dest, _speed() * FLEE_SPEED)
+		_face_moving(delta)
 		return
 	if mechanic == "vex":
 		_smoke_timer -= delta
@@ -196,7 +242,7 @@ func _process_aggro(delta: float) -> void:
 	if behavior == "ranged_cover":
 		_process_cover(delta, target)
 	else:
-		super._process_aggro(delta)
+		super._fight(delta, target)
 
 
 ## Ranged Rats: hold a firing spot near cover; shoot only from it (and only with a clear line).
@@ -205,24 +251,29 @@ func _process_cover(delta: float, target: Node3D) -> void:
 		_cover_point = pick_cover(target)
 		_cover_timer = randf_range(COVER_REPICK.x, COVER_REPICK.y)
 		_travel_timer = TRAVEL_GIVE_UP
+	_spot = _cover_point                 # (kept clear by the other mobs' spot picks)
 	if _flat(global_position, _cover_point) > 0.9:
 		_move_toward(_cover_point, _speed())
-		_attack_timer = minf(_attack_timer, attack_interval * 0.5)
+		_swing_cd = maxf(_swing_cd, minf(attack_interval * 0.5, 0.6))     # a moment to settle before the first shot
+		if _flat(global_position, _cover_point) < 3.0:
+			_face(target, delta)
+		else:
+			_face_moving(delta)
 		_travel_timer -= delta
 		if _travel_timer <= 0.0:
 			_cover_timer = 0.0           # can't get there: another spot
+		_check_reach(delta, false)
 		return
 	_cover_timer -= delta                # (the stay counts once there: it shoots before moving on)
 	_move_toward(global_position, 0.0)
-	if _freeze_timer > 0.0:
+	_face(target, delta)
+	_check_reach(delta, true)
+	if _freeze_timer > 0.0 or _swing_cd > 0.0 or not is_facing(target):
 		return
-	_attack_timer += delta
-	if _attack_timer >= attack_interval:
-		_attack_timer = 0.0
-		if has_line_of_fire(global_position, target):
-			_attack(target)
-		else:
-			_cover_timer = 0.0       # blocked: find another spot
+	if not has_line_of_fire(global_position, target):
+		_cover_timer = 0.0           # blocked: find another spot
+		return
+	_try_attack(target)
 
 
 ## A firing spot for fighting `target`: on the navmesh, at about preferred_range, a clear line to the target, as close
@@ -240,7 +291,7 @@ func pick_cover(target: Node3D) -> Vector3:
 		var p := tp + Vector3(sin(ang), 0, cos(ang)) * dist
 		if nav_ready:
 			p = NavigationServer3D.map_get_closest_point(map, p)
-		if _flat(p, spawn_position) > leash_range * 0.8 or not has_line_of_fire(p, target):
+		if _flat(p, spawn_position) > leash_range * 0.8 or not has_line_of_fire(p, target) or _crowded(p):
 			continue
 		var score := cover_at(p) * 1.5 - _flat(global_position, p) * 0.12 - absf(_flat(p, tp) - preferred_range) * 0.3
 		if score > best_score:
@@ -265,23 +316,11 @@ func cover_at(p: Vector3) -> int:
 	return n
 
 
-## A clear shot from a Rat standing at `from` to `target` (nothing of the world in between)?
-func has_line_of_fire(from: Vector3, target: Node3D) -> bool:
-	var eye := from + Vector3.UP * EYE_HEIGHT
-	var to: Vector3 = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP
-	var skip: Array[RID] = [get_rid()]
-	if target is CollisionObject3D:
-		skip.append((target as CollisionObject3D).get_rid())      # (the player is on the world layer too)
-	var q := PhysicsRayQueryParameters3D.create(eye, to, WORLD_LAYER, skip)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-
-
 func _strike(target: Node3D) -> void:
 	if grenade.is_empty() or state == State.DEAD or not is_inside_tree() or not is_instance_valid(target):
 		super._strike(target)
 		return
-	var hand := aim_point() + Vector3.UP * 0.6 + (-global_basis.z) * 0.4
-	FireGrenade.throw(get_tree().current_scene, hand, target.global_position, float(grenade.get("radius", 3.2)),
+	FireGrenade.throw(get_tree().current_scene, muzzle_point(), target.global_position, float(grenade.get("radius", 3.2)),
 		float(grenade.get("telegraph", 1.4)), attack_damage, enemy_name, self, projectile_color)
 
 
@@ -300,10 +339,33 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 		call_guards()
 
 
-## Runs from the fight for FLEE_TIME (then comes back).
+## Runs from the fight for FLEE_TIME (then comes back): to the nearest idle Rat for help if one is near enough.
 func flee() -> void:
 	_flee_timer = FLEE_TIME
+	_fled_for = 0.0
+	_cancel_swing()
+	_cancel_cast()
+	_help = null
+	var best := HELP_RANGE
+	for other in get_tree().get_nodes_in_group(&"enemies"):
+		if other != self and other is CinderRat and (other as CinderRat).state == State.IDLE:
+			var d := _flat(global_position, (other as Node3D).global_position)
+			if d < best:
+				best = d
+				_help = other
 	shout(FLEE_SHOUTS[randi() % FLEE_SHOUTS.size()])
+
+
+## Pulls the idle Cinder Rats within call_radius into the fight against `target`.
+func _call_for_help(target: Node3D) -> void:
+	var called := 0
+	for other in get_tree().get_nodes_in_group(&"enemies"):
+		if other != self and other is CinderRat and (other as CinderRat).state == State.IDLE \
+				and _flat(global_position, (other as Node3D).global_position) <= call_radius:
+			(other as CinderRat)._enter_aggro(target, false)
+			called += 1
+	if called > 0:
+		shout("Help!")
 
 
 func is_fleeing() -> bool:
@@ -338,6 +400,8 @@ func smoke_and_reposition() -> void:
 	nav_path.clear()
 	_last_path_target = Vector3.INF
 	_cover_point = Vector3.INF
+	_spot = Vector3.INF
+	_anchor = Vector3.INF
 	CombatFX.smoke(scene, dest + Vector3.UP * 0.6, 16, 2.0)
 	shout(["Catch me if you can.", "Too slow!", "Over here, genius."][randi() % 3])
 
