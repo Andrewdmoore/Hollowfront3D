@@ -20,6 +20,8 @@ extends EditorScenePostImport
 ##    Each tier shares one copy of the emissive material.
 ##  - Terrain_Cave_* (the Underdeep cave's inward-facing rock shells) get trimesh collision like the terrain and
 ##    double-sided shadows.
+##  - The station's and the local terrain's atlas surfaces get the weathering material (scripts/fx/weathering.gd: grime,
+##    sand-blast, dust, rust, peeling paint, worn edges); the Ashen Reaches zone keeps its plain atlas.
 ##  - Ashen Reaches zone only: small props get a visibility range (SMALL_PROP / MEDIUM_PROP) and tiny ones cast no
 ##    shadow, so the far side of the 600 m zone isn't drawn at full detail.
 
@@ -41,7 +43,7 @@ const EMISSION_TIERS := [
 	[["CeilingLight", "Door_Light"], 0.8],
 	[["WorkLamp"], 3.0],
 	[["Beacon", "PerimeterWall_Light", "LightHead", "StringLight", "StringBulbs", "WarningLight", "NavLights",
-		"Exhaust", "Embers", "Sign_Text", "Sign_Tube", "Facade_Strip", "WhipTip", "Lamp", "Lantern"], 3.0],
+		"Exhaust", "Embers", "Flames", "Sign_Text", "Sign_Tube", "Facade_Strip", "WhipTip", "Lamp", "Lantern"], 3.0],
 ]
 const EMISSION_DEFAULT := 1.2
 const ENERGY_SCALE := 1.0 / 2000.0
@@ -49,7 +51,7 @@ const ENERGY_SCALE := 1.0 / 2000.0
 ## and how far their colour goes to a warm white (the cyan panels tinted skin and walls)
 const INTERIOR_ENERGY := 0.45
 const INTERIOR_RANGE := [3.5, 7.5]
-const INTERIOR_WHITE := Color(1.0, 0.95, 0.88)
+const INTERIOR_WHITE := Color(1.0, 0.9, 0.78)
 const INTERIOR_NEUTRAL := 0.65
 ## The ones hung right under a ceiling (above INTERIOR_CEILING m) become a pool and a fill: a spot under the panel
 ## pointing down (INTERIOR_POOL: its share of the energy, cone angle in degrees, range) -- a soft pool on the floor
@@ -70,6 +72,9 @@ const CAVE_BIOLUM := [1.6, 1.0, 6.0]
 ## spots reach INTERIOR_SPOT_RANGE m (the cantina's bar and booth spots reached 16 m, into the corridor next door).
 const EXTERIOR_SHADOW_RANGE := 4.5
 const INTERIOR_SPOT_RANGE := 8.0
+## Exterior lights hung right by a building's open front (the market shelter's lamps by the Trade Deck, the street
+## poles by the Med Bay and the Main Hall): they cast shadows whatever their range, so they stop at the walls.
+const SHADOWED_EXTERIOR := ["Light_Market_", "Light_Pole_"]
 const WELD := 1000.0   # position welding precision: 1 mm
 const ZONE_ROOT := "AshenReaches"
 ## [largest dimension below, visible up to (m)]
@@ -79,11 +84,13 @@ const NO_SHADOW_BELOW := 1.0
 
 
 var _tier_materials := {}   # [source material, energy] -> capped copy
+var _weather := false        # this scene's atlas surfaces get the weathering material
 
 
 func _post_import(scene: Node) -> Object:
 	var stats := {"trimesh": 0, "box": 0, "convex": 0, "skipped": 0, "lights": 0}
 	_tier_materials.clear()
+	_weather = scene.name != ZONE_ROOT
 	for node in _all_children(scene):
 		if node is MeshInstance3D:
 			_fix_materials(node, stats)
@@ -116,7 +123,10 @@ func _fix_materials(mi: MeshInstance3D, stats: Dictionary) -> void:
 		var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 		if m and m.resource_name.begins_with("M_Desert"):
 			m.vertex_color_use_as_albedo = true
-		if m and m.emission_enabled:
+		if _weather and m and not m.emission_enabled and m.resource_name.begins_with("M_Outpost_Atlas"):
+			mi.mesh.surface_set_material(i, Weathering.material_from(m))
+			stats["weathered"] = stats.get("weathered", 0) + 1
+		elif m and m.emission_enabled:
 			var energy := minf(_emission_tier(mi.name), m.emission_energy_multiplier)
 			var key := [m, energy]
 			if not _tier_materials.has(key):
@@ -197,7 +207,7 @@ func _fix_light(l: Light3D, zone: bool) -> void:
 	else:
 		l.spot_range = INTERIOR_SPOT_RANGE if interior else 16.0
 		l.spot_attenuation = 1.0
-	if not interior and (l is SpotLight3D or omni_range >= EXTERIOR_SHADOW_RANGE):
+	if not interior and (l is SpotLight3D or omni_range >= EXTERIOR_SHADOW_RANGE or SHADOWED_EXTERIOR.any(func(p: String) -> bool: return n.begins_with(p))):
 		l.shadow_enabled = true
 	l.add_to_group(&"outpost_lamp", true)
 	l.add_to_group(&"outpost_lamp_interior" if interior else &"outpost_lamp_exterior", true)

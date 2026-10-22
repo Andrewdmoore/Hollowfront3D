@@ -707,22 +707,150 @@
 		},
 		{
 			"id": "Seat_045",
-			"kind": "bench",
+			"kind": "crate",
 			"pos": [
-				1.392,
-				0.53,
-				-0.45
+				-12.45,
+				0.45,
+				5.1
 			],
-			"source": "Plaza_Bench_01",
+			"source": "Market_Seat_Crate_01",
 			"stand": [
-				0.592,
-				0.53,
-				-0.45
+				-13.0,
+				0.45,
+				5.1
 			],
 			"yaw": 1.5708
 		},
 		{
 			"id": "Seat_046",
+			"kind": "crate",
+			"pos": [
+				-13.85,
+				0.45,
+				-0.8
+			],
+			"source": "Market_Seat_Crate_02",
+			"stand": [
+				-13.892,
+				0.45,
+				-1.348
+			],
+			"yaw": 0.0765
+		},
+		{
+			"id": "Seat_047",
+			"kind": "crate",
+			"pos": [
+				-14.2,
+				0.55,
+				6.85
+			],
+			"source": "Market_Seat_Drum_01",
+			"stand": [
+				-14.2,
+				0.55,
+				6.3
+			],
+			"yaw": 0.0
+		},
+		{
+			"id": "Seat_048",
+			"kind": "crate",
+			"pos": [
+				-14.95,
+				0.52,
+				-0.8
+			],
+			"source": "Market_Seat_Drum_02",
+			"stand": [
+				-14.906,
+				0.52,
+				-1.348
+			],
+			"yaw": -0.0795
+		},
+		{
+			"id": "Seat_049",
+			"kind": "crate",
+			"pos": [
+				-12.45,
+				0.46,
+				-2.25
+			],
+			"source": "Market_Seat_Spool_01",
+			"stand": [
+				-12.998,
+				0.46,
+				-2.297
+			],
+			"yaw": 1.4855
+		},
+		{
+			"id": "Seat_050",
+			"kind": "bench",
+			"pos": [
+				-16.24,
+				0.46,
+				4.943
+			],
+			"source": "Market_ShipSeat_01",
+			"stand": [
+				-15.442,
+				0.46,
+				5.007
+			],
+			"yaw": -1.6506
+		},
+		{
+			"id": "Seat_051",
+			"kind": "bench",
+			"pos": [
+				-14.75,
+				0.46,
+				-4.24
+			],
+			"source": "Market_ShipSeat_02",
+			"stand": [
+				-14.75,
+				0.46,
+				-3.44
+			],
+			"yaw": 3.1416
+		},
+		{
+			"id": "Seat_052",
+			"kind": "bench",
+			"pos": [
+				-14.05,
+				0.46,
+				-4.24
+			],
+			"source": "Market_ShipSeat_03",
+			"stand": [
+				-14.05,
+				0.46,
+				-3.44
+			],
+			"yaw": 3.1415
+		},
+		{
+			"id": "Seat_053",
+			"kind": "bench",
+			"pos": [
+				1.392,
+				0.53,
+				-0.45
+			],
+			"source": "Plaza_Bench_01",
+			"stand": [
+				0.592,
+				0.53,
+				-0.45
+			],
+			"yaw": 1.5708
+		},
+		{
+			"id": "Seat_054",
 			"kind": "bench",
 			"pos": [
 				1.392,
@@ -738,7 +866,7 @@
 			"yaw": 1.5708
 		},
 		{
-			"id": "Seat_047",
+			"id": "Seat_055",
 			"kind": "bench",
 			"pos": [
 				-3.45,
@@ -754,7 +882,7 @@
 			"yaw": -3.1416
 		},
 		{
-			"id": "Seat_048",
+			"id": "Seat_056",
 			"kind": "bench",
 			"pos": [
 				-2.55,
@@ -770,7 +898,7 @@
 			"yaw": -3.1416
 		},
 		{
-			"id": "Seat_049",
+			"id": "Seat_057",
 			"kind": "bench",
 			"pos": [
 				-7.392,
@@ -786,7 +914,7 @@
 			"yaw": -1.5708
 		},
 		{
-			"id": "Seat_050",
+			"id": "Seat_058",
 			"kind": "bench",
 			"pos": [
 				-7.392,
@@ -802,7 +930,7 @@
 			"yaw": -1.5708
 		},
 		{
-			"id": "Seat_051",
+			"id": "Seat_059",
 			"kind": "bench",
 			"pos": [
 				-2.55,
@@ -818,7 +946,7 @@
 			"yaw": 0.0
 		},
 		{
-			"id": "Seat_052",
+			"id": "Seat_060",
 			"kind": "bench",
 			"pos": [
 				-3.45,
@@ -834,7 +962,7 @@
 			"yaw": 0.0
 		},
 		{
-			"id": "Seat_053",
+			"id": "Seat_061",
 			"kind": "ledge",
 			"pos": [
 				-25.4,
@@ -850,7 +978,7 @@
 			"yaw": 0.2709
 		},
 		{
-			"id": "Seat_054",
+			"id": "Seat_062",
 			"kind": "crate",
 			"pos": [
 				-29.4,
@@ -866,7 +994,7 @@
 			"yaw": -2.3036
 		},
 		{
-			"id": "Seat_055",
+			"id": "Seat_063",
 			"kind": "crate",
 			"pos": [
 				-24.2,
@@ -882,7 +1010,7 @@
 			"yaw": 2.5244
 		},
 		{
-			"id": "Seat_056",
+			"id": "Seat_064",
 			"kind": "crate",
 			"pos": [
 				48.973,
@@ -898,7 +1026,7 @@
 			"yaw": 1.76
 		},
 		{
-			"id": "Seat_057",
+			"id": "Seat_065",
 			"kind": "crate",
 			"pos": [
 				46.456,
@@ -914,7 +1042,7 @@
 			"yaw": -2.8887
 		},
 		{
-			"id": "Seat_058",
+			"id": "Seat_066",
 			"kind": "crate",
 			"pos": [
 				44.932,
@@ -930,7 +1058,7 @@
 			"yaw": -1.2846
 		},
 		{
-			"id": "Seat_059",
+			"id": "Seat_067",
 			"kind": "crate",
 			"pos": [
 				47.183,
@@ -946,7 +1074,7 @@
 			"yaw": -0.0044
 		},
 		{
-			"id": "Seat_060",
+			"id": "Seat_068",
 			"kind": "bench",
 			"pos": [
 				-142.017,
@@ -962,7 +1090,7 @@
 			"yaw": -2.6781
 		},
 		{
-			"id": "Seat_061",
+			"id": "Seat_069",
 			"kind": "bench",
 			"pos": [
 				30.963,
@@ -978,7 +1106,7 @@
 			"yaw": -1.1902
 		},
 		{
-			"id": "Seat_062",
+			"id": "Seat_070",
 			"kind": "bench",
 			"pos": [
 				30.657,

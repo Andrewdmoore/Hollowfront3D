@@ -34,6 +34,26 @@ monument at its centre):
 - The sealed mine shaft and the foreman's shack (north-east), the landing pad and the shuttle (south-east), a cargo yard
   (south-west), a guard booth inside each gate.
 
+**Weathered (2026-10-22):** `station_weathering.py` made the town beaten and run-down once (it refuses to run again,
+like `station_v2.py`). Its decals, drifts and clutter are in the `Weathering` collection, the market shelter in
+`Trade_Deck/Market`, the plaza's ground in `Plaza` (`Plaza_Ground_*_NoCol` slabs and plates over `Plaza_Paving`, now
+the 2 cm bedding and the plaza's collision). It added eight atlas tones in the free rows (tiles 24..31: `paving`,
+`plating`, `canvas`, `decal`, `spray`, `patch`, `plank`, `paintover`, eight variants each; an object's
+`atlas_variant` / `atlas_mode` properties say which) and painted `red_optic` (tile 22) for the neon. When adding to it
+by hand:
+
+- Decorations are `_NoCol`. A heap of small pieces that should still block (sandbags, barricades, junk) stands in one
+  `*_InvisibleCol` box. Keep 1.2 m clear of `verify_outpost_test.gd`'s routes and 1.4 m of the NPC / guard markers.
+- Seats: the market's `Market_Seat_*` (crates, cut-down drums, a spool: one closed solid each, top 0.35..0.7 m, its stand spot 0.3 m
+  from a `Market_Table_*`) and `Market_ShipSeat_??` (a back, like a bench) are found by `tools/build_seats.gd`.
+- Dead lamps have no light and a `glass_dark` lamp mesh; flickering ones are listed in `scripts/fx/atmosphere.gd`
+  `STATION_FLICKER`. Lights hung beside a building's open front are named `Light_Market_*` / `Light_Pole_*` so they
+  cast shadows (`outpost_import.gd` `SHADOWED_EXTERIOR`) and stop at the walls.
+- In Godot every atlas surface of the station and the local terrain gets the weathering material
+  (`scripts/fx/weathering.gd`, `assets/shaders/weathering.gdshader`: grime toward the ground, sand-blasted lower walls,
+  dust on top, rust runs on metal, peeling paint, worn edges); `Weathering.apply(node)` does the same for any prop.
+  `tools/station_weathered_render.gd` renders the before / after pairs (`assets/renders/station_v2/weathered/`).
+
 Names the game relies on (keep them when editing):
 
 - `NPC_*` empties (collection `NPC_Spawns`) are the NPC spawns (`data/npc_roster.cfg`; the empty's +Y is the way the NPC

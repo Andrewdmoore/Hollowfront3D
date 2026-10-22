@@ -70,6 +70,7 @@ func _run() -> void:
 	_ab = _player.abilities
 	_hud = _scene.get_node("CombatHud")
 	(_scene.get_node("Sun") as DayNightCycle).paused = true
+	Guard3D.stand_down = true             # (SPOT is just outside the east gate: its guards would shoot the test drone)
 	_ab.combat_warning.connect(func(t: String) -> void: _warnings.append(t))
 	_ab.cast_interrupted.connect(func(_a: Ability, r: String) -> void: _interrupts.append(r))
 	_teleport(SPOT)

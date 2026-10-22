@@ -6,10 +6,11 @@ extends SceneTree
 ##   stool   round stool / chair seats (no back): the island's top centre, facing the nearest counter / table / console
 ##   booth   the cantina booths' curved benches: three places round each table (the back and 55 degrees either side),
 ##           facing the table
-##   bench   benches, couches and chairs with a back: the seat top, facing away from the back; a long bench gets a
-##           place every ~0.65 m
+##   bench   benches, couches, chairs and the market's old ship seats with a back: the seat top, facing away from the
+##           back; a long bench gets a place every ~0.65 m
 ##   ledge   seats without a back (the pool bench): facing the nearest focus (water, fire, table)
-##   crate   low crates (top 0.35..0.7 m) near a focus -- the campfire's crate seats, the pool's crates -- facing it
+##   crate   low crates (top 0.35..0.7 m) near a focus -- the campfire's crate seats, the pool's crates, the market's
+##           crates, cut-down drums and cable spools round its tables -- facing it
 ## Each seat: {id, kind, pos (the seat surface, Godot), yaw (the way a sitter faces: a node's -Z), stand (the floor spot
 ## a sitter walks up to and gets up onto: in front of the seat; a booth's is on its open side, clear of the table),
 ## source mesh}.
@@ -21,9 +22,9 @@ const MODELS := ["res://assets/models/hollowfront_outpost.glb", "res://assets/mo
 const STOOLS := ["Galley_Stool_*_Seat", "LastLight_Bar_StoolSeats", "CommandPost_CommsChair_Seat", "LastLight_Stool_*_Seat",
 	"Concourse_Stool_*_Seat"]
 const BOOTH_BENCH := "LastLight_Booth_*_Bench"
-const BENCHES := ["Concourse_Bench_??", "Plaza_Bench_??", "WorkersBlock_CommonRoom_Couch", "RelayStation_Chair"]
+const BENCHES := ["Concourse_Bench_??", "Plaza_Bench_??", "WorkersBlock_CommonRoom_Couch", "RelayStation_Chair", "Market_ShipSeat_??"]
 const LEDGES := ["Pool_Bench_Seat"]
-const CRATES := ["Wastes_Campfire_CrateSeat_*", "Pool_Crate_*", "WorkerCamp_Crates"]
+const CRATES := ["Wastes_Campfire_CrateSeat_*", "Pool_Crate_*", "WorkerCamp_Crates", "Market_Seat_*"]
 ## what a seat without a back turns towards (mesh name patterns; the nearest centre within FOCUS_RANGE)
 const FOCUS := ["LastLight_Bar_CoreUnit", "*Counter*", "*Bar_Top*", "*BarTop*", "*Table*", "*Console*", "*Desk*", "*Terminal*", "Pool_Water*", "Wastes_Campfire_Stones"]
 const FOCUS_RANGE := 3.0

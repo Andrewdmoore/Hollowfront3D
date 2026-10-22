@@ -12,6 +12,8 @@ extends Node3D
 ##  4. Campfire flames + embers, and a fire flicker on Light_Campfire.
 ##  5. Pulse on the road beacons (station road and the zone's ring roads) and mine warning lights (light + emissive
 ##     lamp mesh); the hacked Supply Camp beacon stutters, the Worker Camp lantern and Kassius' rig lamp flicker.
+##     In the weathered station (STATION_FLICKER) a plaza lamp and a wall flood are dying, the market shelter's cage
+##     lamp browns out, its salvaged neon sign buzzes, and its heater drum burns (flames + a fire flicker).
 ##  6. Ambient audio: wind outdoors / station hum indoors (cross-faded through doorways), positional campfire
 ##     crackle and pool water. Streams load from AUDIO_* paths when the files exist. Wind gusts (a slow noise) swell
 ##     the wind volume and speed up the dust; it's louder on high, exposed ground.
@@ -122,6 +124,7 @@ var cave_blend := 0.0                # 0 above ground .. 1 underground (smoothed
 var _cave_count := 0
 var _cave_lamps: Array = []          # [light, base energy, Callable]
 var _lamp_noise := FastNoiseLite.new()
+var _station_noise := FastNoiseLite.new()
 var _player_light: OmniLight3D
 var _indoor_applied := -1.0
 var ruin_blend := 0.0                # 0 .. 1 inside a zone building / the canyon cave (smoothed)
@@ -140,6 +143,7 @@ func _ready() -> void:
 	_build_smoke()
 	_build_campfire()
 	_build_pulses()
+	_build_station_lamps()
 	_build_cantina()
 	_build_pool_drips()
 	_build_cave()
@@ -580,6 +584,72 @@ func _build_pulses() -> void:
 		_set_flicker("Light_WorkerCamp_Lantern", lantern)
 	if get_parent().find_child("Light_KassiusRig_Lamp", true, false):
 		_set_flicker("Light_KassiusRig_Lamp", generator)
+
+
+## The weathered station's unreliable lamps: [light, lamp mesh ("" = none), kind]. kind: "dying" (brownouts and dead
+## seconds), "neon" (a buzzing tube that cuts out), "fire" (the market's heater drum).
+const STATION_FLICKER := [
+	["Light_Plaza_Lamp_02", "Plaza_LampPost_02_Lamp", "dying"],
+	["Light_PerimeterWall_Light_027", "PerimeterWall_Light_027", "dying"],
+	["Light_Market_CageLamp_02", "Market_CageLamp_02_Bulb_NoCol", "dying"],
+	["Light_Market_Neon", "Market_Neon_Sign_Tube_NoCol", "neon"],
+	["Light_Market_Heater", "Market_HeaterDrum_Embers_NoCol", "fire"],
+]
+
+
+func _build_station_lamps() -> void:
+	if get_parent().find_child("Light_Market_Heater", true, false) == null:
+		return
+	_station_noise.frequency = 1.1
+	for i in STATION_FLICKER.size():
+		var spec: Array = STATION_FLICKER[i]
+		var offset: float = 53.0 * i
+		var f: Callable
+		match spec[2]:
+			"dying":
+				f = func(t: float) -> float:
+					var n := _station_noise.get_noise_1d(t + offset)
+					if n > 0.5:
+						return 0.04
+					return clampf(0.8 + 0.3 * n + 0.08 * sin((t + offset) * 37.0), 0.35, 1.0)
+			"neon":
+				f = func(t: float) -> float:
+					var n := _station_noise.get_noise_1d(t * 2.5 + offset)
+					if n > 0.42:
+						return 0.08 if fmod(t * 23.0, 1.0) < 0.6 else 0.9
+					return 0.92 + 0.08 * sin(t * 120.0)
+			_:
+				f = func(t: float) -> float:
+					return clampf(0.75 + 0.25 * _station_noise.get_noise_1d(t * 5.0 + offset) + 0.08 * sin(t * 21.0), 0.45, 1.15)
+		_set_flicker(spec[0], f)
+		if spec[1] != "":
+			_pulse_mesh(spec[1], f)
+	# the heater drum's small fire
+	var drum := _find_mesh("Market_HeaterDrum")
+	if drum == null:
+		return
+	var top := drum.global_transform * drum.get_aabb()
+	var flames := GPUParticles3D.new()
+	flames.name = "HeaterFlames"
+	flames.amount = 16
+	flames.lifetime = 0.55
+	flames.visibility_aabb = AABB(Vector3(-0.6, -0.3, -0.6), Vector3(1.2, 1.4, 1.2))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.12
+	pm.direction = Vector3.UP
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.35
+	pm.initial_velocity_max = 0.7
+	pm.gravity = Vector3(0, 0.5, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.0
+	pm.color_ramp = _fade_ramp(Color(1.0, 0.5, 0.12, 0.85), 0.1, 0.5)
+	flames.process_material = pm
+	flames.draw_pass_1 = _billboard_quad(Vector2(0.26, 0.34), BaseMaterial3D.BLEND_MODE_ADD, BaseMaterial3D.SHADING_MODE_UNSHADED)
+	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flames)
+	flames.global_position = Vector3(top.get_center().x, top.end.y - 0.02, top.get_center().z)
 
 
 func _set_flicker(light_name: String, f: Callable) -> void:
