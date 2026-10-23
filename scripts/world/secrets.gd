@@ -157,6 +157,7 @@ static func find_verse(n: int) -> bool:
 		return false
 	_ql().set_flag("verse:%d" % n)
 	_ql().notify.emit("A fragment of Kassius' song (%d / %d)" % [verses_found(), verse_count()], "loot")
+	_ql().record_secret("verse")          # (Kassius' "The Song Beneath the Ash")
 	return true
 
 

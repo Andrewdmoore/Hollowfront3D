@@ -66,7 +66,9 @@ static func discoveries(tree: SceneTree) -> Array[Dictionary]:
 	return out
 
 
-## [{quest_id, title, pos, main, turn_in}] for tracked quests that have somewhere to point.
+## [{quest_id, title, pos, main, turn_in, radius}] for tracked quests that have somewhere to point. While the objective is
+## out in the world, a quest whose poi / area is a data/leveling.json area gets that area's circle (radius > 0: the
+## maps draw the WoW-style quest area) and, when no trigger marks it, the area's centre.
 static func objectives(tree: SceneTree) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var log := QuestLog.instance()
@@ -83,11 +85,20 @@ static func objectives(tree: SceneTree) -> Array[Dictionary]:
 				if String(n.get("display_name")) == String(target["npc"]) and n is Node3D:
 					node = n
 					break
-		if node == null:
-			continue
 		var data := QuestData.get_quest_data(quest_id)
-		out.append({"quest_id": quest_id, "title": String(data.get("title", quest_id)), "pos": node.global_position,
-				"main": String(data.get("quest_type", "main")) != "side", "turn_in": target.has("npc")})
+		var area := String(data.get("poi", data.get("area", "")))
+		var in_world := not target.has("npc")
+		var radius := 0.0
+		var pos := node.global_position if node else Vector3.INF
+		if in_world and not Leveling.area(area).is_empty():
+			radius = Leveling.radius(area)
+			if node == null:
+				pos = Leveling.centre(area)
+		if pos == Vector3.INF:
+			continue
+		out.append({"quest_id": quest_id, "title": String(data.get("title", quest_id)), "pos": pos,
+				"main": String(data.get("quest_type", "main")) != "side", "turn_in": target.has("npc"),
+				"radius": radius, "area_centre": Leveling.centre(area) if radius > 0.0 else pos})
 	return out
 
 

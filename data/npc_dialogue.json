@@ -148,5 +148,138 @@
 			"Ashfall Security. We hold the line so you don't have to. Mostly.",
 			"Move along, recruit. Nothing to see but ash."
 		]
+	},
+	"NPC_Bex": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Pad's quiet since the drones turned. Too quiet. I miss the noise."
+		]
+	},
+	"NPC_Milo": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Don't lean on the shuttle. It's held up by optimism."
+		]
+	},
+	"NPC_Pell": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Everything on this station is broken. The trick is knowing what's broken the right amount."
+		]
+	},
+	"NPC_Jonas": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Breathe in, breathe out. That's what Kael says. It doesn't help."
+		]
+	},
+	"NPC_Talia": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Keep your head down out there. Someone's got to come back."
+		]
+	},
+	"NPC_Aldric": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"The Watch is twenty people holding a line meant for two hundred. Everyone helps or nobody does."
+		]
+	},
+	"NPC_Desmond": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Eleven years on the foundry floor. You learn to hear when the ground's lying."
+		]
+	},
+	"NPC_Bo": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"My sister sends messages I can't open out here. Signal's too weak. I read the headers twice a day."
+		]
+	},
+	"NPC_Sana": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Night watch again. I don't mind. Quiet's good for thinking."
+		]
+	},
+	"NPC_Dena": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Odds are posted. No credit. No crying."
+		]
+	},
+	"NPC_Ines": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"I haul anything that fits on a crawler. Lately that's mostly worry."
+		]
+	},
+	"NPC_CampBoss": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Forty people, four tents, one fire. Don't track sand in the tents."
+		]
+	},
+	"NPC_CampQuartermaster": {
+		"type": "vendor",
+		"portrait": "",
+		"lines": [
+			"Out here, everything costs more. Including me."
+		]
+	},
+	"NPC_StillRunner": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"It's a heater. It heats things. Sometimes the things are delicious."
+		]
+	},
+	"NPC_OffDutyRosa": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Sit. The fire's the only warm thing for a hundred kilometres."
+		]
+	},
+	"NPC_WorkerAnsel": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Ines worries. Tell her I'm fine. I'm mostly fine."
+		]
+	},
+	"NPC_WaystationLieutenant": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Four scouts, one scrapper, a company shed and the end of the world. Welcome to Waystation Four."
+		]
+	},
+	"NPC_WaystationTrader": {
+		"type": "vendor",
+		"portrait": "",
+		"lines": [
+			"Out here I'm the only shop for a day's walk. Prices reflect that. So does my mood."
+		]
+	},
+	"NPC_WaystationScout": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"The dunes moved last night. Dunes don't move like that."
+		]
 	}
 }

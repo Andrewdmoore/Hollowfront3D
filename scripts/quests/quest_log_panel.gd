@@ -1,6 +1,9 @@
 extends CanvasLayer
-## Quest journal (ported from the 2D quest_log_panel.gd, sizes x1.5 for 1080p): grouped quest list on the left,
-## details (giver, flavor line, description, live progress, rewards) on the right, ABANDON / TRACK / CLOSE below.
+## Quest journal (ported from the 2D quest_log_panel.gd, sizes x1.5 for 1080p): the quest list on the left, grouped
+## by area in the order you travel them (data/leveling.json path; the Wanted Board's bounties last), each row "[level]
+## title" in its difficulty colour (KillXP.con_color: red / orange / yellow / green / gray against your level); details
+## (giver, area, flavor line, description, live progress, rewards) on the right, ABANDON / TRACK / CLOSE below; the
+## zone's progress (quests turned in of all of them) under the list.
 ## L toggles (the micro-menu's Quest Log button), Esc closes. Shared window frame (UIWindow), theme buttons. The 2D Fishing Log tab is left out until fishing is ported.
 
 const S := 1.5
@@ -16,10 +19,7 @@ const COL_HOVER_ROW := Color(0.14, 0.135, 0.12, 0.9)
 const COL_SEL_ROW := Color(0.2, 0.16, 0.09, 0.95)
 const COL_GRP_BG := Color(0.05, 0.055, 0.06, 0.95)
 const COL_GRP_HOVER := Color(0.1, 0.11, 0.12, 0.95)
-const QUEST_GROUPS: Array = [
-	{"label": "Act 1: The Quiet Perimeter", "filter": "main"},
-	{"label": "Ashfall Station", "filter": "side"},
-]
+const BOUNTY_GROUP := "Wanted Board"
 
 var panel: Panel
 var _left_list: VBoxContainer
@@ -30,6 +30,7 @@ var _selected_quest := ""
 var _group_collapsed := {}
 var _quest_btns := {}
 var _log: QuestLog
+var _zone_label: Label
 
 
 func _ready() -> void:
@@ -100,6 +101,9 @@ func _build_ui_children(frame_content: Control) -> void:
 	_left_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_left_list.add_theme_constant_override("separation", 1)
 	lscroll.add_child(_left_list)
+	_zone_label = _label("", 10, COL_SUBTEXT)
+	_zone_label.name = "ZoneProgress"
+	left.add_child(_zone_label)
 	var vsep := VSeparator.new()
 	var vsty := StyleBoxFlat.new()
 	vsty.bg_color = COL_SEP
@@ -148,23 +152,53 @@ func _refresh_quests_pane() -> void:
 	if _selected_quest.is_empty() or not tracked.has(_selected_quest):
 		_selected_quest = tracked[0] if not tracked.is_empty() else ""
 	var any_group := false
-	for group in QUEST_GROUPS:
-		var gq: Array = []
-		for qid in tracked:
-			var qt := String(QuestData.get_quest_data(qid).get("quest_type", "main"))
-			if (group.filter == "main" and qt != "side") or (group.filter == "side" and qt == "side"):
-				gq.append(qid)
-		if gq.is_empty():
-			continue
+	for group in groups(tracked):
 		any_group = true
-		_build_group_header(group.label, gq.size())
+		_build_group_header(group.label, group.quests.size())
 		if not _group_collapsed.get(group.label, false):
-			for qid in gq:
+			for qid in group.quests:
 				_build_quest_row(qid)
 	if not any_group:
 		_left_list.add_child(_label("No active quests.", 12, COL_DIM))
+	var zp := _log.zone_progress()
+	_zone_label.text = ("%s: ZONE COMPLETE" if _log.is_zone_complete() else "%s: %d / %d quests") % ([QuestLog.ZONE_NAME.to_upper()] if _log.is_zone_complete() else [QuestLog.ZONE_NAME, zp.x, zp.y])
+	_zone_label.add_theme_color_override("font_color", COL_GOLD if _log.is_zone_complete() else COL_SUBTEXT)
 	_refresh_quest_detail()
 	_update_bottom_buttons()
+
+
+## The quest groups for `quest_ids`: [{label, quests}] by area along the zone's path (then any other area), the
+## Wanted Board's bounties last; within a group by level.
+static func groups(quest_ids: Array) -> Array:
+	var by_area := {}
+	var bounties: Array = []
+	for qid in quest_ids:
+		var data := QuestData.get_quest_data(qid)
+		if data.has("bounty"):
+			bounties.append(qid)
+			continue
+		var area := String(data.get("area", ""))
+		if not by_area.has(area):
+			by_area[area] = []
+		by_area[area].append(qid)
+	var order: Array = Leveling.path().duplicate()
+	for a in by_area:
+		if not order.has(a):
+			order.append(a)
+	var out: Array = []
+	var by_level := func(a: String, b: String) -> bool:
+		return int(QuestData.get_quest_data(a).get("level", 1)) < int(QuestData.get_quest_data(b).get("level", 1))
+	for a in order:
+		if by_area.has(a):
+			var list: Array = by_area[a]
+			list.sort_custom(by_level)
+			var l := Leveling.levels(a) if a != "" else Vector2i(1, 1)
+			var name := String(Leveling.area(a).get("name", "Other")) if a != "" else "Other"
+			out.append({"label": "%s  (%d-%d)" % [name, l.x, l.y] if l.x != l.y else name, "quests": list})
+	if not bounties.is_empty():
+		bounties.sort_custom(by_level)
+		out.append({"label": BOUNTY_GROUP, "quests": bounties})
+	return out
 
 
 func _build_group_header(glabel: String, count: int) -> void:
@@ -197,10 +231,13 @@ func _build_quest_row(quest_id: String) -> void:
 	var complete := _log.get_state(quest_id) == QuestLog.STATE_COMPLETE
 	var side := String(data.get("quest_type", "main")) == "side"
 	var btn := Button.new()
-	btn.text = ("  !  " if complete else "  ") + String(data.get("title", quest_id))
+	btn.name = "Quest_" + quest_id
+	var lvl := int(data.get("level", 1))
+	btn.text = ("  ?  " if complete else "  ") + "[%d]%s %s" % [lvl, "" if side else "*", String(data.get("title", quest_id))]
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.add_theme_font_size_override("font_size", int(12 * S))
-	btn.add_theme_color_override("font_color", COL_AMBER if complete else (COL_GREEN if side else COL_GOLD))
+	btn.add_theme_color_override("font_color", COL_AMBER if complete else KillXP.con_color(lvl, _log.player_level()))
+	btn.tooltip_text = "Level %d%s" % [lvl, "  (main story)" if not side else ""]
 	_apply_row_style(btn, quest_id == _selected_quest)
 	btn.pressed.connect(func() -> void: _select_quest(quest_id))
 	_left_list.add_child(btn)
@@ -229,6 +266,14 @@ func _refresh_quest_detail() -> void:
 	var giver := String(data.get("giver", ""))
 	if not giver.is_empty():
 		_right_content.add_child(_label("Given by:   " + giver, 11, COL_SUBTEXT))
+	var area := String(data.get("area", ""))
+	var lvl := int(data.get("level", 1))
+	var where := "Level %d" % lvl
+	if area != "":
+		where += "   ·   " + String(Leveling.area(area).get("name", area))
+	var lv_label := _label(where, 11, KillXP.con_color(lvl, _log.player_level()))
+	lv_label.name = "QuestLevel"
+	_right_content.add_child(lv_label)
 	var dialogue: Dictionary = data.get("dialogue", {})
 	var flavor: Array = dialogue.get("ready", []) if complete else dialogue.get("in_progress", [])
 	if not flavor.is_empty():

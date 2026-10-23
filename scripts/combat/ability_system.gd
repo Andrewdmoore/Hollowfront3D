@@ -433,6 +433,18 @@ func get_hots_on_target(target: Node) -> Array:
 	return _hots.filter(func(h: Dictionary) -> bool: return is_instance_valid(h.target) and h.target == target)
 
 
+## A slowing debuff on us (a bounty elite's web): a buff that only cuts move speed, shown on the buff bar.
+func apply_slow_debuff(amount: float, time: float, debuff_name := "Slowed") -> void:
+	var a := Ability.new()
+	a.ability_name = debuff_name
+	a.type = "buff"
+	a.speed_multiplier = clampf(1.0 - amount, 0.1, 1.0)
+	a.duration = time
+	a.icon_color = Color(0.75, 0.75, 0.7)
+	a.icon_texture = UIIcons.aura(debuff_name)
+	add_buff(a)
+
+
 ## A buff cast on us by someone (an ally's Adrenal Boost): same as our own.
 func add_buff(ability: Ability) -> void:
 	for i in range(buffs.size() - 1, -1, -1):        # recasting refreshes rather than stacks

@@ -30,6 +30,21 @@ func _ready() -> void:
 	cs.shape = box
 	add_child(cs)
 	body_entered.connect(_on_body_entered)
+	QuestLog.instance().quest_state_changed.connect(_on_quest_changed)
+
+
+## A quest was accepted (or changed) while the player already stands in here: its location objective counts now
+## (entering is what fires body_entered, and they're already in).
+func _on_quest_changed(quest_id: String) -> void:
+	if quest_id == "" or not is_inside_tree():
+		return
+	var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+	if String(objective.get("type", "")) != "location" or not matches(String(objective.get("id", ""))) 			or QuestLog.instance().get_state(quest_id) != QuestLog.STATE_ACTIVE:
+		return
+	for body in get_overlapping_bodies():
+		if body.is_in_group(&"player"):
+			QuestLog.instance().record_location.call_deferred(String(objective.get("id", "")))
+			return
 
 
 ## True if this trigger answers to `id` (its location_id or an alias).

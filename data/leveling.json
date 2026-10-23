@@ -1,0 +1,30 @@
+{
+	"_about": "The Ashen Reaches' level map (scripts/world/leveling.gd Leveling; docs/LEVELING.md has the map). areas: id -> name, centre [x, z] (Godot metres), radius, levels [low, high], kind (hub: a quest hub, no mobs of its own; field: a place with mobs; landmark: a quest place without camps of its own). A spawn's level: the area containing it (the smallest), else the nearest area within reach x its radius, else the distance bands (rings from the station: up to max_distance metres -> levels); within the band the type's band_offset (enemy_types.json, default 0) moves it up from the low end, wild mobs (jitter) add 0 or 1 by position, and elites are the band's low end + elite_bonus. Bosses and bounties set their own levels (data/zone_content.json). path: the order players move through the areas (verify_zone_quests checks the bands overlap or touch along it: no level gaps).",
+	"elite_bonus": 2,
+	"reach": 1.6,
+	"areas": {
+		"ashfall_station": {"name": "Ashfall Station", "centre": [-3, -2], "radius": 46, "levels": [1, 1], "kind": "hub"},
+		"gate_wastes": {"name": "Gate Wastes", "centre": [74, 2], "radius": 44, "levels": [1, 3], "kind": "field"},
+		"worker_camp": {"name": "Worker Camp", "centre": [78, 72], "radius": 30, "levels": [3, 4], "kind": "hub"},
+		"dry_reservoir": {"name": "Dry Reservoir", "centre": [60, 134], "radius": 34, "levels": [4, 5], "kind": "field"},
+		"supply_camp": {"name": "Supply Camp", "centre": [150, 4], "radius": 34, "levels": [4, 6], "kind": "field"},
+		"mining_rig": {"name": "Mining Rig", "centre": [-12, -165], "radius": 34, "levels": [6, 7], "kind": "field"},
+		"pump_station": {"name": "Pump Station 3", "centre": [106, 160], "radius": 30, "levels": [6, 7], "kind": "field"},
+		"hauler_wreck": {"name": "Hauler Wreck", "centre": [20, 170], "radius": 32, "levels": [7, 8], "kind": "field"},
+		"relay_station": {"name": "Old Relay Station", "centre": [-140, -70], "radius": 30, "levels": [7, 8], "kind": "field"},
+		"kassius_rig": {"name": "Kassius' Rig", "centre": [-213, 132], "radius": 30, "levels": [7, 8], "kind": "landmark"},
+		"sensor_array": {"name": "Sensor Array", "centre": [-232, -18], "radius": 36, "levels": [8, 9], "kind": "field"},
+		"workers_block": {"name": "Ashwright Workers' Block", "centre": [32, -143], "radius": 24, "levels": [9, 10], "kind": "field"},
+		"quarantine_clinic": {"name": "Quarantine Clinic", "centre": [-68, -176], "radius": 28, "levels": [10, 11], "kind": "field"},
+		"foundry": {"name": "Foundry Ruins", "centre": [154, -64], "radius": 38, "levels": [10, 11], "kind": "field"},
+		"waystation": {"name": "Waystation Four", "centre": [198, -12], "radius": 20, "levels": [10, 11], "kind": "hub"},
+		"ash_dunes": {"name": "Ash Dunes", "centre": [205, -185], "radius": 55, "levels": [10, 12], "kind": "field"},
+		"perimeter_edge": {"name": "Perimeter's Edge", "centre": [250, 7], "radius": 34, "levels": [11, 12], "kind": "field"},
+		"the_breach": {"name": "The Breach", "centre": [242, 70], "radius": 30, "levels": [12, 13], "kind": "field"}
+	},
+	"distance_bands": [[95, [2, 3]], [150, [4, 6]], [215, [6, 9]], [9999, [9, 12]]],
+	"path": ["ashfall_station", "gate_wastes", "worker_camp", "dry_reservoir", "supply_camp", "mining_rig", "pump_station",
+		"hauler_wreck", "relay_station", "kassius_rig", "sensor_array", "workers_block", "quarantine_clinic", "foundry",
+		"waystation", "ash_dunes", "perimeter_edge", "the_breach"],
+	"underdeep": {"name": "The Underdeep", "levels": [12, 14], "note": "the dungeon under The Breach (next batch)"}
+}

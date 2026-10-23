@@ -32,7 +32,11 @@ const POIS := {
 	"PumpStation": ["pump_station", "Pump Station 3", [], Vector3(34, 22, 30), 7.0],
 	"RelayStation": ["relay_station", "Old Relay Station", [], Vector3(26, 16, 24), 2.0],
 	"QuarantineClinic": ["quarantine_clinic", "Quarantine Clinic", [], Vector3(30, 16, 26), 2.0, "Warning signs everywhere: QUARANTINE."],
+	# the field quest hubs (tools/blender/zone_field_hubs.py)
+	"Waystation": ["waystation", "Waystation Four", [], Vector3(30, 30, 30)],
 }
+## Quest camps, bounty lairs, quest pickups and the hubs' rest spots (Batch 7a): data/zone_content.json.
+const ZONE_CONTENT := "res://data/zone_content.json"
 ## Brood in the cavern (never on the surface): BroodSpawn_<n> marker -> [enemy_type, count, scatter radius].
 const CAVE_CAMPS := {1: ["skitter", 2, 1.5], 3: ["skitter", 2, 1.5], 6: ["spitter", 1, 0.0]}
 ## Drone camps at the zone's DroneSpawn_<area>_<n> empties: area -> one [enemy_type, count, scatter radius] per marker.
@@ -46,7 +50,7 @@ const ZONE_CAMPS := {
 	"SensorArray": [["gun_drone", 1, 0.0], ["gun_drone", 2, 3.0], ["gun_drone", 1, 0.0], ["gun_drone", 1, 0.0]],
 }
 ## Cinder Rat camps at the buildings' LooterSpawn_<area>_<n> empties: area -> one [enemy_type, count, scatter radius,
-## level] per marker (the Workers' Block levels 5-7, the Pump Station 6-8: the indoor Rats don't get distance levels).
+## (old level, unused: data/leveling.json's area bands level them)] per marker.
 ## Indoor spawn points sit just above their floor (the drop ray must start under the floor above).
 const LOOTER_CAMPS := {
 	"WB": [["cinder_scavenger", 2, 1.5, 5], ["cinder_gunner", 1, 0.0, 5], ["cinder_torchman", 1, 0.0, 6],
@@ -64,8 +68,8 @@ const ROAMING_RATS := [
 	["Roam_WestFlats", [["cinder_scavenger", 2, 8], ["cinder_torchman", 1, 9]],
 		[Vector2(-122, -96), Vector2(-100, -122), Vector2(-88, -148), Vector2(-112, -124)]],
 ]
-## Named and rare enemies at single markers: [marker, enemy_type, level, respawn seconds].
-const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 9, 600.0], ["RareSpawn_1", "ashjaw", 9, 1800.0]]
+## Named and rare enemies at single markers: [marker, enemy_type, level (0: its area's, data/leveling.json), respawn seconds].
+const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 0, 600.0], ["RareSpawn_1", "ashjaw", 11, 1800.0]]
 ## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (caches: the marker's number
 ## is the index; echoes and verses: the one data/secrets.json puts at that marker), Lore_<key> (Kessler's traces), and
 ## the easter eggs: [zone mesh, at (Godot; null: the mesh's own origin -- the fisher's seat on the dry reservoir's rim,
@@ -79,10 +83,6 @@ const SEATS := "res://data/seats.json"
 const SCREEN_MARKER := "Lore_KesslerScreen"
 ## Vex's ledger: on his office desk (WorkersBlock_Office_Desk's top).
 const LEDGER_MESH := "WorkersBlock_Office_Desk"
-## Camps further than LEVEL_START metres from the station centre gain a level per LEVEL_STEP metres (Supply Camp,
-## Foundry and Mining Rig +1, Sensor Array +2).
-const LEVEL_START := 40.0
-const LEVEL_STEP := 100.0
 ## [collect_type, display name, position] for Collectible3D (dropped onto the floor / dunes below at startup).
 ## pump_filter: Pip's "The Pool Filter", on the Trade Deck (as 2D). sporeleaf: Tamsin's "Comfort Food", in the
 ## wastes past the gate (2D had them in the Ashen Reaches zone).
@@ -316,8 +316,12 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		trig.set("size", poi[3])
 		if poi.size() > 5:
 			trig.set("approach_message", poi[5])
-	for i in QUEST_PICKUPS.size():
-		var c: Array = QUEST_PICKUPS[i]
+	var content: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ZONE_CONTENT))
+	var pickups: Array = QUEST_PICKUPS.duplicate()
+	for c: Array in content.get("pickups", []):
+		pickups.append([c[0], c[1], Vector3(c[2][0], c[2][1], c[2][2])])
+	for i in pickups.size():
+		var c: Array = pickups[i]
 		var pick := Area3D.new()
 		pick.name = "Pickup_%s_%02d" % [c[0], i + 1]
 		pick.set_script(load("res://scripts/quests/collectible_3d.gd"))
@@ -325,6 +329,18 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		_own(pick, quest_world, root)
 		pick.set("collect_type", c[0])
 		pick.set("display_name", c[1])
+		pick.set("respawn_time", 20.0)
+	# the field hubs' fires (RestSpot_<name> markers)
+	for key: String in content.get("rest_spots", {}):
+		var m := zone.get_node_or_null(key) as Node3D
+		if m == null:
+			continue
+		var rs := Node3D.new()
+		rs.name = key
+		rs.set_script(load("res://scripts/world/rest_spot.gd"))
+		rs.position = m.position
+		_own(rs, quest_world, root)
+		rs.set("radius", float(content["rest_spots"][key]))
 
 	# discovery triggers (a Discovery_<key> empty per named location: "Discovered: <name>", XP, the zone map)
 	for m: Node3D in zone.find_children("Discovery_*", "Node3D", false, false):
@@ -453,7 +469,7 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 			var marker := zone.get_node("LooterSpawn_%s_%d" % [area, i + 1]) as Node3D
 			var slot: Array = slots[i]
 			var sp := _spawn_point(enemies, root, "Rats_%s_%d_%s" % [area, i + 1, String(slot[0]).trim_prefix("cinder_").capitalize()],
-				marker.position + Vector3.UP * 0.5, slot[0], slot[1], slot[2], slot[3])
+				marker.position + Vector3.UP * 0.5, slot[0], slot[1], slot[2], _camp_level(slot[0], marker.position))
 			# (respawn: the type's respawn_time)
 	for group: Array in ROAMING_RATS:
 		var route: Array[Vector3] = []
@@ -461,15 +477,28 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 			route.append(Vector3(xz.x, 40.0, xz.y))
 		for member: Array in group[1]:
 			var sp := _spawn_point(enemies, root, "%s_%s" % [group[0], String(member[0]).trim_prefix("cinder_").capitalize()],
-				route[0], member[0], member[1], 2.0, member[2])
+				route[0], member[0], member[1], 2.0, _camp_level(member[0], route[0]))
 			sp.set("patrol_points", route)
 			sp.set("respawn_time", 120.0)
 	for special: Array in SPECIAL_SPAWNS:
 		var marker := zone.get_node(String(special[0])) as Node3D
+		var lvl: int = special[2] if int(special[2]) > 0 else _camp_level(special[1], marker.position)
 		var sp := _spawn_point(enemies, root, "Special_" + String(special[1]).capitalize().replace(" ", ""),
-			marker.position + Vector3.UP * 0.5, special[1], 1, 0.0, special[2])
+			marker.position + Vector3.UP * 0.5, special[1], 1, 0.0, lvl)
 		sp.set("respawn_time", special[3])
 		sp.set("wander_radius", 0.5)
+	# the quests' extra camps and the Wanted Board's named elites (data/zone_content.json)
+	for c: Array in content.get("camps", []):
+		var at := Vector3(c[5][0], c[5][1], c[5][2])
+		var sp := _spawn_point(enemies, root, String(c[0]), at, c[1], int(c[2]), float(c[3]), _camp_level(c[1], at))
+		sp.set("wander_radius", float(c[4]))
+	for quest_id: String in content.get("bounties", {}):
+		var b: Dictionary = content["bounties"][quest_id]
+		var at := Vector3(b.position[0], b.position[1], b.position[2])
+		var sp := _spawn_point(enemies, root, "Bounty_" + quest_id.trim_prefix("bounty_").to_pascal_case(), at, String(b.enemy_type),
+			int(b.get("count", 1)), float(b.get("radius", 0.0)), int(b.level))
+		sp.set("wander_radius", float(b.get("wander", 0.0)))
+		sp.set_meta(&"bounty", quest_id)
 	for w: Dictionary in mobs.get("wild", []):
 		var c: Array = w["position"]
 		var sp := Node3D.new()
@@ -481,7 +510,7 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		sp.set("count", int(w["count"]))
 		sp.set("radius", float(w["radius"]))
 		sp.set("wander_radius", float(w["wander_radius"]))
-		sp.set("level_override", _camp_level(String(w["enemy_type"]), sp.position))
+		sp.set("level_override", _camp_level(String(w["enemy_type"]), sp.position, true))
 	var combat_hud := CanvasLayer.new()
 	combat_hud.name = "CombatHud"
 	combat_hud.set_script(load("res://scripts/combat/combat_hud.gd"))
@@ -553,7 +582,7 @@ func _inspectable(parent: Node, root: Node, node_name: String, kind: String, ind
 	return n
 
 
-## The enemy type's level, plus one per LEVEL_STEP metres beyond LEVEL_START from the station centre.
-func _camp_level(enemy_type: String, pos: Vector3) -> int:
-	var base := int(EnemyTypes.get_enemy_data(enemy_type).get("level", 1))
-	return base + maxi(roundi((Vector2(pos.x, pos.z).length() - LEVEL_START) / LEVEL_STEP), 0)
+## The level of `enemy_type` spawned at `pos`: its area's band (data/leveling.json, Leveling.level_for(); jitter: wild
+## mobs vary by a level within the band).
+func _camp_level(enemy_type: String, pos: Vector3, jitter := false) -> int:
+	return Leveling.level_for(enemy_type, pos, jitter)

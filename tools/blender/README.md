@@ -115,10 +115,15 @@ Run the zone's steps in this order, inside the zone .blend:
    `zone_terrain.py`'s `LAIR_RAMP`), the secrets (`EchoLog_1..12`, `Cache_1..6`, `KassiusVerse_1..5`), the easter eggs and a
    `Discovery_<Name>` empty at every named location. It clears its own collections first, so it is re-runnable,
    and it places the secrets on the points of interest step 3 just built.
-5. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
+5. `zone_field_hubs.py`: the two field quest hubs (`docs/LEVELING.md`): the Worker Camp's people (`NPC_CampBoss`,
+   `NPC_CampQuartermaster`, `NPC_StillRunner`, `NPC_OffDutyRosa`, `NPC_WorkerAnsel` round its fire) and Waystation
+   Four, an old Kessler roadside post on the main road between the Foundry and Perimeter's Edge (its sand pad, the
+   cabin with the company mark, the trader's awning, drums, mast, barricades, fire pit, the roadside sign, `POI_Waystation`,
+   `Discovery_Waystation`, its `NPC_*` empties), plus `RestSpot_*` markers on both fires. Re-runnable.
+6. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
    (flat, extras, lights, no cameras).
 
-`zone_build.py` runs all five. It saves the .blend only if steps 1-4 all ran:
+`zone_build.py` runs all six. It saves the .blend only if steps 1-5 all ran:
 
 ```
 blender -b assets/models/zones/ashen_reaches.blend --python tools/blender/zone_build.py

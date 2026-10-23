@@ -1,5 +1,5 @@
 {
-	"_about": "Quest definitions ported verbatim from the 2D project's quest_data.gd (same ids, givers, text, rewards, order); item rarities are strings. 3D-only fields: requires_systems (not offered until those systems exist), poi (the Ashen Reaches point of interest a kill / collect objective is at, for the map and minimap). Objective types: none, kill, kill_collect, collect, location (from 2D) and talk, deliver (3D). level (the quest's level) and xp_kills: its XP reward is xp_kills same-level kills (data/classes.json kill_xp: 45 + 5 x level each), rounded to 5 -- 8 to 12 for ordinary quests, more for chain finales; the repeatable salvage run gives credits only. turn_in_to (3D): a different NPC takes the finished quest (the Wanted Board's bounty is reported to Warden Kael). The Ashen Reaches texts follow docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md. Schema: scripts/quests/quest_data.gd.",
+	"_about": "Quest definitions for the Ashen Reaches, levels 1-13 (docs/LEVELING.md: the level map, the hubs, the flow). The first ones were ported from the 2D project's quest_data.gd (same ids, givers, texts); Batch 7a re-levelled them along the path and added the gamebook's side quests, the story threads and the Wanted Board's daily bounties. Fields: see scripts/quests/quest_data.gd. 3D-only: requires_systems (not offered until those systems exist), poi / area (the data/leveling.json area it happens in: map circle, quest log group), min_level (offered from that player level; default level - 2), level and xp_kills (rewards.xp = xp_kills same-level kills: 45 + 5 x level each, rounded to 5), turn_in_to (another NPC takes it in), repeatable + reset \"daily\" (the bounties: available again the next day), bounty {tag solo / group, location, target} (the Wanted Board's rows). Objective types: none, kill (target an enemy id, any_drone or any_cinder_rat; optional area: only kills inside it count), kill_collect, collect, location, talk, deliver, secret (kind verse: Kassius' verses found). The texts follow docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md.",
 	"enemy_names": {
 		"sentry_drone": "Sentry Drone",
 		"gun_drone": "Gun Drone",
@@ -10,7 +10,14 @@
 		"cinder_gunner": "Cinder Rat Gunner",
 		"cinder_torchman": "Cinder Rat Torchman",
 		"cinder_bruiser": "Cinder Rat Bruiser",
-		"cinder_vex": "Vex Harrow"
+		"cinder_vex": "Vex Harrow",
+		"warden_7": "Warden-7",
+		"scrapjaw": "Scrapjaw",
+		"the_choir": "The Choir",
+		"ashback_alpha": "Ashback",
+		"the_rust_widow": "The Rust Widow",
+		"rust_widow": "Rust Spinner",
+		"ashback": "Young Ashback"
 	},
 	"quests": [
 		{
@@ -20,11 +27,15 @@
 			"description": "Destroy 5 Sentry Drones on the frontier perimeter.",
 			"prerequisite": "",
 			"level": 1,
+			"min_level": 1,
+			"area": "gate_wastes",
 			"xp_kills": 10,
+			"quest_type": "main",
 			"objective": {
 				"type": "kill",
 				"target": "sentry_drone",
-				"count": 5
+				"count": 5,
+				"area": "gate_wastes"
 			},
 			"rewards": {
 				"xp": 500.0,
@@ -44,168 +55,44 @@
 					"Five down. That's... something, at least. Diagnostics keep coming back clean, though. I don't like it.",
 					"Here's your pay. Stick around -- I've got more for you."
 				]
-			}
+			},
+			"poi": "gate_wastes"
 		},
 		{
-			"id": "hold_the_line",
-			"title": "Hold the Line",
-			"giver": "Tech-Adept Mira Sennit",
-			"description": "Destroy 4 Gun Drones holding the supply route.",
-			"prerequisite": "welcome_to_ashfall",
-			"level": 2,
-			"xp_kills": 10,
-			"poi": "supply_camp",
+			"id": "cold_feet",
+			"title": "Cold Feet",
+			"giver": "Nervous Recruit Jonas",
+			"description": "Destroy 4 Sentry Drones on the frontier to show Jonas it can be done.",
+			"prerequisite": "",
+			"level": 1,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 8,
+			"quest_type": "side",
 			"objective": {
 				"type": "kill",
-				"target": "gun_drone",
+				"target": "sentry_drone",
 				"count": 4
 			},
 			"rewards": {
-				"xp": 550.0,
-				"credits": 75,
+				"xp": 400.0,
+				"credits": 60,
 				"item": {}
 			},
 			"dialogue": {
 				"available": [
-					"I pulled their logs. They're doing two things at once -- firing outward into the dark AND attacking us.",
-					"They're containing something out there, but they've lost track of who's friendly.",
-					"Clear the Gun Drone camp on our supply route -- 4 of them."
+					"You're a real one, aren't you? Deployed and everything.",
+					"I ship out tomorrow and I've never seen a live drone go down. Could you clear a few near the gate?",
+					"Let me watch from the wall? I just need to know it's survivable."
 				],
 				"in_progress": [
-					"That Gun Drone camp still needs clearing. Four confirmed kills, then come find me."
+					"I'm watching from the wall. Show me what a real deployment looks like."
 				],
 				"ready": [
-					"Camp's down. The supply route should be clear -- for now.",
-					"Here's your pay. There's... one more thing I need looked at."
-				]
-			}
-		},
-		{
-			"id": "ghosts_in_the_machine",
-			"title": "Ghosts in the Machine",
-			"giver": "Tech-Adept Mira Sennit",
-			"description": "Destroy the Heavy Drone guarding the wreck, recover its Drone Memory Core, and return it to Mira.",
-			"prerequisite": "hold_the_line",
-			"level": 3,
-			"xp_kills": 11,
-			"poi": "foundry",
-			"objective": {
-				"type": "kill_collect",
-				"target": "heavy_drone",
-				"count": 1,
-				"item": {
-					"item_name": "Drone Memory Core",
-					"rarity": "field_tested",
-					"slot_type": "augment",
-					"power": 0.0,
-					"precision": 0.0,
-					"vitality": 0.0,
-					"synapse": 0.0
-				},
-				"complete_text": "Drone Memory Core recovered -- return it to Tech-Adept Mira Sennit."
-			},
-			"rewards": {
-				"xp": 660.0,
-				"credits": 100,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"I need to know what triggered this.",
-					"There's a wrecked drone deep in the perimeter -- bring me its memory core.",
-					"A Heavy Drone's guarding the area, so be ready."
-				],
-				"in_progress": [
-					"Still need that memory core. The Heavy Drone guarding the wreck won't make it easy."
-				],
-				"ready": [
-					"That's it -- that's the memory core. Let me get this hooked up.",
-					"...Hold on. These storage sectors have been opened. Recently. Someone's already been pulling data off cores like this one.",
-					"Give me a moment to pull what's left."
-				]
-			}
-		},
-		{
-			"id": "what_the_drones_saw",
-			"title": "What the Drones Saw",
-			"giver": "Tech-Adept Mira Sennit",
-			"description": "Travel to the far edge of the perimeter, then report back to Mira.",
-			"prerequisite": "ghosts_in_the_machine",
-			"level": 4,
-			"xp_kills": 16,
-			"objective": {
-				"type": "location",
-				"id": "frontier_far_edge",
-				"label": "Reach the far edge of the perimeter (Perimeter's Edge, east of the Supply Camp).",
-				"complete_text": "Return to Tech-Adept Mira Sennit.",
-				"story_lines": [
-					"The drone camp here has been torn apart -- claw marks raked through the wreckage, metal eaten away by acid scoring.",
-					"Tracks, too large to be Skitters, lead away into the dark beyond the perimeter.",
-					"Whatever did this... it's still out there."
+					"You made it look easy. Maybe I can do this. First round's on me when I'm back."
 				]
 			},
-			"rewards": {
-				"xp": 1040.0,
-				"credits": 150,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"The core confirms it -- the lockdown triggered on an unknown bio-signature breaching the perimeter.",
-					"The protocol's so old it can't tell us from a contaminant anymore. But I can't explain why the signal scrambled their IDs THIS completely... almost like it wanted them blind.",
-					"Go to the far edge and see what they died facing."
-				],
-				"in_progress": [
-					"Get out to the far edge of the perimeter. See what's out there."
-				],
-				"ready": [
-					"Torn apart -- that's not weapons fire.",
-					"Whatever the drones died fighting came up from below, and it got past them. It's still down there.",
-					"This isn't over."
-				]
-			}
-		},
-		{
-			"id": "lost_cargo",
-			"title": "Lost Cargo",
-			"giver": "Dock-hand Bex",
-			"description": "Recover Bex's three scattered supply crates from the frontier.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 9,
-			"quest_type": "side",
-			"objective": {
-				"type": "collect",
-				"target": "supply_crate",
-				"count": 3,
-				"objective_label": "Supply Crates recovered"
-			},
-			"rewards": {
-				"xp": 495.0,
-				"credits": 120,
-				"item": {
-					"item_name": "Salvaged Trinket",
-					"rarity": "field_tested",
-					"slot_type": "augment",
-					"power": 2.0,
-					"precision": 2.0,
-					"vitality": 0.0,
-					"synapse": 0.0
-				}
-			},
-			"dialogue": {
-				"available": [
-					"You're heading to the perimeter? Do me a solid.",
-					"When the drones turned, they scattered my supply drop everywhere. Three crates, still out there with my name on 'em.",
-					"Bring 'em back?"
-				],
-				"in_progress": [
-					"Still out there, those crates. Three of 'em, my name stencilled right on the side."
-				],
-				"ready": [
-					"All three? I owe you, recruit. Take this — found it in the wreck, no use to me."
-				]
-			}
+			"poi": "gate_wastes"
 		},
 		{
 			"id": "comfort_food",
@@ -214,6 +101,8 @@
 			"description": "Collect five Sporeleaf bundles from the frontier for Tamsin's kitchen.",
 			"prerequisite": "",
 			"level": 1,
+			"min_level": 1,
+			"area": "gate_wastes",
 			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
@@ -247,257 +136,18 @@
 				"ready": [
 					"Bless you. Sit, eat. You ever need patching up, you come see Tamsin."
 				]
-			}
-		},
-		{
-			"id": "spare_parts",
-			"title": "Spare Parts",
-			"giver": "Engineer Pell",
-			"description": "Salvage eight Drone Cores by destroying drones in the frontier.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 10,
-			"quest_type": "side",
-			"objective": {
-				"type": "kill",
-				"target": "any_drone",
-				"count": 8,
-				"objective_label": "Drone Cores salvaged"
 			},
-			"rewards": {
-				"xp": 550.0,
-				"credits": 150,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"That crawler you ride out on? Held together with prayers and spit.",
-					"Every drone you put down has a power cell I can scavenge. Salvage me eight Drone Cores."
-				],
-				"in_progress": [
-					"Power cells don't pull themselves. Keep at those drones — eight cores, and I can keep us flying."
-				],
-				"ready": [
-					"Eight! That'll keep us flying another month. You're alright, recruit."
-				]
-			}
-		},
-		{
-			"id": "cold_feet",
-			"title": "Cold Feet",
-			"giver": "Nervous Recruit Jonas",
-			"description": "Destroy 4 Sentry Drones on the frontier to show Jonas it can be done.",
-			"prerequisite": "",
-			"level": 1,
-			"xp_kills": 8,
-			"quest_type": "side",
-			"objective": {
-				"type": "kill",
-				"target": "sentry_drone",
-				"count": 4
-			},
-			"rewards": {
-				"xp": 400.0,
-				"credits": 60,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"You're a real one, aren't you? Deployed and everything.",
-					"I ship out tomorrow and I've never seen a live drone go down. Could you clear a few near the gate?",
-					"Let me watch from the wall? I just need to know it's survivable."
-				],
-				"in_progress": [
-					"I'm watching from the wall. Show me what a real deployment looks like."
-				],
-				"ready": [
-					"You made it look easy. Maybe I can do this. First round's on me when I'm back."
-				]
-			}
-		},
-		{
-			"id": "greenhorn",
-			"title": "Greenhorn",
-			"giver": "Nervous Recruit Jonas",
-			"description": "Run a real drone drill alongside Jonas -- destroy 3 more Sentry Drones together.",
-			"prerequisite": "",
-			"level": 1,
-			"xp_kills": 8,
-			"quest_type": "side",
-			"objective": {
-				"type": "kill",
-				"target": "sentry_drone",
-				"count": 3
-			},
-			"rewards": {
-				"xp": 400.0,
-				"credits": 50,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"Deployment got pushed. Typical -- 'unit reassignment,' whatever that means.",
-					"So I've got time. And I keep thinking about what you did out there.",
-					"I don't want to just watch this time. Run the drill with me -- same drones, same ground."
-				],
-				"in_progress": [
-					"Still with me? Three more Sentry Drones, same as before. I'm not stopping halfway."
-				],
-				"ready": [
-					"We did it. I did it. That's... that's not nothing.",
-					"Whenever I actually ship out now, I'll go out remembering this. Thank you."
-				]
-			}
-		},
-		{
-			"id": "salvage_run",
-			"title": "Salvage Run",
-			"giver": "Trader Sol",
-			"description": "Bring Sol 5 Drone Cores. Standing offer — repeatable.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 0,
-			"quest_type": "side",
-			"repeatable": true,
-			"objective": {
-				"type": "kill",
-				"target": "any_drone",
-				"count": 5,
-				"objective_label": "Drone Cores collected"
-			},
-			"rewards": {
-				"xp": 0.0,
-				"credits": 100,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"Frontier's a graveyard of good scrap, friend. I pay Credits for drone salvage, no questions.",
-					"Bring me 5 Drone Cores, anytime. Standing offer."
-				],
-				"in_progress": [
-					"Five cores, friend. Anytime you're ready."
-				],
-				"ready": [
-					"Pleasure doing business. Come back when you've got more."
-				]
-			}
-		},
-		{
-			"id": "lost_dog_tags",
-			"title": "Lost Dog Tags",
-			"giver": "Recruit Talia Fenn",
-			"description": "Find the dog tags Talia lost somewhere in Ashfall Station.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 8,
-			"quest_type": "side",
-			"objective": {
-				"type": "collect",
-				"target": "dog_tags",
-				"count": 1,
-				"objective_label": "Dog Tags found"
-			},
-			"rewards": {
-				"xp": 440.0,
-				"credits": 30,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"Can I ask you something, before you head out?",
-					"My tags -- not mine, actually. My bunkmate's. He didn't come back from the first breach.",
-					"I lost them somewhere in the station, moving gear. Stupid. I know it's just metal.",
-					"If you ever see a set lying around... I'd like them back."
-				],
-				"in_progress": [
-					"Still looking, if you get the chance. No rush."
-				],
-				"ready": [
-					"...That's them. Thank you.",
-					"I'll write his family. Tell them somebody still looked."
-				]
-			}
-		},
-		{
-			"id": "perimeter_patrol",
-			"title": "Perimeter Patrol",
-			"giver": "Watch Captain Priya Aldric",
-			"description": "Thin out drone numbers across the perimeter camps -- 10 drones, any type.",
-			"prerequisite": "",
-			"level": 3,
-			"xp_kills": 12,
-			"quest_type": "side",
-			"objective": {
-				"type": "kill",
-				"target": "any_drone",
-				"count": 10,
-				"objective_label": "Drones neutralized on patrol"
-			},
-			"rewards": {
-				"xp": 720.0,
-				"credits": 90,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"You're cleared for perimeter work? Good, we're stretched thin.",
-					"Four camps out past the gate -- Sentries, Gunners, that Heavy watching the wreck. All of them need thinning, regularly.",
-					"Put down ten, wherever you find them. Doesn't matter which camp -- just keep the count moving."
-				],
-				"in_progress": [
-					"Ten drones, any type, anywhere out on the perimeter. Keep at it."
-				],
-				"ready": [
-					"Numbers are down station-wide. That's good work, soldier.",
-					"Here. You earned it."
-				]
-			}
-		},
-		{
-			"id": "what_the_foreman_knew",
-			"title": "What the Foreman Knew",
-			"giver": "Foreman Desmond Hale",
-			"description": "Recover Foreman Hale's old logbook, left behind in his sealed sublevel office.",
-			"prerequisite": "",
-			"level": 3,
-			"xp_kills": 9,
-			"quest_type": "side",
-			"objective": {
-				"type": "collect",
-				"target": "foreman_logbook",
-				"count": 1,
-				"objective_label": "Foreman's old logbook found"
-			},
-			"rewards": {
-				"xp": 540.0,
-				"credits": 50,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"You're new. Good -- means you haven't heard the stories twice already.",
-					"I ran the foundry floor for eleven years, back before they walled off the lower shafts.",
-					"Left my old logbook down in the sublevel office when they sealed it. Half-retired now, don't exactly want to explain why I still think about it.",
-					"If you're already poking around the station, keep an eye out. I'd like it back."
-				],
-				"in_progress": [
-					"Still out there somewhere, that logbook. Sublevel office, if it's still standing."
-				],
-				"ready": [
-					"...There it is. Haven't seen that handwriting in years.",
-					"Some of what's in here, I never reported. The deep shafts weren't sealed for cave-ins. Whatever we hit down there, command wanted it forgotten, not fixed.",
-					"Anyway. Thank you. Keep this between us, eh?"
-				]
-			}
+			"poi": "gate_wastes"
 		},
 		{
 			"id": "short_handed",
 			"title": "Short-Handed",
 			"giver": "Hangar Tech Milo Reyes",
-			"description": "Load 3 supply crates from the hangar floor onto the shuttle for Milo, whose back is out.",
+			"description": "Load 3 supply crates from the landing pad onto the shuttle for Milo, whose back is out.",
 			"prerequisite": "",
 			"level": 1,
+			"min_level": 1,
+			"area": "ashfall_station",
 			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
@@ -515,166 +165,14 @@
 				"available": [
 					"Careful lifting anything today. Thanks in advance.",
 					"Threw my back out hauling manifests. Can't lift so much as a ration crate right now.",
-					"Shuttle's behind on load-out. Three crates need to go from the hangar floor onto the rack. Think you can manage?"
+					"Shuttle's behind on load-out. Three crates are still sitting out on the landing pad. Think you can manage?"
 				],
 				"in_progress": [
-					"Crates are still sitting on the hangar floor. Whenever you've got a minute."
+					"Crates are still out on the landing pad. Whenever you've got a minute."
 				],
 				"ready": [
 					"That's the load done. My back thanks you, even if it won't admit it.",
 					"Here -- least I can do."
-				]
-			}
-		},
-		{
-			"id": "homesick",
-			"title": "Homesick",
-			"giver": "Recruit Bo Alvarez",
-			"description": "Find the music chip Bo lost on the Trade Deck.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 8,
-			"quest_type": "side",
-			"objective": {
-				"type": "collect",
-				"target": "music_chip",
-				"count": 1,
-				"objective_label": "Music Chip found"
-			},
-			"rewards": {
-				"xp": 440.0,
-				"credits": 30,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"You got a minute? Sorry -- you probably don't want to hear this.",
-					"I had a music chip. Family stuff, mostly -- nothing special to look at. Lost it moving crates on the Trade Deck.",
-					"Sounds dumb saying it out loud. But if you're already headed that way..."
-				],
-				"in_progress": [
-					"Still nothing? It's fine. It's just -- yeah. Let me know."
-				],
-				"ready": [
-					"...Oh. That's it. That's really it.",
-					"Thank you. I mean that."
-				]
-			}
-		},
-		{
-			"id": "rust_never_sleeps",
-			"title": "Rust Never Sleeps",
-			"giver": "Engineer Pell",
-			"description": "Gather 4 sealant canisters scattered around the Concourse and patch what you find.",
-			"prerequisite": "",
-			"level": 3,
-			"xp_kills": 9,
-			"quest_type": "side",
-			"objective": {
-				"type": "collect",
-				"target": "leak_sealant",
-				"count": 4,
-				"objective_label": "Sealant canisters recovered"
-			},
-			"rewards": {
-				"xp": 540.0,
-				"credits": 60,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"Got a minute? Station's got more leaks than I've got hands.",
-					"Sealant canisters are scattered around the Concourse -- locker rooms, old ductwork, wherever it was easiest to drop them and forget.",
-					"Grab me four, patch what you find. Rust doesn't sleep, and neither do I, apparently."
-				],
-				"in_progress": [
-					"Still need those sealant canisters -- four, around the Concourse. Check the corners nobody looks at."
-				],
-				"ready": [
-					"Four canisters, four fewer leaks. This station might hold together another year yet.",
-					"Here -- hazard pay, more or less."
-				]
-			}
-		},
-		{
-			"id": "static",
-			"title": "Static",
-			"giver": "Kassius Vol",
-			"description": "Kassius Vol wants you to stand where the signal is strongest, out at the Sensor Array to the west, and listen to what's really out there.",
-			"prerequisite": "",
-			"level": 3,
-			"xp_kills": 10,
-			"quest_type": "side",
-			"objective": {
-				"type": "location",
-				"id": "static_ridge",
-				"label": "Find where the signal is strongest, out at the Sensor Array to the west.",
-				"complete_text": "Return to Kassius Vol -- tell him what you heard.",
-				"story_lines": [
-					"Your comm crackles here, unprompted -- a few bars of music, tinny and warped, gone before you can place the tune.",
-					"Underneath it, just once, something that might be a voice. Or might not be.",
-					"Then it's gone, and the frontier is exactly as quiet as it was a second ago."
-				]
-			},
-			"rewards": {
-				"xp": 600.0,
-				"credits": 60,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"You hear it too. Don't shake your head -- your hand went to your ear. Everyone's does, the first week.",
-					"Static, they call it. Static has no rhythm. This keeps time.",
-					"West, where the old Sensor Array still points its dishes at nothing. Stand under them. Let it find you.",
-					"Then come back and tell me the shape of what you heard. Not the words. The shape."
-				],
-				"in_progress": [
-					"The Sensor Array, west. Stand still under the dishes. The ground talks to the patient."
-				],
-				"ready": [
-					"...A few bars of music, and something underneath. Yes. Yes.",
-					"It is not singing to us. It is singing to something else. And something else is singing back.",
-					"Keep that in your pocket, friend. One day you'll need to know the tune."
-				]
-			}
-		},
-		{
-			"id": "the_empty_bunk",
-			"title": "The Empty Bunk",
-			"giver": "Recruit Sana Okoye",
-			"description": "Find Sana's bunkmate, who didn't check in after last night's watch at the first camp.",
-			"prerequisite": "",
-			"level": 2,
-			"xp_kills": 10,
-			"quest_type": "side",
-			"objective": {
-				"type": "location",
-				"id": "camp_one_lookout",
-				"label": "Find the missing lookout at the Worker Camp, southeast of the station.",
-				"complete_text": "Return to Sana -- he's shaken, but alive.",
-				"story_lines": [
-					"You find him crouched behind a supply crate, comm dead, staring at a patch of ground that looks like every other patch of ground.",
-					"\"It moved,\" he says, before you ask. \"The ground. Right under me. Then it didn't.\"",
-					"He won't meet your eyes. \"I know how that sounds. Just -- get me back. Please.\""
-				]
-			},
-			"rewards": {
-				"xp": 550.0,
-				"credits": 50,
-				"item": {}
-			},
-			"dialogue": {
-				"available": [
-					"Hey. Sorry -- I know you've got your own orders. This'll just take a second.",
-					"My bunkmate pulled watch out at the first camp last night. Didn't check in this morning.",
-					"Probably nothing. Comms drop out there all the time. But could you swing by, make sure he's upright?"
-				],
-				"in_progress": [
-					"He was posted near the first camp. Just -- find him. Please."
-				],
-				"ready": [
-					"...He's really okay? Thank god.",
-					"He won't stop talking about the ground moving. I don't know what to tell him. Thank you for finding him."
 				]
 			}
 		},
@@ -684,7 +182,9 @@
 			"giver": "Pip",
 			"description": "Find a replacement pump filter cartridge on the Trade Deck before Pip's fish start dying.",
 			"prerequisite": "",
-			"level": 2,
+			"level": 1,
+			"min_level": 1,
+			"area": "ashfall_station",
 			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
@@ -694,7 +194,7 @@
 				"objective_label": "Pump Filter Cartridge found"
 			},
 			"rewards": {
-				"xp": 440.0,
+				"xp": 400.0,
 				"credits": 30,
 				"item": {
 					"item_name": "Pip's Spare Bobber",
@@ -722,98 +222,1471 @@
 			}
 		},
 		{
-			"id": "the_tank_wraith",
-			"title": "The Tank Wraith",
-			"giver": "Pip",
-			"description": "Pip says the Wraith won't bite normal bait. Kill the brood scout in the Ashen Reaches for Writhing Bait, then catch the Tank Wraith.",
+			"id": "lost_dog_tags",
+			"title": "Lost Dog Tags",
+			"giver": "Recruit Talia Fenn",
+			"description": "Find the dog tags Talia lost somewhere in Ashfall Station.",
 			"prerequisite": "",
-			"level": 6,
-			"xp_kills": 12,
+			"level": 1,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 8,
 			"quest_type": "side",
 			"objective": {
-				"type": "kill_collect",
-				"target": "first_skitter",
+				"type": "collect",
+				"target": "dog_tags",
 				"count": 1,
-				"item": {
-					"item_name": "Writhing Bait",
-					"rarity": "prototype",
-					"slot_type": "material",
-					"power": 0.0,
-					"precision": 0.0,
-					"vitality": 0.0,
-					"synapse": 0.0
-				},
-				"complete_text": "Writhing Bait obtained -- return to Pip's pool and cast your line."
+				"objective_label": "Dog Tags found"
 			},
 			"rewards": {
-				"xp": 900.0,
-				"credits": 300,
+				"xp": 400.0,
+				"credits": 30,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Can I ask you something, before you head out?",
+					"My tags -- not mine, actually. My bunkmate's. He didn't come back from the first breach.",
+					"I lost them somewhere in the Concourse, moving gear. Stupid. I know it's just metal.",
+					"If you ever see a set lying around... I'd like them back."
+				],
+				"in_progress": [
+					"Still looking, if you get the chance. No rush."
+				],
+				"ready": [
+					"...That's them. Thank you.",
+					"I'll write his family. Tell them somebody still looked."
+				]
+			}
+		},
+		{
+			"id": "greenhorn",
+			"title": "Greenhorn",
+			"giver": "Nervous Recruit Jonas",
+			"description": "Run a real drone drill alongside Jonas -- destroy 3 more Sentry Drones together.",
+			"prerequisite": "cold_feet",
+			"level": 2,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "sentry_drone",
+				"count": 3
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Deployment got pushed. Typical -- 'unit reassignment,' whatever that means.",
+					"So I've got time. And I keep thinking about what you did out there.",
+					"I don't want to just watch this time. Run the drill with me -- same drones, same ground."
+				],
+				"in_progress": [
+					"Still with me? Three more Sentry Drones, same as before. I'm not stopping halfway."
+				],
+				"ready": [
+					"We did it. I did it. That's... that's not nothing.",
+					"Whenever I actually ship out now, I'll go out remembering this. Thank you."
+				]
+			},
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "sleepless",
+			"title": "Sleepless",
+			"giver": "Lifewright Iri Calloway",
+			"description": "Iri's med bay is out of sedatives. Gather three vials from the supply crates on the Trade Deck.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "sedative_vial",
+				"count": 3,
+				"objective_label": "Sedative vials gathered"
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 34,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You look rested. Good. You'd be the only one.",
+					"Half the night shift is coming to me with the same complaint: they can't sleep, and when they do, they dream of something breathing under the floor.",
+					"Same dream. Different people. I can't fix that tonight, but I can help them sleep through it.",
+					"Sol keeps a few crates of medical stock on the Trade Deck. Bring me three sedative vials."
+				],
+				"in_progress": [
+					"Three vials. The crates are on the Trade Deck, by the stalls."
+				],
+				"ready": [
+					"Thank you. That buys them a few quiet nights.",
+					"...The same dream. I keep writing it down. Breathing, under the floor. I'd like to know what everyone's hearing."
+				]
+			}
+		},
+		{
+			"id": "tamsins_pantry",
+			"title": "Tamsin's Pantry",
+			"giver": "Station Cook Old Tamsin",
+			"description": "Old Tamsin's pantry is nearly bare. Recover four tins of rations from the supply caches dropped in the Gate Wastes.",
+			"prerequisite": "comfort_food",
+			"level": 2,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "ration_tin",
+				"count": 4,
+				"objective_label": "Ration tins recovered"
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 34,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"That sporeleaf stew went down a treat. Now I need something to stretch it with.",
+					"When the drones went bad, the supply runners dumped their loads and ran. There are ration caches all over the flats past the gate.",
+					"Four tins. Dented's fine. Leaking isn't."
+				],
+				"in_progress": [
+					"Four tins, from the caches out past the gate."
+				],
+				"ready": [
+					"That'll feed the recruits through the week. You're a good one.",
+					"Here, take something for the road. Not the stew. Something useful."
+				]
+			},
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "lost_cargo",
+			"title": "Lost Cargo",
+			"giver": "Dock-hand Bex",
+			"description": "Recover Bex's three scattered supply crates from the frontier.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "supply_crate",
+				"count": 3,
+				"objective_label": "Supply Crates recovered"
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 120,
 				"item": {
-					"item_name": "Pip's Lucky Fishing Lure",
-					"rarity": "relic",
-					"relic_effect": "siphon",
-					"slot_type": "tool",
-					"power": 0.0,
-					"precision": 3.0,
+					"item_name": "Salvaged Trinket",
+					"rarity": "field_tested",
+					"slot_type": "augment",
+					"power": 2.0,
+					"precision": 2.0,
 					"vitality": 0.0,
-					"synapse": 2.0
+					"synapse": 0.0
 				}
 			},
 			"dialogue": {
 				"available": [
-					"You're ready. I can feel it.",
-					"There's something in the deep. Something old. I call her the Tank Wraith.",
-					"She won't bite normal bait. She needs something ALIVE. Something from the dark.",
-					"There's a thing out in the Reaches -- a brood scout. First of its kind to breach the perimeter. Kill it. Bring me what's inside."
+					"You're heading past the gate? Do me a solid.",
+					"When the drones turned, they scattered my supply drop all over the Gate Wastes. Three crates, still out there with my name on 'em.",
+					"Bring 'em back?"
 				],
 				"in_progress": [
-					"The brood scout is out in the Ashen Reaches. Southeast edge, past the gun drones. You'll know her -- she's red, she's angry, and she's alone."
+					"Still out there, those crates. Three of 'em, my name stencilled right on the side."
 				],
 				"ready": [
-					"You have the bait? I can SMELL it from here. Now go. Cast at the pool. She'll come."
+					"All three? I owe you, recruit. Take this — found it in the wreck, no use to me."
 				]
 			},
-			"requires_systems": [
-				"combat",
-				"fishing",
-				"fishing_level_20"
-			]
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "homesick",
+			"title": "Homesick",
+			"giver": "Recruit Bo Alvarez",
+			"description": "Find the music chip Bo lost somewhere in the Last Light.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "music_chip",
+				"count": 1,
+				"objective_label": "Music Chip found"
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 30,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You got a minute? Sorry -- you probably don't want to hear this.",
+					"I had a music chip. Family stuff, mostly -- nothing special to look at. Lost it in the Last Light the other night.",
+					"Sounds dumb saying it out loud. But if you're already headed that way..."
+				],
+				"in_progress": [
+					"Still nothing? It's fine. It's just -- yeah. Let me know."
+				],
+				"ready": [
+					"...Oh. That's it. That's really it.",
+					"Thank you. I mean that."
+				]
+			}
+		},
+		{
+			"id": "the_betting_pool",
+			"title": "The Betting Pool",
+			"giver": "Corporal Dena Marsh",
+			"description": "Corporal Marsh is running a betting pool on whether Pip's 'Tank Wraith' is real. Ask Pip yourself.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 8,
+			"quest_type": "side",
+			"objective": {
+				"type": "talk",
+				"npc": "Pip",
+				"label": "Ask Pip whether the Tank Wraith is real.",
+				"complete_text": "Report back to Corporal Dena Marsh.",
+				"lines": [
+					"(Pip doesn't look up from the water.) \"Real? She took my second-best rod and half a sandwich. Of course she's real.\"",
+					"\"Tell your little bookmaker the odds are wrong. She's bigger than they think.\""
+				]
+			},
+			"rewards": {
+				"xp": 440.0,
+				"credits": 34,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You look like an honest face. That's bad for my business, good for this.",
+					"Half the barracks has money on Pip's 'Tank Wraith'. Real fish, or a story he tells to sell bait.",
+					"Ask the man himself. I need a straight answer before the pot gets any bigger."
+				],
+				"in_progress": [
+					"Pip's at his pool. North-west corner. You can't miss the smell."
+				],
+				"ready": [
+					"...Bigger than they think. Of course he said that.",
+					"I'm moving the odds. Here, your cut. Don't tell the barracks."
+				]
+			}
+		},
+		{
+			"id": "rust_never_sleeps",
+			"title": "Rust Never Sleeps",
+			"giver": "Engineer Pell",
+			"description": "Gather 4 sealant canisters dropped around the station and patch what you find.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "leak_sealant",
+				"count": 4,
+				"objective_label": "Sealant canisters recovered"
+			},
+			"rewards": {
+				"xp": 495.0,
+				"credits": 60,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Got a minute? Station's got more leaks than I've got hands.",
+					"Sealant canisters are scattered round the town -- by the walls, under the walkway, wherever it was easiest to drop them and forget.",
+					"Grab me four, patch what you find. Rust doesn't sleep, and neither do I, apparently."
+				],
+				"in_progress": [
+					"Still need those sealant canisters -- four, round the station. Check the corners nobody looks at."
+				],
+				"ready": [
+					"Four canisters, four fewer leaks. This station might hold together another year yet.",
+					"Here -- hazard pay, more or less."
+				]
+			}
+		},
+		{
+			"id": "spare_parts",
+			"title": "Spare Parts",
+			"giver": "Engineer Pell",
+			"description": "Salvage eight drone power cells for Pell by putting drones down in the Gate Wastes.",
+			"prerequisite": "rust_never_sleeps",
+			"level": 3,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Power cells salvaged",
+				"area": "gate_wastes"
+			},
+			"rewards": {
+				"xp": 600.0,
+				"credits": 150,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"That crawler you ride out on? Held together with prayers and spit.",
+					"Every drone you put down has a power cell I can scavenge. Salvage me eight.",
+					"The Gate Wastes are crawling with them. Start there."
+				],
+				"in_progress": [
+					"Power cells don't pull themselves. Keep at those drones -- eight, and I can keep us rolling."
+				],
+				"ready": [
+					"Eight! That'll keep us rolling another month. You're alright, recruit."
+				]
+			},
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "perimeter_patrol",
+			"title": "Perimeter Patrol",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "Thin out drone numbers across the perimeter camps -- 10 drones, any type.",
+			"prerequisite": "",
+			"level": 3,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 12,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 10,
+				"objective_label": "Drones neutralized on patrol"
+			},
+			"rewards": {
+				"xp": 720.0,
+				"credits": 90,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're cleared for perimeter work? Good, we're stretched thin.",
+					"The Gate Wastes are where they come at us first: Sentry packs round the old wrecks, Gun Drones on the road.",
+					"Put down ten, wherever you find them out there. Keep the count moving."
+				],
+				"in_progress": [
+					"Ten drones, any type, in the Gate Wastes. Keep at it."
+				],
+				"ready": [
+					"Numbers are down station-wide. That's good work, soldier.",
+					"Here. You earned it."
+				]
+			},
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "what_the_foreman_knew",
+			"title": "What the Foreman Knew",
+			"giver": "Foreman Desmond Hale",
+			"description": "Recover Foreman Hale's old logbook from his office by the sealed mine shaft.",
+			"prerequisite": "",
+			"level": 3,
+			"min_level": 1,
+			"area": "ashfall_station",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "foreman_logbook",
+				"count": 1,
+				"objective_label": "Foreman's old logbook found"
+			},
+			"rewards": {
+				"xp": 540.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're new. Good -- means you haven't heard the stories twice already.",
+					"I ran the foundry floor for eleven years, back before they walled off the lower shafts. My brother Elias ran the deep crews. Shaft Nine.",
+					"My old logbook's still in the foreman's office by the sealed shaft, up the north-east corner of town. I don't go in there anymore.",
+					"Bring it to me? I'd like it back. I'd like to stop thinking about it, too, but one thing at a time."
+				],
+				"in_progress": [
+					"The foreman's office, by the old mine shaft. North-east corner of the station."
+				],
+				"ready": [
+					"...There it is. Haven't seen that handwriting in years.",
+					"Some of what's in here, I never reported. The deep shafts weren't sealed for cave-ins. Whatever Elias's crew hit down there, the company wanted it forgotten, not fixed.",
+					"Anyway. Thank you. Keep this between us, eh? I may have more to ask, when you're tougher."
+				]
+			}
+		},
+		{
+			"id": "care_package",
+			"title": "Care Package",
+			"giver": "Hauler Ines Varga",
+			"description": "Hauler Ines Varga's brother Ansel works out of the Worker Camp, south-east of the gate. Take him the package she put together.",
+			"prerequisite": "",
+			"level": 3,
+			"min_level": 1,
+			"area": "worker_camp",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "deliver",
+				"item": "Care Package",
+				"count": 1,
+				"npc": "Ansel Varga",
+				"label": "Take Ines's care package to her brother Ansel at the Worker Camp.",
+				"complete_text": "Return to Hauler Ines Varga.",
+				"give_on_accept": {
+					"item": "Care Package",
+					"count": 1
+				}
+			},
+			"rewards": {
+				"xp": 540.0,
+				"credits": 46,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're going out past the gate? Could you carry something for me?",
+					"My brother Ansel's on a crew at the Worker Camp. Southeast, down the spur road from the gate. They've been out there since the drones turned.",
+					"Socks, coffee, a letter he'll pretend not to read. Please."
+				],
+				"in_progress": [
+					"The Worker Camp's down the spur road, south-east of the gate. Ansel's the tall one who won't stop complaining."
+				],
+				"ready": [
+					"He's alright? He read the letter? ...Of course he did.",
+					"Thank you. Here -- and if you're working out there, talk to their camp boss. They need hands."
+				]
+			},
+			"poi": "worker_camp"
+		},
+		{
+			"id": "the_empty_bunk",
+			"title": "The Empty Bunk",
+			"giver": "Recruit Sana Okoye",
+			"description": "Find Sana's bunkmate, who didn't check in after last night's watch at the first camp.",
+			"prerequisite": "",
+			"level": 3,
+			"min_level": 1,
+			"area": "worker_camp",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "camp_one_lookout",
+				"label": "Find the missing lookout at the Worker Camp, southeast of the station.",
+				"complete_text": "Return to Sana -- he's shaken, but alive.",
+				"story_lines": [
+					"You find him crouched behind a supply crate, comm dead, staring at a patch of ground that looks like every other patch of ground.",
+					"\"It moved,\" he says, before you ask. \"The ground. Right under me. Then it didn't.\"",
+					"He won't meet your eyes. \"I know how that sounds. Just -- get me back. Please.\""
+				]
+			},
+			"rewards": {
+				"xp": 600.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Hey. Sorry -- I know you've got your own orders. This'll just take a second.",
+					"My bunkmate pulled watch out at the Worker Camp last night. Didn't check in this morning.",
+					"Probably nothing. Comms drop out there all the time. But could you swing by, make sure he's upright?"
+				],
+				"in_progress": [
+					"He was posted on the lookout at the Worker Camp. South-east, down the spur road. Just -- find him. Please."
+				],
+				"ready": [
+					"...He's really okay? Thank god.",
+					"He won't stop talking about the ground moving. I don't know what to tell him. Thank you for finding him."
+				]
+			},
+			"poi": "worker_camp"
+		},
+		{
+			"id": "light_the_way",
+			"title": "Light the Way",
+			"giver": "Hangar Tech Milo Reyes",
+			"description": "The beacons along the spur road to the Worker Camp have gone dark. Swap fresh cells into four of them.",
+			"prerequisite": "",
+			"level": 3,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "dead_beacon",
+				"count": 4,
+				"objective_label": "Road beacons recharged"
+			},
+			"rewards": {
+				"xp": 540.0,
+				"credits": 46,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Back's still out, but I can talk. That's something.",
+					"The beacons on the spur road to the Worker Camp went dark when the drones cut the power lines. Crews are walking it blind at night.",
+					"Fresh cells are in the box by the shuttle -- well, they're in your hands now. Four beacons, down the spur road."
+				],
+				"in_progress": [
+					"Four beacons on the spur road to the Worker Camp. Look for the dead ones."
+				],
+				"ready": [
+					"I can see them from the wall. Little lights, all the way out. Nice.",
+					"The camp boss out there owes us one now. Tell them I said so."
+				]
+			},
+			"poi": "gate_wastes"
+		},
+		{
+			"id": "cold_comfort",
+			"title": "Cold Comfort",
+			"giver": "Rosa Quint",
+			"description": "The off-duty crews at the Worker Camp are spooked: drones circling at night, and something smaller at the edge of the firelight. Clear the drones near the camp.",
+			"prerequisite": "",
+			"level": 4,
+			"min_level": 2,
+			"area": "worker_camp",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 6,
+				"objective_label": "Drones cleared from the camp's edge",
+				"area": "worker_camp"
+			},
+			"rewards": {
+				"xp": 650.0,
+				"credits": 58,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Sit a minute. Nobody's sleeping anyway.",
+					"The drones circle the camp after dark. Close enough to see their lights. Then they go.",
+					"And last night something else. Small. Low. Skittering, right at the edge of the fire. When I looked, nothing.",
+					"I can't fix the something else. You can fix the drones. Six of them, round the camp's edge."
+				],
+				"in_progress": [
+					"The drones come in from the east side of the camp, past the tents."
+				],
+				"ready": [
+					"Quiet tonight. Thank you.",
+					"...If you hear skittering out here, don't tell me. I'd rather not know."
+				]
+			},
+			"poi": "worker_camp"
+		},
+		{
+			"id": "hold_the_line",
+			"title": "Hold the Line",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Destroy 4 Gun Drones holding the supply route.",
+			"prerequisite": "welcome_to_ashfall",
+			"level": 4,
+			"min_level": 2,
+			"area": "supply_camp",
+			"xp_kills": 12,
+			"quest_type": "main",
+			"objective": {
+				"type": "kill",
+				"target": "gun_drone",
+				"count": 4,
+				"area": "supply_camp"
+			},
+			"rewards": {
+				"xp": 780.0,
+				"credits": 75,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"I pulled their logs. They're doing two things at once -- firing outward into the dark AND attacking us.",
+					"They're containing something out there, but they've lost track of who's friendly.",
+					"The Supply Camp on the main road east is theirs now. Clear the Gun Drones there -- four of them."
+				],
+				"in_progress": [
+					"The Gun Drones at the Supply Camp, east on the main road. Four confirmed kills, then come find me."
+				],
+				"ready": [
+					"Camp's down. The supply route should be clear -- for now.",
+					"Here's your pay. There's a crawler out there I want a closer look at."
+				]
+			},
+			"poi": "supply_camp"
+		},
+		{
+			"id": "drinks_on_the_drone",
+			"title": "Drinks on the Drone",
+			"giver": "Still-runner Vosk",
+			"description": "Vosk needs intact drone power cells for a project that is definitely, absolutely sanctioned. The Supply Camp drones have plenty.",
+			"prerequisite": "",
+			"level": 4,
+			"min_level": 2,
+			"area": "supply_camp",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill_collect",
+				"target": "any_drone",
+				"count": 6,
+				"objective_label": "Drones stripped for power cells",
+				"area": "supply_camp",
+				"item": {
+					"item_name": "Intact Power Cells",
+					"rarity": "standard_issue",
+					"slot_type": "material"
+				},
+				"complete_text": "You have enough intact power cells. Take them to Still-runner Vosk."
+			},
+			"rewards": {
+				"xp": 650.0,
+				"credits": 58,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You've got the look of someone who can put down a drone without denting the good bits.",
+					"I need power cells. Intact ones. For a heater. A very small, very warm heater, that also distils things.",
+					"The drones at the Supply Camp run fat cells. Six of them should give me enough that aren't cracked."
+				],
+				"in_progress": [
+					"Six drones at the Supply Camp. Mind the cells."
+				],
+				"ready": [
+					"Oh, these are lovely. Not a crack on them.",
+					"Come back tomorrow, I'll have something for you. Don't tell the camp boss."
+				]
+			},
+			"poi": "supply_camp"
+		},
+		{
+			"id": "dry_run",
+			"title": "Dry Run",
+			"giver": "Camp Boss Hesketh Rowe",
+			"description": "The Worker Camp's water rig needs valves. Salvage five from the old pipes at the Dry Reservoir, south of the camp.",
+			"prerequisite": "",
+			"level": 4,
+			"min_level": 2,
+			"area": "dry_reservoir",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "pipe_valve",
+				"count": 5,
+				"objective_label": "Pipe valves salvaged"
+			},
+			"rewards": {
+				"xp": 650.0,
+				"credits": 58,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're the one who walked in off the spur road? Good. I've got a camp to keep alive and half a crew.",
+					"Water rig keeps blowing its valves. The Dry Reservoir south of here is full of Kessler pipework nobody's using.",
+					"Five valves. There's spiders out there now -- rust-coloured things. Keep moving."
+				],
+				"in_progress": [
+					"Five valves from the Dry Reservoir pipework, south of camp."
+				],
+				"ready": [
+					"Good valves. Old company stock -- they built things to last, I'll give them that.",
+					"You're useful. Stick around. I'll have more."
+				]
+			},
+			"poi": "dry_reservoir"
+		},
+		{
+			"id": "spinner_season",
+			"title": "Spinner Season",
+			"giver": "Quartermaster Nell Dorrance",
+			"description": "Rust Spinners have nested in the Dry Reservoir and are taking the camp's scrappers. Thin them out.",
+			"prerequisite": "",
+			"level": 5,
+			"min_level": 3,
+			"area": "dry_reservoir",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "rust_widow",
+				"count": 6,
+				"objective_label": "Rust Spinners killed",
+				"area": "dry_reservoir"
+			},
+			"rewards": {
+				"xp": 700.0,
+				"credits": 70,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Buying or selling? Neither? Then you're working.",
+					"Rust Spinners. They came up out of the reservoir when the drones started shooting at everything else. Two of our scrappers came back bitten.",
+					"Six of them. They're faster than they look and they don't like being looked at."
+				],
+				"in_progress": [
+					"Six Rust Spinners in the Dry Reservoir."
+				],
+				"ready": [
+					"Six. The scrappers will go back out tomorrow. Here.",
+					"I'll stock better gear next time you come through. You'll want it."
+				]
+			},
+			"poi": "dry_reservoir"
+		},
+		{
+			"id": "brewmasters_apprentice",
+			"title": "Brewmaster's Apprentice",
+			"giver": "Still-runner Vosk",
+			"description": "Vosk's still is running. Now he needs ashbloom, a bitter desert flower that grows on the dunes round the Dry Reservoir.",
+			"prerequisite": "drinks_on_the_drone",
+			"level": 5,
+			"min_level": 3,
+			"area": "dry_reservoir",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "ashbloom",
+				"count": 5,
+				"objective_label": "Ashbloom gathered"
+			},
+			"rewards": {
+				"xp": 700.0,
+				"credits": 70,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The heater works. The heater works beautifully.",
+					"Now I need flavour. Ashbloom grows on the dunes by the reservoir -- grey petals, smells like burnt sugar.",
+					"Five. Hollis at the Last Light has been calling my hooch 'paint thinner'. I intend to prove him right, deliciously."
+				],
+				"in_progress": [
+					"Five ashbloom, on the dunes by the Dry Reservoir."
+				],
+				"ready": [
+					"Smell that. Burnt sugar and regret. Perfect.",
+					"First bottle's yours. Second goes to Hollis, with my compliments and absolutely no apology."
+				]
+			},
+			"poi": "dry_reservoir"
+		},
+		{
+			"id": "crawler_black_box",
+			"title": "The Crawler's Black Box",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "The overturned supply crawler at the Supply Camp has a black box. Mira wants to know what the drones fired at before they turned on it.",
+			"prerequisite": "hold_the_line",
+			"level": 5,
+			"min_level": 3,
+			"area": "supply_camp",
+			"xp_kills": 11,
+			"quest_type": "main",
+			"objective": {
+				"type": "collect",
+				"target": "crawler_black_box",
+				"count": 1,
+				"objective_label": "Crawler black box recovered"
+			},
+			"rewards": {
+				"xp": 770.0,
+				"credits": 70,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The crawler they overturned at the Supply Camp -- it has a black box. Every Kessler-built hauler does.",
+					"Its external cameras will have recorded what the drones were aiming at before they turned on it.",
+					"Bring it to me. I want to see what they see."
+				],
+				"in_progress": [
+					"The black box is in the crawler's cab, at the Supply Camp."
+				],
+				"ready": [
+					"...The drones weren't shooting at the crawler. They were shooting past it. East. At the ground.",
+					"At the ground. I don't know what that means yet. I don't like that I don't know."
+				]
+			},
+			"poi": "supply_camp"
+		},
+		{
+			"id": "the_pump_problem",
+			"title": "Water Rights",
+			"giver": "Camp Boss Hesketh Rowe",
+			"description": "Cinder Rats have taken Pump Station 3, south of the camp, and they're bleeding the camp's water. Drive them out.",
+			"prerequisite": "dry_run",
+			"level": 6,
+			"min_level": 4,
+			"area": "pump_station",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_cinder_rat",
+				"count": 8,
+				"objective_label": "Cinder Rats driven out of Pump Station 3",
+				"area": "pump_station"
+			},
+			"rewards": {
+				"xp": 825.0,
+				"credits": 82,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Valves are holding. Now the water's not.",
+					"Pump Station 3, south-east of the reservoir. Cinder Rats moved in -- scavengers, deserters. They've been bleeding our line for their own.",
+					"Clear them out. Eight should make them think twice."
+				],
+				"in_progress": [
+					"Pump Station 3. Eight Cinder Rats. Watch the gunners on the catwalks."
+				],
+				"ready": [
+					"Water's flowing again. You've earned your keep twice over.",
+					"They were hauling something out of the basement before you came. Crates. I'd like to know what."
+				]
+			},
+			"poi": "pump_station"
+		},
+		{
+			"id": "undelivered",
+			"title": "Undelivered",
+			"giver": "Camp Boss Hesketh Rowe",
+			"description": "The Cinder Rats left a stash in Pump Station 3's hidden basement room: drone memory cores stamped with a grey-and-amber chevron. Bring three to Mira.",
+			"prerequisite": "the_pump_problem",
+			"level": 7,
+			"min_level": 5,
+			"area": "pump_station",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "stashed_core",
+				"count": 3,
+				"objective_label": "Kessler-stamped cores recovered"
+			},
+			"rewards": {
+				"xp": 880.0,
+				"credits": 94,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Those crates the Rats were hauling? One of my crew got a look. Drone parts. Not scrap -- the cores.",
+					"There's a rusted door in the pump's basement, left ajar. Whatever they were saving is in there.",
+					"Bring three of them to that engineer in the station, Sennit. She'll know what they are. I'd rather not."
+				],
+				"in_progress": [
+					"The hidden room in Pump Station 3's basement. Three cores. Take them to Mira Sennit."
+				],
+				"ready": [
+					"Kessler chevrons. On drone cores. Stamped, like they were inventory.",
+					"These are ours -- station drones. Somebody's been pulling their memory before we could. I need to think."
+				]
+			},
+			"poi": "pump_station",
+			"turn_in_to": "Tech-Adept Mira Sennit"
+		},
+		{
+			"id": "a_bottle_for_hollis",
+			"title": "A Bottle for Hollis",
+			"giver": "Still-runner Vosk",
+			"description": "Vosk wants his first bottle of ashbloom hooch delivered to Hollis Crane at the Last Light, with his compliments and absolutely no apology.",
+			"prerequisite": "brewmasters_apprentice",
+			"level": 5,
+			"min_level": 3,
+			"area": "ashfall_station",
+			"xp_kills": 9,
+			"quest_type": "side",
+			"objective": {
+				"type": "deliver",
+				"item": "Ashbloom Hooch",
+				"count": 1,
+				"npc": "Barkeep Hollis Crane",
+				"label": "Take Vosk's bottle of ashbloom hooch to Barkeep Hollis Crane at the Last Light.",
+				"complete_text": "Hollis has his bottle. See what he makes of it.",
+				"give_on_accept": {
+					"item": "Ashbloom Hooch",
+					"count": 1
+				}
+			},
+			"rewards": {
+				"xp": 630.0,
+				"credits": 70,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Here. Second bottle. Wrapped it in a sock so it doesn't clink.",
+					"Hollis Crane, behind the bar at the Last Light, back in town. Hand it to him. Watch his face. Report back. Not to me -- to him. I'll hear about it."
+				],
+				"in_progress": [
+					"The Last Light, in the station. Hollis is behind the bar."
+				],
+				"ready": [
+					"(Hollis sniffs the bottle, sips, and stares at nothing for a long moment.) \"...That's paint thinner.\"",
+					"\"Burnt sugar paint thinner. Tell Vosk I'll take a crate.\" (He slides you a few Credits.) \"And tell him I said it was terrible.\""
+				]
+			},
+			"turn_in_to": "Barkeep Hollis Crane"
+		},
+		{
+			"id": "patching_the_line",
+			"title": "Patching the Line",
+			"giver": "Ansel Varga",
+			"description": "Ansel's crew needs cable to patch the camp's power line. The Cinder Rats left spools stacked round Pump Station 3.",
+			"prerequisite": "care_package",
+			"level": 6,
+			"min_level": 4,
+			"area": "pump_station",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "cable_spool",
+				"count": 4,
+				"objective_label": "Cable spools recovered"
+			},
+			"rewards": {
+				"xp": 750.0,
+				"credits": 82,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You again. Good. I need someone the Rats are scared of.",
+					"Our power line to the pump got cut. The Rats have been hoarding cable round Pump Station 3 -- spools stacked outside like they own the place.",
+					"Four spools. Bring them back and the camp has lights again."
+				],
+				"in_progress": [
+					"Four cable spools, round the outside of Pump Station 3."
+				],
+				"ready": [
+					"Lights tonight. Rosa will cry. Don't tell her I said that."
+				]
+			},
+			"poi": "pump_station"
+		},
+		{
+			"id": "old_tools",
+			"title": "Old Tools",
+			"giver": "Rosa Quint",
+			"description": "Rosa's old crew left their toolbox at the Mining Rig the day the drones turned. She'd like it back.",
+			"prerequisite": "cold_comfort",
+			"level": 7,
+			"min_level": 5,
+			"area": "mining_rig",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "crew_toolbox",
+				"count": 1,
+				"objective_label": "Rosa's crew toolbox found"
+			},
+			"rewards": {
+				"xp": 800.0,
+				"credits": 94,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The drones are quiet again. I can almost sleep.",
+					"My crew was on the Mining Rig the morning it all went wrong. We ran. Left everything, including Benny's toolbox. He's gone now.",
+					"It's a red box with his name scratched in the lid. If you're up north..."
+				],
+				"in_progress": [
+					"A red toolbox, at the Mining Rig, north up the mining road."
+				],
+				"ready": [
+					"...Benny's box. Still has his lucky wrench in it.",
+					"Thank you. I'll keep it by the fire. He'd have liked that."
+				]
+			},
+			"poi": "mining_rig"
+		},
+		{
+			"id": "firing_solutions",
+			"title": "Firing Solutions",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "The drones holding the Mining Rig north of the station keep targeting logs. Destroy six and pull what they recorded.",
+			"prerequisite": "crawler_black_box",
+			"level": 6,
+			"min_level": 4,
+			"area": "mining_rig",
+			"xp_kills": 11,
+			"quest_type": "main",
+			"objective": {
+				"type": "kill_collect",
+				"target": "any_drone",
+				"count": 6,
+				"objective_label": "Mining Rig drones destroyed",
+				"area": "mining_rig",
+				"item": {
+					"item_name": "Targeting Logs",
+					"rarity": "standard_issue",
+					"slot_type": "material"
+				},
+				"complete_text": "You pulled the targeting logs. Take them to Tech-Adept Mira Sennit."
+			},
+			"rewards": {
+				"xp": 825.0,
+				"credits": 82,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The black box says east, at the ground. I need more than one recording to believe it.",
+					"The Mining Rig, north up the mining road -- there's a drone group dug in there. Their targeting logs will say what they've been tracking.",
+					"Put six down and bring me what they remember."
+				],
+				"in_progress": [
+					"Six drones at the Mining Rig, north up the mining road."
+				],
+				"ready": [
+					"Every one of them. Tracking a signal under the ground, moving east to west and back. For six days.",
+					"They're not guarding the rig. They're listening to it."
+				]
+			},
+			"poi": "mining_rig"
+		},
+		{
+			"id": "heavy_lifting",
+			"title": "Heavy Lifting",
+			"giver": "Engineer Pell",
+			"description": "Pell needs servo motors for the station's gate. The abandoned Mining Rig is full of Kessler machinery.",
+			"prerequisite": "spare_parts",
+			"level": 6,
+			"min_level": 4,
+			"area": "mining_rig",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "servo_motor",
+				"count": 4,
+				"objective_label": "Servo motors salvaged"
+			},
+			"rewards": {
+				"xp": 750.0,
+				"credits": 82,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You've been out far enough to be dangerous. Good. I need something heavy.",
+					"The east gate's servos are dying. The Mining Rig up north has a dozen motors in its winches and nobody's mining.",
+					"Four servos. Don't let the drones up there shoot holes in them."
+				],
+				"in_progress": [
+					"Four servo motors from the Mining Rig, north up the mining road."
+				],
+				"ready": [
+					"Beautiful. Company stock, still greased. They never threw anything away.",
+					"Gate'll open on the first try again. Here."
+				]
+			},
+			"poi": "mining_rig"
+		},
+		{
+			"id": "salvage_rights",
+			"title": "Salvage Rights",
+			"giver": "Quartermaster Nell Dorrance",
+			"description": "The wrecked hauler south of the station is the best salvage in the Reaches. Nell wants four sheets of its plating before the Spinners claim all of it.",
+			"prerequisite": "spinner_season",
+			"level": 7,
+			"min_level": 5,
+			"area": "hauler_wreck",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "hauler_plating",
+				"count": 4,
+				"objective_label": "Hauler plating salvaged"
+			},
+			"rewards": {
+				"xp": 800.0,
+				"credits": 94,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You keep coming back alive. That makes you my best supplier.",
+					"The wrecked hauler down the south road -- its hull plating is worth more than this whole camp. Rust Spinners have taken it, mostly.",
+					"Four sheets. Pry them off the outside. Don't go inside. Trust me."
+				],
+				"in_progress": [
+					"Four sheets of plating from the outside of the hauler wreck, down the south road."
+				],
+				"ready": [
+					"Good plate. I can sell these to the Watch for a fortune and still undercut Sol.",
+					"...And don't go inside the wreck. Something big lives in there. The board in town has a name for it."
+				]
+			},
+			"poi": "hauler_wreck"
+		},
+		{
+			"id": "spinner_nest",
+			"title": "Nest Egg",
+			"giver": "Ansel Varga",
+			"description": "Ansel's salvage crew can't get near the hauler wreck for Rust Spinners. Clear eight of them.",
+			"prerequisite": "care_package",
+			"level": 8,
+			"min_level": 6,
+			"area": "hauler_wreck",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "rust_widow",
+				"count": 8,
+				"objective_label": "Rust Spinners killed round the hauler",
+				"area": "hauler_wreck"
+			},
+			"rewards": {
+				"xp": 935.0,
+				"credits": 106,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You're the one who brought my package. Still have the socks. Don't tell Ines.",
+					"Our crew was supposed to strip the hauler wreck this week. The Spinners nest all round it now.",
+					"Eight of them. That'll give us a day's work before the rest come back."
+				],
+				"in_progress": [
+					"Eight Rust Spinners round the hauler wreck, down the south road."
+				],
+				"ready": [
+					"We'll go out at dawn. Thank you.",
+					"Ines would say I should come home. She's right. I'm not going to."
+				]
+			},
+			"poi": "hauler_wreck"
+		},
+		{
+			"id": "old_relay",
+			"title": "Dead Air",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "The Watch wants the Old Relay Station west of town back. Clear the drones holding it.",
+			"prerequisite": "perimeter_patrol",
+			"level": 7,
+			"min_level": 5,
+			"area": "relay_station",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Drones cleared at the Old Relay Station",
+				"area": "relay_station"
+			},
+			"rewards": {
+				"xp": 880.0,
+				"credits": 94,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You've done good work on the perimeter. Time for something further out.",
+					"The Old Relay Station, off the west road. If we get it back we get long-range comms back. Drones have dug in round it.",
+					"Eight of them. Then we'll talk about getting it working."
+				],
+				"in_progress": [
+					"Eight drones at the Old Relay Station, off the west road."
+				],
+				"ready": [
+					"Clear. I'll send a tech out.",
+					"...They're reporting a screen in there still running. Some company handshake, looping. Nobody can turn it off."
+				]
+			},
+			"poi": "relay_station"
+		},
+		{
+			"id": "static",
+			"title": "Static",
+			"giver": "Kassius Vol",
+			"description": "Kassius Vol wants you to stand where the signal is strongest, out at the Sensor Array to the west, and listen to what's really out there.",
+			"prerequisite": "",
+			"level": 8,
+			"min_level": 6,
+			"area": "sensor_array",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "static_ridge",
+				"label": "Find where the signal is strongest, out at the Sensor Array to the west.",
+				"complete_text": "Return to Kassius Vol -- tell him what you heard.",
+				"story_lines": [
+					"Your comm crackles here, unprompted -- a few bars of music, tinny and warped, gone before you can place the tune.",
+					"Underneath it, just once, something that might be a voice. Or might not be.",
+					"Then it's gone, and the frontier is exactly as quiet as it was a second ago."
+				]
+			},
+			"rewards": {
+				"xp": 935.0,
+				"credits": 60,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You hear it too. Don't shake your head -- your hand went to your ear. Everyone's does, the first week.",
+					"Static, they call it. Static has no rhythm. This keeps time.",
+					"West, where the old Sensor Array still points its dishes at nothing. Stand under them. Let it find you.",
+					"Then come back and tell me the shape of what you heard. Not the words. The shape."
+				],
+				"in_progress": [
+					"The Sensor Array, west. Stand still under the dishes. The ground talks to the patient."
+				],
+				"ready": [
+					"...A few bars of music, and something underneath. Yes. Yes.",
+					"It is not singing to us. It is singing to something else. And something else is singing back.",
+					"Keep that in your pocket, friend. One day you'll need to know the tune."
+				]
+			},
+			"poi": "sensor_array"
+		},
+		{
+			"id": "song_beneath_the_ash",
+			"title": "The Song Beneath the Ash",
+			"giver": "Kassius Vol",
+			"description": "Kassius has been leaving fragments of his song across the Reaches. Find three of his verses.",
+			"prerequisite": "static",
+			"level": 8,
+			"min_level": 6,
+			"area": "kassius_rig",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "secret",
+				"kind": "verse",
+				"count": 3,
+				"objective_label": "Kassius' verses found"
+			},
+			"rewards": {
+				"xp": 935.0,
+				"credits": 106,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You heard it. Now hear the rest.",
+					"I've been writing it down for years. Scratching it, painting it, wiring it into the dead broadcast loops. Wherever the hum is loudest.",
+					"Find three of my verses. Read them where they lie. Then come and tell me what they sound like together."
+				],
+				"in_progress": [
+					"Three verses. Here at the rig, the Sensor Array, the Relay -- wherever the hum is loud."
+				],
+				"ready": [
+					"\"Nine hundred meters down, a cradle. Not a nest. A cradle.\"",
+					"You see it now. Not a hive. A nursery. And nurseries are made for something.",
+					"Keep the rest of the song. You'll want it later."
+				]
+			},
+			"poi": "kassius_rig"
+		},
+		{
+			"id": "signal_lost",
+			"title": "Signal Lost",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "The Sensor Array far to the west has gone dark. Replace its three blown fuses so Mira can see what it saw.",
+			"prerequisite": "firing_solutions",
+			"level": 8,
+			"min_level": 6,
+			"area": "sensor_array",
+			"xp_kills": 12,
+			"quest_type": "main",
+			"objective": {
+				"type": "collect",
+				"target": "array_fuse",
+				"count": 3,
+				"objective_label": "Array fuses replaced",
+				"story_lines": [
+					"The array hums awake. Its dishes swing east, all at once, and hold."
+				]
+			},
+			"rewards": {
+				"xp": 1020.0,
+				"credits": 106,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The Sensor Array on the west road went dark on the day of the lockdown. It's the only thing out here that can listen deep.",
+					"Its fuses blew. I've got replacements. Three. The Gun Drones that hold it will not want you up there.",
+					"Bring it back online. I need its last recording."
+				],
+				"in_progress": [
+					"Three fuses at the Sensor Array, far down the west road."
+				],
+				"ready": [
+					"It's up. And its last recording before it died is a biosignature. Big. Moving. Under us.",
+					"Not one. Many. And every drone in the network logged it at the same second and locked down.",
+					"Someone taught them to do that. I want to know who."
+				]
+			},
+			"poi": "sensor_array"
+		},
+		{
+			"id": "dish_duty",
+			"title": "Dish Duty",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "Keep the Sensor Array running: thin out the Gun Drones around it.",
+			"prerequisite": "old_relay",
+			"level": 9,
+			"min_level": 7,
+			"area": "sensor_array",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "gun_drone",
+				"count": 8,
+				"objective_label": "Gun Drones destroyed at the Sensor Array",
+				"area": "sensor_array"
+			},
+			"rewards": {
+				"xp": 990.0,
+				"credits": 118,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Sennit says the Sensor Array is the most important thing west of town. So it's my problem now.",
+					"Gun Drones keep coming back to it. Eight of them, and it'll stay up longer than a day."
+				],
+				"in_progress": [
+					"Eight Gun Drones at the Sensor Array, far down the west road."
+				],
+				"ready": [
+					"Array's holding. Good.",
+					"You're past perimeter work. There's a Watch post out east I want you to see."
+				]
+			},
+			"poi": "sensor_array"
+		},
+		{
+			"id": "waystation_four",
+			"title": "Waystation Four",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "Watch Captain Aldric wants you out at Waystation Four, the old Kessler roadside post between the Foundry and Perimeter's Edge.",
+			"prerequisite": "dish_duty",
+			"level": 9,
+			"min_level": 7,
+			"area": "waystation",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "talk",
+				"npc": "Lieutenant Arden Cole",
+				"label": "Report to Lieutenant Arden Cole at Waystation Four, east on the main road.",
+				"complete_text": "Report back to Watch Captain Priya Aldric -- or stay out there, Cole needs you more.",
+				"lines": [
+					"(Cole looks you over.) \"Aldric sent you? Good. She doesn't send the soft ones.\"",
+					"\"This was a Kessler roadside post. Now it's ours. Everything past the Foundry is yours to worry about, if you want it.\""
+				]
+			},
+			"rewards": {
+				"xp": 900.0,
+				"credits": 118,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"There's a Watch post out east -- an old company waystation on the main road, past the Supply Camp and the Foundry turn-off.",
+					"Lieutenant Cole holds it with four scouts and a scrapper. They need someone who can handle the far east.",
+					"Go out and report to Cole."
+				],
+				"in_progress": [
+					"Waystation Four, east on the main road, past the Foundry turn-off. Lieutenant Arden Cole."
+				],
+				"ready": [
+					"Cole says you'll do. That's high praise, from Cole.",
+					"Everything out there is tougher. So are you, now."
+				]
+			},
+			"poi": "waystation"
 		},
 		{
 			"id": "rats_in_the_walls",
 			"title": "Rats in the Walls",
 			"giver": "Warden Kael Drauggr",
-			"description": "Opportunists calling themselves the Cinder Rats have dug into the old Ashwright Workers' Block east of the foundry. Clear them out: 8 Cinder Rats.",
+			"description": "Opportunists calling themselves the Cinder Rats have dug into the old Ashwright Workers' Block, north of the station off the mining road. Clear them out: 8 Cinder Rats.",
 			"prerequisite": "",
-			"level": 6,
-			"xp_kills": 10,
+			"level": 9,
+			"min_level": 7,
+			"area": "workers_block",
+			"xp_kills": 11,
 			"quest_type": "side",
-			"poi": "workers_block",
 			"objective": {
 				"type": "kill",
 				"target": "any_cinder_rat",
 				"count": 8,
-				"objective_label": "Cinder Rats cleared from the Workers' Block"
+				"objective_label": "Cinder Rats cleared from the Workers' Block",
+				"area": "workers_block"
 			},
 			"rewards": {
-				"xp": 750.0,
+				"xp": 990.0,
 				"credits": 120,
 				"item": {}
 			},
 			"dialogue": {
 				"available": [
-					"Hold there. You've been out past the foundry? Then you've seen the smoke over the old Workers' Block.",
+					"Hold there. You've been up the mining road? Then you've seen the smoke over the old Workers' Block.",
 					"Cinder Rats. Scavengers, ex-miners, deserters. They moved in the day the drones turned and the Watch got stretched thin.",
-					"They strip wrecks and raid our supply runs, and they've made the Block a nest. Clear it before they get bold enough to come knocking at our gate. Eight of them should make the point."
+					"You cleared their friends out of the pump station. This is their nest. Clear it before they get bold enough to come knocking at our gate. Eight of them should make the point."
 				],
 				"in_progress": [
-					"The Workers' Block, east of the foundry ruins. They'll have a lookout on the roof. Watch the ones with torches."
+					"The Workers' Block, north of town off the mining road. They'll have a lookout on the roof. Watch the ones with torches."
 				],
 				"ready": [
 					"Smoke's thinner over the Block. Good.",
 					"Something about it bothers me, though. Rats steal to eat. This lot were stripping drone wrecks, and only drone wrecks."
 				]
-			}
+			},
+			"poi": "workers_block"
 		},
 		{
 			"id": "whos_buying",
@@ -821,10 +1694,11 @@
 			"giver": "Warden Kael Drauggr",
 			"description": "The Cinder Rats only strip drone wrecks, and only for one part. Their leader, Vex Harrow, keeps a ledger in the Workers' Block office. Find out who's buying.",
 			"prerequisite": "rats_in_the_walls",
-			"level": 7,
-			"xp_kills": 9,
+			"level": 10,
+			"min_level": 8,
+			"area": "workers_block",
+			"xp_kills": 11,
 			"quest_type": "side",
-			"poi": "workers_block",
 			"objective": {
 				"type": "collect",
 				"target": "vex_ledger",
@@ -832,7 +1706,7 @@
 				"objective_label": "Vex's ledger found"
 			},
 			"rewards": {
-				"xp": 720.0,
+				"xp": 1045.0,
 				"credits": 90,
 				"item": {}
 			},
@@ -850,7 +1724,8 @@
 					"Not the guns, not the plating. Just the cores. Whoever K. is, they want what those drones remember.",
 					"Vex knows who K. is. I'll have the Watch post a bounty on him. Check the Wanted Board -- and bring me whatever he's carrying."
 				]
-			}
+			},
+			"poi": "workers_block"
 		},
 		{
 			"id": "wanted_vex_harrow",
@@ -858,10 +1733,11 @@
 			"giver": "Wanted Board",
 			"description": "Vex Harrow, leader of the Cinder Rats. Theft of Watch property, trafficking in drone salvage, assault. Last seen in the Workers' Block office. Bring proof to Warden Kael.",
 			"prerequisite": "whos_buying",
-			"level": 9,
+			"level": 11,
+			"min_level": 9,
+			"area": "workers_block",
 			"xp_kills": 15,
 			"quest_type": "side",
-			"poi": "workers_block",
 			"objective": {
 				"type": "kill_collect",
 				"target": "cinder_vex",
@@ -879,7 +1755,7 @@
 				"complete_text": "On Vex's body: a grey-and-amber token, a chevron stamped on it. Take it to Warden Kael."
 			},
 			"rewards": {
-				"xp": 1350.0,
+				"xp": 1500.0,
 				"credits": 400,
 				"item": {
 					"item_name": "Vex's Smoke-Stained Coat",
@@ -905,7 +1781,884 @@
 					"Kessler. Thought we'd seen the last of them."
 				]
 			},
-			"turn_in_to": "Warden Kael Drauggr"
+			"poi": "workers_block",
+			"turn_in_to": "Warden Kael Drauggr",
+			"bounty": {
+				"tag": "solo",
+				"location": "Ashwright Workers' Block, Vex's office",
+				"target": "cinder_vex"
+			}
+		},
+		{
+			"id": "the_dead_drop",
+			"title": "The Dead Drop",
+			"giver": "Warden Kael Drauggr",
+			"description": "Vex's deliveries went to a dead-drop at the Old Relay Station. Stake it out. If the courier doesn't come, see what was left there.",
+			"prerequisite": "wanted_vex_harrow",
+			"level": 11,
+			"min_level": 9,
+			"area": "relay_station",
+			"xp_kills": 13,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "kessler_data_case",
+				"count": 1,
+				"objective_label": "Sealed data-case found"
+			},
+			"rewards": {
+				"xp": 1300.0,
+				"credits": 142,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Vex is dead and the cores stopped moving. But whoever K. is doesn't know that yet.",
+					"His ledger says the drop is at the Old Relay Station. Go and wait. If a courier shows, I want to know who sent him.",
+					"If nobody shows, take whatever's sitting there."
+				],
+				"in_progress": [
+					"The Old Relay Station, west. The drop's inside, by the screen that won't turn off."
+				],
+				"ready": [
+					"Nobody came. But they left this.",
+					"(Kael turns the sealed case over. A grey-and-amber chevron, a routing stamp: OUTPOST-42.)",
+					"Outpost-42. The company station in orbit. Kessler. They never left. They just went up."
+				]
+			},
+			"poi": "relay_station"
+		},
+		{
+			"id": "deep_fever",
+			"title": "Deep Fever",
+			"giver": "Lifewright Iri Calloway",
+			"description": "Iri wants the patient records left in the Quarantine Clinic, north-west past the Mining Rig: the Deep Fever files.",
+			"prerequisite": "sleepless",
+			"level": 10,
+			"min_level": 8,
+			"area": "quarantine_clinic",
+			"xp_kills": 12,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "patient_record",
+				"count": 3,
+				"objective_label": "Clinic records recovered"
+			},
+			"rewards": {
+				"xp": 1140.0,
+				"credits": 130,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The dream my patients have -- I found it in an old company medical bulletin. They called it Deep Fever.",
+					"The company held those workers at the Quarantine Clinic, north-west past the Mining Rig. The records may still be there.",
+					"Three files. I need to know what they did for them. If they did anything at all."
+				],
+				"in_progress": [
+					"The Quarantine Clinic, north-west past the Mining Rig. Three patient records."
+				],
+				"ready": [
+					"Insomnia. The same dream. 'Proximity to the anomaly.' Held for observation. Observation.",
+					"No treatment. Not one line of treatment. They didn't treat them. They studied them.",
+					"This was never a clinic. It was a holding facility."
+				]
+			},
+			"poi": "quarantine_clinic"
+		},
+		{
+			"id": "quarantine_perimeter",
+			"title": "Contamination Vectors",
+			"giver": "Watch Captain Priya Aldric",
+			"description": "The drones round the Quarantine Clinic are holding it like a prison. Break their hold.",
+			"prerequisite": "dish_duty",
+			"level": 10,
+			"min_level": 8,
+			"area": "quarantine_clinic",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Drones destroyed round the Clinic",
+				"area": "quarantine_clinic"
+			},
+			"rewards": {
+				"xp": 1045.0,
+				"credits": 130,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The drones round the old Quarantine Clinic don't patrol. They guard it. Facing in.",
+					"Like they're keeping something in, not us out. I don't like that. Eight of them."
+				],
+				"in_progress": [
+					"Eight drones round the Quarantine Clinic, north-west past the Mining Rig."
+				],
+				"ready": [
+					"Facing in. The whole time. Who programs a drone to do that?",
+					"...Sennit should hear about this."
+				]
+			},
+			"poi": "quarantine_clinic"
+		},
+		{
+			"id": "shaft_nine",
+			"title": "Shaft Nine",
+			"giver": "Foreman Desmond Hale",
+			"description": "Desmond Hale thinks his brother Elias left something in the Foundry ruins: the demolition manifest for the night the shafts came down.",
+			"prerequisite": "what_the_foreman_knew",
+			"level": 10,
+			"min_level": 8,
+			"area": "foundry",
+			"xp_kills": 12,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "charge_manifest",
+				"count": 1,
+				"objective_label": "Elias Hale's charge manifest found"
+			},
+			"rewards": {
+				"xp": 1140.0,
+				"credits": 130,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You read my logbook. Don't pretend you didn't.",
+					"My brother Elias ran Shaft Nine. The night the shafts collapsed, he signed six charges out of stores. The company says it was a seismic event.",
+					"His manifest would be in the old foundry office, if it survived. East, up the Foundry spur. Bring it to me."
+				],
+				"in_progress": [
+					"The Foundry ruins, east up the spur road from the main road. Elias's demolition manifest."
+				],
+				"ready": [
+					"Six charges. Signed for in his hand. 'Shaft Nine, roof, all.'",
+					"It wasn't an accident. He brought it down on purpose. And they let the world call it a tragedy.",
+					"Elias, you stubborn fool. What did you find down there?"
+				]
+			},
+			"poi": "foundry"
+		},
+		{
+			"id": "foundry_floor",
+			"title": "Foundry Floor",
+			"giver": "Lieutenant Arden Cole",
+			"description": "Lieutenant Cole wants the Foundry ruins thinned before her scouts go through them.",
+			"prerequisite": "waystation_four",
+			"level": 10,
+			"min_level": 8,
+			"area": "foundry",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Drones destroyed in the Foundry ruins",
+				"area": "foundry"
+			},
+			"rewards": {
+				"xp": 1045.0,
+				"credits": 130,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"First job. The Foundry ruins, west of here up the spur. My scouts won't go through while the drones hold it.",
+					"Eight of them. The Heavy in the middle is someone else's problem. Sennit's, I'm told."
+				],
+				"in_progress": [
+					"Eight drones in the Foundry ruins."
+				],
+				"ready": [
+					"Scouts went through clean. Good work.",
+					"Rest by the fire. Then I've got more."
+				]
+			},
+			"poi": "foundry"
+		},
+		{
+			"id": "ghosts_in_the_machine",
+			"title": "Ghosts in the Machine",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Destroy the Heavy Drone guarding the wreck, recover its Drone Memory Core, and return it to Mira.",
+			"prerequisite": "signal_lost",
+			"level": 11,
+			"min_level": 9,
+			"area": "foundry",
+			"xp_kills": 14,
+			"quest_type": "main",
+			"objective": {
+				"type": "kill_collect",
+				"target": "heavy_drone",
+				"count": 1,
+				"item": {
+					"item_name": "Drone Memory Core",
+					"rarity": "field_tested",
+					"slot_type": "augment",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				},
+				"complete_text": "Drone Memory Core recovered -- return it to Tech-Adept Mira Sennit."
+			},
+			"rewards": {
+				"xp": 1400.0,
+				"credits": 100,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Someone taught the drones to lock down on that signal. The firmware will say who.",
+					"The Foundry ruins east of the main road -- there's a wrecked command drone there, and a Heavy Drone guarding it.",
+					"Its memory core holds the original protocol. Bring it to me. Be ready."
+				],
+				"in_progress": [
+					"The Foundry ruins, east up the spur road. The Heavy Drone guarding the wreck won't make it easy."
+				],
+				"ready": [
+					"That's it -- that's the memory core. Let me get this hooked up.",
+					"...Hold on. These storage sectors have been opened. Recently. Someone's already been pulling data off cores like this one.",
+					"Give me a moment to pull what's left."
+				]
+			},
+			"poi": "foundry"
+		},
+		{
+			"id": "tracks_in_the_ash",
+			"title": "Tracks in the Ash",
+			"giver": "Scout Teague Imari",
+			"description": "Scout Teague has been tracking Ashbacks moving out of the northern dunes towards the road. Cull the young ones before they reach it.",
+			"prerequisite": "waystation_four",
+			"level": 11,
+			"min_level": 9,
+			"area": "ash_dunes",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "ashback",
+				"count": 5,
+				"objective_label": "Young Ashbacks culled in the dunes",
+				"area": "ash_dunes"
+			},
+			"rewards": {
+				"xp": 1100.0,
+				"credits": 142,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You've got good boots. Want to use them?",
+					"The Ash Dunes, north-east of here. Ashbacks. They've started coming down towards the road. Young ones, mostly. Something's pushing them.",
+					"Five of the young ones. The big one -- don't. That's what the bounty board's for."
+				],
+				"in_progress": [
+					"The Ash Dunes, north-east of the waystation. Five Young Ashbacks."
+				],
+				"ready": [
+					"They're running from something. Animals know before we do.",
+					"...You know what's under those dunes? Neither do I. I'd like it to stay that way."
+				]
+			},
+			"poi": "ash_dunes"
+		},
+		{
+			"id": "edge_of_the_map",
+			"title": "Edge of the Map",
+			"giver": "Lieutenant Arden Cole",
+			"description": "The drone line at Perimeter's Edge is the last thing between Ashfall and the crevasse. Cole wants it thinned.",
+			"prerequisite": "foundry_floor",
+			"level": 11,
+			"min_level": 9,
+			"area": "perimeter_edge",
+			"xp_kills": 11,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 8,
+				"objective_label": "Drones destroyed at Perimeter's Edge",
+				"area": "perimeter_edge"
+			},
+			"rewards": {
+				"xp": 1100.0,
+				"credits": 142,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Perimeter's Edge. Where the road ends. The drones there are the last of the line.",
+					"They fire outward at nothing, all day. Then at us. Eight of them, and my scouts can get eyes on the crevasse."
+				],
+				"in_progress": [
+					"Eight drones at Perimeter's Edge, east where the main road ends."
+				],
+				"ready": [
+					"My scouts got their look. They came back quiet.",
+					"Sennit will want to see it herself, or have you see it for her."
+				]
+			},
+			"poi": "perimeter_edge"
+		},
+		{
+			"id": "what_the_drones_saw",
+			"title": "What the Drones Saw",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "Travel to the far edge of the perimeter, then report back to Mira.",
+			"prerequisite": "ghosts_in_the_machine",
+			"level": 12,
+			"min_level": 10,
+			"area": "perimeter_edge",
+			"xp_kills": 18,
+			"quest_type": "main",
+			"objective": {
+				"type": "location",
+				"id": "frontier_far_edge",
+				"label": "Reach the far edge of the perimeter (Perimeter's Edge, east of the Supply Camp).",
+				"complete_text": "Return to Tech-Adept Mira Sennit.",
+				"story_lines": [
+					"The drone camp here has been torn apart -- claw marks raked through the wreckage, metal eaten away by acid scoring.",
+					"Tracks, too large to be Skitters, lead away into the dark beyond the perimeter.",
+					"Whatever did this... it's still out there."
+				]
+			},
+			"rewards": {
+				"xp": 1890.0,
+				"credits": 150,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The core's protocol isn't original firmware. It was added. Twelve years ago. Someone knew this could happen.",
+					"Lockdown on an unknown bio-signature breaching the perimeter. Treat everything unverified as contamination. That's why they turned on us.",
+					"Go to Perimeter's Edge, at the end of the main road. See what they died facing."
+				],
+				"in_progress": [
+					"Perimeter's Edge, where the main road ends. See what's out there."
+				],
+				"ready": [
+					"Torn apart -- that's not weapons fire.",
+					"Whatever the drones died fighting came up from below, and it got past them. The Brood. It's still down there.",
+					"This isn't over. Not even close."
+				]
+			},
+			"poi": "perimeter_edge"
+		},
+		{
+			"id": "the_last_shift",
+			"title": "The Last Shift",
+			"giver": "Foreman Desmond Hale",
+			"description": "Desmond Hale wants to know where Shaft Nine broke through: the cave at The Breach, by Perimeter's Edge.",
+			"prerequisite": "shaft_nine",
+			"level": 12,
+			"min_level": 10,
+			"area": "the_breach",
+			"xp_kills": 14,
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "brood_cavern",
+				"label": "Find where Shaft Nine broke through, at The Breach by Perimeter's Edge.",
+				"complete_text": "Return to Foreman Desmond Hale.",
+				"story_lines": [
+					"The cave runs down into the dark. Old rock, and then something that isn't rock: smooth walls, warm to the touch.",
+					"Half buried in the rubble, a company survey stake: SHAFT 9 -- 900 M.",
+					"Elias brought the roof down here. Something has dug its way back up."
+				]
+			},
+			"rewards": {
+				"xp": 1470.0,
+				"credits": 154,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Shaft Nine ran under the east, past where the road ends. Elias always said it went further than any survey showed.",
+					"If something came up, it came up there. Find the place. Tell me what's left."
+				],
+				"in_progress": [
+					"The Breach, the cave by Perimeter's Edge."
+				],
+				"ready": [
+					"Warm walls. Grown over where it was scraped. Okonkwo's notes said that. I never believed them.",
+					"He bought us twelve years, my brother. Twelve years. Whatever comes next, you tell them his name."
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "stone_eggs",
+			"title": "Stone Eggs",
+			"giver": "Scout Teague Imari",
+			"description": "Teague found 'stones' at The Breach that aren't stones. Bring three fragments back for Iri and Mira to study.",
+			"prerequisite": "edge_of_the_map",
+			"level": 12,
+			"min_level": 10,
+			"area": "the_breach",
+			"xp_kills": 12,
+			"quest_type": "side",
+			"objective": {
+				"type": "collect",
+				"target": "egg_fragment",
+				"count": 3,
+				"objective_label": "Egg fragments collected"
+			},
+			"rewards": {
+				"xp": 1260.0,
+				"credits": 154,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"My scouts went into the cave at The Breach. One came back with a stone that was warm.",
+					"It's not a stone. There are clusters of them down there, like eggs, but stone. Bring me three fragments. Iri and Sennit will want them.",
+					"Watch the dark. The things down there are small and fast and there are a lot of them."
+				],
+				"in_progress": [
+					"The Breach cave, by Perimeter's Edge. Three fragments."
+				],
+				"ready": [
+					"Warm. Still warm. And this one -- something moved inside it. I swear.",
+					"'Eggs, but stone.' That's what the old company log said. They knew."
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "something_else_singing",
+			"title": "Something Else Is Singing",
+			"giver": "Kassius Vol",
+			"description": "Kassius wants a recording of the hum from where it's loudest: The Breach.",
+			"prerequisite": "song_beneath_the_ash",
+			"level": 12,
+			"min_level": 10,
+			"area": "the_breach",
+			"xp_kills": 13,
+			"quest_type": "side",
+			"objective": {
+				"type": "location",
+				"id": "brood_cavern",
+				"label": "Record the hum at The Breach, by Perimeter's Edge.",
+				"complete_text": "Bring the recording to Kassius Vol.",
+				"story_lines": [
+					"Your comm hisses, then fills with the hum: low, rhythmic, older than the station.",
+					"And under it, faint and far away, a second voice answering the first."
+				]
+			},
+			"rewards": {
+				"xp": 1365.0,
+				"credits": 154,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"You found the cradle in my verses. Now go where the cradle sleeps.",
+					"The Breach. Stand in the dark and let your comm listen. Bring me what it hears."
+				],
+				"in_progress": [
+					"The Breach. Let your comm listen."
+				],
+				"ready": [
+					"...There. Under the hum. Something answering.",
+					"It is not singing to us. It is singing to something else. And something else is singing back.",
+					"I've been waiting twelve years for someone else to hear that."
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "into_the_underdeep",
+			"title": "Into the Underdeep",
+			"giver": "Tech-Adept Mira Sennit",
+			"description": "The Brood came up through The Breach. Mira wants the way down found: the tunnel into the Underdeep.",
+			"prerequisite": "what_the_drones_saw",
+			"level": 12,
+			"min_level": 12,
+			"area": "the_breach",
+			"xp_kills": 16,
+			"quest_type": "main",
+			"objective": {
+				"type": "location",
+				"id": "underdeep_entrance",
+				"label": "Find the sealed tunnel into the Underdeep, at the back of The Breach.",
+				"complete_text": "Return to Tech-Adept Mira Sennit.",
+				"story_lines": [
+					"At the back of the cave, a tunnel slopes down into the dark, choked with old rubble and something grown over it like a web.",
+					"Beyond it, the hum is so loud you feel it in your teeth.",
+					"The way is sealed. For now."
+				]
+			},
+			"rewards": {
+				"xp": 1680.0,
+				"credits": 154,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"The Brood are real, and they came from below. Kessler knew. And whatever's down there is still rising.",
+					"There's a tunnel at the back of The Breach. The old survey maps call what's under it the Underdeep.",
+					"Find the way down. We're going to need to know where it goes, and you're the only one I trust to look."
+				],
+				"in_progress": [
+					"The back of The Breach cave. The tunnel into the Underdeep."
+				],
+				"ready": [
+					"Sealed. Grown shut. For now.",
+					"When it opens, we go down. All of us. Get ready -- and thank you. You've done more for this station than anyone."
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "bounty_warden_7",
+			"title": "Wanted: Warden-7",
+			"giver": "Wanted Board",
+			"description": "Warden-7. Ashfall security's own heavy patrol unit, gone fully rogue. Walks the main road and slams anything on it. Watch for the wind-up. Last seen: The main road east, between the Worker Camp spur and the Supply Camp.",
+			"prerequisite": "",
+			"level": 6,
+			"min_level": 4,
+			"area": "gate_wastes",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "warden_7",
+				"count": 1,
+				"objective_label": "Warden-7 destroyed"
+			},
+			"rewards": {
+				"xp": 450.0,
+				"credits": 120,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: Warden-7"
+				],
+				"in_progress": [
+					"Bounty open: Warden-7"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "gate_wastes",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "solo",
+				"location": "The main road east, between the Worker Camp spur and the Supply Camp",
+				"target": "warden_7"
+			}
+		},
+		{
+			"id": "bounty_scrapjaw",
+			"title": "Wanted: Scrapjaw",
+			"giver": "Wanted Board",
+			"description": "Scrapjaw. A drone that has been cannibalising the wrecks at the Mining Rig. Bristling with salvaged guns. It rebuilds itself once -- finish it fast. Last seen: The Mining Rig, north up the mining road.",
+			"prerequisite": "",
+			"level": 8,
+			"min_level": 6,
+			"area": "mining_rig",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "scrapjaw",
+				"count": 1,
+				"objective_label": "Scrapjaw destroyed"
+			},
+			"rewards": {
+				"xp": 510.0,
+				"credits": 160,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: Scrapjaw"
+				],
+				"in_progress": [
+					"Bounty open: Scrapjaw"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "mining_rig",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "solo",
+				"location": "The Mining Rig, north up the mining road",
+				"target": "scrapjaw"
+			}
+		},
+		{
+			"id": "bounty_the_rust_widow",
+			"title": "Wanted: The Rust Widow",
+			"giver": "Wanted Board",
+			"description": "The Rust Widow. Something huge nesting inside the hauler wreck, picking off scrappers. Its webs slow you; don't let it pin you down. Last seen: Inside the wrecked hauler, down the south road.",
+			"prerequisite": "",
+			"level": 9,
+			"min_level": 7,
+			"area": "hauler_wreck",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "the_rust_widow",
+				"count": 1,
+				"objective_label": "The Rust Widow destroyed"
+			},
+			"rewards": {
+				"xp": 540.0,
+				"credits": 180,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: The Rust Widow"
+				],
+				"in_progress": [
+					"Bounty open: The Rust Widow"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "hauler_wreck",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "solo",
+				"location": "Inside the wrecked hauler, down the south road",
+				"target": "the_rust_widow"
+			}
+		},
+		{
+			"id": "bounty_the_choir",
+			"title": "Wanted: The Choir",
+			"giver": "Wanted Board",
+			"description": "The Choir. Three cross-linked drones that move and fire in perfect unison. Fighting them feels wrong. Bring friends. Last seen: The Sensor Array, far down the west road.",
+			"prerequisite": "",
+			"level": 10,
+			"min_level": 8,
+			"area": "sensor_array",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "the_choir",
+				"count": 3,
+				"objective_label": "The Choir destroyed"
+			},
+			"rewards": {
+				"xp": 570.0,
+				"credits": 200,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: The Choir"
+				],
+				"in_progress": [
+					"Bounty open: The Choir"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "sensor_array",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "group",
+				"location": "The Sensor Array, far down the west road",
+				"target": "the_choir"
+			}
+		},
+		{
+			"id": "bounty_ashback",
+			"title": "Wanted: Ashback",
+			"giver": "Wanted Board",
+			"description": "Ashback. A huge old mutated beast of the outer dunes. Territorial. Charges from range. Bring friends and spread out. Last seen: The Ash Dunes, north-east of Waystation Four.",
+			"prerequisite": "",
+			"level": 12,
+			"min_level": 10,
+			"area": "ash_dunes",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "ashback_alpha",
+				"count": 1,
+				"objective_label": "Ashback destroyed"
+			},
+			"rewards": {
+				"xp": 630.0,
+				"credits": 240,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: Ashback"
+				],
+				"in_progress": [
+					"Bounty open: Ashback"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "ash_dunes",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "group",
+				"location": "The Ash Dunes, north-east of Waystation Four",
+				"target": "ashback_alpha"
+			}
+		},
+		{
+			"id": "bounty_first_skitter",
+			"title": "Wanted: The First Skitter",
+			"giver": "Wanted Board",
+			"description": "The First Skitter. An unusually large lone Brood scout, seen at The Breach. Calls its kin when wounded. Group strongly advised. Last seen: The Breach, the cave by Perimeter's Edge.",
+			"prerequisite": "",
+			"level": 13,
+			"min_level": 11,
+			"area": "the_breach",
+			"xp_kills": 6,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "first_skitter",
+				"count": 1,
+				"objective_label": "The First Skitter destroyed"
+			},
+			"rewards": {
+				"xp": 660.0,
+				"credits": 260,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"BOUNTY: The First Skitter"
+				],
+				"in_progress": [
+					"Bounty open: The First Skitter"
+				],
+				"ready": [
+					"Bounty confirmed. Payment transferred."
+				]
+			},
+			"poi": "the_breach",
+			"repeatable": true,
+			"reset": "daily",
+			"bounty": {
+				"tag": "group",
+				"location": "The Breach, the cave by Perimeter's Edge",
+				"target": "first_skitter"
+			}
+		},
+		{
+			"id": "salvage_run",
+			"title": "Salvage Run",
+			"giver": "Trader Sol",
+			"description": "Bring Sol 5 Drone Cores. Standing offer — repeatable.",
+			"prerequisite": "",
+			"level": 2,
+			"min_level": 1,
+			"area": "gate_wastes",
+			"xp_kills": 0,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill",
+				"target": "any_drone",
+				"count": 5,
+				"objective_label": "Drone Cores collected"
+			},
+			"rewards": {
+				"xp": 0.0,
+				"credits": 100,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"Frontier's a graveyard of good scrap, friend. I pay Credits for drone salvage, no questions.",
+					"Bring me 5 Drone Cores, anytime. Standing offer."
+				],
+				"in_progress": [
+					"Five cores, friend. Anytime you're ready."
+				],
+				"ready": [
+					"Pleasure doing business. Come back when you've got more."
+				]
+			},
+			"poi": "gate_wastes",
+			"repeatable": true
+		},
+		{
+			"id": "the_tank_wraith",
+			"title": "The Tank Wraith",
+			"giver": "Pip",
+			"description": "Pip says the Wraith won't bite normal bait. Kill the brood scout in the Ashen Reaches for Writhing Bait, then catch the Tank Wraith.",
+			"prerequisite": "",
+			"level": 13,
+			"min_level": 11,
+			"area": "the_breach",
+			"xp_kills": 10,
+			"quest_type": "side",
+			"objective": {
+				"type": "kill_collect",
+				"target": "first_skitter",
+				"count": 1,
+				"item": {
+					"item_name": "Writhing Bait",
+					"rarity": "prototype",
+					"slot_type": "material",
+					"power": 0.0,
+					"precision": 0.0,
+					"vitality": 0.0,
+					"synapse": 0.0
+				},
+				"complete_text": "Writhing Bait obtained -- return to Pip's pool and cast your line."
+			},
+			"rewards": {
+				"xp": 1100.0,
+				"credits": 300,
+				"item": {
+					"item_name": "Pip's Lucky Fishing Lure",
+					"rarity": "relic",
+					"relic_effect": "siphon",
+					"slot_type": "tool",
+					"power": 0.0,
+					"precision": 3.0,
+					"vitality": 0.0,
+					"synapse": 2.0
+				}
+			},
+			"dialogue": {
+				"available": [
+					"You're ready. I can feel it.",
+					"There's something in the deep. Something old. I call her the Tank Wraith.",
+					"She won't bite normal bait. She needs something ALIVE. Something from the dark.",
+					"There's a thing out in the Reaches -- a brood scout. First of its kind to breach the perimeter. Kill it. Bring me what's inside."
+				],
+				"in_progress": [
+					"The brood scout is out in the Ashen Reaches. Southeast edge, past the gun drones. You'll know her -- she's red, she's angry, and she's alone."
+				],
+				"ready": [
+					"You have the bait? I can SMELL it from here. Now go. Cast at the pool. She'll come."
+				]
+			}
 		}
 	]
 }

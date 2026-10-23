@@ -96,6 +96,17 @@ func _draw_view() -> void:
 		_view.draw_colored_polygon(MapMarkers.diamond(sp, 8.0), Color(0, 0, 0, 0.8))
 		_view.draw_colored_polygon(MapMarkers.diamond(sp, 6.0), MapMarkers.COL_POI)
 		_text(font, sp + Vector2(-90.0, -12.0), String(poi["name"]), 18, COL_TEXT, 180.0, HORIZONTAL_ALIGNMENT_CENTER)
+	# quest areas (the circles round where an objective's kills / pickups are) under the markers
+	var drawn := {}
+	for o in MapMarkers.objectives(get_tree()):
+		if float(o["radius"]) <= 0.0 or drawn.has(o["area_centre"]):
+			continue
+		drawn[o["area_centre"]] = true
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		var c := world_to_screen(o["area_centre"])
+		var rad := float(o["radius"]) / MapMarkers.WORLD_RECT.size.x * r.size.x
+		_view.draw_circle(c, rad, Color(col, 0.16))
+		_view.draw_arc(c, rad, 0.0, TAU, 48, Color(col, 0.75), 2.5)
 	# quest objectives
 	var stacked := {}
 	for o in MapMarkers.objectives(get_tree()):

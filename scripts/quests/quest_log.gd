@@ -24,6 +24,8 @@ signal notify(text: String, kind: String)
 signal discovered(key: String)
 ## Talent points were committed or reset, or a spec ability was trained (AbilitySystem reloads what it knows).
 signal talents_changed
+## Every quest of the zone is turned in (once per character): the HUD's "Zone complete" moment.
+signal zone_completed(zone_name: String)
 
 const STATE_NOT_STARTED := 0
 const STATE_ACTIVE := 1
@@ -40,6 +42,12 @@ const PORTED_SYSTEMS: Array[String] = []
 
 ## Override before first instance() (verify scripts use their own file).
 static var save_path := "user://hollowfront3d_save.json"
+## The day number daily quests (the Wanted Board's bounties) reset on: days since the Unix epoch (UTC), or this when
+## >= 0 (tests).
+static var day_override := -1
+## The zone the quest log's quests belong to (all of data/quests.json today).
+const ZONE_NAME := "The Ashen Reaches"
+const ZONE_FLAG := "zone_complete:ashen_reaches"
 static var _instance: QuestLog
 
 var xp := 0.0
@@ -86,11 +94,31 @@ func get_progress(quest_id: String) -> int:
 	return int(_quests.get(quest_id, {}).get("progress", 0))
 
 
-## Not started, prerequisite (if any) turned in, and every system it needs exists in this build.
+## Today's day number (daily quests reset when it changes).
+static func today() -> int:
+	return day_override if day_override >= 0 else int(Time.get_unix_time_from_system() / 86400.0)
+
+
+## The player's level (from the XP total).
+func player_level() -> int:
+	return PlayerStats.level_for_xp(xp)
+
+
+## A daily quest turned in on an earlier day: offered again.
+func is_reset_due(quest_id: String) -> bool:
+	var data := QuestData.get_quest_data(quest_id)
+	return String(data.get("reset", "")) == "daily" and get_state(quest_id) == STATE_TURNED_IN \
+		and int(_quests.get(quest_id, {}).get("day", -1)) < today()
+
+
+## Not started (or a daily quest whose day has turned), prerequisite (if any) turned in, the player at its min_level,
+## and every system it needs exists in this build.
 func is_available(quest_id: String) -> bool:
-	if get_state(quest_id) != STATE_NOT_STARTED:
+	if get_state(quest_id) != STATE_NOT_STARTED and not is_reset_due(quest_id):
 		return false
 	var data := QuestData.get_quest_data(quest_id)
+	if player_level() < int(data.get("min_level", 1)):
+		return false
 	for system in data.get("requires_systems", []):
 		if not PORTED_SYSTEMS.has(String(system)):
 			return false
@@ -137,6 +165,9 @@ func get_objective_text(quest_id: String) -> String:
 		"collect":
 			var required := int(objective.get("count", 1))
 			return "%s: %d/%d" % [objective.get("objective_label", "Items collected"), mini(progress, required), required]
+		"secret":
+			var required := int(objective.get("count", 1))
+			return "%s: %d/%d" % [objective.get("objective_label", "Found"), mini(progress, required), required]
 		"location", "talk":
 			if progress >= 1:
 				return String(objective.get("complete_text", "Return to the quest giver."))
@@ -194,6 +225,13 @@ func accept_quest(quest_id: String) -> void:
 	if String(objective.get("type", "none")) == "none":
 		_set_state(quest_id, STATE_COMPLETE, 0)
 		turn_in(quest_id)
+	elif String(objective.get("type", "")) == "secret":
+		# what was already found counts (Kassius' verses read before he asked)
+		var have := _secrets_found(String(objective.get("kind", "")))
+		var need := int(objective.get("count", 1))
+		_set_state(quest_id, STATE_COMPLETE if have >= need else STATE_ACTIVE, mini(have, need))
+		if have >= need:
+			_objective_done(quest_id)
 	else:
 		_set_state(quest_id, STATE_ACTIVE, 0)
 
@@ -226,10 +264,14 @@ func turn_in(quest_id: String) -> void:
 	if gained_xp > 0.0 or gained_credits > 0:
 		stats_changed.emit()
 	notify.emit("Quest complete: %s%s" % [data.get("title", quest_id), (" (" + ", ".join(parts) + ")") if parts else ""], "system")
-	if data.get("repeatable", false):
+	if String(data.get("reset", "")) == "daily":
+		_set_state(quest_id, STATE_TURNED_IN, 0)
+		_quests[quest_id]["day"] = today()        # offered again tomorrow (is_reset_due)
+	elif data.get("repeatable", false):
 		_set_state(quest_id, STATE_NOT_STARTED, 0)
 	else:
 		_set_state(quest_id, STATE_TURNED_IN, get_progress(quest_id))
+		_check_zone_complete()
 
 
 ## XP / Credits from outside quests (kills, looting). Counters until the stat system is ported.
@@ -247,9 +289,11 @@ func abandon(quest_id: String) -> void:
 	_queue_save()
 
 
-## An enemy of `enemy_type` died. "*_drone" kills also count for "any_drone" targets (2D enemy.gd did this), and
-## "cinder_*" kills (the Cinder Rats, Vex included) for "any_cinder_rat".
-func record_kill(enemy_type: String) -> void:
+## An enemy of `enemy_type` died (at `at`). "*_drone" kills also count for "any_drone" targets (2D enemy.gd did this),
+## and "cinder_*" kills (the Cinder Rats, Vex included) for "any_cinder_rat". An objective with an `area` (a
+## data/leveling.json area) only counts kills inside that area (a little beyond its circle; Vector3.INF: no position,
+## always counts).
+func record_kill(enemy_type: String, at := Vector3.INF) -> void:
 	for quest_id in QuestData.get_quest_ids():
 		if get_state(quest_id) != STATE_ACTIVE:
 			continue
@@ -260,6 +304,8 @@ func record_kill(enemy_type: String) -> void:
 			continue
 		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")) \
 				and not (target == "any_cinder_rat" and enemy_type.begins_with("cinder_")):
+			continue
+		if not in_objective_area(objective, at):
 			continue
 		var required := int(objective.get("count", 1))
 		var progress := mini(get_progress(quest_id) + 1, required)
@@ -303,6 +349,8 @@ func record_collect(collect_type: String) -> bool:
 				var progress := mini(get_progress(quest_id) + 1, required)
 				_set_state(quest_id, STATE_COMPLETE if progress >= required else STATE_ACTIVE, progress)
 				if progress >= required:
+					for line in objective.get("story_lines", []):
+						notify.emit(String(line), "story")
 					_objective_done(quest_id)
 			"deliver":
 				if String(objective.get("item", "")) == collect_type:
@@ -310,6 +358,73 @@ func record_collect(collect_type: String) -> bool:
 					_add_item(collect_type, 1)
 					quest_state_changed.emit(quest_id)
 	return wanted
+
+
+## A secret of `kind` was found (Secrets: "verse" for Kassius' verses): "secret" objectives count it.
+func record_secret(kind: String) -> void:
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) != "secret" or String(objective.get("kind", "")) != kind:
+			continue
+		var need := int(objective.get("count", 1))
+		var have := mini(_secrets_found(kind), need)
+		_set_state(quest_id, STATE_COMPLETE if have >= need else STATE_ACTIVE, have)
+		if have >= need:
+			_objective_done(quest_id)
+
+
+func _secrets_found(kind: String) -> int:
+	match kind:
+		"verse":
+			return Secrets.verses_found()
+		"echo":
+			return Secrets.echoes_found()
+	return 0
+
+
+## Does a kill at `at` count for `objective` (its optional area)?
+static func in_objective_area(objective: Dictionary, at: Vector3) -> bool:
+	var area := String(objective.get("area", ""))
+	if area == "" or at == Vector3.INF:
+		return true
+	var c := Leveling.centre(area)
+	return Vector2(at.x - c.x, at.z - c.z).length() <= Leveling.radius(area) * 1.25 + 8.0
+
+
+## The zone's quests: every quest that isn't repeatable and that this build can offer (requires_systems).
+func zone_quest_ids() -> Array[String]:
+	var out: Array[String] = []
+	for quest_id in QuestData.get_quest_ids():
+		var data := QuestData.get_quest_data(quest_id)
+		if data.get("repeatable", false):
+			continue
+		var ok := true
+		for system in data.get("requires_systems", []):
+			ok = ok and PORTED_SYSTEMS.has(String(system))
+		if ok:
+			out.append(quest_id)
+	return out
+
+
+## [turned in, total] of the zone's quests.
+func zone_progress() -> Vector2i:
+	var ids := zone_quest_ids()
+	return Vector2i(ids.filter(func(id: String) -> bool: return get_state(id) == STATE_TURNED_IN).size(), ids.size())
+
+
+func is_zone_complete() -> bool:
+	var p := zone_progress()
+	return p.y > 0 and p.x == p.y
+
+
+func _check_zone_complete() -> void:
+	if flags.has(ZONE_FLAG) or not is_zone_complete():
+		return
+	set_flag(ZONE_FLAG)
+	notify.emit("Zone complete: %s. Every story told, every debt paid." % ZONE_NAME, "story")
+	zone_completed.emit(ZONE_NAME)
 
 
 ## The player started talking to the NPC with this display name. Completes "talk" objectives aimed at them and
@@ -354,6 +469,8 @@ func apply_save_dict(data: Dictionary) -> void:
 	for id in data.get("quests", {}):
 		var q: Dictionary = data["quests"][id]
 		_quests[String(id)] = {"state": int(q.get("state", 0)), "progress": int(q.get("progress", 0))}
+		if q.has("day"):
+			_quests[String(id)]["day"] = int(q["day"])
 	quest_items = {}
 	for k in data.get("quest_items", {}):
 		quest_items[String(k)] = int(data["quest_items"][k])
@@ -464,7 +581,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
 			if get_state(quest_id) == STATE_ACTIVE and String(objective.get("type", "")) in ["kill", "kill_collect"]:
 				var target := String(objective.get("target", ""))
-				record_kill("sentry_drone" if target == "any_drone" else target)
+				record_kill("sentry_drone" if target == "any_drone" else ("cinder_scavenger" if target == "any_cinder_rat" else target))
 				notify.emit("[dev] counted a %s kill" % target, "story")
 
 

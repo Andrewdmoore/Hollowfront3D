@@ -46,12 +46,12 @@ func _run() -> void:
 
 	print("[combat] ---- setup")
 	# the quest + starter camps (the cavern's Brood: verify_cave.gd; the wild mobs: verify_zone.gd)
-	var drones := _drones().filter(func(d: EnemyDrone) -> bool: return not d.ground and not String(d.name).begins_with("Wild_"))
+	var drones := _drones().filter(func(d: EnemyDrone) -> bool: return not d.ground and not String(d.name).begins_with("Wild_") 			and not EnemyTypes.get_enemy_data(d.enemy_type).get("bounty", false))
 	var counts := {}
 	for d in drones:
 		counts[d.enemy_type] = int(counts.get(d.enemy_type, 0)) + 1
-	_check(drones.size() == 33 and counts.get("sentry_drone", 0) == 19 and counts.get("gun_drone", 0) == 13 and counts.get("heavy_drone", 0) == 1,
-		"33 drones spawned (3 starter camps + 15 zone camps): %s" % counts)
+	_check(drones.size() == 57 and counts.get("sentry_drone", 0) == 32 and counts.get("gun_drone", 0) == 24 and counts.get("heavy_drone", 0) == 1,
+		"57 drones spawned (3 starter camps, 15 zone camps, the quests' camps; data/zone_content.json): %s" % counts)
 	var map := _scene.get_world_3d().navigation_map
 	_check(NavigationServer3D.map_get_iteration_id(map) > 0, "navigation map active (NavigationRegion3D)")
 	_check(_player.get_node("Visual/Model").find_child("Held_scrap_pistol", true, false) != null, "player holds the Scrap Pistol (gear catalog model on a BoneAttachment3D)")
@@ -349,9 +349,9 @@ func _run() -> void:
 			var kind := "wild" if String(sp.name).begins_with("Wild_") else "special" if data.get("boss", false) or data.get("rare", false) \
 				else String(data.get("category", "drone"))
 			by_kind[kind] = int(by_kind.get(kind, 0)) + sp.count
-	_check(alive == slots and by_kind.get("drone", 0) == 33 and by_kind.get("brood", 0) == 5 and by_kind.get("cinder_rat", 0) > 0
+	_check(alive == slots and by_kind.get("drone", 0) == 57 and by_kind.get("brood", 0) == 5 and by_kind.get("cinder_rat", 0) > 0
 			and by_kind.get("special", 0) >= 2 and by_kind.get("wild", 0) > 0,
-		"all camps refilled after respawn_time (%d/%d alive; 33 drones + 5 Brood + the Cinder Rats, the specials and the wild: %s)" % [alive, slots, by_kind])
+		"all camps refilled after respawn_time (%d/%d alive; 57 drones + 5 Brood + the Cinder Rats, the specials and the wild: %s)" % [alive, slots, by_kind])
 
 	print("[combat] ---- leash + reset")
 	var supply: Array = _camp("Camp_SupplyCamp_1_Gun")

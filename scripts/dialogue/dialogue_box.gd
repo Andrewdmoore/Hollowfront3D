@@ -1,6 +1,7 @@
 extends CanvasLayer
-## NPC dialogue box + Wanted Board panel (the bounty terminal: quests whose giver is BOARD_GIVER, each with its target,
-## reward and an Accept / Claim button; open bounties show their progress). Ported from the 2D project's npc_dialog.gd: same flow (Continue through
+## NPC dialogue box + Wanted Board panel (the bounty terminal: quests whose giver is BOARD_GIVER, each with its name,
+## level in its difficulty colour, SOLO / GROUP tag, description, last-known location, reward and an Accept / Claim
+## button; open bounties show their progress; the daily bounties claimed today wait for tomorrow: QuestLog.today()). Ported from the 2D project's npc_dialog.gd: same flow (Continue through
 ## lines, Accept/Decline on a quest offer, Turn In when a quest is ready, Close at the end).
 ## Quest lines come from QuestLog / data/quests.json (any NPC whose display_name is a quest giver); everything else
 ## (portrait, fishing / vendor / trainer lines) from data/npc_dialogue.json.
@@ -79,10 +80,15 @@ func _ready() -> void:
 	_bounties = VBoxContainer.new()
 	_bounties.name = "Bounties"
 	_bounties.add_theme_constant_override("separation", 12)
-	_bounties.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_bounties.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()             # (seven bounties and Vex: more than fits)
+	scroll.name = "BountyScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(_bounties)
 	var box := _board.get_node("Box")
-	box.add_child(_bounties)
-	box.move_child(_bounties, box.get_node("Body").get_index() + 1)
+	box.add_child(scroll)
+	box.move_child(scroll, box.get_node("Body").get_index() + 1)
 	QuestLog.instance().quest_state_changed.connect(func(_id: String) -> void:
 		if _board.visible:
 			refresh_board())
@@ -175,11 +181,15 @@ func refresh_board() -> void:
 		_bounties.remove_child(c)
 		c.queue_free()
 	var shown := 0
-	for quest_id in QuestData.get_quests_for_giver(BOARD_GIVER):
+	var ids := QuestData.get_quests_for_giver(BOARD_GIVER)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return int(QuestData.get_quest_data(a).get("level", 1)) < int(QuestData.get_quest_data(b).get("level", 1)))
+	for quest_id in ids:
 		var state := ql.get_state(quest_id)
-		if not (ql.is_available(quest_id) or state == QuestLog.STATE_ACTIVE or state == QuestLog.STATE_COMPLETE):
+		var claimed_today := state == QuestLog.STATE_TURNED_IN and String(QuestData.get_quest_data(quest_id).get("reset", "")) == "daily" 				and not ql.is_reset_due(quest_id)
+		if not (ql.is_available(quest_id) or state == QuestLog.STATE_ACTIVE or state == QuestLog.STATE_COMPLETE or claimed_today):
 			continue
-		_bounties.add_child(_bounty_row(quest_id, state))
+		_bounties.add_child(_bounty_row(quest_id, -1 if claimed_today else (QuestLog.STATE_NOT_STARTED if ql.is_available(quest_id) else state)))
 		shown += 1
 	var body := _board.get_node("Box/Body") as Label
 	body.visible = shown == 0
@@ -199,13 +209,40 @@ func _bounty_row(quest_id: String, state: int) -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	v.add_child(UIKit.label(String(data.get("title", quest_id)).to_upper(), 22, UIKit.HEALTH_ENEMY, "head_bold"))
-	var desc := UIKit.label(String(data.get("description", "")), 16, UIKit.TEXT, "medium")
+	var bounty: Dictionary = data.get("bounty", {})
+	var lvl := int(data.get("level", 1))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	v.add_child(head)
+	head.add_child(UIKit.label(String(data.get("title", quest_id)).trim_prefix("Wanted: ").to_upper(), 22, UIKit.HEALTH_ENEMY, "head_bold"))
+	var lv := UIKit.label("LEVEL %d%s" % [lvl, " ELITE" if not bounty.is_empty() else ""], 16, KillXP.con_color(lvl, QuestLog.instance().player_level()), "bold")
+	lv.name = "Level"
+	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(lv)
+	if not bounty.is_empty():
+		var group := String(bounty.get("tag", "solo")) == "group"
+		var tag := UIKit.label("[GROUP]" if group else "[SOLO]", 16, UIKit.CYAN if group else UIKit.TEXT_DIM, "bold")
+		tag.name = "Tag"
+		tag.tooltip_text = "Bring friends: tough for one." if group else "A tough fight, but one you can take alone."
+		tag.mouse_filter = Control.MOUSE_FILTER_PASS
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(tag)
+	var desc_text := String(data.get("description", ""))
+	if bounty.has("location"):
+		desc_text = desc_text.split(" Last seen:")[0]
+	var desc := UIKit.label(desc_text, 16, UIKit.TEXT, "medium")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(desc)
+	if bounty.has("location"):
+		var where := UIKit.label("Last seen: " + String(bounty.location), 15, UIKit.AMBER_DIM, "bold")
+		where.name = "LastSeen"
+		v.add_child(where)
 	var rewards: Dictionary = data.get("rewards", {})
-	var status := "Reward: %d Credits, %.0f XP" % [int(rewards.get("credits", 0)), float(rewards.get("xp", 0.0))]
-	if state == QuestLog.STATE_ACTIVE:
+	var status := "Reward: %d Credits, %.0f XP%s" % [int(rewards.get("credits", 0)), float(rewards.get("xp", 0.0)),
+			"   ·   a new bounty every day" if String(data.get("reset", "")) == "daily" else ""]
+	if state == -1:
+		status = "Claimed today. The Watch posts a new bounty tomorrow."
+	elif state == QuestLog.STATE_ACTIVE:
 		status = "Open bounty -- %s" % QuestLog.instance().get_objective_text(quest_id)
 	elif state == QuestLog.STATE_COMPLETE:
 		status = "Target confirmed. Claim your reward." if QuestData.turn_in_npc(quest_id) == BOARD_GIVER \
@@ -225,6 +262,9 @@ func _bounty_row(quest_id: String, state: int) -> Control:
 		b.pressed.connect(func() -> void: QuestLog.instance().turn_in(quest_id))
 	elif state == QuestLog.STATE_ACTIVE:
 		b.text = "Accepted"
+		b.disabled = true
+	elif state == -1:
+		b.text = "Claimed"
 		b.disabled = true
 	else:
 		b.text = "Accept"

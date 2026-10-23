@@ -22,10 +22,10 @@ const AREA := 285.0                 # candidates within +-AREA (the zone boundar
 const GRID := 14.0                  # candidate grid step (jittered)
 const WILD_MIN := 105.0             # no wild spawns closer to the station centre
 const ROAD_MARGIN := 4.0
-## gate campfire, worker camp; the four enterable buildings and the secret canyon cave (tools/blender/zone_buildings.py:
+## gate campfire, worker camp, Waystation Four; the four enterable buildings and the secret canyon cave (tools/blender/zone_buildings.py:
 ## their looters, Vex and the rare elite have their own markers)
 const SAFE_SPOTS := [[Vector2(47, 19), 45.0], [Vector2(78, 72), 45.0], [Vector2(36, -140), 26.0], [Vector2(106, 160), 30.0],
-	[Vector2(-140, -70), 22.0], [Vector2(-72, -178), 26.0], [Vector2(-231, 143), 16.0]]
+	[Vector2(-140, -70), 22.0], [Vector2(-72, -178), 26.0], [Vector2(-231, 143), 16.0], [Vector2(198, -12), 40.0]]
 const CAMP_CLEARANCE := 38.0
 ## Starter camps stay between these distances from the station centre: clear of the station wall (corners ~55 m
 ## out), and close enough to keep level 1 (no distance bonus, build_outpost_test.gd _camp_level()).

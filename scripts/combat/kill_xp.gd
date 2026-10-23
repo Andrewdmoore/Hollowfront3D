@@ -40,3 +40,18 @@ static func for_kill(player_level: int, mob_level: int, elite := false) -> float
 ## What a same-level kill is worth at `level` (quests are priced in these).
 static func same_level(level: int) -> float:
 	return for_kill(level, level)
+
+
+## WoW's "con" colour of something at `level` for a player at `player_level` (quest log rows, the Wanted Board): red
+## 5+ levels above, orange 3-4 above, yellow within 2, green below, gray once trivial (is_gray()).
+static func con_color(level: int, player_level: int) -> Color:
+	var d := level - player_level
+	if d >= 5:
+		return Color(0.95, 0.25, 0.2)
+	if d >= 3:
+		return Color(1.0, 0.55, 0.15)
+	if d >= -2:
+		return Color(1.0, 0.86, 0.25)
+	if is_gray(level, player_level):
+		return Color(0.55, 0.55, 0.55)
+	return Color(0.35, 0.85, 0.35)

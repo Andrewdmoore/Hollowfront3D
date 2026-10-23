@@ -1,5 +1,5 @@
 {
-	"_about": "Vendors' stock (scripts/items/vendor.gd, the shop window scripts/ui/shop_window.gd), keyed by the NPC's roster section. bands: gear level bands [low, high]: each band stocks the ragged line (data/gear_catalog.json items marked ragged: the class weapons and the scrap armour) at item level `high`, in band_rarities (better tiers only for the listed slots), built with LootGenerator (stats, names) from a fixed seed so the stock is the same every visit. goods: Item.CONSUMABLES ids, each under a category (the Buy tab's filters). Prices: an item's sell value (Item.get_sell_value(): by rarity, gear also by item level) x markup; selling pays the sell value; buyback keeps the last `buyback` items sold, at what they sold for.",
+	"_about": "Vendors' stock (scripts/items/vendor.gd, the shop window scripts/ui/shop_window.gd), keyed by the NPC's roster section. bands: gear level bands [low, high]: each band stocks the ragged line (data/gear_catalog.json items marked ragged: the class weapons and the scrap armour) at item level `high`, in band_rarities (better tiers only for the listed slots), built with LootGenerator (stats, names) from a fixed seed so the stock is the same every visit. The field hubs' traders (Batch 7a): the Worker Camp's quartermaster (NPC_CampQuartermaster, levels 3-9) and Waystation Four's scrapper (NPC_WaystationTrader, levels 9-13), dearer than Sol. goods: Item.CONSUMABLES ids, each under a category (the Buy tab's filters). Prices: an item's sell value (Item.get_sell_value(): by rarity, gear also by item level) x markup; selling pays the sell value; buyback keeps the last `buyback` items sold, at what they sold for.",
 	"NPC_Vendor": {
 		"markup": 4,
 		"buyback": 12,
@@ -24,5 +24,19 @@
 			{"id": "glow_lure", "category": "Supplies"},
 			{"id": "bait_grubs", "category": "Supplies"}
 		]
+	},
+	"NPC_CampQuartermaster": {
+		"markup": 5,
+		"buyback": 8,
+		"bands": [[3, 6], [6, 9]],
+		"band_rarities": {"standard_issue": [], "field_tested": ["primary_weapon", "chestplate", "legs"]},
+		"goods": [{"id": "health_stim", "category": "Consumables"}, {"id": "adrenal_stim", "category": "Consumables"}, {"id": "field_medkit", "category": "Consumables"}, {"id": "ration_pack", "category": "Consumables"}, {"id": "dried_ashfish", "category": "Consumables"}, {"id": "patched_satchel", "category": "Bags"}, {"id": "haulers_pack", "category": "Bags"}, {"id": "frame_pack", "category": "Bags"}]
+	},
+	"NPC_WaystationTrader": {
+		"markup": 5,
+		"buyback": 8,
+		"bands": [[9, 11], [11, 13]],
+		"band_rarities": {"field_tested": [], "reclaimed": ["primary_weapon", "chestplate"]},
+		"goods": [{"id": "health_stim", "category": "Consumables"}, {"id": "adrenal_stim", "category": "Consumables"}, {"id": "field_medkit", "category": "Consumables"}, {"id": "ration_pack", "category": "Consumables"}, {"id": "dried_ashfish", "category": "Consumables"}, {"id": "patched_satchel", "category": "Bags"}, {"id": "haulers_pack", "category": "Bags"}, {"id": "frame_pack", "category": "Bags"}]
 	}
 }

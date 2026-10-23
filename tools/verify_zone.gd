@@ -13,8 +13,8 @@ extends SceneTree
 const SAVE := "user://test_runs/verify_zone/save.json"
 const GATE := Vector3(33.5, 0.05, 8.0)
 const CAMP_AREAS := {"SupplyCamp": 4, "MiningRig": 3, "Foundry": 4, "SensorArray": 4}
-## POI_ empties: 8 surface points of interest, the Underdeep's two, the four enterable buildings
-const POI_COUNT := 14
+## POI_ empties: 8 surface points of interest, the Underdeep's two, the four enterable buildings, Waystation Four
+const POI_COUNT := 15
 
 var _ok := true
 var _scene: Node3D
@@ -126,13 +126,13 @@ func _run() -> void:
 	var levels := {}
 	var level_ok := true
 	for sp: EnemySpawnPoint in enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not _faction_camp(n)):
-		var base := int(EnemyTypes.get_enemy_data(sp.enemy_type).get("level", 1))
-		var bonus := sp.level_override - base
-		var dist := MapMarkers.flat(sp.position).length()
-		levels[String(sp.name)] = "+%d@%.0fm" % [bonus, dist]
-		if (dist < 100.0 and bonus != 0) or (dist > 120.0 and bonus < 1) or (dist > 200.0 and bonus < 2):
+		if sp.has_meta(&"bounty"):
+			continue
+		var expect := Leveling.level_for(sp.enemy_type, sp.position, String(sp.name).begins_with("Wild_"))
+		levels[String(sp.name)] = "%d (%s)" % [sp.level_override, Leveling.band_area(sp.position)]
+		if sp.level_override != expect:
 			level_ok = false
-	_check(level_ok, "camps further from the station are higher level (starter +0, Supply / Foundry / Mining +1, Sensor +2)")
+	_check(level_ok, "every camp has its area's level (data/leveling.json: the Gate Wastes 1-3 ... The Breach 12-13)")
 	print("   ", levels)
 	var on_marker := 0
 	var spawned := 0
@@ -146,8 +146,12 @@ func _run() -> void:
 				on_marker += 1
 	_check(spawned > 0 and on_marker == spawned, "zone drones spawned on their markers at the camp level (%d/%d)" % [on_marker, spawned])
 	# (the cavern's Brood camps are checked by verify_cave.gd)
+	var new_camps := {}         # (the quests' camps and the bounty lairs: data/zone_content.json, verify_zone_quests.gd)
+	for c: Array in (JSON.parse_string(FileAccess.get_file_as_string("res://data/zone_content.json")) as Dictionary).camps:
+		new_camps[String(c[0])] = true
 	var starters := enemies.get_children().filter(func(n: Node) -> bool: return n is EnemySpawnPoint and not zone_camps.has(n) \
-			and not String(n.name).begins_with("Brood_") and not String(n.name).begins_with("Wild_") and not _faction_camp(n))
+			and not String(n.name).begins_with("Brood_") and not String(n.name).begins_with("Wild_") and not _faction_camp(n) \
+			and not new_camps.has(String(n.name)) and not n.has_meta(&"bounty"))
 	var clash := false
 	for s: EnemySpawnPoint in starters:
 		clash = clash or s.enemy_type != "sentry_drone"

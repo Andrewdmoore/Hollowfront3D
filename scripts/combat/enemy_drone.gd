@@ -134,6 +134,8 @@ var behavior := "melee"
 var elite := false
 ## The EnemySpawnPoint that keeps it (its camp: pulling one pulls the idle camp mates within camp_pull_radius).
 var camp: Node
+## A bounty elite's signature move (data mechanic; scripts/combat/elite_mechanic.gd), else null.
+var elite_mechanic: EliteMechanic
 var credit_reward_min := 1
 var credit_reward_max := 3
 var hover_height := 1.5
@@ -316,6 +318,10 @@ func _ready() -> void:
 
 	_build_nameplate(sphere.radius)
 	add_to_group(&"enemies")
+	if data.get("mechanic") is Dictionary:
+		elite_mechanic = EliteMechanic.new()
+		elite_mechanic.setup(self, data["mechanic"])
+		add_child(elite_mechanic)
 	_pick_new_wander_target()
 	Targeting.instance().target_changed.connect(_on_target_changed)
 
@@ -404,6 +410,8 @@ func _process_aggro(delta: float) -> void:
 	if target == null or _leashed(target):
 		_enter_returning()
 		return
+	if elite_mechanic and elite_mechanic.busy():
+		return                                  # a charge / slam drives it this frame
 	_tick_swing(delta, target)
 	if state != State.AGGRO:
 		return
@@ -526,6 +534,11 @@ func aggro_range(who: Node) -> float:
 	if KillXP.is_gray(level, their):
 		f = AGGRO_MIN
 	return aggro_radius * f
+
+
+## Who it's fighting now (null when not in a fight).
+func current_target() -> Node3D:
+	return _alive(_target_id) if state == State.AGGRO else null
 
 
 func _get_attack_target() -> Node3D:
@@ -1151,7 +1164,7 @@ func _die() -> void:
 ## (LootGenerator.roll(), right-click to loot), as WoW does it.
 func _award_kill_rewards() -> void:
 	var ql := QuestLog.instance()
-	ql.record_kill(enemy_type)
+	ql.record_kill(enemy_type, global_position)
 	var xp := KillXP.for_kill(PlayerStats.level_for_xp(ql.xp), level, elite)
 	if xp > 0.0:
 		ql.grant(xp, 0)

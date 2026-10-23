@@ -1,8 +1,9 @@
 class_name NpcSpawner
 extends Node3D
 ## Spawns every [NPC_*] section of data/npc_roster.cfg at the matching spawn empty in the outpost model (or in the
-## zone: Kassius at his rig): sections with a model become Npc3D, role "interactable" becomes Terminal3D. Position and
-## facing come from the empty (its -Z is the facing direction).
+## zone: Kassius at his rig, the field hubs' people): sections with a model become Npc3D, role "interactable" becomes
+## Terminal3D. Position and facing come from the empty (its -Z is the facing direction), or, for a section without an
+## empty, from its roster position [x, y, z] and yaw (degrees).
 ## schedule (roster, optional): "day" (dawn and day) or "night" (dusk and night) -- the NPC is only there then: out of
 ## its hours it leaves the scene tree (no model, no talking), driven by the DayNightCycle. One character can have a day
 ## and a night section (NPC_Kassius_Day at his rig, NPC_Kassius_Night on the Last Light's stage).
@@ -53,7 +54,8 @@ func _ready() -> void:
 			marker = r.find_child(marker_name, true, false) as Node3D
 			if marker:
 				break
-		if marker == null:
+		var at: Variant = CharacterCatalog.get_value(section, "position", null)
+		if marker == null and not at is Array:
 			push_warning("NpcSpawner: no spawn empty named %s" % marker_name)
 			continue
 		var node: Node3D
@@ -70,10 +72,17 @@ func _ready() -> void:
 			node.free()
 			continue
 		add_child(node)
-		var xf := marker.global_transform.orthonormalized()
-		# keep only the yaw: NPCs stand upright
-		var fwd := -xf.basis.z
-		node.global_transform = Transform3D(Basis(Vector3.UP, atan2(-fwd.x, -fwd.z)), xf.origin)
+		if marker:
+			var xf := marker.global_transform.orthonormalized()
+			# keep only the yaw: NPCs stand upright
+			var fwd := -xf.basis.z
+			node.global_transform = Transform3D(Basis(Vector3.UP, atan2(-fwd.x, -fwd.z)), xf.origin)
+		else:
+			# no empty (NPCs added without re-exporting the hand-made station): roster position + yaw (degrees, the
+			# way it faces: 0 = north / -Z, 90 = west)
+			var pa: Array = at
+			node.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(CharacterCatalog.get_value(section, "yaw", 0.0)))),
+					Vector3(pa[0], pa[1], pa[2]))
 		spawned[section] = node
 		var sched := String(CharacterCatalog.get_value(section, "schedule", ""))
 		if sched in ["day", "night"]:

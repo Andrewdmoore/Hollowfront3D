@@ -226,11 +226,15 @@ func _run() -> void:
 ## tall: the drones' baked mesh is for 0.75 m bodies and leaves the walkways and booths out) over the station's
 ## collision, and a path from just outside the east gate that ends within REACH (inside talking range: the barkeep is
 ## behind his round bar) of where each one stands (a patrol guard: both ends of its walkway); Kassius by day the same way over his rig's canyon, from
-## RIG_APPROACH metres in front of him.
+## RIG_APPROACH metres in front of him; the Worker Camp's and Waystation Four's people over their hub, from where its
+## road arrives (HUBS).
 const REACH := 2.6
 const GATE := Vector3(33.5, 0.05, 8.0)
 const STATION_BOX := AABB(Vector3(-48, -3, -34), Vector3(90, 14, 68))
 const RIG_APPROACH := 14.0
+## The field quest hubs (data/leveling.json areas): their people are walked to over a map baked round the hub, from
+## where its road arrives [hub centre (x, z), approach point (x, z)].
+const HUBS := {"worker_camp": [Vector2(78, 72), Vector2(78, 58)], "waystation": [Vector2(198, -12), Vector2(198, 4)]}
 
 
 func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
@@ -242,6 +246,10 @@ func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
 	var day: Node3D = spawner.spawned.get("NPC_Kassius_Day")
 	var rig_at := day.transform.origin
 	var rig := await _player_map(scene, AABB(rig_at - Vector3(30, 15, 30), Vector3(60, 30, 60)))
+	var hub_maps := {}
+	for h: String in HUBS:
+		var c: Vector2 = HUBS[h][0]
+		hub_maps[h] = await _player_map(scene, AABB(Vector3(c.x - 30, -20, c.y - 30), Vector3(60, 60, 60)))
 	for id: String in spawner.spawned:
 		var n: Node3D = spawner.spawned[id]
 		var spots: Array[Vector3] = [n.transform.origin]
@@ -249,6 +257,10 @@ func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
 			spots = [(n as Guard3D).patrol[0], (n as Guard3D).patrol[-1]]
 		var map := rig if n == day else station
 		var start := GATE if n != day else rig_at + (-day.transform.basis.z) * RIG_APPROACH
+		for h: String in HUBS:
+			if Vector2(n.transform.origin.x, n.transform.origin.z).distance_to(HUBS[h][0]) < 30.0:
+				map = hub_maps[h]
+				start = Vector3(HUBS[h][1].x, n.transform.origin.y, HUBS[h][1].y)
 		var from := NavigationServer3D.map_get_closest_point(map, start)
 		for at in spots:
 			var path := NavigationServer3D.map_get_path(map, from, at, true)
@@ -261,7 +273,7 @@ func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
 	_all_ok = _all_ok and bad.is_empty()
 	print("[npc] reach     %s | %d spots walkable at the player's size (from the east gate; Kassius' rig from its canyon)%s" % [
 		"OK" if bad.is_empty() else "FAIL", n_ok, "" if bad.is_empty() else " | unreachable: " + ", ".join(PackedStringArray(bad))])
-	for m in [station, rig]:
+	for m in [station, rig] + hub_maps.values():
 		for r in NavigationServer3D.map_get_regions(m):
 			NavigationServer3D.free_rid(r)
 		NavigationServer3D.free_rid(m)

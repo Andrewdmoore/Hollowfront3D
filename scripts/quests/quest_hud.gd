@@ -2,7 +2,8 @@ extends CanvasLayer
 ## On-screen quest HUD: the quest tracker on the right under the minimap (ported from the 2D quest_tracker.gd;
 ## click a quest title to collapse / expand its objectives, the header collapses the whole list). Quest events and story
 ## lines (QuestLog.notify) go to the chat box (Chat, as the 2D build printed them to chat). XP shows on the combat HUD's
-## XP bar and Credits on the character sheet; readout_text() still reports both.
+## XP bar and Credits on the character sheet; readout_text() still reports both. The zone's last quest turned in
+## (QuestLog.zone_completed) brings up the "Zone complete" banner across the top of the screen for a few seconds.
 
 const MAX_TRACKED := 4
 const TRACKER_WIDTH := 330.0
@@ -21,6 +22,10 @@ var _list: VBoxContainer
 var _lines := PackedStringArray()
 var _collapsed := {}
 var _all_collapsed := false
+var _root: Control
+## The "Zone complete" banner (hidden until QuestLog.zone_completed).
+var banner: Control
+const BANNER_TIME := 7.0
 
 
 func _ready() -> void:
@@ -30,6 +35,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = load("res://assets/ui/ui_theme.tres")
 	add_child(root)
+	_root = root
 
 	_tracker = Control.new()
 	_tracker.name = "QuestTracker"
@@ -53,8 +59,42 @@ func _ready() -> void:
 
 	_log = QuestLog.instance()
 	_log.quest_state_changed.connect(func(_id: String) -> void: _refresh_tracker())
+	_log.zone_completed.connect(show_zone_complete)
 	Chat.instance()                     # (picks up QuestLog.notify)
 	_refresh_tracker()
+
+
+## The "Zone complete" moment: a gold plate across the top of the screen, the zone's name, a line of thanks; it
+## fades in, holds and fades out.
+func show_zone_complete(zone_name: String) -> void:
+	if banner and is_instance_valid(banner):
+		banner.queue_free()
+	banner = Control.new()
+	banner.name = "ZoneCompleteBanner"
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.anchor_left = 0.5
+	banner.anchor_right = 0.5
+	banner.offset_left = -430.0
+	banner.offset_right = 430.0
+	banner.offset_top = 150.0
+	banner.offset_bottom = 300.0
+	_root.add_child(banner)
+	var f := UIKit.decorate(banner, UIKit.AMBER, true)
+	f.fill = Color(0.06, 0.05, 0.03, 0.88)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(v)
+	v.add_child(UIKit.label("ZONE COMPLETE", 46, UIKit.AMBER, "head_bold", HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label(zone_name.to_upper(), 24, UIKit.TEXT, "head", HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UIKit.label("Every story told, every debt paid. Something below is still singing.", 17, UIKit.TEXT_DIM, "medium", HORIZONTAL_ALIGNMENT_CENTER))
+	banner.modulate.a = 0.0
+	var tw := banner.create_tween()
+	tw.tween_property(banner, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(BANNER_TIME)
+	tw.tween_property(banner, "modulate:a", 0.0, 1.2)
+	tw.tween_callback(banner.hide)
 
 
 ## A message in the chat box (its channel by kind: Chat.NOTIFY_CHANNELS).

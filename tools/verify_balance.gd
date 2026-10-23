@@ -251,14 +251,15 @@ func _pacing() -> void:
 		var kills := int(q.get("xp_kills", -1))
 		var lvl := int(q.get("level", 0))
 		var xp := float(q.rewards.get("xp", 0.0))
-		var finale: bool = String(q.get("prerequisite", "")) != "" and not is_prereq.has(q.id)
+		var chained := String(q.get("prerequisite", "")) != ""
+		var finale: bool = chained and not is_prereq.has(q.id) and String(q.get("quest_type", "")) == "main"
 		if finale:
 			finales.append(q.id)
 		var expect := roundf(kills * KillXP.same_level(lvl) / 5.0) * 5.0
-		var range_ok: bool = (kills > 12) if finale else ((kills >= 8 and kills <= 12) or (kills == 0 and q.get("repeatable", false)))
+		var range_ok: bool = (kills > 12) if finale else ((kills >= 8 and kills <= (18 if chained else 12)) 			or (q.get("repeatable", false) and kills <= 6))
 		if lvl < 1 or not is_equal_approx(xp, expect) or not range_ok:
 			bad.append("%s (L%d, %d kills, %.0f XP)" % [q.id, lvl, kills, xp])
-	_check(bad.is_empty() and not finales.is_empty(), "quest XP: every quest worth 8-12 same-level kills (repeatables 0), chain finales more (%s)%s" % [
+	_check(bad.is_empty() and not finales.is_empty(), "quest XP: every quest worth 8-12 same-level kills (up to 18 in a chain; repeatables / daily bounties 6 or fewer), the main story's finale more (%s)%s" % [
 		", ".join(finales), (" BAD: %s" % ", ".join(bad)) if not bad.is_empty() else ""])
 	var old7 := 0.0
 	for l in range(1, 7):

@@ -104,6 +104,7 @@ func _run() -> void:
 
 	# ---- talk + the Static hook
 	var ql := QuestLog.instance()
+	ql.grant(PlayerStats.xp_for_level(int(QuestData.get_quest_data("static").get("min_level", 1))), 0)     # (Static opens at level 6)
 	sun.set_hour(12.0)
 	await _frames(3)
 	player.global_position = day.global_position + (-day.global_basis.z) * 2.0 + Vector3.UP * 0.2
@@ -132,6 +133,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(complete and turn_in and ql.get_state("static") == QuestLog.STATE_TURNED_IN, "the Sensor Array reached, he takes it in")
 	var entry: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/npc_dialogue.json")) as Dictionary).NPC_Kassius
+	ql._set_state("song_beneath_the_ash", QuestLog.STATE_TURNED_IN, 3)    # (his next quest out of the way: verify_zone_quests walks the verse chain)
 	day.interact()
 	await _frames(4)
 	var said_day: String = box.current_text()

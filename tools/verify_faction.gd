@@ -72,19 +72,19 @@ func _run() -> void:
 	var in_range := func(area: String, lo: int, hi: int) -> bool:
 		var l: Array = groups.get(area, [])
 		return not l.is_empty() and l.min() >= lo and l.max() <= hi
-	_check(in_range.call("WB", 5, 7) and groups.WB.size() >= 6, "Workers' Block Rats, levels 5-7 (%s)" % [groups.get("WB")])
-	_check(in_range.call("PS", 6, 8) and groups.PS.size() >= 6, "Pump Station Rats, levels 6-8 (%s)" % [groups.get("PS")])
-	_check(in_range.call("near", 3, 4) and in_range.call("far", 8, 9), "roaming groups: 3-4 near the station, 8-9 out west (%s / %s)" % [groups.get("near"), groups.get("far")])
+	_check(in_range.call("WB", 9, 10) and groups.WB.size() >= 6, "Workers' Block Rats, levels 9-10, its area's band (%s)" % [groups.get("WB")])
+	_check(in_range.call("PS", 6, 7) and groups.PS.size() >= 6, "Pump Station Rats, levels 6-7 (%s)" % [groups.get("PS")])
+	_check(in_range.call("near", 1, 4) and in_range.call("far", 7, 8), "roaming groups: 1-4 near the Worker Camp, 7-8 out west by the Relay (%s / %s)" % [groups.get("near"), groups.get("far")])
 	_check(not groups.has("?"), "every Rat belongs to a camp, a patrol or is Vex")
 	var vex := _scene.find_child("Special_CinderVex_cinder_vex_1", true, false) as CinderRat
 	var office := (zone.get_node("BossSpawn_Vex") as Node3D).position
-	_check(vex != null and vex.level == 9 and vex.elite and vex.global_position.distance_to(office) < 2.0,
-		"Vex Harrow in the Workers' Block office (%s)" % [vex.global_position if vex else "missing"])
+	_check(vex != null and vex.level == Leveling.levels("workers_block").x + 2 and vex.elite and vex.global_position.distance_to(office) < 2.0,
+		"Vex Harrow in the Workers' Block office, level %d: 2 above his area (%s)" % [vex.level if vex else 0, vex.global_position if vex else "missing"])
 	var ashjaw := _scene.find_child("Special_Ashjaw_ashjaw_1", true, false) as EnemyDrone
 	var cave := (zone.get_node("RareSpawn_1") as Node3D).position
 	var rig := (zone.get_node("POI_KassiusRig") as Node3D).position
 	var secret := (zone.get_node("Secret_CanyonCave") as Node3D).position
-	_check(ashjaw != null and ashjaw.elite and ashjaw.level == 9 and ashjaw.global_position.distance_to(cave) < 2.5
+	_check(ashjaw != null and ashjaw.elite and ashjaw.level == 11 and ashjaw.global_position.distance_to(cave) < 2.5
 		and cave.distance_to(rig) > 100.0 and cave.distance_to(secret) > 100.0,
 		"Ashjaw the Hollow, the rare elite, in its lair in the NW canyon (%.0f m from Kassius' rig, %.0f m from the secret cave)" % [
 			cave.distance_to(rig), cave.distance_to(secret)])
@@ -260,8 +260,11 @@ func _run() -> void:
 		"Scavenger loot: gear about 55%% of kills (%d/300, %d ragged), junk (%d), credits (%d)" % [n_gear, ragged, n_junk, credits])
 
 	print("[faction] ---- kill credit and the quest chain")
+	_ql.grant(PlayerStats.xp_for_level(11), 0)        # (the chain runs levels 9-11)
 	_ql.accept_quest("rats_in_the_walls")
-	var victim := await _spawn("cinder_torchman", ground, 6)
+	# (the quest counts kills in the Workers' Block's area only: this one dies just outside its door)
+	var block := NavigationServer3D.map_get_closest_point(map, Leveling.centre("workers_block") + Vector3(4.0, 7.0, 16.0))
+	var victim := await _spawn("cinder_torchman", block, 9)
 	victim.take_damage(99999.0, false, _player)
 	await physics_frame
 	var corpse := _scene.find_child("Corpse_*", true, false)
@@ -294,7 +297,7 @@ func _run() -> void:
 	board.refresh_board()
 	row = board.find_child("Bounty_wanted_vex_harrow", true, false)
 	btn = row.find_child("Action", true, false) as Button if row else null
-	_check(btn != null and btn.disabled and btn.text == "Report in", "the board sends you to Warden Kael with it")
+	_check(btn != null and btn.disabled and btn.text == "Report in", "the board sends you to Warden Kael with it (%s)" % [btn.text if btn else "no row"])
 	const KAEL := "Warden Kael Drauggr"
 	_check(_ql.get_giver_marker(KAEL) == "ready" and _ql.get_objective_target("wanted_vex_harrow").get("npc") == KAEL, "Kael shows the turn-in mark")
 	var kael := _scene.get_node("Npcs").find_child("NPC_Kael", true, false)

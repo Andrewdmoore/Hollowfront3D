@@ -157,6 +157,18 @@ func _draw_view() -> void:
 	for n in get_tree().get_nodes_in_group(&"interactable"):
 		if n is Node3D:
 			_blip(centre, _to_view(MapMarkers.flat(n.global_position) - pp), MapMarkers.COL_ALLY)
+	# quest areas: the objective's circle, where it reaches the view
+	var drawn := {}
+	for o in _objectives:
+		if float(o.get("radius", 0.0)) <= 0.0 or drawn.has(o["area_centre"]):
+			continue
+		drawn[o["area_centre"]] = true
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		var c := centre + _to_view(MapMarkers.flat(o["area_centre"]) - pp)
+		var rad := _to_view(Vector2(float(o["radius"]), 0.0)).x
+		if c.distance_to(centre) - rad < SIZE * 0.75:
+			_view.draw_circle(c, rad, Color(col, 0.14))
+			_view.draw_arc(c, rad, 0.0, TAU, 40, Color(col, 0.7), 1.5)
 	# quest objectives on top (clamped), gold = main story, green = side
 	for o in _objectives:
 		var m := _clamped(_to_view(MapMarkers.flat(o["pos"]) - pp), clamp_r)
