@@ -11,9 +11,11 @@ config_version=5
 [application]
 
 config/name="Hollowfront 3D"
+config/version="0.3.0"
 run/main_scene="res://scenes/ui/character_select.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/app/app_icon.png"
+config/windows_native_icon="res://assets/ui/app/app_icon.ico"
 
 [display]
 
