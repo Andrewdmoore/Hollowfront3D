@@ -107,7 +107,7 @@ func _run() -> void:
 	var new_save := QuestLog.new()
 	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
 	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
-			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 4,
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 5,
 		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
 	old_save.free()
 	new_save.free()
@@ -850,7 +850,11 @@ func _gear_library() -> void:
 		var gun := Item.from_dict({"item_name": "Scrap Pistol", "gear_id": "scrap_pistol", "slot_type": "primary_weapon",
 			"rarity": r, "weapon_speed": 2.6, "weapon_damage": 7.0})
 		_ql.bags.add_item(gun)
+		var xp_was := _ql.xp
+		if r == Item.Rarity.RELIC:
+			_ql.xp = PlayerStats.xp_for_level(PlayerStats.max_level())      # Relics need the level cap (no signal: stats stay)
 		ItemSlot.activate(_ql.bags.slots.find(gun), _player)
+		_ql.xp = xp_was
 		await process_frame
 		var tier := GearCatalog.tier_for_rarity(r)
 		var td := GearCatalog.tier(tier)
@@ -1150,7 +1154,7 @@ func _secondary_stats() -> void:
 	h0 = _player.health
 	_player.take_damage(100.0, "Test", null, "energy")
 	var energy: float = h0 - _player.health
-	_check(is_equal_approx(phys, roundf(100.0 * (1.0 - red))) and is_equal_approx(energy, 100.0) and red > 0.3,
+	_check(is_equal_approx(phys, 100.0 * (1.0 - red)) and is_equal_approx(energy, 100.0) and red > 0.3,
 		"Armor 100: a 100 physical hit takes %.0f (-%.1f%%), a 100 energy hit takes %.0f" % [phys, red * 100.0, energy])
 
 	# Relic effects
@@ -1185,7 +1189,7 @@ func _secondary_stats() -> void:
 	await _wait(0.5)
 	_ab.stop_auto_attack()
 	echo.chance = chance
-	_check(is_equal_approx(aegis_hit, roundf(100.0 * (1.0 - red) * 0.9)) and is_equal_approx(siphoned, 8.0) and is_equal_approx(bulwark_heal, base[3] * 1.15)
+	_check(is_equal_approx(aegis_hit, 100.0 * (1.0 - red) * 0.9) and is_equal_approx(siphoned, 8.0) and is_equal_approx(bulwark_heal, base[3] * 1.15)
 			and after_cast >= 100.0 - 25.0 + 25.0 * 0.25 - 0.01 and _ab.echo_strikes >= 1,
 		"Relics: Aegis %.0f physical (-10%% more), Siphon heals %.0f of 100 dealt, Bulwark heal %.0f -> %.0f, Overclock refunds a quarter of Rail Shot's 25 Focus (%.1f left), Echo strikes again (%d)" % [
 			aegis_hit, siphoned, base[3], bulwark_heal, after_cast, _ab.echo_strikes])
@@ -1249,19 +1253,19 @@ func _rarity_and_loot() -> void:
 		"Relics drop only at max level %d (%d of 1500 at level %d, none at %d), each with a special effect (e.g. %s)" % [
 			PlayerStats.max_level(), relics.size(), PlayerStats.max_level(), PlayerStats.max_level() - 1, relics[0].item_name if not relics.is_empty() else "-"])
 
-	# level cap 60, XP curve, drop caps, Relics generated under the old cap
+	# level cap 40, XP curve, drop caps, Relics generated under the old cap
 	var steps: Array[float] = []
 	for l in range(1, PlayerStats.max_level()):
 		steps.append(PlayerStats.xp_to_next(l))
 	var rising := true
 	for i in range(1, steps.size()):
 		rising = rising and steps[i] > steps[i - 1]
-	var capped := PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) * 10.0)
-	_check(PlayerStats.max_level() == 60 and int(PlayerStats.class_table().max_level) == 60 and steps[0] == 400.0 and steps[1] == 900.0
-			and rising and capped == 60 and PlayerStats.level_for_xp(PlayerStats.xp_for_level(60) - 1.0) == 59
-			and steps[58] / steps[9] > 20.0 and steps[58] / steps[9] < 45.0,
-		"level cap 60 (data max_level); XP per level 400, 900 ... L10 %.0f, L30 %.0f, L59 %.0f: always rising (L59 / L10 = %.0fx), %.0f XP to 60, capped there" % [
-			steps[9], steps[29], steps[58], steps[58] / steps[9], PlayerStats.xp_for_level(60)])
+	var capped := PlayerStats.level_for_xp(PlayerStats.xp_for_level(40) * 10.0)
+	_check(PlayerStats.max_level() == 40 and int(PlayerStats.class_table().max_level) == 40 and steps[0] == 400.0 and steps[1] == 900.0
+			and rising and capped == 40 and PlayerStats.level_for_xp(PlayerStats.xp_for_level(40) - 1.0) == 39
+			and steps.size() == 39 and steps[38] / steps[9] > 8.0 and steps[38] / steps[9] < 20.0,
+		"level cap 40 (data max_level); XP per level 400, 900 ... L10 %.0f, L30 %.0f, L39 %.0f: always rising (L39 / L10 = %.0fx), %.0f XP to 40, capped there" % [
+			steps[9], steps[29], steps[38], steps[38] / steps[9], PlayerStats.xp_for_level(40)])
 	var caps := PackedStringArray()
 	var cap_ok := true
 	var best := Item.Rarity.STANDARD_ISSUE
@@ -1283,15 +1287,15 @@ func _rarity_and_loot() -> void:
 	for i in 600:
 		boss_best = maxi(boss_best, LootGenerator.generate_item(12, -1, "", "", boss_cap).rarity) as Item.Rarity
 	_check(cap_ok and best <= Item.Rarity.RECLAIMED and boss_cap == Item.Rarity.PROTOTYPE and boss_best == Item.Rarity.PROTOTYPE,
-		"drops: every ordinary enemy tops out at Reclaimed (best seen: %s); only bosses / rare elites raise it (%s); an enemy with max_loot_rarity prototype can drop Prototype, still no Relic below 60" % [Item.RARITY_NAMES[best], raised])
+		"drops: every ordinary enemy tops out at Reclaimed (best seen: %s); only bosses / rare elites raise it (%s); an enemy with max_loot_rarity prototype can drop Prototype, still no Relic below 40" % [Item.RARITY_NAMES[best], raised])
 	var old_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",
 		"rolled_stats": true, "item_level": 10, "crit": 5.0, "armor": 12.0})
 	var cap_relic := Item.from_dict({"item_name": "Relic Girdle of the Bulwark", "slot_type": "belt", "rarity": "relic", "relic_effect": "bulwark",
-		"rolled_stats": true, "item_level": 60})
+		"rolled_stats": true, "item_level": 40})
 	var lure := Item.from_dict({"item_name": "Pip's Lucky Fishing Lure", "slot_type": "tool", "rarity": "relic", "relic_effect": "siphon"})
 	_check(old_relic.rarity == Item.Rarity.PROTOTYPE and old_relic.relic_effect == "" and old_relic.item_name == "Prototype Girdle"
 			and old_relic.crit == 5.0 and old_relic.armor == 12.0 and cap_relic.rarity == Item.Rarity.RELIC and lure.rarity == Item.Rarity.RELIC,
-		"a Relic generated below 60 loads as '%s' (Prototype, no effect, stats kept); a level-60 drop and the quest's Relic lure stay Relics" % old_relic.item_name)
+		"a Relic generated below 40 loads as '%s' (Prototype, no effect, stats kept); a level-40 drop and the quest's Relic lure stay Relics" % old_relic.item_name)
 
 	# stat budgets by tier (an augment: primary + pool secondaries)
 	var counts := PackedStringArray()

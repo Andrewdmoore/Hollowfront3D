@@ -155,6 +155,8 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	var lines: Array = [["%s  ·  %s" % [it.get_slot_type_name(), it.get_rarity_name()], UIKit.TEXT_DIM]]
 	if it.item_level > 0:
 		lines.append(["Item Level %d" % it.item_level, UIKit.AMBER_DIM])
+	if it.rarity == Item.Rarity.RELIC:
+		lines.append(["Requires level %d" % PlayerStats.max_level(), UIKit.TEXT_DIM if _player_level() >= PlayerStats.max_level() else UIKit.HEALTH_ENEMY])
 	if it.is_consumable() and it.effect_type == "heal":
 		lines.append(["Restores %.0f HP" % it.effect_amount, UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])

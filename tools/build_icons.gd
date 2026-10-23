@@ -3,11 +3,13 @@ extends SceneTree
 ## one style: a dark rounded-square frame with a metal rim, a radial glow in the category colour, a bold light
 ## symbol with a dark outline and a soft glow. Categories (colour): damage (red), damage_amber (amber: shots, burns,
 ## damage buffs), heal (green), control (cyan: slows, freezes, interrupts), utility (blue), spec (purple: the spec
-## routes' abilities, placeholders until the talent port), status (buff / debuff states), ui (micro-menu / bags:
-## gunmetal with an amber symbol).
+## routes' abilities -- baselines, trainer and talent abilities), talent (bronze: the talent trees' passive nodes; the
+## talent window frames them in their tree's colour), status (buff / debuff states), ui (micro-menu / bags: gunmetal
+## with an amber symbol).
 ##   assets/icons/abilities/<slug>.png   every ability (Ability.from_dict finds it by the ability's name), incl. Attack
 ##   assets/icons/status/<slug>.png      Slowed, Rooted, Frozen, Shield, Burning
 ##   assets/icons/ui/<slug>.png          the micro-menu and bag slots
+##   assets/icons/talents/<symbol>.png   talent nodes without an ability (data/talents.json icon "talent:<symbol>")
 ## slug = the name lower-case, non-alphanumerics to "_" (UIIcons.slug). Run: godot --headless --path . -s res://tools/build_icons.gd
 
 const SIZE := 64
@@ -16,7 +18,7 @@ const OUT := "res://assets/icons"
 const COLORS := {
 	"damage": Color(0.92, 0.26, 0.18), "damage_amber": Color(1.0, 0.6, 0.16), "heal": Color(0.36, 0.86, 0.42),
 	"control": Color(0.3, 0.82, 0.97), "utility": Color(0.38, 0.56, 1.0), "spec": Color(0.72, 0.42, 0.98),
-	"ui": Color(1.0, 0.68, 0.22),
+	"talent": Color(0.86, 0.6, 0.32), "ui": Color(1.0, 0.68, 0.22),
 }
 
 ## name -> [category, symbol, folder]
@@ -38,7 +40,7 @@ const ICONS := {
 	"Pulse": ["damage", "burst", "abilities"],
 	"Regen Field": ["heal", "field", "abilities"],
 	"Adrenal Boost": ["utility", "bolt", "abilities"],
-	# spec routes (placeholders until the talent port)
+	# spec routes: baselines, trainer and talent abilities (data/classes.json spec_abilities)
 	"Mending Pulse": ["spec", "shield_plus", "abilities"],
 	"Suture": ["spec", "suture", "abilities"],
 	"Triage Protocol": ["spec", "hex_cross", "abilities"],
@@ -52,6 +54,46 @@ const ICONS := {
 	"Blade Rush": ["spec", "blade", "abilities"],
 	"Frag Grenade": ["spec", "grenade", "abilities"],
 	"Cryo Round": ["spec", "snowflake", "abilities"],
+	"Shield Wall": ["spec", "shield_wall", "abilities"],
+	"Magnetic Grasp": ["spec", "magnet", "abilities"],
+	"Bulwark": ["spec", "tower_shield", "abilities"],
+	"Guardian's Call": ["spec", "banner", "abilities"],
+	"Fortress Protocol": ["spec", "fortress", "abilities"],
+	"Whirlblade": ["spec", "whirl", "abilities"],
+	"Execute": ["spec", "axe", "abilities"],
+	"Bladestorm": ["spec", "blades_ring", "abilities"],
+	"Phase Strike": ["spec", "phase_blade", "abilities"],
+	"Ascendant Blade": ["spec", "rising_blade", "abilities"],
+	"Aimed Shot": ["spec", "scope_round", "abilities"],
+	"Piercing Shot": ["spec", "pierce", "abilities"],
+	"Killshot": ["spec", "skull_reticle", "abilities"],
+	"Perfect Shot": ["spec", "star_reticle", "abilities"],
+	"Web Mine": ["spec", "web", "abilities"],
+	"EMP Burst": ["spec", "emp", "abilities"],
+	"Flash Freeze": ["spec", "ice_block", "abilities"],
+	"Absolute Zero": ["spec", "zero_burst", "abilities"],
+	"Lifebloom": ["spec", "flower", "abilities"],
+	"Salvation": ["spec", "wings_cross", "abilities"],
+	# talent tree passives (by symbol)
+	"plating": ["talent", "plating", "talents"],
+	"threat": ["talent", "threat", "talents"],
+	"vitality": ["talent", "heart", "talents"],
+	"last_stand": ["talent", "last_stand", "talents"],
+	"kinetic": ["talent", "kinetic", "talents"],
+	"edge": ["talent", "blade", "talents"],
+	"crit": ["talent", "crit_star", "talents"],
+	"momentum": ["talent", "chevrons", "talents"],
+	"scope": ["talent", "crosshair", "talents"],
+	"velocity": ["talent", "velocity", "talents"],
+	"mark": ["talent", "mark", "talents"],
+	"frost": ["talent", "snowflake", "talents"],
+	"trap": ["talent", "web", "talents"],
+	"heal": ["talent", "cross", "talents"],
+	"shield": ["talent", "shield", "talents"],
+	"efficiency": ["talent", "battery", "talents"],
+	"virus": ["talent", "spores", "talents"],
+	"clock": ["talent", "clock", "talents"],
+	"spread": ["talent", "chain_spores", "talents"],
 	# states on the buff / debuff rows
 	"Slowed": ["control", "hourglass", "status"],
 	"Rooted": ["control", "shackle", "status"],
@@ -502,5 +544,146 @@ static func _symbol(id: String) -> Array:
 		"egg":
 			return [["poly", _pts([0.5, 0.14, 0.62, 0.2, 0.71, 0.34, 0.75, 0.52, 0.72, 0.7, 0.62, 0.82, 0.5, 0.86, 0.38, 0.82, 0.28, 0.7, 0.25, 0.52, 0.29, 0.34, 0.38, 0.2])],
 				["-poly", _pts([0.3, 0.5, 0.38, 0.44, 0.46, 0.52, 0.54, 0.44, 0.62, 0.52, 0.7, 0.44, 0.72, 0.5, 0.62, 0.58, 0.54, 0.5, 0.46, 0.58, 0.38, 0.5, 0.3, 0.56])]]
+		# ---- spec abilities (talent port)
+		"shield_wall":
+			var o: Array = []
+			for k in 3:
+				var c := Vector2(0.26 + 0.24 * k, 0.52 + (0.0 if k == 1 else 0.05))
+				o.append(["poly", _shield(c, 0.4)])
+				o.append(["-poly", _shield(c, 0.24)])
+			return o
+		"magnet":
+			return [["arc", 0.5, 0.46, 0.22, 0.07, 180.0, 360.0], ["box", 0.28, 0.62, 0.07, 0.16], ["box", 0.72, 0.62, 0.07, 0.16],
+				["-box", 0.28, 0.72, 0.075, 0.03], ["-box", 0.72, 0.72, 0.075, 0.03], ["seg", 0.42, 0.88, 0.58, 0.88, 0.02], ["seg", 0.5, 0.82, 0.5, 0.94, 0.02]]
+		"tower_shield":
+			return [["box", 0.5, 0.5, 0.27, 0.36, 0.06], ["-box", 0.5, 0.5, 0.21, 0.3, 0.04], ["box", 0.5, 0.5, 0.05, 0.3], ["box", 0.5, 0.42, 0.21, 0.04],
+				["circle", 0.5, 0.42, 0.07]]
+		"banner":
+			return [["seg", 0.3, 0.12, 0.3, 0.9, 0.03], ["circle", 0.3, 0.1, 0.04],
+				["poly", _pts([0.33, 0.18, 0.8, 0.18, 0.7, 0.34, 0.8, 0.5, 0.33, 0.5])], ["-circle", 0.53, 0.34, 0.06]]
+		"fortress":
+			return [["poly", _pts([0.16, 0.86, 0.16, 0.3, 0.26, 0.3, 0.26, 0.4, 0.36, 0.4, 0.36, 0.3, 0.46, 0.3, 0.46, 0.4, 0.54, 0.4, 0.54, 0.3,
+				0.64, 0.3, 0.64, 0.4, 0.74, 0.4, 0.74, 0.3, 0.84, 0.3, 0.84, 0.86])], ["-box", 0.5, 0.74, 0.09, 0.13, 0.08], ["-box", 0.3, 0.56, 0.03, 0.06], ["-box", 0.7, 0.56, 0.03, 0.06]]
+		"whirl":
+			var o: Array = [["circle", 0.5, 0.5, 0.07]]
+			for k in 3:
+				var a0 := 120.0 * k
+				o.append(["arc", 0.5, 0.5, 0.28, 0.035, a0, a0 + 80.0])
+				var tip := Vector2(0.5, 0.5) + Vector2(cos(deg_to_rad(a0 + 88.0)), sin(deg_to_rad(a0 + 88.0))) * 0.28
+				o.append(["poly", _xf(_pts([0.0, -0.09, 0.14, 0.0, 0.0, 0.09]), a0 + 178.0, Vector2.ZERO, 1.0, tip)])
+			return o
+		"axe":
+			return [["seg", 0.3, 0.86, 0.62, 0.2, 0.035], ["poly", _pts([0.5, 0.2, 0.84, 0.14, 0.82, 0.5, 0.6, 0.4])], ["-circle", 0.67, 0.31, 0.03]]
+		"blades_ring":
+			var o: Array = [["circle", 0.5, 0.5, 0.08]]
+			for k in 4:
+				o.append(["poly", _xf(_pts([0.5, 0.08, 0.56, 0.18, 0.54, 0.4, 0.46, 0.4, 0.44, 0.18]), 90.0 * k + 20.0)])
+			return o
+		"phase_blade":
+			var bl := _pts([0.5, 0.08, 0.57, 0.2, 0.56, 0.66, 0.44, 0.66, 0.43, 0.2])
+			return [["poly", _xf(bl, 40.0, Vector2(0.5, 0.5), 0.8, Vector2(-0.12, 0.04))], ["-poly", _xf(bl, 40.0, Vector2(0.5, 0.5), 0.6, Vector2(-0.12, 0.04))],
+				["poly", _xf(bl, 40.0, Vector2(0.5, 0.5), 0.8, Vector2(0.1, -0.02))], ["seg", 0.42, 0.72, 0.56, 0.84, 0.03]]
+		"rising_blade":
+			return [["poly", _pts([0.5, 0.08, 0.57, 0.2, 0.56, 0.62, 0.44, 0.62, 0.43, 0.2])], ["box", 0.5, 0.66, 0.16, 0.03, 0.01], ["box", 0.5, 0.78, 0.035, 0.1],
+				["seg", 0.14, 0.52, 0.26, 0.4, 0.025], ["seg", 0.26, 0.4, 0.38, 0.52, 0.025], ["seg", 0.62, 0.52, 0.74, 0.4, 0.025], ["seg", 0.74, 0.4, 0.86, 0.52, 0.025]]
+		"scope_round":
+			var o: Array = [["ring", 0.5, 0.5, 0.32, 0.035]]
+			o.append_array(_star_lines(C, 0.2, 0.44, 4, 0.025, 0.0))
+			o.append(["poly", _bullet(C, -90.0, 0.3, 0.13)])
+			return o
+		"pierce":
+			return [["ring", 0.36, 0.56, 0.12, 0.03], ["ring", 0.62, 0.42, 0.12, 0.03],
+				["poly", _xf(_pts([0.08, 0.47, 0.7, 0.47, 0.7, 0.4, 0.92, 0.5, 0.7, 0.6, 0.7, 0.53, 0.08, 0.53]), -28.0)]]
+		"skull_reticle":
+			var o: Array = [["ring", 0.5, 0.5, 0.36, 0.03]]
+			o.append_array(_star_lines(C, 0.3, 0.44, 4, 0.03, 0.0))
+			o.append_array([["circle", 0.5, 0.46, 0.17], ["box", 0.5, 0.62, 0.09, 0.06, 0.02], ["-circle", 0.44, 0.47, 0.045], ["-circle", 0.56, 0.47, 0.045]])
+			return o
+		"star_reticle":
+			var star := PackedVector2Array()
+			for i in 8:
+				var r := 0.3 if i % 2 == 0 else 0.09
+				var a := -PI / 2.0 + TAU * i / 8.0
+				star.append(C + Vector2(cos(a), sin(a)) * r)
+			return [["ring", 0.5, 0.5, 0.36, 0.03], ["poly", star]]
+		"web":
+			var o: Array = _star_lines(C, 0.0, 0.4, 8, 0.018, 0.0)
+			for k in 3:
+				o.append(["ring", 0.5, 0.5, 0.12 + 0.11 * k, 0.016])
+			o.append(["circle", 0.5, 0.5, 0.07])
+			return o
+		"emp":
+			return [["poly", _bolt(C, 0.5)], ["arc", 0.5, 0.5, 0.3, 0.03, 200.0, 340.0], ["arc", 0.5, 0.5, 0.3, 0.03, 20.0, 160.0],
+				["arc", 0.5, 0.5, 0.4, 0.025, 215.0, 325.0], ["arc", 0.5, 0.5, 0.4, 0.025, 35.0, 145.0]]
+		"ice_block":
+			var o: Array = [["box", 0.5, 0.5, 0.34, 0.34, 0.06], ["-box", 0.5, 0.5, 0.28, 0.28, 0.04]]
+			o.append_array(_snowflake(C, 0.22, 0.03))
+			return o
+		"zero_burst":
+			var o: Array = _snowflake(C, 0.26, 0.032)
+			o.append_array(_star_lines(C, 0.33, 0.44, 12, 0.02, 0.13))
+			return o
+		"flower":
+			var o: Array = []
+			for i in 6:
+				var a := TAU * i / 6.0
+				o.append(["circle", 0.5 + cos(a) * 0.2, 0.46 + sin(a) * 0.2, 0.12])
+			o.append(["-circle", 0.5, 0.46, 0.11])
+			o.append(["circle", 0.5, 0.46, 0.07])
+			o.append(["seg", 0.5, 0.7, 0.5, 0.92, 0.025])
+			return o
+		"wings_cross":
+			var o: Array = [["box", 0.5, 0.52, 0.16, 0.055, 0.02], ["box", 0.5, 0.52, 0.055, 0.16, 0.02]]
+			for k in 3:
+				o.append(["arc", 0.5, 0.52, 0.24 + 0.07 * k, 0.022, 190.0, 250.0])
+				o.append(["arc", 0.5, 0.52, 0.24 + 0.07 * k, 0.022, 290.0, 350.0])
+			return o
+		# ---- talent passives
+		"plating":
+			return [["box", 0.5, 0.3, 0.3, 0.08, 0.03], ["box", 0.5, 0.5, 0.3, 0.08, 0.03], ["box", 0.5, 0.7, 0.3, 0.08, 0.03],
+				["-circle", 0.28, 0.3, 0.025], ["-circle", 0.72, 0.3, 0.025], ["-circle", 0.28, 0.5, 0.025], ["-circle", 0.72, 0.5, 0.025],
+				["-circle", 0.28, 0.7, 0.025], ["-circle", 0.72, 0.7, 0.025]]
+		"threat":
+			return [["poly", _pts([0.5, 0.12, 0.88, 0.82, 0.12, 0.82])], ["-poly", _pts([0.5, 0.24, 0.78, 0.76, 0.22, 0.76])],
+				["box", 0.5, 0.5, 0.04, 0.14, 0.02], ["circle", 0.5, 0.7, 0.04]]
+		"heart":
+			return [["circle", 0.37, 0.4, 0.16], ["circle", 0.63, 0.4, 0.16], ["poly", _pts([0.22, 0.46, 0.78, 0.46, 0.5, 0.84])]]
+		"last_stand":
+			return [["poly", _shield(C, 0.76)], ["-poly", _shield(C, 0.56)], ["box", 0.5, 0.42, 0.045, 0.14, 0.02], ["circle", 0.5, 0.66, 0.05]]
+		"kinetic":
+			var o: Array = [["circle", 0.5, 0.5, 0.12]]
+			for i in 4:
+				var a := TAU * i / 4.0 + PI / 4.0
+				var d := Vector2(cos(a), sin(a))
+				o.append(["seg", 0.5 + d.x * 0.42, 0.5 + d.y * 0.42, 0.5 + d.x * 0.24, 0.5 + d.y * 0.24, 0.03])
+				o.append(["poly", _xf(_pts([0.0, -0.08, 0.1, 0.0, 0.0, 0.08]), rad_to_deg(a) + 180.0, Vector2.ZERO, 1.0, C + d * 0.22)])
+			return o
+		"crit_star":
+			var star := PackedVector2Array()
+			for i in 16:
+				var r := 0.4 if i % 2 == 0 else 0.17
+				var a := -PI / 2.0 + TAU * i / 16.0
+				star.append(C + Vector2(cos(a), sin(a)) * r)
+			return [["poly", star], ["-circle", 0.5, 0.5, 0.07]]
+		"chevrons":
+			var o: Array = []
+			for k in 3:
+				var x := 0.24 + 0.2 * k
+				o.append(["seg", x, 0.26, x + 0.16, 0.5, 0.045])
+				o.append(["seg", x + 0.16, 0.5, x, 0.74, 0.045])
+			return o
+		"velocity":
+			return [["poly", _bullet(Vector2(0.6, 0.5), 0.0, 0.42, 0.2)], ["seg", 0.12, 0.36, 0.32, 0.36, 0.02], ["seg", 0.08, 0.5, 0.34, 0.5, 0.02],
+				["seg", 0.12, 0.64, 0.32, 0.64, 0.02]]
+		"mark":
+			return [["ring", 0.5, 0.5, 0.34, 0.035], ["ring", 0.5, 0.5, 0.2, 0.035], ["circle", 0.5, 0.5, 0.07],
+				["poly", _pts([0.5, 0.02, 0.58, 0.14, 0.42, 0.14])], ["poly", _pts([0.5, 0.98, 0.58, 0.86, 0.42, 0.86])]]
+		"battery":
+			return [["box", 0.5, 0.54, 0.2, 0.32, 0.04], ["box", 0.5, 0.19, 0.08, 0.04, 0.01], ["-box", 0.5, 0.54, 0.15, 0.27, 0.02],
+				["box", 0.5, 0.7, 0.11, 0.07, 0.01], ["box", 0.5, 0.53, 0.11, 0.07, 0.01]]
+		"clock":
+			var o: Array = [["ring", 0.5, 0.5, 0.34, 0.04], ["seg", 0.5, 0.5, 0.5, 0.28, 0.03], ["seg", 0.5, 0.5, 0.66, 0.58, 0.03], ["circle", 0.5, 0.5, 0.04]]
+			o.append_array(_star_lines(C, 0.24, 0.29, 12, 0.012, 0.0))
+			return o
 	push_error("build_icons: no symbol %s" % id)
 	return [["circle", 0.5, 0.5, 0.2]]

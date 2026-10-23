@@ -50,6 +50,8 @@ const TURN_RATE := 7.0
 const FACE_CONE := 0.5
 const FLASH_TIME := 0.12
 const INITIAL_AGGRO_THREAT := 1.0
+## Elites and bosses shake off roots and freezes this much faster (their durations scale by it).
+const ELITE_CONTROL := 0.5
 ## Idle drones further than this from the player stop thinking / animating (checked twice a second) and further than
 ## HIDE_DISTANCE aren't drawn: with camps all over the Ashen Reaches most of them are out of sight at any time.
 const DORMANT_DISTANCE := 110.0
@@ -857,21 +859,22 @@ func apply_slow(amount: float, duration: float) -> void:
 	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Slowed", Color(0.55, 0.8, 1.0))
 
 
-## Can't move, can still attack.
+## Can't move, can still attack. (Elites: ELITE_CONTROL of the duration.)
 func apply_root(duration: float) -> void:
 	if state == State.DEAD or state == State.RETURNING:
 		return
-	_root_timer = maxf(_root_timer, duration)
+	_root_timer = maxf(_root_timer, duration * (ELITE_CONTROL if elite else 1.0))
 	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Rooted", Color(0.55, 0.8, 1.0))
 
 
 ## Can't move or attack (a swing or cast in progress is lost). Overrides slow / root while it lasts; they keep ticking
-## underneath.
+## underneath. (Elites: ELITE_CONTROL of the duration, and a swing they're winding up isn't lost.)
 func apply_freeze(duration: float) -> void:
 	if state == State.DEAD or state == State.RETURNING:
 		return
-	_freeze_timer = maxf(_freeze_timer, duration)
-	_cancel_swing()
+	_freeze_timer = maxf(_freeze_timer, duration * (ELITE_CONTROL if elite else 1.0))
+	if not elite:
+		_cancel_swing()
 	interrupt_cast(null, false)
 	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Frozen", Color(0.55, 0.8, 1.0))
 

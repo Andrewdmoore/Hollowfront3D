@@ -468,11 +468,12 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 		var aegis: Dictionary = stats.relic_effects.get("aegis", {})
 		if not aegis.is_empty():
 			amount *= 1.0 - float(aegis.get("reduction", 0.1))
-	amount = shield.absorb(roundf(amount * (1.0 - abilities.damage_reduction())))
+	amount = shield.absorb(amount * (1.0 - abilities.damage_reduction()))       # (not rounded: a 5% reduction of a 9-point hit counts)
 	if amount <= 0.0:
 		return                      # fully absorbed: no interrupt, no Rage, no hit (2D)
 	abilities.interrupt_cast()
 	resource.on_damage_taken()
+	abilities.on_hit_taken()
 	health = maxf(health - amount, 0.0)
 	FloatingText3D.spawn_player_hit(self, aim_point() + Vector3.UP * 0.8, amount)
 	Chat.instance().combat("%s hits you for %.0f." % [source_name, amount])
@@ -535,13 +536,21 @@ func respawn() -> void:
 
 func _on_progress_changed() -> void:
 	var old := stats.level
+	var old_max := max_health
 	if stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear) and stats.level > old:
 		max_health = stats.max_health
 		health = max_health
 		resource.set_maximum(stats.resource_max)
 		QuestLog.instance().notify.emit("You reached level %d!" % stats.level, "system")
+		if stats.talents() and Talents.points_for_level(stats.level) > Talents.points_for_level(old):
+			QuestLog.instance().notify.emit("You have a talent point to spend (N).", "system")
 		for a in abilities.newly_unlocked(old, stats.level):
 			QuestLog.instance().notify.emit("New ability: %s. Drag it from your spellbook (P) onto your bar." % a.ability_name, "system")
+		health_changed.emit(health, max_health)
+	elif not is_equal_approx(stats.max_health, old_max):
+		max_health = stats.max_health          # talents (Iron Constitution, attributes) changed it
+		health = clampf(health * max_health / maxf(old_max, 1.0), 1.0, max_health) if not _dead else health
+		resource.set_maximum(stats.resource_max)
 		health_changed.emit(health, max_health)
 
 
@@ -549,11 +558,11 @@ func _on_progress_changed() -> void:
 ## fresh resource.
 func _on_progress_reset() -> void:
 	var start := _start_class()
-	if start != stats.class_id:
+	var switched := start != stats.class_id
+	if switched:
 		_class_id = start
 		stats = PlayerStats.new(start)
 		_apply_class_look()
-		class_changed.emit()
 	_equip_starter_weapon()
 	_equip_starter_outfit()
 	_apply_gear_visuals()
@@ -562,6 +571,8 @@ func _on_progress_reset() -> void:
 	health = max_health
 	resource = ResourcePool.new(stats.resource_data(), stats.resource_max)
 	abilities.load_class(stats)
+	if switched:
+		class_changed.emit()        # (after the new resource exists: the HUD binds to it)
 	health_changed.emit(health, max_health)
 
 

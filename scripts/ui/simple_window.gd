@@ -1,7 +1,7 @@
 class_name SimpleWindow
 extends CanvasLayer
-## A plain text window in the shared frame (UIWindow): Talents and Social / Party (placeholders until those systems are
-## ported) and Help (the keybinds). Toggled by its input action; Esc closes it. CombatHud adds them.
+## A plain text window in the shared frame (UIWindow): Social / Party (a placeholder until that system is ported) and
+## Help (the keybinds). Toggled by its input action; Esc closes it. CombatHud adds them.
 
 var panel: Control
 var _body: VBoxContainer

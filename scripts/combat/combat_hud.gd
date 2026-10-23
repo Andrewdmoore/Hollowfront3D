@@ -17,8 +17,8 @@ extends CanvasLayer
 ##              the XP bar (20 segments; hover for "Level X — current/needed (percent)")
 ##   bottom left  the chat box (ChatBox) just above the XP bar: say / emotes, system, the combat log (the ability
 ##              warnings -- "Out of range"... --, hits, kills and XP) and loot
-## plus a small crosshair while the mouse is captured, the settings window (SettingsPanel, O) and the Talents (N),
-## Social (Y) and Help (H) windows (SimpleWindow).
+## plus a small crosshair while the mouse is captured, the settings window (SettingsPanel, O), the talent window
+## (TalentsWindow, N), the class trainers' window (TrainerWindow) and the Social (Y) and Help (H) windows (SimpleWindow).
 
 const SLOT := 64.0
 const SLOT_GAP := 6.0
@@ -298,10 +298,12 @@ func _ready() -> void:
 	_swing.add_child(_swing_bar)
 	_swing.visible = false
 	add_child(SettingsPanel.new())
-	add_child(SimpleWindow.make("talents", "TALENTS", "N", "toggle_talents", UIKit.AMBER, Vector2(620, 420), [
-		["Spec routes", UIKit.AMBER, 22, true],
-		["Each class splits into two routes (the Soldier's Vanguard and Starblade, the Corpsman's Biosmith and Plaguebringer, the Operator's Marksman and Suppressor), each with its own abilities and talents.", UIKit.TEXT, 17],
-		["The talent trees come with the talent port. Their abilities already have their icons (purple) and will show up in the spellbook under their route's tab.", UIKit.TEXT_DIM, 16]]))
+	var talents := TalentsWindow.new()
+	talents.name = "TalentsWindow"
+	add_child(talents)
+	var trainer := TrainerWindow.new()
+	trainer.name = "TrainerWindow"
+	add_child(trainer)
 	add_child(SimpleWindow.make("social", "SOCIAL / PARTY", "Y", "toggle_social", UIKit.CYAN, Vector2(560, 360), [
 		["Party", UIKit.CYAN, 22, true],
 		["Not in a party.", UIKit.TEXT, 17],

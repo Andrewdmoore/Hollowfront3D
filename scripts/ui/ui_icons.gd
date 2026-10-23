@@ -4,6 +4,7 @@ extends RefCounted
 ##   UIIcons.ability("Rail Shot")   assets/icons/abilities/rail_shot.png (Ability.from_dict sets icon_texture from it)
 ##   UIIcons.status("Frozen")       assets/icons/status/frozen.png (the buff / debuff rows' states)
 ##   UIIcons.ui("Character")        assets/icons/ui/character.png (micro-menu, bag slots)
+##   UIIcons.talent("talent:crit")  assets/icons/talents/crit.png (talent nodes; "ability:<name>" for ability nodes)
 ## null when there is no icon for that name (callers fall back to drawing the name's initials).
 
 const ROOT := "res://assets/icons"
@@ -30,6 +31,14 @@ static func status(state_name: String) -> Texture2D:
 
 static func ui(icon_name: String) -> Texture2D:
 	return _load("ui", icon_name)
+
+
+## A talent node's icon (data/talents.json "icon"): "ability:<name>" (an ability node: the ability's icon) or
+## "talent:<symbol>" (assets/icons/talents/<symbol>.png).
+static func talent(ref: String) -> Texture2D:
+	if ref.begins_with("ability:"):
+		return ability(ref.substr(8))
+	return _load("talents", ref.trim_prefix("talent:"))
 
 
 ## An aura's icon: the ability's own, else a state's ("Slowed", "Shield"...).

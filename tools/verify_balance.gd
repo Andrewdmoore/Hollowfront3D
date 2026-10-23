@@ -220,15 +220,15 @@ func _check(cond: bool, what: String) -> void:
 func _pacing() -> void:
 	print("[balance] ---- pacing: XP table, kill XP, quest XP, save migration")
 	var table: Array = PlayerStats.class_table().xp_table
-	var same := table.size() == 59
-	for i in range(mini(table.size(), 59)):
+	var same := table.size() == 39
+	for i in range(mini(table.size(), 39)):
 		same = same and is_equal_approx(float(table[i]), float(XP_TABLE[i])) and is_equal_approx(PlayerStats.xp_to_next(i + 1), float(XP_TABLE[i]))
-	var to60 := 0.0
-	for x in XP_TABLE:
-		to60 += x
-	_check(same and PlayerStats.max_level() == 60 and PlayerStats.level_for_xp(399.0) == 1 and PlayerStats.level_for_xp(400.0) == 2
-			and PlayerStats.level_for_xp(1300.0) == 3 and is_equal_approx(PlayerStats.xp_for_level(60), to60) and PlayerStats.level_for_xp(to60 * 3.0) == 60,
-		"XP table: Classic WoW's 59 steps (400, 900, 1400 ... 209800), %.0f XP from 1 to 60, capped there" % to60)
+	var to40 := 0.0
+	for i in 39:
+		to40 += XP_TABLE[i]
+	_check(same and PlayerStats.max_level() == 40 and PlayerStats.level_for_xp(399.0) == 1 and PlayerStats.level_for_xp(400.0) == 2
+			and PlayerStats.level_for_xp(1300.0) == 3 and is_equal_approx(PlayerStats.xp_for_level(40), to40) and PlayerStats.level_for_xp(to40 * 3.0) == 40,
+		"XP table: Classic WoW's first 39 steps (400, 900, 1400 ... %.0f), %.0f XP from 1 to 40, capped there" % [XP_TABLE[38], to40])
 	var k := KillXP.for_kill
 	var same_level_ok := true
 	for l in [1, 5, 10, 30, 60]:
@@ -269,9 +269,12 @@ func _pacing() -> void:
 	q.apply_save_dict({"version": 3, "xp": half7})
 	var q4 := QuestLog.new()
 	q4.apply_save_dict({"version": 4, "xp": 1234.0})
+	var q60 := QuestLog.new()          # a version-4 character past level 40 (the old cap was 60) lands on 40
+	q60.apply_save_dict({"version": 4, "xp": PlayerStats.xp_for_level(40) + 500000.0})
 	_check(PlayerStats.level_for_xp(migrated) == 7 and is_equal_approx(migrated - PlayerStats.xp_for_level(7), floorf(XP_TABLE[6] * 0.5))
-			and is_equal_approx(q.xp, migrated) and is_equal_approx(q4.xp, 1234.0) and _ql.to_save_dict().version == 4,
-		"save migration: a level-7 character halfway to 8 (%.0f old XP) stays level 7, halfway: %.0f XP in the new table; version-4 saves untouched" % [half7, migrated])
+			and is_equal_approx(q.xp, migrated) and is_equal_approx(q4.xp, 1234.0) and _ql.to_save_dict().version == 5
+			and is_equal_approx(q60.xp, PlayerStats.xp_for_level(40)) and PlayerStats.level_for_xp(q60.xp) == 40,
+		"save migration: a level-7 character halfway to 8 (%.0f old XP) stays level 7, halfway: %.0f XP in the new table; a level-40+ save lands on 40; others untouched" % [half7, migrated])
 	q.free()
 	q4.free()
 

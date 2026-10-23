@@ -1,0 +1,2095 @@
+{
+	"_about": "Talent trees (scripts/combat/talents.gd; docs/TALENTS.md lists them). WoW-Classic free spend: a point a level from first_level (points = level - first_level + 1, up to max_points at the level cap); both of a class's spec trees open at first_level and points go anywhere in them. A node's tier needs tier_step x (tier - 1) points already spent in its tree (the capstone, tier 8, capstone_points); prereq: that node must be at max rank first. The first point in a tree grants its spec's baseline ability (data/classes.json specs). stance (optional: Vanguard's Iron Stance, Starblade's Edge Stance): a passive with its own effects that is on while the tree has a point in it (Talents.mods() adds them). effects: [key, per rank, display] -- display pct (x100 %), s, m, n, x, flag; keys: global (dr, low_hp_dr, threat_pct, max_health_pct, stat_<attr>, damage_pct, phys_pct, dot_pct, heal_pct, hot_pct, shield_pct, crit, crit_mult, cost_pct, attack_speed, ...) or per ability A:<ability>:<field> (adds to the field; <field>_pct scales it: cost_pct, ramp_rate_pct). The description's {0}, {1} are the effects' values at the rank shown. Respec at the class trainer for respec_cost.base + respec_cost.per_level x level Credits.",
+	"first_level": 10,
+	"max_points": 31,
+	"tier_step": 3,
+	"capstone_tier": 8,
+	"capstone_points": 21,
+	"respec_cost": {
+		"base": 50,
+		"per_level": 20
+	},
+	"trees": {
+		"vanguard": {
+			"display_name": "Vanguard",
+			"role": "Tank",
+			"color": [
+				0.35,
+				0.6,
+				0.95
+			],
+			"baseline": "Taunt",
+			"stance": {
+				"name": "Iron Stance",
+				"icon": "talent:plating",
+				"effects": [
+					[
+						"dr",
+						0.05,
+						"pct"
+					],
+					[
+						"max_health_pct",
+						0.1,
+						"pct"
+					],
+					[
+						"threat_pct",
+						0.5,
+						"pct"
+					]
+				],
+				"description": "Your Vanguard stance, on from your first point in the tree: you take {0} less damage, have {1} more health and generate {2} more threat."
+			},
+			"trainer": "NPC_Kael",
+			"description": "The immovable wall: hold their attention, take the hits, keep everyone else standing.",
+			"class": "soldier",
+			"nodes": [
+				{
+					"id": "v_reinforced_plating",
+					"name": "Reinforced Plating",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"dr",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "Hardened armour layering: you take {0} less damage.",
+					"icon": "talent:plating"
+				},
+				{
+					"id": "v_threat_protocol",
+					"name": "Threat Protocol",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"threat_pct",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Your attacks generate {0} more threat.",
+					"icon": "talent:threat"
+				},
+				{
+					"id": "v_crushing_blow",
+					"name": "Crushing Blow",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Crush:bonus_threat_multiplier",
+							0.75,
+							"x"
+						],
+						[
+							"A:Crush:resource_gain",
+							2.0,
+							"n"
+						]
+					],
+					"description": "Crush generates {0} its damage as extra threat and builds {1} Rage.",
+					"icon": "ability:Crush"
+				},
+				{
+					"id": "v_hardened_frame",
+					"name": "Hardened Frame",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "v_reinforced_plating",
+					"effects": [
+						[
+							"max_health_pct",
+							0.04,
+							"pct"
+						]
+					],
+					"description": "+{0} maximum health.",
+					"icon": "talent:vitality"
+				},
+				{
+					"id": "v_commanding_presence",
+					"name": "Commanding Presence",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "v_threat_protocol",
+					"effects": [
+						[
+							"A:Taunt:cooldown",
+							-1.5,
+							"s"
+						],
+						[
+							"A:Taunt:taunt_radius",
+							2.0,
+							"m"
+						]
+					],
+					"description": "Taunt's cooldown is {0} shorter and it reaches {1} further.",
+					"icon": "ability:Taunt"
+				},
+				{
+					"id": "v_concussive_bash",
+					"name": "Concussive Bash",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Plasma Bash:freeze_duration",
+							0.25,
+							"s"
+						]
+					],
+					"description": "Plasma Bash stuns the target for {0}.",
+					"icon": "ability:Plasma Bash"
+				},
+				{
+					"id": "v_last_stand",
+					"name": "Last Stand",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "v_hardened_frame",
+					"effects": [
+						[
+							"low_hp_dr",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Below 30% health you take a further {0} less damage.",
+					"icon": "talent:last_stand"
+				},
+				{
+					"id": "v_improved_shield_wall",
+					"name": "Improved Shield Wall",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Shield Wall:cooldown",
+							-4.0,
+							"s"
+						],
+						[
+							"A:Shield Wall:duration",
+							1.0,
+							"s"
+						]
+					],
+					"description": "Shield Wall's cooldown is {0} shorter and it lasts {1} longer.",
+					"icon": "ability:Shield Wall"
+				},
+				{
+					"id": "v_shockwave_stagger",
+					"name": "Shockwave Stagger",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "v_crushing_blow",
+					"effects": [
+						[
+							"A:Shockwave:slow_amount",
+							0.2,
+							"pct"
+						],
+						[
+							"A:Shockwave:slow_duration",
+							1.5,
+							"s"
+						]
+					],
+					"description": "Shockwave slows every enemy it hits by {0} for {1}.",
+					"icon": "ability:Shockwave"
+				},
+				{
+					"id": "v_kinetic_absorption",
+					"name": "Kinetic Absorption",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"rage_on_hit",
+							0.5,
+							"n"
+						]
+					],
+					"description": "Every hit you take builds {0} extra Rage.",
+					"icon": "talent:kinetic"
+				},
+				{
+					"id": "v_magnetic_grip",
+					"name": "Magnetic Grip",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Magnetic Grasp:cooldown",
+							-2.0,
+							"s"
+						],
+						[
+							"A:Magnetic Grasp:bonus_threat_multiplier",
+							1.0,
+							"x"
+						]
+					],
+					"description": "Magnetic Grasp's cooldown is {0} shorter and it generates {1} its damage as extra threat.",
+					"icon": "ability:Magnetic Grasp"
+				},
+				{
+					"id": "v_anchored_bulwark",
+					"name": "Anchored Bulwark",
+					"tier": 4,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Bulwark:damage_reduction",
+							0.05,
+							"pct"
+						],
+						[
+							"A:Bulwark:speed_multiplier",
+							0.2,
+							"pct"
+						]
+					],
+					"description": "Bulwark blocks a further {0} of the damage and slows you {1} less.",
+					"icon": "ability:Bulwark"
+				},
+				{
+					"id": "v_immovable",
+					"name": "Immovable",
+					"tier": 5,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "v_last_stand",
+					"effects": [
+						[
+							"stat_vitality",
+							3.0,
+							"n"
+						]
+					],
+					"description": "+{0} Vitality.",
+					"icon": "talent:vitality"
+				},
+				{
+					"id": "v_guardians_call",
+					"name": "Guardian's Call",
+					"tier": 5,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Guardian's Call",
+					"effects": [],
+					"description": "Learn Guardian's Call: cover an ally (or yourself) so they take 30% less damage for 8 seconds.",
+					"icon": "ability:Guardian's Call"
+				},
+				{
+					"id": "v_steadfast_guardian",
+					"name": "Steadfast Guardian",
+					"tier": 6,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "v_guardians_call",
+					"effects": [
+						[
+							"A:Guardian's Call:damage_reduction",
+							0.1,
+							"pct"
+						],
+						[
+							"A:Guardian's Call:duration",
+							2.0,
+							"s"
+						]
+					],
+					"description": "Guardian's Call blocks a further {0} of the damage and lasts {1} longer.",
+					"icon": "ability:Guardian's Call"
+				},
+				{
+					"id": "v_wall_of_steel",
+					"name": "Wall of Steel",
+					"tier": 6,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "v_anchored_bulwark",
+					"effects": [
+						[
+							"A:Bulwark:cooldown",
+							-4.0,
+							"s"
+						],
+						[
+							"A:Shield Wall:damage_reduction",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Bulwark's cooldown is {0} shorter and Shield Wall blocks a further {1}.",
+					"icon": "talent:plating"
+				},
+				{
+					"id": "v_second_wind",
+					"name": "Second Wind",
+					"tier": 7,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"second_wind",
+							0.01,
+							"pct"
+						]
+					],
+					"description": "Below 35% health you regenerate {0} of your maximum health every 2 seconds.",
+					"icon": "talent:last_stand"
+				},
+				{
+					"id": "v_fortress_protocol",
+					"name": "Fortress Protocol",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Fortress Protocol",
+					"effects": [],
+					"description": "Learn Fortress Protocol: you take 80% less damage for 6 seconds and every enemy within 12 m turns on you.",
+					"icon": "ability:Fortress Protocol"
+				}
+			]
+		},
+		"starblade": {
+			"display_name": "Starblade",
+			"role": "Melee DPS",
+			"color": [
+				0.98,
+				0.5,
+				0.18
+			],
+			"baseline": "Blade Rush",
+			"stance": {
+				"name": "Edge Stance",
+				"icon": "talent:edge",
+				"effects": [
+					[
+						"damage_pct",
+						0.03,
+						"pct"
+					],
+					[
+						"damage_taken_pct",
+						0.3,
+						"pct"
+					]
+				],
+				"description": "Your Starblade stance, on from your first point in the tree: all-out aggression -- you deal {0} more damage, but your guard is down and you take {1} more."
+			},
+			"trainer": "NPC_Kael",
+			"description": "The mobile blade: dash in, stack bleeds, crit hard, finish the wounded.",
+			"class": "soldier",
+			"nodes": [
+				{
+					"id": "s_honed_edge",
+					"name": "Honed Edge",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"phys_pct",
+							0.015,
+							"pct"
+						]
+					],
+					"description": "Your strikes and auto-attacks deal {0} more damage.",
+					"icon": "talent:edge"
+				},
+				{
+					"id": "s_crushing_bleed",
+					"name": "Crushing Bleed",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"crush_bleed",
+							0.08,
+							"pct"
+						]
+					],
+					"description": "Crush leaves a bleed that deals {0} of its damage over 6 seconds (stacks up to 3).",
+					"icon": "ability:Crush"
+				},
+				{
+					"id": "s_rush_synergy",
+					"name": "Rush Synergy",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"rush_synergy",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "After Blade Rush your next Crush deals {0} more damage.",
+					"icon": "ability:Blade Rush"
+				},
+				{
+					"id": "s_keen_edge",
+					"name": "Keen Edge",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "s_honed_edge",
+					"effects": [
+						[
+							"crit",
+							0.015,
+							"pct"
+						]
+					],
+					"description": "+{0} critical strike chance.",
+					"icon": "talent:crit"
+				},
+				{
+					"id": "s_deep_wounds",
+					"name": "Deep Wounds",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "s_crushing_bleed",
+					"effects": [
+						[
+							"crush_bleed_stacks",
+							1.0,
+							"n"
+						]
+					],
+					"description": "Crush's bleed stacks {0} more times.",
+					"icon": "ability:Crush"
+				},
+				{
+					"id": "s_swift_rush",
+					"name": "Swift Rush",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Blade Rush:cooldown",
+							-1.5,
+							"s"
+						],
+						[
+							"A:Blade Rush:cost",
+							-5.0,
+							"n"
+						]
+					],
+					"description": "Blade Rush's cooldown is {0} shorter and it costs {1} Rage.",
+					"icon": "ability:Blade Rush"
+				},
+				{
+					"id": "s_exposed_weakness",
+					"name": "Exposed Weakness",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"crit_vuln",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "Your critical hits expose the target: it takes {0} more damage from you for 6 seconds.",
+					"icon": "talent:crit"
+				},
+				{
+					"id": "s_whirling_edge",
+					"name": "Whirling Edge",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Whirlblade:amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Whirlblade:aoe_radius",
+							0.5,
+							"m"
+						]
+					],
+					"description": "Whirlblade deals {0} more damage and reaches {1} further.",
+					"icon": "ability:Whirlblade"
+				},
+				{
+					"id": "s_momentum",
+					"name": "Momentum",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 3,
+					"prereq": "s_rush_synergy",
+					"effects": [
+						[
+							"momentum",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "While you move you deal {0} more damage.",
+					"icon": "talent:momentum"
+				},
+				{
+					"id": "s_killing_edge",
+					"name": "Killing Edge",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "s_exposed_weakness",
+					"effects": [
+						[
+							"crit_mult",
+							0.05,
+							"x"
+						]
+					],
+					"description": "Your critical hits deal {0} more damage (multiplier).",
+					"icon": "talent:crit"
+				},
+				{
+					"id": "s_phase_strike",
+					"name": "Phase Strike",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Phase Strike",
+					"effects": [],
+					"description": "Learn Phase Strike: phase to your target and land a certain critical hit.",
+					"icon": "ability:Phase Strike"
+				},
+				{
+					"id": "s_plasma_cascade",
+					"name": "Plasma Cascade",
+					"tier": 4,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"plasma_cascade",
+							1.0,
+							"n"
+						]
+					],
+					"description": "Plasma Bash also strikes {0} more enemy nearby for half its damage, and its critical hits reset its cooldown.",
+					"icon": "ability:Plasma Bash"
+				},
+				{
+					"id": "s_bloodlust",
+					"name": "Bloodlust",
+					"tier": 5,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"kill_haste",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Each kill raises your attack speed by {0} for 10 seconds (stacks 3 times).",
+					"icon": "talent:momentum"
+				},
+				{
+					"id": "s_executioner",
+					"name": "Executioner",
+					"tier": 5,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Execute:execute_bonus",
+							0.25,
+							"x"
+						],
+						[
+							"A:Execute:cost",
+							-5.0,
+							"n"
+						]
+					],
+					"description": "Execute's bonus against wounded enemies rises by {0} and it costs {1} Rage.",
+					"icon": "ability:Execute"
+				},
+				{
+					"id": "s_phase_mastery",
+					"name": "Phase Mastery",
+					"tier": 6,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "s_phase_strike",
+					"effects": [
+						[
+							"A:Phase Strike:cooldown",
+							-2.0,
+							"s"
+						],
+						[
+							"A:Phase Strike:amount",
+							0.15,
+							"pct"
+						]
+					],
+					"description": "Phase Strike's cooldown is {0} shorter and it deals {1} more damage.",
+					"icon": "ability:Phase Strike"
+				},
+				{
+					"id": "s_storm_of_blades",
+					"name": "Storm of Blades",
+					"tier": 6,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "s_executioner",
+					"effects": [
+						[
+							"A:Bladestorm:amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Bladestorm:cast_time",
+							-0.4,
+							"s"
+						]
+					],
+					"description": "Bladestorm deals {0} more damage and winds up {1} faster.",
+					"icon": "ability:Bladestorm"
+				},
+				{
+					"id": "s_relentless",
+					"name": "Relentless",
+					"tier": 7,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "s_bloodlust",
+					"effects": [
+						[
+							"attack_speed",
+							0.04,
+							"pct"
+						]
+					],
+					"description": "+{0} attack speed.",
+					"icon": "talent:momentum"
+				},
+				{
+					"id": "s_ascendant_blade",
+					"name": "Ascendant Blade",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Ascendant Blade",
+					"effects": [],
+					"description": "Learn Ascendant Blade: for 8 seconds every hit crits, you swing 50% faster and move 30% faster.",
+					"icon": "ability:Ascendant Blade"
+				}
+			]
+		},
+		"marksman": {
+			"display_name": "Marksman",
+			"role": "Ranged burst DPS",
+			"color": [
+				0.98,
+				0.78,
+				0.25
+			],
+			"baseline": "Aimed Shot",
+			"trainer": "NPC_Cyrus",
+			"description": "The sniper: precision crits, piercing rounds, target-deleting burst from range.",
+			"class": "operator",
+			"nodes": [
+				{
+					"id": "m_steady_aim",
+					"name": "Steady Aim",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"crit",
+							0.015,
+							"pct"
+						]
+					],
+					"description": "+{0} critical strike chance.",
+					"icon": "talent:scope"
+				},
+				{
+					"id": "m_rail_penetration",
+					"name": "Railshot Penetration",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Rail Shot:amount",
+							0.08,
+							"pct"
+						],
+						[
+							"A:Rail Shot:pierce",
+							1.0,
+							"flag"
+						]
+					],
+					"description": "Rail Shot deals {0} more damage and pierces: it hits every enemy in line with the target.",
+					"icon": "ability:Rail Shot"
+				},
+				{
+					"id": "m_high_velocity",
+					"name": "High-Velocity Rounds",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 3,
+					"effects": [
+						[
+							"phys_pct",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Your shots deal {0} more damage.",
+					"icon": "talent:velocity"
+				},
+				{
+					"id": "m_eagle_eye",
+					"name": "Eagle Eye",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "m_steady_aim",
+					"effects": [
+						[
+							"stat_precision",
+							3.0,
+							"n"
+						]
+					],
+					"description": "+{0} Reflex.",
+					"icon": "talent:scope"
+				},
+				{
+					"id": "m_aimed_focus",
+					"name": "Aimed Focus",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "m_rail_penetration",
+					"effects": [
+						[
+							"A:Aimed Shot:cast_time",
+							-0.25,
+							"s"
+						],
+						[
+							"A:Aimed Shot:amount",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Aimed Shot aims {0} faster and deals {1} more damage.",
+					"icon": "ability:Aimed Shot"
+				},
+				{
+					"id": "m_hotshot_inferno",
+					"name": "Hotshot Inferno",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 3,
+					"effects": [
+						[
+							"A:Hotshot:amount",
+							0.1,
+							"pct"
+						],
+						[
+							"A:Hotshot:duration",
+							1.0,
+							"s"
+						]
+					],
+					"description": "Hotshot burns {0} hotter and {1} longer.",
+					"icon": "ability:Hotshot"
+				},
+				{
+					"id": "m_target_lock",
+					"name": "Target Lock",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Target Acquired:duration",
+							3.0,
+							"s"
+						],
+						[
+							"A:Target Acquired:crit_bonus",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Target Acquired lasts {0} longer and adds a further {1} critical strike chance.",
+					"icon": "ability:Target Acquired"
+				},
+				{
+					"id": "m_marked_prey",
+					"name": "Marked Prey",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"mark_on_crit",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "Your critical hits mark the target: it takes {0} more damage from you per mark (up to 5) for 8 seconds.",
+					"icon": "talent:mark"
+				},
+				{
+					"id": "m_deadeye",
+					"name": "Deadeye",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 3,
+					"prereq": "m_high_velocity",
+					"effects": [
+						[
+							"range_far",
+							0.04,
+							"pct"
+						]
+					],
+					"description": "+{0} damage against targets more than 20 m away.",
+					"icon": "talent:scope"
+				},
+				{
+					"id": "m_killing_precision",
+					"name": "Killing Precision",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "m_target_lock",
+					"effects": [
+						[
+							"crit_mult",
+							0.05,
+							"x"
+						]
+					],
+					"description": "Your critical hits deal {0} more damage (multiplier).",
+					"icon": "talent:mark"
+				},
+				{
+					"id": "m_lethal_killshot",
+					"name": "Lethal Killshot",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Killshot:execute_bonus",
+							0.25,
+							"x"
+						],
+						[
+							"A:Killshot:cooldown",
+							-2.0,
+							"s"
+						]
+					],
+					"description": "Killshot's bonus against wounded targets rises by {0} and its cooldown is {1} shorter.",
+					"icon": "ability:Killshot"
+				},
+				{
+					"id": "m_shrapnel",
+					"name": "Shrapnel",
+					"tier": 4,
+					"col": 3,
+					"max_rank": 2,
+					"prereq": "m_hotshot_inferno",
+					"effects": [
+						[
+							"A:Frag Grenade:amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Frag Grenade:aoe_radius",
+							1.0,
+							"m"
+						]
+					],
+					"description": "Frag Grenade deals {0} more damage and its blast reaches {1} further.",
+					"icon": "ability:Frag Grenade"
+				},
+				{
+					"id": "m_piercing_mastery",
+					"name": "Piercing Mastery",
+					"tier": 5,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "m_lethal_killshot",
+					"effects": [
+						[
+							"A:Piercing Shot:amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Piercing Shot:cooldown",
+							-2.0,
+							"s"
+						]
+					],
+					"description": "Piercing Shot deals {0} more damage and its cooldown is {1} shorter.",
+					"icon": "ability:Piercing Shot"
+				},
+				{
+					"id": "m_focused_fire",
+					"name": "Focused Fire",
+					"tier": 5,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"cost_pct",
+							-0.05,
+							"pct"
+						]
+					],
+					"description": "Your abilities cost {0} Focus.",
+					"icon": "talent:velocity"
+				},
+				{
+					"id": "m_snipers_patience",
+					"name": "Sniper's Patience",
+					"tier": 6,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "m_killing_precision",
+					"effects": [
+						[
+							"A:Rail Shot:cast_time",
+							-0.15,
+							"s"
+						],
+						[
+							"A:Killshot:cast_time",
+							-0.15,
+							"s"
+						]
+					],
+					"description": "Rail Shot and Killshot aim {0} faster.",
+					"icon": "ability:Killshot"
+				},
+				{
+					"id": "m_explosive_payload",
+					"name": "Explosive Payload",
+					"tier": 6,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "m_shrapnel",
+					"effects": [
+						[
+							"A:Frag Grenade:cooldown",
+							-1.5,
+							"s"
+						],
+						[
+							"A:Hotshot:cooldown",
+							-1.0,
+							"s"
+						]
+					],
+					"description": "Frag Grenade's cooldown is {0} shorter and Hotshot's {1}.",
+					"icon": "ability:Frag Grenade"
+				},
+				{
+					"id": "m_overwatch",
+					"name": "Overwatch",
+					"tier": 7,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "m_piercing_mastery",
+					"effects": [
+						[
+							"damage_pct",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "All your damage is {0} higher.",
+					"icon": "talent:scope"
+				},
+				{
+					"id": "m_perfect_shot",
+					"name": "Perfect Shot",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Perfect Shot",
+					"effects": [],
+					"description": "Learn Perfect Shot: a certain critical hit that pierces the line and marks everything it hits three times.",
+					"icon": "ability:Perfect Shot"
+				}
+			]
+		},
+		"suppressor": {
+			"display_name": "Suppressor",
+			"role": "Control DPS",
+			"color": [
+				0.45,
+				0.82,
+				1.0
+			],
+			"baseline": "Cryo Round",
+			"trainer": "NPC_Cyrus",
+			"description": "The battlefield controller: slow, root, freeze -- and punish whatever can't move.",
+			"class": "operator",
+			"nodes": [
+				{
+					"id": "x_cold_efficiency",
+					"name": "Cold Efficiency",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"slow_add",
+							0.04,
+							"pct"
+						],
+						[
+							"control_duration_pct",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Your slows are {0} stronger and your slows, roots and freezes last {1} longer.",
+					"icon": "talent:frost"
+				},
+				{
+					"id": "x_deep_freeze",
+					"name": "Deep Freeze Rimeshot",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"A:Rimeshot:slow_amount",
+							0.05,
+							"pct"
+						],
+						[
+							"A:Rimeshot:root_duration",
+							0.5,
+							"s"
+						]
+					],
+					"description": "Rimeshot slows {0} harder and roots the target for {1} first.",
+					"icon": "ability:Rimeshot"
+				},
+				{
+					"id": "x_calculated",
+					"name": "Calculated",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 3,
+					"effects": [
+						[
+							"stat_precision",
+							2.0,
+							"n"
+						]
+					],
+					"description": "+{0} Reflex.",
+					"icon": "talent:frost"
+				},
+				{
+					"id": "x_entrapment",
+					"name": "Entrapment",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "x_cold_efficiency",
+					"effects": [
+						[
+							"vs_slowed",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "Slowed enemies take {0} more damage from you.",
+					"icon": "talent:trap"
+				},
+				{
+					"id": "x_cryogenic_rounds",
+					"name": "Cryogenic Rounds",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "x_deep_freeze",
+					"effects": [
+						[
+							"A:Cryo Round:cooldown",
+							-1.5,
+							"s"
+						],
+						[
+							"A:Cryo Round:amount",
+							0.15,
+							"pct"
+						]
+					],
+					"description": "Cryo Round's cooldown is {0} shorter and it deals {1} more damage.",
+					"icon": "ability:Cryo Round"
+				},
+				{
+					"id": "x_frostburn",
+					"name": "Hotshot Frostburn",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Hotshot:slow_amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Hotshot:slow_duration",
+							2.0,
+							"s"
+						]
+					],
+					"description": "Hotshot also chills: it slows the target by {0} for {1}.",
+					"icon": "ability:Hotshot"
+				},
+				{
+					"id": "x_tangling_web",
+					"name": "Tangling Web",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Web Mine:root_duration",
+							0.75,
+							"s"
+						],
+						[
+							"A:Web Mine:aoe_radius",
+							0.75,
+							"m"
+						]
+					],
+					"description": "Web Mine roots {0} longer and springs {1} wider.",
+					"icon": "ability:Web Mine"
+				},
+				{
+					"id": "x_decoy_trap",
+					"name": "Holo-Decoy Trap",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"decoy_slow",
+							0.25,
+							"pct"
+						]
+					],
+					"description": "Holo-Decoy also slows every enemy within 8 m by {0} for 4 seconds.",
+					"icon": "ability:Holo-Decoy"
+				},
+				{
+					"id": "x_lockdown",
+					"name": "Lockdown",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 3,
+					"prereq": "x_calculated",
+					"effects": [
+						[
+							"hard_duration_pct",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Your roots and freezes last {0} longer.",
+					"icon": "talent:trap"
+				},
+				{
+					"id": "x_tactical_advantage",
+					"name": "Tactical Advantage",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "x_entrapment",
+					"effects": [
+						[
+							"vs_hard",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Rooted and frozen enemies take {0} more damage from you.",
+					"icon": "talent:trap"
+				},
+				{
+					"id": "x_emp_overload",
+					"name": "EMP Overload",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:EMP Burst:aoe_radius",
+							1.0,
+							"m"
+						],
+						[
+							"A:EMP Burst:freeze_duration",
+							0.5,
+							"s"
+						]
+					],
+					"description": "EMP Burst reaches {0} further and disables {1} longer.",
+					"icon": "ability:EMP Burst"
+				},
+				{
+					"id": "x_railshot_shatter",
+					"name": "Railshot Shatter",
+					"tier": 4,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Rail Shot:hard_cc_bonus",
+							0.25,
+							"pct"
+						]
+					],
+					"description": "Rail Shot deals {0} more damage to rooted or frozen targets.",
+					"icon": "ability:Rail Shot"
+				},
+				{
+					"id": "x_glacial_spike",
+					"name": "Glacial Spike",
+					"tier": 5,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "x_emp_overload",
+					"effects": [
+						[
+							"A:Flash Freeze:freeze_duration",
+							0.5,
+							"s"
+						],
+						[
+							"A:Flash Freeze:cooldown",
+							-2.0,
+							"s"
+						]
+					],
+					"description": "Flash Freeze holds {0} longer and its cooldown is {1} shorter.",
+					"icon": "ability:Flash Freeze"
+				},
+				{
+					"id": "x_suppressing_fire",
+					"name": "Suppressing Fire",
+					"tier": 5,
+					"col": 2,
+					"max_rank": 3,
+					"effects": [
+						[
+							"cost_pct",
+							-0.04,
+							"pct"
+						]
+					],
+					"description": "Your abilities cost {0} Focus.",
+					"icon": "talent:frost"
+				},
+				{
+					"id": "x_shatter",
+					"name": "Shatter",
+					"tier": 6,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "x_tactical_advantage",
+					"effects": [
+						[
+							"crit_vs_hard",
+							0.06,
+							"pct"
+						]
+					],
+					"description": "+{0} critical strike chance against rooted or frozen targets.",
+					"icon": "talent:frost"
+				},
+				{
+					"id": "x_permafrost",
+					"name": "Permafrost",
+					"tier": 6,
+					"col": 1,
+					"max_rank": 2,
+					"prereq": "x_glacial_spike",
+					"effects": [
+						[
+							"A:Cryo Round:root_duration",
+							0.5,
+							"s"
+						],
+						[
+							"A:Web Mine:cooldown",
+							-2.0,
+							"s"
+						]
+					],
+					"description": "Cryo Round roots for {0} and Web Mine's cooldown is {1} shorter.",
+					"icon": "ability:Web Mine"
+				},
+				{
+					"id": "x_cold_snap",
+					"name": "Cold Snap",
+					"tier": 7,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "x_permafrost",
+					"effects": [
+						[
+							"damage_pct",
+							0.02,
+							"pct"
+						]
+					],
+					"description": "All your damage is {0} higher.",
+					"icon": "talent:frost"
+				},
+				{
+					"id": "x_absolute_zero",
+					"name": "Absolute Zero",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Absolute Zero",
+					"effects": [],
+					"description": "Learn Absolute Zero: freeze everything within 8 m of your target solid; frozen enemies take 50% more damage from you.",
+					"icon": "ability:Absolute Zero"
+				}
+			]
+		},
+		"biosmith": {
+			"display_name": "Biosmith",
+			"role": "Healer",
+			"color": [
+				0.4,
+				0.95,
+				0.6
+			],
+			"baseline": "Mending Pulse",
+			"trainer": "NPC_Iri",
+			"description": "The lifesaver: shields, fast and slow heals, regeneration and the emergency button.",
+			"class": "corpsman",
+			"nodes": [
+				{
+					"id": "b_field_medic",
+					"name": "Field Medic",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"heal_pct",
+							0.04,
+							"pct"
+						]
+					],
+					"description": "Your healing is {0} stronger.",
+					"icon": "talent:heal"
+				},
+				{
+					"id": "b_empowered_nanobeam",
+					"name": "Empowered Nano Beam",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"A:Nano Beam:amount",
+							0.06,
+							"pct"
+						],
+						[
+							"A:Nano Beam:cost_pct",
+							-0.05,
+							"pct"
+						]
+					],
+					"description": "Nano Beam heals {0} more and costs {1} Energy.",
+					"icon": "ability:Nano Beam"
+				},
+				{
+					"id": "b_steady_hands",
+					"name": "Steady Hands",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Nano Beam:cast_time",
+							-0.2,
+							"s"
+						]
+					],
+					"description": "Nano Beam casts {0} faster.",
+					"icon": "ability:Nano Beam"
+				},
+				{
+					"id": "b_reinforced_shield",
+					"name": "Reinforced Shield",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 2,
+					"prereq": "b_field_medic",
+					"effects": [
+						[
+							"A:Mending Pulse:amount",
+							0.12,
+							"pct"
+						]
+					],
+					"description": "Mending Pulse absorbs {0} more damage.",
+					"icon": "ability:Mending Pulse"
+				},
+				{
+					"id": "b_regen_surge",
+					"name": "Regen Surge",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "b_empowered_nanobeam",
+					"effects": [
+						[
+							"A:Regen Field:amount",
+							0.12,
+							"pct"
+						]
+					],
+					"description": "Regen Field heals {0} more per tick.",
+					"icon": "ability:Regen Field"
+				},
+				{
+					"id": "b_swift_suture",
+					"name": "Swift Suture",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Suture:cooldown",
+							-0.75,
+							"s"
+						],
+						[
+							"A:Suture:cost_pct",
+							-0.15,
+							"pct"
+						]
+					],
+					"description": "Suture's cooldown is {0} shorter and it costs {1} Energy.",
+					"icon": "ability:Suture"
+				},
+				{
+					"id": "b_guardian_protocol",
+					"name": "Guardian Protocol",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 2,
+					"prereq": "b_reinforced_shield",
+					"effects": [
+						[
+							"shield_dr",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "While a shield of yours holds on you, you take {0} less damage.",
+					"icon": "talent:shield"
+				},
+				{
+					"id": "b_symbiotic_link",
+					"name": "Symbiotic Link",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"self_heal_on_heal",
+							0.08,
+							"pct"
+						]
+					],
+					"description": "Healing someone else heals you for {0} of it.",
+					"icon": "talent:heal"
+				},
+				{
+					"id": "b_lasting_bloom",
+					"name": "Lasting Bloom",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Lifebloom:duration",
+							3.0,
+							"s"
+						],
+						[
+							"A:Lifebloom:amount",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Lifebloom lasts {0} longer and heals {1} more per tick.",
+					"icon": "ability:Lifebloom"
+				},
+				{
+					"id": "b_inspiration",
+					"name": "Inspiration",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 2,
+					"prereq": "b_guardian_protocol",
+					"effects": [
+						[
+							"heal_dr",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Your direct heals leave the target taking {0} less damage for 6 seconds.",
+					"icon": "talent:shield"
+				},
+				{
+					"id": "b_triage_mastery",
+					"name": "Triage Mastery",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Triage Protocol:cost_pct",
+							-0.15,
+							"pct"
+						],
+						[
+							"A:Triage Protocol:cooldown",
+							-4.0,
+							"s"
+						]
+					],
+					"description": "Triage Protocol costs {0} Energy and its cooldown is {1} shorter.",
+					"icon": "ability:Triage Protocol"
+				},
+				{
+					"id": "b_field_triage",
+					"name": "Field Triage",
+					"tier": 4,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Triage:cooldown",
+							-1.0,
+							"s"
+						],
+						[
+							"A:Triage:amount",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Triage's cooldown is {0} shorter and it heals {1} more.",
+					"icon": "ability:Triage"
+				},
+				{
+					"id": "b_efficient_synthesis",
+					"name": "Efficient Synthesis",
+					"tier": 5,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "b_triage_mastery",
+					"effects": [
+						[
+							"cost_pct",
+							-0.04,
+							"pct"
+						]
+					],
+					"description": "All your abilities cost {0} Energy.",
+					"icon": "talent:efficiency"
+				},
+				{
+					"id": "b_adrenal_overflow",
+					"name": "Adrenal Overflow",
+					"tier": 5,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Adrenal Boost:duration",
+							2.0,
+							"s"
+						],
+						[
+							"A:Adrenal Boost:speed_multiplier",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Adrenal Boost lasts {0} longer and adds a further {1} move speed.",
+					"icon": "ability:Adrenal Boost"
+				},
+				{
+					"id": "b_lifebinder",
+					"name": "Lifebinder",
+					"tier": 6,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "b_inspiration",
+					"effects": [
+						[
+							"hot_pct",
+							0.06,
+							"pct"
+						],
+						[
+							"shield_pct",
+							0.05,
+							"pct"
+						]
+					],
+					"description": "Your heals over time are {0} stronger and your shields {1}.",
+					"icon": "talent:heal"
+				},
+				{
+					"id": "b_nanite_purity",
+					"name": "Nanite Purity",
+					"tier": 6,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "b_field_triage",
+					"effects": [
+						[
+							"A:Suture:amount",
+							0.1,
+							"pct"
+						],
+						[
+							"A:Mending Pulse:cooldown",
+							-2.0,
+							"s"
+						]
+					],
+					"description": "Suture heals {0} more and Mending Pulse's cooldown is {1} shorter.",
+					"icon": "ability:Suture"
+				},
+				{
+					"id": "b_healing_cascade",
+					"name": "Healing Cascade",
+					"tier": 7,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "b_efficient_synthesis",
+					"effects": [
+						[
+							"heal_pct",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Your healing is a further {0} stronger.",
+					"icon": "talent:heal"
+				},
+				{
+					"id": "b_salvation",
+					"name": "Salvation",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"ability": "Salvation",
+					"effects": [],
+					"description": "Learn Salvation: heal everyone within 15 m, you included, and shield them (30% less damage for 6 seconds).",
+					"icon": "ability:Salvation"
+				}
+			]
+		},
+		"plaguebringer": {
+			"display_name": "Plaguebringer",
+			"role": "DoT DPS",
+			"color": [
+				0.72,
+				0.9,
+				0.2
+			],
+			"baseline": "Blight",
+			"trainer": "NPC_Iri",
+			"description": "The patient parasite: infect, ramp, drain, detonate -- they're already dead.",
+			"class": "corpsman",
+			"nodes": [
+				{
+					"id": "p_virology",
+					"name": "Virology",
+					"tier": 1,
+					"col": 0,
+					"max_rank": 3,
+					"effects": [
+						[
+							"dot_pct",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Your DoTs deal {0} more damage.",
+					"icon": "talent:virus"
+				},
+				{
+					"id": "p_empowered_blight",
+					"name": "Empowered Blight",
+					"tier": 1,
+					"col": 1,
+					"max_rank": 3,
+					"effects": [
+						[
+							"A:Blight:amount",
+							0.1,
+							"pct"
+						],
+						[
+							"A:Blight:duration",
+							1.0,
+							"s"
+						]
+					],
+					"description": "Blight ticks {0} harder and lasts {1} longer.",
+					"icon": "ability:Blight"
+				},
+				{
+					"id": "p_virulent_strain",
+					"name": "Virulent Strain",
+					"tier": 1,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Blight:max_stacks",
+							1.0,
+							"n"
+						]
+					],
+					"description": "Blight stacks {0} more times on one target.",
+					"icon": "ability:Blight"
+				},
+				{
+					"id": "p_plague_carrier",
+					"name": "Plague Carrier",
+					"tier": 2,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "p_virology",
+					"effects": [
+						[
+							"dot_duration_pct",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Your DoTs last {0} longer.",
+					"icon": "talent:virus"
+				},
+				{
+					"id": "p_virulence",
+					"name": "Virulence",
+					"tier": 2,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "p_empowered_blight",
+					"effects": [
+						[
+							"A:Wasting:ramp_rate_pct",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Wasting:ramp_cap",
+							0.25,
+							"x"
+						]
+					],
+					"description": "Wasting ramps {0} faster and to a {1} higher cap.",
+					"icon": "ability:Wasting"
+				},
+				{
+					"id": "p_infected_pulse",
+					"name": "Infected Pulse",
+					"tier": 2,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Pulse:amount",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Pulse deals {0} more damage.",
+					"icon": "ability:Pulse"
+				},
+				{
+					"id": "p_necrosis",
+					"name": "Necrosis",
+					"tier": 3,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "p_plague_carrier",
+					"effects": [
+						[
+							"dot_execute",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Your DoTs deal {0} more damage to targets below 30% health.",
+					"icon": "talent:virus"
+				},
+				{
+					"id": "p_deep_parasite",
+					"name": "Deep Parasite",
+					"tier": 3,
+					"col": 1,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Parasite:drain_fraction",
+							0.1,
+							"pct"
+						]
+					],
+					"description": "Parasite heals you for a further {0} of its damage.",
+					"icon": "ability:Parasite"
+				},
+				{
+					"id": "p_creeping_death",
+					"name": "Creeping Death",
+					"tier": 3,
+					"col": 2,
+					"max_rank": 3,
+					"prereq": "p_virulent_strain",
+					"effects": [
+						[
+							"dot_tick_rate",
+							0.06,
+							"pct"
+						]
+					],
+					"description": "Your DoTs tick {0} faster.",
+					"icon": "talent:clock"
+				},
+				{
+					"id": "p_lingering_rot",
+					"name": "Lingering Rot",
+					"tier": 4,
+					"col": 0,
+					"max_rank": 2,
+					"prereq": "p_necrosis",
+					"effects": [
+						[
+							"A:Wasting:duration",
+							2.0,
+							"s"
+						],
+						[
+							"A:Parasite:duration",
+							2.0,
+							"s"
+						]
+					],
+					"description": "Wasting and Parasite last {0} longer.",
+					"icon": "ability:Wasting"
+				},
+				{
+					"id": "p_contagious",
+					"name": "Contagious",
+					"tier": 4,
+					"col": 1,
+					"max_rank": 1,
+					"effects": [
+						[
+							"contagious",
+							1.0,
+							"flag"
+						]
+					],
+					"description": "When an infected enemy dies, every DoT of yours on it jumps to the nearest enemy.",
+					"icon": "talent:spread"
+				},
+				{
+					"id": "p_volatile_outbreak",
+					"name": "Volatile Outbreak",
+					"tier": 4,
+					"col": 3,
+					"max_rank": 2,
+					"effects": [
+						[
+							"A:Outbreak:amount",
+							0.15,
+							"pct"
+						],
+						[
+							"A:Outbreak:detonate_radius",
+							2.0,
+							"m"
+						]
+					],
+					"description": "Outbreak's bursts deal {0} more damage and it spreads {1} further.",
+					"icon": "ability:Outbreak"
+				},
+				{
+					"id": "p_plague_mastery",
+					"name": "Plague Mastery",
+					"tier": 5,
+					"col": 1,
+					"max_rank": 3,
+					"prereq": "p_contagious",
+					"effects": [
+						[
+							"plague_mastery",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Your DoTs deal {0} more damage for each different DoT of yours on the target.",
+					"icon": "talent:spread"
+				},
+				{
+					"id": "p_soul_harvest",
+					"name": "Soul Harvest",
+					"tier": 5,
+					"col": 2,
+					"max_rank": 2,
+					"effects": [
+						[
+							"soul_harvest",
+							8.0,
+							"n"
+						]
+					],
+					"description": "Outbreak heals you for {0} for every DoT it detonates.",
+					"icon": "ability:Outbreak"
+				},
+				{
+					"id": "p_wither",
+					"name": "Wither",
+					"tier": 6,
+					"col": 0,
+					"max_rank": 3,
+					"prereq": "p_lingering_rot",
+					"effects": [
+						[
+							"dot_pct",
+							0.03,
+							"pct"
+						]
+					],
+					"description": "Your DoTs deal a further {0} more damage.",
+					"icon": "talent:virus"
+				},
+				{
+					"id": "p_rapid_mutation",
+					"name": "Rapid Mutation",
+					"tier": 6,
+					"col": 2,
+					"max_rank": 2,
+					"prereq": "p_soul_harvest",
+					"effects": [
+						[
+							"A:Outbreak:cooldown",
+							-3.0,
+							"s"
+						],
+						[
+							"A:Blight:cost_pct",
+							-0.15,
+							"pct"
+						]
+					],
+					"description": "Outbreak's cooldown is {0} shorter and Blight costs {1} Energy.",
+					"icon": "talent:clock"
+				},
+				{
+					"id": "p_epidemic",
+					"name": "Epidemic",
+					"tier": 7,
+					"col": 1,
+					"max_rank": 1,
+					"prereq": "p_plague_mastery",
+					"effects": [
+						[
+							"epidemic",
+							1.0,
+							"flag"
+						]
+					],
+					"description": "When an infected enemy dies, your DoTs on it spread to every enemy within 10 m.",
+					"icon": "talent:spread"
+				},
+				{
+					"id": "p_pandemic",
+					"name": "Pandemic",
+					"tier": 8,
+					"col": 1,
+					"max_rank": 1,
+					"prereq": "p_epidemic",
+					"ability": "Pandemic",
+					"effects": [],
+					"description": "Learn Pandemic: blanket every enemy within 15 m with all of your DoTs; for 15 seconds a death spreads the plague to everything near it.",
+					"icon": "ability:Pandemic"
+				}
+			]
+		}
+	}
+}

@@ -33,6 +33,10 @@ var haste_rating := 0.0
 var crit_rating := 0.0
 var recovery_rating := 0.0
 var armor := 0.0
+## Attribute points from talents (stat_<attr> effects), per attribute.
+var talent_bonus: Dictionary = {}
+## A Talents to use instead of the QuestLog's (the talent window's preview).
+var talent_override: Talents
 ## Equipped Relics' effects: id -> its data/gear_catalog.json relic_effects entry (each counts once).
 var relic_effects: Dictionary = {}
 ## The class resource's max (Focus / Rage / Energy).
@@ -138,16 +142,18 @@ func recompute(total_xp: float, gear: Equipment = null) -> bool:
 	var base: Dictionary = class_data.get("stat_base", {})
 	var growth: Dictionary = class_data.get("stat_growth", {})
 	var n := level - 1
+	var tal := talents()
 	for s in STATS:
 		gear_bonus[s] = gear.get_bonus(s) if gear else 0.0
-		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s])
-	max_health = float(class_data.get("base_health", 100.0)) + vitality * 5.0
+		talent_bonus[s] = tal.value("stat_" + s) if tal else 0.0
+		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s] + talent_bonus[s])
+	max_health = (float(class_data.get("base_health", 100.0)) + vitality * 5.0) * (1.0 + (tal.value("max_health_pct") if tal else 0.0))
 	healing_power = gear.get_bonus("healing_power") if gear else 0.0
 	potency = gear.get_bonus("potency") if gear else 0.0
 	haste_rating = gear.get_bonus("haste") if gear else 0.0
 	crit_rating = gear.get_bonus("crit") if gear else 0.0
 	recovery_rating = gear.get_bonus("recovery") if gear else 0.0
-	armor = gear.get_bonus("armor") if gear else 0.0
+	armor = (gear.get_bonus("armor") if gear else 0.0) * (1.0 + (tal.value("armor_pct") if tal else 0.0))
 	relic_effects.clear()
 	if gear:
 		for it: Item in gear.slots.values():
@@ -203,6 +209,28 @@ func resource_name() -> String:
 func resource_color() -> Color:
 	var c: Array = resource_data().get("color", [0.9, 0.8, 0.3])
 	return Color(c[0], c[1], c[2])
+
+
+## The class's talents (QuestLog's, unless `talent_override` is set: a preview), or null if the class has no trees.
+func talents() -> Talents:
+	if talent_override:
+		return talent_override
+	if Talents.trees_for(class_id).is_empty():
+		return null
+	return QuestLog.instance().talents_for(class_id)
+
+
+## Every spec ability of the class (data/classes.json spec_abilities), learned or not, in data order.
+func spec_abilities() -> Array[Ability]:
+	var out: Array[Ability] = []
+	for d: Dictionary in class_data.get("spec_abilities", []):
+		out.append(Ability.from_dict(d))
+	return out
+
+
+## The class's spec ids (its two talent trees), data order.
+func specs() -> Array:
+	return class_data.get("specs", {}).keys()
 
 
 ## The class's abilities, built from the data (in data order).

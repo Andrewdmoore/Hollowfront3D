@@ -45,6 +45,9 @@ func equip_from(bags: Inventory, index: int) -> bool:
 	var item := bags.get_item(index)
 	if not is_equippable(item):
 		return false
+	if item.rarity == Item.Rarity.RELIC and PlayerStats.level_for_xp(QuestLog.instance().xp) < PlayerStats.max_level():
+		QuestLog.instance().notify.emit("Relics require level %d." % PlayerStats.max_level(), "system")
+		return false
 	var previous: Item = slots[item.slot_type]
 	slots[item.slot_type] = item
 	bags.slots[index] = previous

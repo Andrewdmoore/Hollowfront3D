@@ -54,19 +54,17 @@
 	"NPC_Kael": {
 		"type": "trainer",
 		"portrait": "",
-		"placeholder": true,
 		"lines": [
 			"Soldiers train with me. Steady hands, steady nerves.",
-			"(Training isn't open in the 3D build yet.)"
+			"Vanguard or Starblade, the wall or the blade. Put your first point in a path and I'll teach you the rest of it."
 		]
 	},
 	"NPC_Iri": {
 		"type": "trainer",
 		"portrait": "res://assets/portraits/Iri.png",
-		"placeholder": true,
 		"lines": [
 			"Corpsmen train with me. Keep people breathing and the rest can be taught.",
-			"(Training isn't open in the 3D build yet.)"
+			"Biosmith keeps them alive. Plaguebringer makes sure the other side doesn't stay that way. Choose, and I'll train you."
 		],
 		"optional": [
 			{
@@ -82,10 +80,9 @@
 	"NPC_Cyrus": {
 		"type": "trainer",
 		"portrait": "",
-		"placeholder": true,
 		"lines": [
 			"Operators train with me. Pick your shot, then take it.",
-			"(Training isn't open in the 3D build yet.)"
+			"Marksman ends fights from range. Suppressor decides who gets to move at all. Commit to a path and I'll teach it."
 		]
 	},
 	"NPC_Bartender": {

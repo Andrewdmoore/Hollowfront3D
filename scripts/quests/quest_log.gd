@@ -22,6 +22,8 @@ signal progress_reset
 signal notify(text: String, kind: String)
 ## A named location was discovered for the first time (Secrets.discover): the zone map reveals it.
 signal discovered(key: String)
+## Talent points were committed or reset, or a spec ability was trained (AbilitySystem reloads what it knows).
+signal talents_changed
 
 const STATE_NOT_STARTED := 0
 const STATE_ACTIVE := 1
@@ -32,7 +34,7 @@ const STATE_TURNED_IN := 3
 ## (migrate_item_rarities()).
 ## 4: the XP table became Classic WoW's (data/classes.json xp_table): a save keeps its level and its progress into it,
 ## re-expressed in the new table (migrate_xp()).
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -56,6 +58,10 @@ var bar_layouts: Dictionary = {}
 var player_class := ""
 ## free-form persistent flags (e.g. "met:NPC_Pip")
 var flags: Dictionary = {}
+## class id -> its Talents (talents_for(); saved as node id -> rank)
+var talents: Dictionary = {}
+## class id -> spec ability names bought from a class trainer
+var trained: Dictionary = {}
 var _save_queued := false
 
 
@@ -337,7 +343,8 @@ func record_talk(npc_name: String) -> Array[String]:
 
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
-		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate()}
+		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate(),
+		"talents": _talents_dict(), "trained": trained.duplicate(true)}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -366,6 +373,13 @@ func apply_save_dict(data: Dictionary) -> void:
 	xp = float(data.get("xp", 0.0))
 	if int(data.get("version", 1)) < 4:
 		xp = migrate_xp(xp)
+	if int(data.get("version", 1)) < 5:
+		xp = migrate_level_cap(xp)
+	talents.clear()
+	var td: Dictionary = data.get("talents", {})
+	for c in td:
+		talents_for(String(c)).from_dict(td[c])
+	trained = data.get("trained", {}).duplicate(true)
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
 	stats_changed.emit()
@@ -402,6 +416,8 @@ func use_save(path: String) -> void:
 	bar_layouts.clear()
 	player_class = ""
 	flags.clear()
+	talents.clear()
+	trained.clear()
 	xp = 0.0
 	credits = 0
 	load_game()
@@ -421,8 +437,11 @@ func reset() -> void:
 	bar_layouts.clear()
 	player_class = ""
 	flags.clear()
+	talents.clear()
+	trained.clear()
 	xp = 0.0
 	credits = 0
+	talents_changed.emit()
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	stats_changed.emit()
@@ -532,6 +551,78 @@ static func migrate_bar(names: Array) -> Array:
 	out.remove_at(gap)
 	out.insert(0, "Attack")
 	return out
+
+
+## Saves from before the level-40 cap (version < 5): XP past level 40 is dropped, so the character is level 40 with
+## an empty bar, not stuck partway to a level that no longer exists.
+static func migrate_level_cap(old_xp: float) -> float:
+	return minf(old_xp, PlayerStats.xp_for_level(PlayerStats.max_level()))
+
+
+# ------------------------------------------------------------------ talents and trained spec abilities
+
+func talents_for(class_id: String) -> Talents:
+	if not talents.has(class_id):
+		talents[class_id] = Talents.new(class_id)
+	return talents[class_id]
+
+
+func _talents_dict() -> Dictionary:
+	var out := {}
+	for c in talents:
+		if not (talents[c] as Talents).ranks.is_empty():
+			out[c] = (talents[c] as Talents).to_dict()
+	return out
+
+
+## Commits a previewed talent state (the talent window's Confirm). False if it isn't valid or spends points the
+## character doesn't have.
+func commit_talents(class_id: String, preview: Talents, level: int) -> bool:
+	if not preview.is_valid() or preview.spent() > Talents.points_for_level(level):
+		return false
+	var t := talents_for(class_id)
+	for id in t.ranks:
+		if preview.rank(id) < t.rank(id):
+			return false                  # (points only come back with a respec)
+	t.ranks = preview.ranks.duplicate()
+	t._dirty = true
+	talents_changed.emit()
+	stats_changed.emit()
+	_queue_save()
+	return true
+
+
+## Resets the class's talents at its trainer for Talents.respec_cost(level) Credits. False if it can't be paid.
+func respec(class_id: String, level: int) -> bool:
+	var cost := Talents.respec_cost(level)
+	if talents_for(class_id).spent() == 0 or credits < cost:
+		return false
+	credits -= cost
+	talents_for(class_id).reset()
+	talents_changed.emit()
+	stats_changed.emit()
+	notify.emit("Your talents are reset (%d Credits)." % cost, "system")
+	_queue_save()
+	return true
+
+
+func has_trained(class_id: String, ability_name: String) -> bool:
+	return Array(trained.get(class_id, [])).has(ability_name)
+
+
+## Buys a spec ability from a trainer. The caller checks level, spec and price (TrainerWindow.train_problem()).
+func train(class_id: String, ability_name: String, cost: int) -> bool:
+	if credits < cost or has_trained(class_id, ability_name):
+		return false
+	credits -= cost
+	var list: Array = trained.get(class_id, [])
+	list.append(ability_name)
+	trained[class_id] = list
+	talents_changed.emit()
+	stats_changed.emit()
+	notify.emit("You learn %s." % ability_name, "system")
+	_queue_save()
+	return true
 
 
 func bar_layout_for(class_id: String) -> Array:

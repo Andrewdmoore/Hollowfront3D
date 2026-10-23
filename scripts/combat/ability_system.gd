@@ -2,22 +2,31 @@ class_name AbilitySystem
 extends Node
 ## Abilities + auto-attack for one caster (ported from the 2D ability_system.gd; in 2D an autoload for the local
 ## player, here a child of the caster):
-##  - the class's abilities (PlayerStats.class_abilities()), level-gated by unlock_level; 9 bar slots (keys 1-9)
-##    holding any unlocked ability, arranged by dragging from the spellbook; the layout is saved per class
-##    (QuestLog.bar_layout_for())
+##  - the class's abilities (PlayerStats.class_abilities()), level-gated by unlock_level, plus the spec abilities it
+##    has learned (refresh_known(): an invested spec's baseline, ability talents, trainer abilities of invested specs);
+##    9 bar slots (keys 1-9) holding any unlocked ability, arranged by dragging from the spellbook; the layout is saved
+##    per class (QuestLog.bar_layout_for())
+##  - talents (Talents, data/talents.json): effective() is an ability with its talent enhancements applied (A:<name>:
+##    <field> effects, global cost / DoT / control effects); damage, healing, crit, damage reduction, threat, attack
+##    speed and the special talents (bleeds, marks, Exposed Weakness, Momentum, Rush Synergy, Plasma Cascade, Second
+##    Wind, Bloodlust, Contagious / Epidemic, Soul Harvest, Symbiotic Link, Inspiration...) are read from mods()
 ##  - cooldowns (per ability, so moving it on the bar doesn't reset them; `cooldowns` mirrors them per slot), a 1 s
 ##    global cooldown (GCD) after every ability, costs in the class resource
 ##  - cast times: a cast bar runs first; taking damage, moving or pressing another ability key interrupts it (no
 ##    effect, cost or cooldown, but the GCD stays spent, as 2D); the target is re-checked when it lands
 ##  - damage with stat scaling (+1% per point of the ability's scaling stat), crits (Reflex / 500 + buffs, x1.8),
-##    execute / hard-CC bonuses, bonus threat, and slow / root / freeze riders on the target (EnemyDrone)
-##  - the DoT engine: ticking damage-over-time effects (refresh on recast, "ramp" and "drain" subtypes, spread to a
-##    nearby enemy when the target dies)
-##  - area damage (around the caster or the target, every enemy in aoe_radius, each with its own crit roll)
-##  - heals, the heal-over-time engine (HoTs tick on their target) and absorb shields (AbsorbShield on the target),
-##    on "ally" targets: the selected friendly target if it has health (NPCs, future party members), else the caster;
-##    healing makes every enemy fighting the healed target hate the healer for half the amount healed (2D heal threat)
-##  - buffs (crit chance, move speed, damage reduction) with timers, on the caster or an ally with its own
+##    execute / hard-CC bonuses, bonus threat, slow / root / freeze riders on the target (EnemyDrone), dashes
+##    (dash_to_target), pulls (pull_to_caster), taunts (taunt_radius), piercing shots (pierce) and marks
+##  - the DoT engine: ticking damage-over-time effects (refresh on recast, stacks up to max_stacks, "ramp" and "drain"
+##    subtypes, spread to a nearby enemy when the target dies -- to every enemy near it with Epidemic / Pandemic),
+##    Outbreak (dot_detonate: a burst per DoT on the target, then they spread) and Pandemic (dot_pandemic)
+##  - area damage (around the caster or the target, every enemy in aoe_radius, each with its own crit roll), traps
+##    (Web Mine: armed after arm_delay, springs when an enemy comes within aoe_radius)
+##  - heals, the heal-over-time engine (HoTs tick on their target), absorb shields (AbsorbShield on the target) and
+##    chain_heal (Salvation: you and every ally within aoe_radius), on "ally" targets: the selected friendly target if
+##    it has health (NPCs, future party members), else the caster; healing makes every enemy fighting the healed target
+##    hate the healer for half the amount healed (2D heal threat)
+##  - buffs (crit chance, move speed, damage reduction, attack speed) with timers, on the caster or an ally with its own
 ##    AbilitySystem, and Holo-Decoy-style aggro drops
 ##  - WoW-style auto-attack with the equipped weapon (QuestLog.gear primary_weapon): its damage range every
 ##    weapon_speed seconds, scaled by the class's auto_attack_scaling (main attribute). The general "Attack" ability
@@ -32,13 +41,12 @@ extends Node
 ##    shields), overclock (cast-bar abilities refund part of their cost)
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
 ## on_shot(target, is_ability, color, animation, effect_source), on_support(target, color, animation, effect_source)
-## (effect_source: the ability's weapon_muzzle / cast_hand / self), get_rid(). Implemented
-## ability types: damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff, escape; the spec-route
-## types (chain_heal, dot_detonate, dot_pandemic, trap) warn "not implemented yet" until talents are ported.
+## (effect_source: the ability's weapon_muzzle / cast_hand / self), get_rid(); optionally health / max_health /
+## heal() / shield (the talents' health-based effects).
 
 signal combat_warning(text: String)
 signal cooldowns_changed
-## The bar's abilities changed (drag from the spellbook, swap, clear, class load).
+## The bar's abilities changed (drag from the spellbook, swap, clear, class load, talents / training).
 signal bar_changed
 signal cast_started(ability: Ability)
 signal cast_finished(ability: Ability)
@@ -49,9 +57,9 @@ signal buffs_changed
 const SLOT_COUNT := 9
 const DEFAULT_SPREAD := 0.15
 ## Ability types whose amounts Healing Power adds to.
-const HEAL_TYPES: Array[String] = ["heal", "heal_over_time", "absorb_shield"]
+const HEAL_TYPES: Array[String] = ["heal", "heal_over_time", "absorb_shield", "chain_heal"]
 ## Ability types that deal damage (Potency adds to the tech ones: Ability.is_tech()).
-const DAMAGE_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time"]
+const DAMAGE_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time", "dot_detonate", "trap"]
 const GCD_DURATION := 1.0
 const CRIT_MULTIPLIER := 1.8
 const WORLD_LAYER := 1
@@ -60,10 +68,31 @@ const DECOY_IGNORE := 4.0
 ## Healing makes enemies fighting the healed target add this fraction of the amount healed as threat on the healer.
 const HEAL_THREAT_RATIO := 0.5
 const IMPLEMENTED_TYPES: Array[String] = ["damage", "aoe_damage", "damage_over_time", "heal", "heal_over_time",
-	"absorb_shield", "buff", "escape", "auto_attack"]
+	"absorb_shield", "buff", "escape", "auto_attack", "trap", "chain_heal", "dot_detonate", "dot_pandemic"]
+## Pierce: enemies within this distance of the shot's line are hit.
+const PIERCE_WIDTH := 1.5
+## Marks (Marked Prey, Perfect Shot): most stacks, seconds they last.
+const MARK_MAX := 5
+const MARK_TIME := 8.0
+const VULN_TIME := 6.0
+## Momentum counts while the caster moves faster than this (m/s).
+const MOVING_SPEED := 1.0
+## Deadeye: targets farther than this (m).
+const FAR_RANGE := 20.0
+## Contagious spreads to the nearest enemy within this (m); Epidemic / Pandemic to every enemy within EPIDEMIC_RADIUS.
+const CONTAGION_RADIUS := 16.0
+const EPIDEMIC_RADIUS := 10.0
+## Bloodlust: seconds a stack lasts, most stacks.
+const BLOODLUST_TIME := 10.0
+const BLOODLUST_MAX := 3
+const SECOND_WIND_EVERY := 2.0
+const SECOND_WIND_BELOW := 0.35
+const DECOY_SLOW_RADIUS := 8.0
+## Plasma Cascade's extra targets take this share of the hit.
+const PLASMA_CASCADE_SHARE := 0.5
 
 var caster  # the caster node (dynamic: stats, resource, muzzle_position(), on_shot())
-## Every ability the class has (unlocked or not), data order.
+## Every ability the caster can use or train towards now: the class's (unlocked or not) and its learned spec abilities.
 var known: Array[Ability] = []
 var slots: Array = []
 ## Seconds left per bar slot (mirrors the ability's cooldown; read-only, use set_cooldown()).
@@ -77,7 +106,7 @@ var active_slot_buffs: Dictionary = {}
 ## Active self buffs: {ability, remaining}.
 var buffs: Array = []
 
-## Active damage-over-time effects: {target, ability, tick_interval, tick_timer, remaining, ramp_multiplier}.
+## Active damage-over-time effects: {target, ability, tick_interval, tick_timer, remaining, ramp_multiplier, stacks}.
 var _dots: Array = []
 ## Active heal-over-time effects: {target, ability, tick_timer, remaining}.
 var _hots: Array = []
@@ -87,6 +116,24 @@ var _auto_attack_timer := 0.0
 ## Echo Strike extra hits so far (tests).
 var echo_strikes := 0
 var _out_of_range_notified := false
+## talents: effective() copies by ability name, and the ranks they were made for
+var _effective: Dictionary = {}
+var _effective_key := ""
+## target instance id -> {"stacks", "time"} (marks), {"amount", "time"} (Exposed Weakness, shatter)
+var _marks: Dictionary = {}
+var _vuln: Dictionary = {}
+var _shatter: Dictionary = {}
+## Bloodlust stacks: seconds left each
+var _kill_haste: Array = []
+var _rush_charged := false
+var _second_wind_t := 0.0
+## Pandemic's window: any infected enemy dying spreads its DoTs to everything near it
+var epidemic_left := 0.0
+## Inspiration: seconds of its damage reduction left on the caster
+var _inspired := 0.0
+## Armed / arming traps: {node, ability, arm, remaining, pos}
+var _traps: Array = []
+var _bleed: Ability
 
 
 func _ready() -> void:
@@ -96,11 +143,12 @@ func _ready() -> void:
 	cooldowns.fill(0.0)
 	if caster == null:
 		caster = get_parent()
+	QuestLog.instance().talents_changed.connect(_on_talents_changed)
 
 
 ## Loads the caster's class abilities: the bar starts with the level-1 abilities (as 2D), then the saved layout.
 func load_class(stats: PlayerStats) -> void:
-	known = stats.class_abilities()
+	known = _known_for(stats)
 	var starting := known.filter(func(a: Ability) -> bool: return a.unlock_level <= 1)
 	for i in SLOT_COUNT:
 		slots[i] = starting[i] if i < starting.size() else null
@@ -109,6 +157,12 @@ func load_class(stats: PlayerStats) -> void:
 	buffs.clear()
 	_dots.clear()
 	_hots.clear()
+	_clear_traps()
+	_marks.clear()
+	_vuln.clear()
+	_shatter.clear()
+	_kill_haste.clear()
+	_effective.clear()
 	active_cast = {}
 	gcd_remaining = 0.0
 	auto_attack_enabled = false
@@ -123,6 +177,40 @@ func load_class(stats: PlayerStats) -> void:
 	cooldowns_changed.emit()
 
 
+## The class's abilities and the spec abilities it has learned: an invested spec's baseline and ability talents
+## (Talents.granted_abilities()) and trainer abilities of a spec with a point in it.
+func _known_for(stats: PlayerStats) -> Array[Ability]:
+	var out := stats.class_abilities()
+	var t: Talents = stats.talents() if stats.has_method("talents") else null
+	if t == null:
+		return out
+	var granted := t.granted_abilities()
+	for a: Ability in stats.spec_abilities():
+		if granted.has(a.ability_name) or (t.invested(a.spec_id) and QuestLog.instance().has_trained(stats.class_id, a.ability_name)):
+			out.append(a)
+	return out
+
+
+## Talents committed / reset or a spec ability trained: re-read what the caster knows (the bar keeps what it still
+## knows, by name).
+func refresh_known() -> void:
+	if caster == null or caster.get("stats") == null:
+		return
+	known = _known_for(caster.stats)
+	_effective.clear()
+	for i in SLOT_COUNT:
+		if slots[i] != null:
+			slots[i] = find_ability((slots[i] as Ability).ability_name)
+	for i in SLOT_COUNT:
+		cooldowns[i] = cooldown_left(slots[i])
+	bar_changed.emit()
+	cooldowns_changed.emit()
+
+
+func _on_talents_changed() -> void:
+	refresh_known()
+
+
 func find_ability(ability_name: String) -> Ability:
 	for a in known:
 		if a.ability_name == ability_name:
@@ -132,15 +220,19 @@ func find_ability(ability_name: String) -> Ability:
 
 ## Abilities the caster's level has unlocked that aren't on the bar yet.
 func newly_unlocked(old_level: int, new_level: int) -> Array[Ability]:
-	return known.filter(func(a: Ability) -> bool: return a.unlock_level > old_level and a.unlock_level <= new_level)
+	return known.filter(func(a: Ability) -> bool: return a.unlock_level > old_level and a.unlock_level <= new_level and a.spec_id == "")
 
 
-## Drops `ability` into bar slot `index` (from the spellbook). Refused while it's level-locked.
+## Drops `ability` into bar slot `index` (from the spellbook). Refused while it's level-locked or not learned.
 func set_slot(index: int, ability: Ability) -> bool:
 	if ability and not ability.is_unlocked(_level()):
 		combat_warning.emit("Requires level %d" % ability.unlock_level)
 		return false
-	slots[index] = ability
+	var learned := find_ability(ability.ability_name) if ability else null
+	if ability and ability.spec_id != "" and learned == null:
+		combat_warning.emit("You haven't learned %s" % ability.ability_name)
+		return false
+	slots[index] = learned if learned else ability
 	active_slot_buffs.erase(index)
 	_bar_edited()
 	return true
@@ -179,10 +271,105 @@ func _process(delta: float) -> void:
 			expired = true
 	if expired:
 		buffs_changed.emit()
+	_tick_timers(delta)
 	_process_auto_attack(delta)
 	_process_dots(delta)
 	_process_hots(delta)
+	_process_traps(delta)
 	_process_cast(delta)
+
+
+## Marks, vulnerabilities, Bloodlust stacks, Inspiration, Pandemic's window, Second Wind.
+func _tick_timers(delta: float) -> void:
+	for d in [_marks, _vuln, _shatter]:
+		for k in d.keys():
+			d[k].time -= delta
+			if d[k].time <= 0.0:
+				d.erase(k)
+	for i in range(_kill_haste.size() - 1, -1, -1):
+		_kill_haste[i] -= delta
+		if _kill_haste[i] <= 0.0:
+			_kill_haste.remove_at(i)
+	_inspired = maxf(_inspired - delta, 0.0)
+	epidemic_left = maxf(epidemic_left - delta, 0.0)
+	var sw := tv("second_wind")
+	if sw > 0.0 and caster and "health" in caster and "max_health" in caster and caster.health > 0.0 \
+			and caster.health < caster.max_health * SECOND_WIND_BELOW:
+		_second_wind_t += delta
+		if _second_wind_t >= SECOND_WIND_EVERY:
+			_second_wind_t = 0.0
+			caster.heal(caster.max_health * sw)
+	else:
+		_second_wind_t = 0.0
+
+
+# ------------------------------------------------------------------ talents
+
+## The caster's talents (null for a class without trees or a caster without PlayerStats).
+func talents() -> Talents:
+	if caster == null or caster.get("stats") == null or not caster.stats.has_method("talents"):
+		return null
+	return caster.stats.talents()
+
+
+## A talent effect's total ("tv": talent value).
+func tv(key: String) -> float:
+	var t := talents()
+	return t.value(key) if t else 0.0
+
+
+## `ability` with its talent enhancements: A:<name>:<field> effects (amount scales by the value -- +0.08 = 8% more,
+## its explicit min / max too --, <field>_pct scales the field, anything else adds to it; pierce switches on, max_stacks
+## adds stacks), then the global ones (cost_pct; dot_duration_pct and dot_tick_rate on DoTs; slow_add,
+## control_duration_pct and hard_duration_pct on slows / roots / freezes). Cached until the talents change.
+func effective(ability: Ability) -> Ability:
+	var t := talents()
+	if t == null or ability == null or ability.type == "auto_attack":
+		return ability
+	var key := str(t.ranks)
+	if key != _effective_key:
+		_effective.clear()
+		_effective_key = key
+	if _effective.has(ability.ability_name):
+		return _effective[ability.ability_name]
+	var e := ability.duplicate() as Ability
+	var prefix := "A:%s:" % ability.ability_name
+	var m := t.mods()
+	for k: String in m:
+		if not k.begins_with(prefix):
+			continue
+		var field := k.substr(prefix.length())
+		var v := float(m[k])
+		if field == "amount":
+			e.amount *= 1.0 + v
+			if e.amount_min >= 0.0:
+				e.amount_min *= 1.0 + v
+			if e.amount_max >= 0.0:
+				e.amount_max *= 1.0 + v
+		elif field == "pierce":
+			e.pierce = v > 0.0
+		elif field == "max_stacks":
+			e.max_stacks += int(v)
+		elif field.ends_with("_pct"):
+			var base := field.trim_suffix("_pct")
+			e.set(base, float(e.get(base)) * (1.0 + v))
+		else:
+			e.set(field, float(e.get(field)) + v)
+	e.cost = maxf(e.cost * (1.0 + t.value("cost_pct")), 0.0)
+	if e.type == "damage_over_time":
+		e.duration *= 1.0 + t.value("dot_duration_pct")
+		e.tick_interval /= 1.0 + t.value("dot_tick_rate")
+	var control := t.value("control_duration_pct")
+	if e.slow_amount > 0.0:
+		e.slow_amount = minf(e.slow_amount + t.value("slow_add"), 0.95)
+		e.slow_duration *= 1.0 + control
+	e.root_duration *= 1.0 + control + t.value("hard_duration_pct")
+	e.freeze_duration *= 1.0 + control + t.value("hard_duration_pct")
+	e.cooldown = maxf(e.cooldown, 0.0)
+	e.cast_time = maxf(e.cast_time, 0.0)
+	e.speed_multiplier = minf(e.speed_multiplier, 2.0)
+	_effective[ability.ability_name] = e
+	return e
 
 
 # ------------------------------------------------------------------ queries
@@ -191,9 +378,9 @@ func is_casting() -> bool:
 	return not active_cast.is_empty()
 
 
-## Crit chance now: Reflex / 500 plus active buffs (Target Acquired).
+## Crit chance now: Reflex / 500 plus active buffs (Target Acquired) and talents.
 func crit_chance() -> float:
-	var c: float = caster.stats.crit_chance()
+	var c: float = caster.stats.crit_chance() + tv("crit")
 	for b in buffs:
 		c += (b.ability as Ability).crit_bonus
 	return c
@@ -207,12 +394,23 @@ func speed_multiplier() -> float:
 	return m
 
 
-## Incoming damage reduction from active buffs (the strongest), capped at 90% as 2D.
+## Incoming damage reduction: the strongest active buff, then the talents' (always-on, below 30% health, while a
+## shield of yours holds, Inspiration) multiply on top, and a stance's extra damage taken (negative reduction); capped
+## at 90% as 2D.
 func damage_reduction() -> float:
 	var dr := 0.0
 	for b in buffs:
 		dr = maxf(dr, (b.ability as Ability).damage_reduction)
-	return minf(dr, 0.9)
+	var keep := 1.0 - dr
+	keep *= 1.0 - tv("dr")
+	if caster and "health" in caster and "max_health" in caster and caster.health < caster.max_health * 0.3:
+		keep *= 1.0 - tv("low_hp_dr")
+	if caster and caster.get("shield") != null and caster.shield.has_method("is_active") and caster.shield.is_active():
+		keep *= 1.0 - tv("shield_dr")
+	if _inspired > 0.0:
+		keep *= 1.0 - tv("heal_dr")
+	keep *= 1.0 + tv("damage_taken_pct")          # (Starblade's Edge Stance: more damage taken; can go below 0)
+	return minf(1.0 - keep, 0.9)
 
 
 ## Seconds of cooldown `ability` has left.
@@ -247,6 +445,16 @@ func add_buff(ability: Ability) -> void:
 ## The DoTs ticking on `target`.
 func get_dots_on_target(target: Node) -> Array:
 	return _dots.filter(func(d: Dictionary) -> bool: return is_instance_valid(d.target) and d.target == target)
+
+
+## Marks of yours on `target` (Marked Prey, Perfect Shot).
+func marks_on(target: Node) -> int:
+	return int(_marks.get(target.get_instance_id(), {}).get("stacks", 0)) if target else 0
+
+
+## Traps placed and not yet sprung (tests).
+func traps() -> Array:
+	return _traps
 
 
 ## The equipped weapon (QuestLog.gear primary_weapon), or null.
@@ -298,7 +506,6 @@ func is_melee() -> bool:
 
 ## Swing timer for the HUD: {"elapsed", "duration", "paused"} (duration 0 without a weapon).
 func swing_timer() -> Dictionary:
-	var w := weapon()
 	var dur := attack_interval()
 	return {"elapsed": minf(_auto_attack_timer, dur), "duration": dur, "paused": is_casting() and not is_melee()}
 
@@ -353,11 +560,13 @@ func _process_auto_attack(delta: float) -> void:
 	var dr := w.damage_range()
 	var rolled := randf_range(dr.x, dr.y)
 	var amount: float = rolled * (1.0 + caster.stats.stat(String(caster.stats.class_data.get("auto_attack_scaling", "power"))) / 100.0)
-	var is_crit := randf() < crit_chance()
+	amount *= _damage_mult(null, target)
+	var is_crit := randf() < _crit_vs(target)
 	if is_crit:
-		amount *= CRIT_MULTIPLIER
+		amount *= crit_multiplier()
 	caster.on_shot(target, false, Color(), "")
 	_damage(target, roundf(amount), is_crit)
+	_after_hit(null, target, is_crit)
 	var echo := _relic("echo")
 	if not echo.is_empty() and randf() < float(echo.get("chance", 0.2)) and Targeting.is_hostile(target) \
 			and not (target.has_method("is_dead") and target.is_dead()):
@@ -366,15 +575,21 @@ func _process_auto_attack(delta: float) -> void:
 		_damage(target, roundf(amount), is_crit)
 
 
-## Seconds between auto-attacks: the weapon's speed, shortened by Haste.
+## Seconds between auto-attacks: the weapon's speed, shortened by Haste, the talents' attack speed, Bloodlust stacks
+## and attack-speed buffs (Ascendant Blade).
 func attack_interval() -> float:
 	var w := weapon()
-	return w.weapon_speed / _haste() if w and w.weapon_speed > 0.0 else 0.0
+	if w == null or w.weapon_speed <= 0.0:
+		return 0.0
+	var speed := 1.0 + tv("attack_speed") + tv("kill_haste") * _kill_haste.size()
+	for b in buffs:
+		speed += (b.ability as Ability).attack_speed_bonus
+	return w.weapon_speed / _haste() / speed
 
 
 ## A cast bar's length: the ability's cast time, shortened by Haste.
 func cast_duration(ability: Ability) -> float:
-	return ability.cast_time / _haste()
+	return effective(ability).cast_time / _haste()
 
 
 ## The global cooldown: GCD_DURATION shortened by Haste, never below secondary_stats.gcd_floor.
@@ -401,6 +616,7 @@ func try_use_ability(index: int) -> bool:
 	var ability: Ability = slots[index]
 	if ability.type == "auto_attack":           # Attack: a toggle, off the GCD, doesn't cancel a cast (WoW)
 		return toggle_auto_attack()
+	ability = effective(ability)
 	if is_casting():
 		interrupt_cast("Cancelled")       # another ability key cancels the cast in progress (2D)
 		return false
@@ -423,6 +639,8 @@ func try_use_ability(index: int) -> bool:
 	if _needs_enemy(ability):
 		target = Targeting.instance().current_target
 		var problem := _target_problem(ability, target)
+		if problem == "" and ability.type == "dot_detonate" and get_dots_on_target(target).is_empty():
+			problem = "No DoTs of yours to detonate"
 		if problem != "":
 			combat_warning.emit(problem)
 			return false
@@ -460,7 +678,7 @@ func _process_cast(delta: float) -> void:
 	if _needs_enemy(ability) and not Targeting.is_hostile(active_cast.target):
 		interrupt_cast("Target lost")
 		return
-	if active_cast.elapsed < cast_duration(ability):
+	if active_cast.elapsed < ability.cast_time / _haste():
 		return
 	var cast := active_cast
 	active_cast = {}
@@ -519,6 +737,8 @@ func _target_problem(ability: Ability, target: Node) -> String:
 func _dispatch(ability: Ability, index: int, target: Node) -> void:
 	set_cooldown(ability, ability.cooldown)
 	caster.resource.spend(ability.cost)
+	if ability.resource_gain > 0.0:
+		caster.resource.set_current(minf(caster.resource.current + ability.resource_gain, caster.resource.maximum))
 	match ability.type:
 		"damage":
 			_use_damage(ability, target)
@@ -536,12 +756,29 @@ func _dispatch(ability: Ability, index: int, target: Node) -> void:
 			_use_buff(ability, index, target if target else caster)
 		"escape":
 			_use_escape(ability)
+		"trap":
+			_use_trap(ability, target)
+		"chain_heal":
+			_use_chain_heal(ability)
+		"dot_detonate":
+			_use_detonate(ability, target)
+		"dot_pandemic":
+			_use_pandemic(ability)
 	cooldowns_changed.emit()
 
 
 func _use_damage(ability: Ability, target: Node) -> void:
-	var r := _scale_amount(ability)
+	if ability.dash_to_target:
+		_dash_to(target as Node3D)
+	if ability.pull_to_caster:
+		_pull(target as Node3D)
+	var r := _scale_amount(ability, target)
 	var amount: float = r.amount
+	if ability.ability_name == "Crush" and _rush_charged:
+		amount *= 1.0 + tv("rush_synergy")
+		_rush_charged = false
+	if ability.ability_name in ["Blade Rush", "Phase Strike"] and tv("rush_synergy") > 0.0:
+		_rush_charged = true
 	if ability.execute_bonus > 0.0 and target.has_method("get_health_fraction") and target.get_health_fraction() <= 0.3:
 		amount *= 1.0 + ability.execute_bonus
 	if ability.hard_cc_bonus > 0.0 and target.has_method("is_hard_controlled") and target.is_hard_controlled():
@@ -551,23 +788,50 @@ func _use_damage(ability: Ability, target: Node) -> void:
 	if ability.bonus_threat_multiplier > 0.0 and target.has_method("add_threat"):
 		target.add_threat(caster, amount * ability.bonus_threat_multiplier)
 	_apply_control(ability, target)
+	_after_hit(ability, target, r.is_crit)
 	if ability.interrupts and target.has_method("interrupt_cast") and target.interrupt_cast(caster):
 		Chat.instance().combat("You interrupt %s." % String(target.get("enemy_name")))
+	if ability.ability_name == "Crush" and tv("crush_bleed") > 0.0:
+		_apply_bleed(target, amount * tv("crush_bleed"))
+	if ability.ability_name == "Plasma Bash" and tv("plasma_cascade") > 0.0:
+		_plasma_cascade(ability, target, r.is_crit)
+	if ability.pierce:
+		for e in _in_line(target as Node3D, ability.cast_range):
+			var rr := _scale_amount(ability, e)
+			_damage(e, roundf(rr.amount), rr.is_crit)
+			_apply_control(ability, e)
+			_after_hit(ability, e, rr.is_crit)
 	_engage(ability)               # a weapon attack on a target engages it, as in WoW
 
 
-## Slow / root / freeze riders (2D _apply_control_effects(), without the talent bonuses).
+## Slow / root / freeze riders (2D _apply_control_effects(); the talents' control durations are in effective()).
 func _apply_control(ability: Ability, target: Node) -> void:
-	if ability.slow_amount > 0.0 and target.has_method("apply_slow"):
+	if ability.slow_amount > 0.0 and ability.slow_duration > 0.0 and target.has_method("apply_slow"):
 		target.apply_slow(minf(ability.slow_amount, 0.95), ability.slow_duration)
 	if ability.root_duration > 0.0 and target.has_method("apply_root"):
 		target.apply_root(ability.root_duration)
 	if ability.freeze_duration > 0.0 and target.has_method("apply_freeze"):
 		target.apply_freeze(ability.freeze_duration)
+		if ability.shatter_bonus > 0.0:
+			_shatter[target.get_instance_id()] = {"amount": ability.shatter_bonus, "time": ability.freeze_duration}
 
 
-## Shockwave / Frag Grenade: every enemy within aoe_radius of the caster (aoe_around_self) or of the target takes
-## its own damage roll; each hit builds Rage and applies the ability's control riders (2D _use_aoe_damage()).
+## After a hit lands: Exposed Weakness on a crit, Marked Prey marks on a crit, an ability's own marks.
+func _after_hit(ability: Ability, target: Node, is_crit: bool) -> void:
+	if not is_instance_valid(target):
+		return
+	if is_crit and tv("crit_vuln") > 0.0:
+		_vuln[target.get_instance_id()] = {"amount": tv("crit_vuln"), "time": VULN_TIME}
+	var n := (ability.marks if ability else 0) + (1 if is_crit and tv("mark_on_crit") > 0.0 else 0)
+	if n > 0:
+		var m: Dictionary = _marks.get(target.get_instance_id(), {"stacks": 0, "time": 0.0})
+		m.stacks = mini(int(m.stacks) + n, MARK_MAX)
+		m.time = MARK_TIME
+		_marks[target.get_instance_id()] = m
+
+
+## Shockwave / Frag Grenade / EMP Burst / Absolute Zero: every enemy within aoe_radius of the caster (aoe_around_self)
+## or of the target takes its own damage roll and the ability's control riders (and its interrupt).
 func _use_aoe(ability: Ability, target: Node) -> void:
 	var centre: Vector3 = caster.global_position if ability.aoe_around_self else (target as Node3D).global_position
 	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation, ability.effect_source)
@@ -577,12 +841,15 @@ func _use_aoe(ability: Ability, target: Node) -> void:
 		if not is_instance_valid(e) or (e.has_method("is_dead") and e.is_dead()):
 			continue
 		if centre.distance_to((e as Node3D).global_position) <= ability.aoe_radius:
-			var r := _scale_amount(ability)
+			var r := _scale_amount(ability, e)
 			var amount: float = r.amount
 			if ability.hard_cc_bonus > 0.0 and e.has_method("is_hard_controlled") and e.is_hard_controlled():
 				amount *= 1.0 + ability.hard_cc_bonus
 			_damage(e, roundf(amount), r.is_crit)
 			_apply_control(ability, e)
+			_after_hit(ability, e, r.is_crit)
+			if ability.interrupts and e.has_method("interrupt_cast"):
+				e.interrupt_cast(caster)
 			hits += 1
 	if hits == 0:
 		combat_warning.emit("%s: no enemies in range" % ability.ability_name)
@@ -597,9 +864,10 @@ func _use_heal(ability: Ability, target: Node3D) -> void:
 	var r := _scale_amount(ability)
 	caster.on_support(target, ability.icon_color, ability.animation, ability.effect_source)
 	_heal(target, roundf(r.amount), r.is_crit)
+	_inspire(target)
 
 
-## Regen Field: heals `target` every tick_interval for duration (2D _use_hot()); recasting refreshes it.
+## Regen Field / Lifebloom: heals `target` every tick_interval for duration (2D _use_hot()); recasting refreshes it.
 func _use_hot(ability: Ability, index: int, target: Node3D) -> void:
 	for i in range(_hots.size() - 1, -1, -1):
 		if _hots[i].target == target and _hots[i].ability.ability_name == ability.ability_name:
@@ -638,8 +906,13 @@ func _use_shield(ability: Ability, target: Node3D) -> void:
 
 
 ## Buffs land on `target` if it has its own AbilitySystem (a party member), else on the caster (2D: ally buffs fall
-## back to yourself without a friendly target).
+## back to yourself without a friendly target). A buff with taunt_radius taunts first (Taunt, Fortress Protocol).
 func _use_buff(ability: Ability, index: int, target: Node3D) -> void:
+	if ability.taunt_radius > 0.0:
+		_taunt(target if ability.target_type == "enemy" else null, ability.taunt_radius)
+		if ability.duration <= 0.0:
+			return
+		target = caster
 	var on: AbilitySystem = self
 	if target != caster and target.get("abilities") is AbilitySystem:
 		on = target.abilities
@@ -654,8 +927,8 @@ func _use_buff(ability: Ability, index: int, target: Node3D) -> void:
 
 
 ## Holo-Decoy: every enemy fighting the caster drops it (and leaves it alone for the ability's duration, else
-## DECOY_IGNORE seconds, unless the caster hits it); a hologram
-## of the caster lingers where it stood.
+## DECOY_IGNORE seconds, unless the caster hits it); a hologram of the caster lingers where it stood. With Holo-Decoy
+## Trap every enemy near it is slowed.
 func _use_escape(ability: Ability) -> void:
 	var hold := ability.duration if ability.duration > 0.0 else DECOY_IGNORE
 	var dropped := 0
@@ -666,29 +939,214 @@ func _use_escape(ability: Ability) -> void:
 				dropped += 1
 			if e.has_method("ignore_target"):
 				e.ignore_target(caster, hold)
+	if tv("decoy_slow") > 0.0:
+		for e in get_tree().get_nodes_in_group(&"enemies"):
+			if is_instance_valid(e) and e.has_method("apply_slow") and caster.global_position.distance_to((e as Node3D).global_position) <= DECOY_SLOW_RADIUS:
+				e.apply_slow(minf(tv("decoy_slow"), 0.95), 4.0)
 	CombatFX.hologram(get_tree().current_scene, caster.global_position, ability.icon_color, hold)
 	if Targeting.instance().current_target and Targeting.is_hostile(Targeting.instance().current_target):
 		stop_auto_attack()
 	QuestLog.instance().notify.emit("%s deployed: %d %s lost interest." % [ability.ability_name, dropped, "enemy" if dropped == 1 else "enemies"], "story")
 
 
-# ------------------------------------------------------------------ DoT engine (as 2D, without talent bonuses)
+# ------------------------------------------------------------------ movement, threat, targets in a line
+
+## Blade Rush / Phase Strike: the caster lands just in front of the target.
+func _dash_to(target: Node3D) -> void:
+	if target == null or not (caster is Node3D):
+		return
+	var from: Vector3 = caster.global_position
+	var to := target.global_position
+	var dir := Vector3(from.x - to.x, 0.0, from.z - to.z)
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.BACK
+	var reach: float = (target.body_radius() if target.has_method("body_radius") else 0.6) + 1.0
+	CombatFX.sparks(get_tree().current_scene, from + Vector3.UP, 16, Color(1.0, 0.6, 0.25), 2.0, 0.4)
+	caster.global_position = Vector3(to.x, from.y, to.z) + dir * reach
+	if "velocity" in caster:
+		caster.velocity = Vector3.ZERO
+
+
+## Magnetic Grasp: the target is hauled to the caster's feet.
+func _pull(target: Node3D) -> void:
+	if target == null:
+		return
+	var from: Vector3 = caster.global_position
+	var dir := Vector3(target.global_position.x - from.x, 0.0, target.global_position.z - from.z)
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	var reach: float = (target.body_radius() if target.has_method("body_radius") else 0.6) + 1.2
+	target.global_position = Vector3(from.x, target.global_position.y, from.z) + dir * reach
+	if target.has_method("notice"):
+		target.notice(caster)
+
+
+## Taunt: `primary` (if any) and every enemy within `radius` of the caster turn on it -- its threat jumps past the
+## top of their threat tables.
+func _taunt(primary: Node, radius: float) -> void:
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not is_instance_valid(e) or not e.has_method("add_threat") or (e.has_method("is_dead") and e.is_dead()):
+			continue
+		if e != primary and caster.global_position.distance_to((e as Node3D).global_position) > radius:
+			continue
+		var top := 0.0
+		var table: Dictionary = e.get("threat_table") if e.get("threat_table") != null else {}
+		for k in table:
+			top = maxf(top, float(table[k]))
+		if e.has_method("notice"):
+			e.notice(caster)
+		var mine := float(table.get(caster.get_instance_id(), 0.0))
+		e.add_threat(caster, maxf(top * 1.5 + 50.0 - mine, 0.0))
+		FloatingText3D.spawn_text(e, (e as Node3D).global_position + Vector3.UP * 2.0, "Taunted", Color(1.0, 0.5, 0.3))
+
+
+## Enemies other than `target` within PIERCE_WIDTH of the line from the caster through it, out to `reach`.
+func _in_line(target: Node3D, reach: float) -> Array:
+	var out: Array = []
+	if target == null:
+		return out
+	var a: Vector3 = caster.global_position
+	var d := target.global_position - a
+	d.y = 0.0
+	if d.length() < 0.01:
+		return out
+	d = d.normalized()
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if e == target or not is_instance_valid(e) or (e.has_method("is_dead") and e.is_dead()):
+			continue
+		var p: Vector3 = (e as Node3D).global_position - a
+		p.y = 0.0
+		var along := p.dot(d)
+		if along > 0.0 and along <= reach and (p - d * along).length() <= PIERCE_WIDTH + (e.body_radius() if e.has_method("body_radius") else 0.5):
+			out.append(e)
+	return out
+
+
+## Plasma Cascade: Plasma Bash also hits the nearest other enemies (one per rank) within 6 m for PLASMA_CASCADE_SHARE of
+## its damage; a crit resets its cooldown.
+func _plasma_cascade(ability: Ability, target: Node, is_crit: bool) -> void:
+	var others: Array = []
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if e != target and is_instance_valid(e) and not (e.has_method("is_dead") and e.is_dead()) \
+				and (target as Node3D).global_position.distance_to((e as Node3D).global_position) <= 6.0:
+			others.append(e)
+	others.sort_custom(func(x: Node3D, y: Node3D) -> bool:
+		return x.global_position.distance_to((target as Node3D).global_position) < y.global_position.distance_to((target as Node3D).global_position))
+	for i in mini(int(tv("plasma_cascade")), others.size()):
+		var r := _scale_amount(ability, others[i])
+		_damage(others[i], roundf(r.amount * PLASMA_CASCADE_SHARE), r.is_crit)
+	if is_crit:
+		set_cooldown(ability, 0.0)
+
+
+# ------------------------------------------------------------------ traps
+
+## Web Mine: a mine at the target's feet, armed after arm_delay, sprung by the first enemy within aoe_radius (or gone
+## after duration).
+func _use_trap(ability: Ability, target: Node) -> void:
+	var at: Vector3 = (target as Node3D).global_position if target and is_instance_valid(target) else caster.global_position
+	var mine := MeshInstance3D.new()
+	mine.name = "WebMine"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.35
+	cyl.bottom_radius = 0.45
+	cyl.height = 0.12
+	mine.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.25, 0.3)
+	mat.emission_enabled = true
+	mat.emission = ability.icon_color
+	mat.emission_energy_multiplier = 0.6
+	mine.material_override = mat
+	get_tree().current_scene.add_child(mine)
+	mine.global_position = at + Vector3.UP * 0.06
+	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation, ability.effect_source)
+	_traps.append({"node": mine, "ability": ability, "arm": ability.arm_delay, "remaining": ability.duration, "pos": at})
+
+
+func _process_traps(delta: float) -> void:
+	for i in range(_traps.size() - 1, -1, -1):
+		var t: Dictionary = _traps[i]
+		t.arm -= delta
+		t.remaining -= delta
+		var ab: Ability = t.ability
+		var sprung := false
+		if t.arm <= 0.0:
+			for e in get_tree().get_nodes_in_group(&"enemies"):
+				if is_instance_valid(e) and not (e.has_method("is_dead") and e.is_dead()) \
+						and (t.pos as Vector3).distance_to((e as Node3D).global_position) <= ab.aoe_radius:
+					sprung = true
+					break
+		if sprung:
+			CombatFX.shockwave(get_tree().current_scene, t.pos, ab.aoe_radius, ab.icon_color)
+			for e in get_tree().get_nodes_in_group(&"enemies"):
+				if not is_instance_valid(e) or (e.has_method("is_dead") and e.is_dead()):
+					continue
+				if (t.pos as Vector3).distance_to((e as Node3D).global_position) <= ab.aoe_radius:
+					var r := _scale_amount(ab, e)
+					_damage(e, roundf(r.amount), r.is_crit)
+					_apply_control(ab, e)
+		if sprung or t.remaining <= 0.0:
+			if is_instance_valid(t.node):
+				(t.node as Node).queue_free()
+			_traps.remove_at(i)
+
+
+func _clear_traps() -> void:
+	for t in _traps:
+		if is_instance_valid(t.node):
+			(t.node as Node).queue_free()
+	_traps.clear()
+
+
+# ------------------------------------------------------------------ the DoT engine
 
 func _use_dot(ability: Ability, index: int, target: Node) -> void:
-	for i in range(_dots.size() - 1, -1, -1):          # recasting the same DoT on the same target refreshes it
-		if _dots[i].target == target and _dots[i].ability.ability_name == ability.ability_name:
-			_dots.remove_at(i)
-	_add_dot(ability, target)
+	var existing: Dictionary = {}
+	for d in _dots:
+		if d.target == target and d.ability.ability_name == ability.ability_name:
+			existing = d
+	if not existing.is_empty() and ability.max_stacks > 1:
+		existing.stacks = mini(int(existing.stacks) + 1, ability.max_stacks)       # stacking: one more, all refreshed
+		existing.remaining = ability.duration
+		existing.ability = ability
+	else:
+		if not existing.is_empty():
+			_dots.erase(existing)              # recasting the same DoT on the same target refreshes it
+		_add_dot(ability, target)
 	active_slot_buffs[index] = ability.duration
 	caster.on_shot(target, true, ability.icon_color, ability.animation, ability.effect_source)
+	_apply_control(ability, target)          # (Hotshot Frostburn)
 	if target.has_method("notice"):
 		target.notice(caster)      # the tracer hit lands no damage yet, but the target knows who fired it
 	_engage(ability)
 
 
-func _add_dot(ability: Ability, target: Node) -> void:
+func _add_dot(ability: Ability, target: Node, stacks := 1) -> void:
 	_dots.append({"target": target, "ability": ability, "tick_interval": ability.tick_interval / _haste(), "tick_timer": 0.0,
-		"remaining": ability.duration, "ramp_multiplier": 1.0})
+		"remaining": ability.duration, "ramp_multiplier": 1.0, "stacks": stacks})
+
+
+## Crushing Bleed: a stacking bleed of `total` damage over 6 s (3 ticks) on the target.
+func _apply_bleed(target: Node, total: float) -> void:
+	if not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
+		return
+	var b := Ability.new()
+	b.ability_name = "Bleed"
+	b.type = "damage_over_time"
+	b.damage_scaling = "none"
+	b.icon_color = Color(0.8, 0.15, 0.1)
+	b.amount = total / 3.0
+	b.amount_min = b.amount
+	b.amount_max = b.amount
+	b.tick_interval = 2.0
+	b.duration = 6.0
+	b.effect_source = "self"
+	b.max_stacks = 3 + int(tv("crush_bleed_stacks"))
+	for d in _dots:
+		if d.target == target and d.ability.ability_name == "Bleed":
+			d.stacks = mini(int(d.stacks) + 1, b.max_stacks)
+			d.remaining = b.duration
+			return
+	_add_dot(b, target)
 
 
 func _process_dots(delta: float) -> void:
@@ -708,8 +1166,8 @@ func _process_dots(delta: float) -> void:
 		if dot.tick_timer >= dot.tick_interval - 0.0001:
 			dot.tick_timer -= dot.tick_interval
 			var ab: Ability = dot.ability
-			var r := _scale_amount(ab)
-			var amount: float = r.amount
+			var r := _scale_amount(ab, target)
+			var amount: float = r.amount * int(dot.get("stacks", 1))
 			if ab.dot_subtype == "ramp":
 				amount *= dot.ramp_multiplier
 				dot.ramp_multiplier = minf(dot.ramp_multiplier + ab.ramp_rate, ab.ramp_cap)
@@ -722,36 +1180,137 @@ func _process_dots(delta: float) -> void:
 		i -= 1
 
 
-## An enemy died: its DoTs go, and those that spread jump to the nearest uninfected enemy in reach (2D).
+## Outbreak: each DoT (and stack) of yours on the target bursts for the ability's amount, Soul Harvest heals you per
+## DoT, then the DoTs spread -- fresh -- to the spread_targets nearest other enemies within detonate_radius (0: all).
+func _use_detonate(ability: Ability, target: Node) -> void:
+	var on := get_dots_on_target(target)
+	var n := 0
+	for d in on:
+		n += int(d.get("stacks", 1))
+	caster.on_shot(target, true, ability.icon_color, ability.animation, ability.effect_source)
+	var r := _scale_amount(ability, target)
+	for d in on:
+		_dots.erase(d)
+	_damage(target, roundf(r.amount * n), r.is_crit)
+	CombatFX.shockwave(get_tree().current_scene, (target as Node3D).global_position, ability.detonate_radius, ability.icon_color)
+	if tv("soul_harvest") > 0.0 and caster.has_method("heal"):
+		caster.heal(tv("soul_harvest") * on.size())
+	var from := (target as Node3D).global_position
+	var near: Array = get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool:
+		return e != target and is_instance_valid(e) and not (e.has_method("is_dead") and e.is_dead()) and from.distance_to((e as Node3D).global_position) <= ability.detonate_radius)
+	near.sort_custom(func(x: Node3D, y: Node3D) -> bool: return from.distance_to(x.global_position) < from.distance_to(y.global_position))
+	if ability.spread_targets > 0:
+		near = near.slice(0, ability.spread_targets)
+	for e in near:
+		for d in on:
+			_spread_dot(d.ability, e)
+	_engage(ability)
+
+
+## Pandemic: every DoT the caster knows goes onto every enemy within aoe_radius, and for `duration` any of them dying
+## spreads its DoTs to every enemy within EPIDEMIC_RADIUS.
+func _use_pandemic(ability: Ability) -> void:
+	var hit := 0
+	CombatFX.shockwave(get_tree().current_scene, caster.global_position, ability.aoe_radius, ability.icon_color)
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if not is_instance_valid(e) or (e.has_method("is_dead") and e.is_dead()):
+			continue
+		if caster.global_position.distance_to((e as Node3D).global_position) > ability.aoe_radius:
+			continue
+		hit += 1
+		for a in known:
+			if a.type == "damage_over_time":
+				_spread_dot(effective(a), e)
+		if e.has_method("notice"):
+			e.notice(caster)
+	epidemic_left = ability.duration
+	if hit == 0:
+		combat_warning.emit("%s: no enemies in range" % ability.ability_name)
+
+
+## Puts `ab` on `e` fresh (refreshing one already there).
+func _spread_dot(ab: Ability, e: Node) -> void:
+	for d in _dots:
+		if d.target == e and d.ability.ability_name == ab.ability_name:
+			d.remaining = ab.duration
+			return
+	_add_dot(ab, e)
+
+
+## An enemy died: its DoTs go, and those that spread jump on -- a spreading DoT (Blight) or any DoT with Contagious to
+## the nearest enemy without it within reach, every DoT to every enemy within EPIDEMIC_RADIUS with Epidemic or during
+## Pandemic. A kill by this caster also feeds Bloodlust.
 func notify_enemy_died(enemy: Node) -> void:
 	var dying: Array = []
 	for i in range(_dots.size() - 1, -1, -1):
 		if _dots[i].target == enemy:
 			dying.append(_dots[i])
 			_dots.remove_at(i)
+	_marks.erase(enemy.get_instance_id())
+	_vuln.erase(enemy.get_instance_id())
+	_shatter.erase(enemy.get_instance_id())
+	if enemy.get("_killer") == caster and tv("kill_haste") > 0.0:
+		_kill_haste.append(BLOODLUST_TIME)
+		while _kill_haste.size() > BLOODLUST_MAX:
+			_kill_haste.pop_front()
 	var from := (enemy as Node3D).global_position
+	var epidemic := tv("epidemic") > 0.0 or epidemic_left > 0.0
 	for dot in dying:
 		var ab: Ability = dot.ability
-		if not ab.spreads_on_death or ab.spread_radius <= 0.0:
+		if ab.ability_name == "Bleed":
+			continue
+		if epidemic:
+			for c in get_tree().get_nodes_in_group(&"enemies"):
+				if c != enemy and is_instance_valid(c) and not (c.has_method("is_dead") and c.is_dead()) \
+						and from.distance_to((c as Node3D).global_position) <= EPIDEMIC_RADIUS:
+					_spread_dot(ab, c)
+			continue
+		var reach := ab.spread_radius if ab.spreads_on_death and ab.spread_radius > 0.0 else (CONTAGION_RADIUS if tv("contagious") > 0.0 else 0.0)
+		if reach <= 0.0:
 			continue
 		var best: Node3D = null
 		for c in get_tree().get_nodes_in_group(&"enemies"):
 			if c == enemy or not is_instance_valid(c) or (c.has_method("is_dead") and c.is_dead()):
 				continue
 			var d := from.distance_to((c as Node3D).global_position)
-			if d <= ab.spread_radius and (best == null or d < from.distance_to(best.global_position)) and get_dots_on_target(c).all(
+			if d <= reach and (best == null or d < from.distance_to(best.global_position)) and get_dots_on_target(c).all(
 					func(x: Dictionary) -> bool: return x.ability.ability_name != ab.ability_name):
 				best = c
 		if best:
 			_add_dot(ab, best)
 
 
+# ------------------------------------------------------------------ healing
+
+## Salvation: heals the caster and every ally within aoe_radius, and gives the caster its damage reduction for duration.
+func _use_chain_heal(ability: Ability) -> void:
+	var targets: Array = [caster]
+	for a in get_tree().get_nodes_in_group(&"allies"):
+		if is_instance_valid(a) and a != caster and "health" in a and a.has_method("heal") \
+				and caster.global_position.distance_to((a as Node3D).global_position) <= ability.aoe_radius:
+			targets.append(a)
+	CombatFX.shockwave(get_tree().current_scene, caster.global_position, ability.aoe_radius, ability.icon_color)
+	for t in targets:
+		var r := _scale_amount(ability)
+		_heal(t, roundf(r.amount), r.is_crit)
+	if ability.damage_reduction > 0.0 and ability.duration > 0.0:
+		add_buff(ability)
+	_inspire(caster)
+
+
+## Inspiration: a direct heal on the caster leaves its damage reduction up for 6 s.
+func _inspire(target: Node) -> void:
+	if target == caster and tv("heal_dr") > 0.0:
+		_inspired = 6.0
+
+
 # ------------------------------------------------------------------ shared
 
 ## Rolls `ability`'s amount (explicit range or +/-15%), scales it by the caster's stat (+1% per point), adds the
 ## caster's Healing Power to heals / HoT ticks / absorb shields (Bulwark Matrix makes those 15% stronger) and Potency to
-## tech damage, and rolls the crit (x1.8; Critical Strike counts for heals too): {"amount", "is_crit"} (unrounded).
-func _scale_amount(ability: Ability) -> Dictionary:
+## tech damage, applies the talents (healing / damage multipliers against `target`), and rolls the crit (x1.8 plus
+## talents; Critical Strike counts for heals too): {"amount", "is_crit"} (unrounded).
+func _scale_amount(ability: Ability, target: Node = null) -> Dictionary:
 	var lo := ability.amount_min if ability.amount_min >= 0.0 else ability.amount * (1.0 - DEFAULT_SPREAD)
 	var hi := ability.amount_max if ability.amount_max >= 0.0 else ability.amount * (1.0 + DEFAULT_SPREAD)
 	var amount: float = randf_range(lo, hi) * (1.0 + caster.stats.stat(ability.damage_scaling) / 100.0)
@@ -760,16 +1319,73 @@ func _scale_amount(ability: Ability) -> Dictionary:
 		var bulwark := _relic("bulwark")
 		if not bulwark.is_empty():
 			amount *= 1.0 + float(bulwark.get("bonus", 0.15))
-	elif ability.type in DAMAGE_TYPES and ability.is_tech():
-		amount += caster.stats.potency
-	var is_crit := ability.guaranteed_crit or randf() < crit_chance()
+		amount *= 1.0 + tv("heal_pct") + (tv("hot_pct") if ability.type == "heal_over_time" else 0.0) \
+			+ (tv("shield_pct") if ability.type == "absorb_shield" else 0.0)
+	elif ability.type in DAMAGE_TYPES:
+		if ability.is_tech():
+			amount += caster.stats.potency
+		amount *= _damage_mult(ability, target)
+	var is_crit := ability.guaranteed_crit or randf() < _crit_vs(target)
 	if is_crit:
-		amount *= CRIT_MULTIPLIER
+		amount *= crit_multiplier()
 	return {"amount": amount, "is_crit": is_crit}
 
 
+func crit_multiplier() -> float:
+	return CRIT_MULTIPLIER + tv("crit_mult")
+
+
+## Crit chance against `target` (Shatter adds against rooted / frozen targets).
+func _crit_vs(target: Node) -> float:
+	var c := crit_chance()
+	if target and is_instance_valid(target) and target.has_method("is_hard_controlled") and target.is_hard_controlled():
+		c += tv("crit_vs_hard")
+	return c
+
+
+## The talents' damage multiplier for `ability` (null: an auto-attack) against `target`: all damage, strikes / shots
+## (phys) or DoTs (with Plague Mastery and Necrosis), Momentum while moving, Deadeye at range, Entrapment / Tactical
+## Advantage against controlled targets; then the target's vulnerabilities (Exposed Weakness, marks, shatter while
+## it's frozen).
+func _damage_mult(ability: Ability, target: Node) -> float:
+	var t := talents()
+	if t == null:
+		return 1.0
+	var m := 1.0 + t.value("damage_pct")
+	var valid := target != null and is_instance_valid(target)
+	if ability and ability.type == "damage_over_time":
+		m += t.value("dot_pct")
+		if valid:
+			var kinds := {}
+			for d in get_dots_on_target(target):
+				kinds[d.ability.ability_name] = true
+			m += t.value("plague_mastery") * kinds.size()
+			if target.has_method("get_health_fraction") and target.get_health_fraction() < 0.3:
+				m += t.value("dot_execute")
+	elif ability == null or not ability.is_tech():
+		m += t.value("phys_pct")
+	if "velocity" in caster and Vector2(caster.velocity.x, caster.velocity.z).length() > MOVING_SPEED:
+		m += t.value("momentum")
+	if valid:
+		if caster.global_position.distance_to((target as Node3D).global_position) > FAR_RANGE:
+			m += t.value("range_far")
+		if target.has_method("control_state"):
+			var cs: Dictionary = target.control_state()
+			if float(cs.slow) > 0.0:
+				m += t.value("vs_slowed")
+			if float(cs.root) > 0.0 or float(cs.freeze) > 0.0:
+				m += t.value("vs_hard")
+		var id := target.get_instance_id()
+		var frozen: bool = target.has_method("is_hard_controlled") and target.is_hard_controlled()
+		var vuln := float(_vuln.get(id, {}).get("amount", 0.0)) + (float(_shatter.get(id, {}).get("amount", 0.0)) if frozen else 0.0) \
+			+ t.value("mark_on_crit") * int(_marks.get(id, {}).get("stacks", 0))
+		m *= 1.0 + vuln
+	return m
+
+
 ## Heals `target` by up to `amount`; shows the amount actually healed and makes the enemies fighting the target hate
-## the caster for half of it (2D _generate_heal_threat()). Returns the amount healed.
+## the caster for half of it (2D _generate_heal_threat()); Symbiotic Link heals the caster for part of a heal on someone
+## else. Returns the amount healed.
 func _heal(target: Node, amount: float, is_crit: bool) -> float:
 	var before: float = target.health
 	target.heal(amount)
@@ -780,6 +1396,8 @@ func _heal(target: Node, amount: float, is_crit: bool) -> float:
 		for e in get_tree().get_nodes_in_group(&"enemies"):
 			if e.has_method("has_threat_on") and e.has_threat_on(target):
 				e.add_threat(caster, healed * HEAL_THREAT_RATIO)
+		if target != caster and tv("self_heal_on_heal") > 0.0 and caster.has_method("heal"):
+			caster.heal(healed * tv("self_heal_on_heal"))
 	return healed
 
 
@@ -787,9 +1405,18 @@ func _damage(target: Node, amount: float, is_crit: bool) -> void:
 	if target.has_method("take_damage"):
 		target.take_damage(amount, is_crit, caster)
 		caster.resource.on_damage_dealt()
+		if tv("threat_pct") > 0.0 and target.has_method("add_threat"):
+			target.add_threat(caster, amount * tv("threat_pct"))
 		var siphon := _relic("siphon")
 		if not siphon.is_empty() and caster.has_method("heal"):
 			caster.heal(amount * float(siphon.get("fraction", 0.08)))      # Nanite Siphon
+
+
+## The caster was hit (TestPlayer3D.take_damage()): Kinetic Absorption builds extra Rage.
+func on_hit_taken() -> void:
+	var extra := tv("rage_on_hit")
+	if extra > 0.0 and caster.get("resource") != null:
+		caster.resource.set_current(minf(caster.resource.current + extra, caster.resource.maximum))
 
 
 func _level() -> int:

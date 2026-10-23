@@ -41,6 +41,9 @@ var _bounties: VBoxContainer
 var _trade_button: Button
 var _npc: Node
 var _vendor := false
+## Opens the trainer's window (shown on the last line when the NPC is a class trainer: Talents.trainer_class()).
+var _train_button: Button
+var _trainer := false
 
 
 func _ready() -> void:
@@ -52,6 +55,12 @@ func _ready() -> void:
 	_close_button.get_parent().add_child(_trade_button)
 	_close_button.get_parent().move_child(_trade_button, _close_button.get_index())
 	_trade_button.pressed.connect(_open_shop)
+	_train_button = _close_button.duplicate() as Button
+	_train_button.name = "TrainButton"
+	_train_button.text = "Train"
+	_close_button.get_parent().add_child(_train_button)
+	_close_button.get_parent().move_child(_train_button, _close_button.get_index())
+	_train_button.pressed.connect(_open_training)
 	_apply_style()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if parsed is Dictionary:
@@ -137,6 +146,7 @@ func _on_npc_interacted(npc: Node) -> void:
 	var entry: Dictionary = _data.get(String(npc.get("dialogue_id")) if npc.get("dialogue_id") else id, {})
 	_npc = npc
 	_vendor = Vendor.is_vendor(id)
+	_trainer = Talents.trainer_class(id) != ""
 	_name_label.text = String(npc.display_name)
 	UIWindow.of(_panel).set_title(String(npc.display_name).to_upper())
 	_show_portrait(String(entry.get("portrait", "")))
@@ -335,6 +345,7 @@ func _refresh_buttons() -> void:
 	_close_button.visible = is_last and _end_action == "none"
 	_turn_in_button.visible = is_last and _end_action == "turn_in"
 	_trade_button.visible = is_last and _vendor and _end_action != "turn_in"
+	_train_button.visible = is_last and _trainer and _end_action != "turn_in"
 
 
 ## The Trade button: the dialogue gives way to the vendor's shop (the conversation stays open).
@@ -343,6 +354,14 @@ func _open_shop() -> void:
 	if shop and _npc and is_instance_valid(_npc):
 		_hide_all()
 		shop.open(_npc)
+
+
+## The Train button: the dialogue gives way to the trainer's window (the conversation stays open).
+func _open_training() -> void:
+	var w := get_tree().get_first_node_in_group(&"trainer_window")
+	if w and _npc and is_instance_valid(_npc):
+		_hide_all()
+		w.open(_npc, String(_lines[0]) if not _lines.is_empty() else "")
 
 
 func _on_accept() -> void:

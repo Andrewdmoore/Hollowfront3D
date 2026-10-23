@@ -2,9 +2,10 @@ class_name Ability
 extends Resource
 ## One ability (ported from the 2D ability.gd: the same field names, so 2D ability data drops in). Built from
 ## data/classes.json via Ability.from_dict(). Distances are metres (2D pixels / 12). AbilitySystem implements the
-## types the three base classes use (damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff,
-## escape) with their slow / root / freeze riders; the spec-route types (chain_heal, dot_detonate, dot_pandemic, trap,
-## toggle) warn "not implemented yet" until talents are ported.
+## types: damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff, escape with their slow / root
+## / freeze riders, and the spec types trap (Web Mine), chain_heal (Salvation), dot_detonate (Outbreak), dot_pandemic
+## (Pandemic). Spec abilities (data/classes.json spec_abilities) carry spec_id and source: baseline (the first talent
+## point in the tree grants it), trainer (bought from the class trainer), talent (an ability node grants it).
 
 @export var ability_name := "Ability"
 @export var icon_color := Color.WHITE
@@ -83,8 +84,24 @@ extends Resource
 @export var spreads_on_death := false
 @export var spread_radius := 0.0
 @export var detonate_radius := 0.0
+## dot_detonate: how many other enemies the DoTs spread to, nearest first (0 = every one within detonate_radius).
+@export var spread_targets := 0
 ## Spec route it belongs to (spellbook tab); "" = the class's general abilities.
 @export var spec_id := ""
+## How a spec ability is learned: "baseline" / "trainer" / "talent" ("" for the class's own abilities).
+@export var source := ""
+## Hits every enemy in line with the target, out to cast_range (Piercing Shot, a talented Rail Shot).
+@export var pierce := false
+## Marks every enemy it hits this many times (Perfect Shot; Marked Prey's damage per mark).
+@export var marks := 0
+## Enemies it freezes take this much more damage from the caster while frozen (Absolute Zero).
+@export var shatter_bonus := 0.0
+## A DoT that stacks on one target (recasting adds a stack, up to this many, and refreshes it).
+@export var max_stacks := 1
+## Class resource gained when it's used (Crushing Blow's Rage).
+@export var resource_gain := 0.0
+## buffs: auto-attack speed bonus while it lasts (Ascendant Blade)
+@export var attack_speed_bonus := 0.0
 @export_multiline var description := ""
 
 
@@ -169,6 +186,27 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 				lines.append(["%+.0f%% move speed for %.0fs" % [(speed_multiplier - 1.0) * 100.0, duration], Color(1.0, 0.85, 0.45)])
 			if aggro_drop:
 				lines.append(["Drops all enemy aggro", cc])
+		"trap":
+			lines.append(["A mine at the target: when an enemy comes within %.0f m it deals %.0f damage to everything near it" % [aoe_radius, amount * sm], hit])
+		"chain_heal":
+			lines.append(["Heals you and every ally within %.0f m for %.0f" % [aoe_radius, amount * sm], UIKit.HEALTH.lightened(0.25)])
+			if damage_reduction > 0.0:
+				lines.append(["-%.0f%% damage taken for %.0fs" % [damage_reduction * 100.0, duration], cc])
+		"dot_detonate":
+			var who := "every enemy" if spread_targets <= 0 else ("the nearest enemy" if spread_targets == 1 else "the %d nearest enemies" % spread_targets)
+			lines.append(["Detonates your DoTs on the target: %.0f damage per DoT, then spreads them to %s within %.0f m" % [amount * sm, who, detonate_radius], hit])
+		"dot_pandemic":
+			lines.append(["Applies all your DoTs to every enemy within %.0f m" % aoe_radius, hit])
+	if taunt_radius > 0.0:
+		lines.append(["Taunts every enemy within %.0f m" % taunt_radius, cc])
+	if dash_to_target:
+		lines.append(["Dashes you to the target", cc])
+	if pull_to_caster:
+		lines.append(["Pulls the target to you", cc])
+	if pierce:
+		lines.append(["Pierces: hits every enemy in line", hit])
+	if max_stacks > 1:
+		lines.append(["Stacks up to %d times" % max_stacks, hit])
 	if slow_amount > 0.0:
 		lines.append(["Slows %.0f%% for %.0fs" % [slow_amount * 100.0, slow_duration], cc])
 	if root_duration > 0.0:
