@@ -8,6 +8,8 @@ extends SceneTree
 ##  - every window is in the shared frame (title, key, close button); Esc closes them one at a time, newest first;
 ##    a dragged window keeps its place (GameSettings "window:<id>", restored by UIWindow.frame)
 ##  - character window: 4 tabs, collapsible stat groups, no overlapping row text; collections: 5 tabs with progress
+##  - the spellbook: every tab of each class laid out as cards (no overlaps, divider in the gutter, text inside the
+##    padding, requirement colours), two columns at the default size, one when resized narrow (scrolling), min size
 ##  - Settings: the music volume slider drives the "Music" bus; Kassius' song is inert without its file
 ## Run: godot --headless --path . -s res://tools/verify_ui.gd
 
@@ -168,6 +170,9 @@ func _run() -> void:
 	_check(ctabs.size() == 5 and bars.size() == 5, "collections: 5 category tabs, a progress bar each (%s)" % [ctabs.map(func(b: Button) -> String: return b.text)])
 	coll.close()
 
+	print("[ui] ---- spellbook layout")
+	await _spellbook_layout(player, ql)
+
 	print("[ui] ---- music")
 	var settings = hud.get_node("SettingsPanel")
 	var slider := settings.panel.find_child("MusicVolume", true, false) as HSlider
@@ -181,6 +186,88 @@ func _run() -> void:
 		"Kassius' song: %s" % ("the file is there: it plays from the stage while he performs" if has_file else "no file yet, so nothing plays"))
 	print("[ui] all ok: ", _ok)
 	quit()
+
+
+## Every tab of each class (a level-16 character with 7 points in its first tree): cards don't overlap and stay on the
+## page, the divider is in the gutter, text and rank stay inside the card's padding, requirement lines are coloured
+## by kind; two columns at the default size, one when narrow (and the list scrolls); the grip resizes and is kept.
+func _spellbook_layout(player: Node3D, ql: QuestLog) -> void:
+	var book = _scene.get_node("Spellbook")
+	var chrome := UIWindow.of(book.panel)
+	var grid: Control = book.panel.find_child("List", true, false)
+	var scroll: ScrollContainer = book.panel.find_child("Scroll", true, false)
+	var first := {"soldier": "vanguard", "operator": "marksman", "corpsman": "plaguebringer"}
+	var problems: Array[String] = []
+	var colours_ok := true
+	var two_cols := true
+	var pages := 0
+	for cls in first:
+		ql.reset()
+		player.set_class(cls)
+		ql.grant(PlayerStats.xp_for_level(16), 0)
+		var t := ql.talents_for(cls)
+		t.reset()
+		for i in 7:
+			for n: Dictionary in Talents.tree(first[cls]).nodes:
+				if t.can_add(first[cls], String(n.id), 16):
+					t.add(first[cls], String(n.id), 16)
+					break
+		ql.talents_changed.emit()
+		await _frames(2)
+		if not book.is_open():
+			book.toggle()
+		for tab in book.tab_ids():
+			book.show_tab(tab)
+			await _frames(4)
+			pages += 1
+			var cards: Array = book.entries()
+			two_cols = two_cols and (cards.size() < 2 or grid.columns == 2)
+			var page := scroll.get_global_rect().grow(1.0)
+			var divider: float = grid.global_position.x + grid.column_width() + grid.GUTTER * 0.5
+			for i in cards.size():
+				var r: Rect2 = cards[i].get_global_rect()
+				var where: String = "%s/%s %s" % [cls, tab, cards[i].tooltip_text.get_slice("\n", 0)]
+				if r.position.x < page.position.x or r.end.x > page.end.x:
+					problems.append("%s off the page" % where)
+				if grid.columns == 2 and divider > r.position.x - 2.0 and divider < r.end.x + 2.0:
+					problems.append("%s under the divider" % where)
+				for j in range(i + 1, cards.size()):
+					if r.grow(-0.5).intersects(cards[j].get_global_rect()):
+						problems.append("%s overlaps %s" % [where, cards[j].tooltip_text.get_slice("\n", 0)])
+				var inner: Rect2 = r.grow(-11.0)
+				for l: Label in cards[i].find_children("*", "Label", true, false):
+					if l.is_visible_in_tree() and l.text != "" and not inner.encloses(l.get_global_rect()):
+						problems.append("%s: '%s' outside the padding" % [where, l.text.left(24)])
+				var req := cards[i].find_child("Requirement", true, false) as Label
+				if req:
+					var want: Color = Spellbook.REQ_LEARNED if not cards[i].locked else Spellbook.requirement_color(req.text)
+					colours_ok = colours_ok and req.get_theme_color("font_color").is_equal_approx(want) and cards[i].modulate == Color.WHITE
+	_check(pages == 15 and problems.is_empty(), "15 spellbook pages: no overlapping cards, none off the page or under the divider, text and rank inside the padding %s" % [problems.slice(0, 6)])
+	_check(two_cols, "two columns at the default size (%.0f x %.0f)" % [book.panel.size.x, book.panel.size.y])
+	_check(colours_ok, "requirement lines: trainer / level / talent point amber, 'Talent: ...' grey, learned green with a check; locked cards not faded")
+	book.show_tab("class")
+	var g := chrome.grip.get_global_rect().get_center()
+	_mouse(g, true, chrome.grip)
+	_motion(g - Vector2(420, 180), chrome.grip)
+	_mouse(g - Vector2(420, 180), false, chrome.grip)
+	await _frames(5)
+	var saved: Variant = GameSettings.instance().get_value("window_size:spellbook")
+	var cards: Array = book.entries()
+	var one_col: bool = grid.columns == 1 and cards.size() > 1 and cards.all(func(c) -> bool: return is_equal_approx(c.position.x, cards[0].position.x))
+	_check(saved is Vector2 and (saved as Vector2).is_equal_approx(book.panel.size) and book.panel.size.x < Spellbook.W - 300.0,
+		"dragging the grip resizes the window; its size is kept (%s)" % [saved])
+	_check(one_col and scroll.get_v_scroll_bar().visible, "too narrow for two columns: one column, and the list scrolls")
+	g = chrome.grip.get_global_rect().get_center()
+	_mouse(g, true, chrome.grip)
+	_motion(g - Vector2(900, 900), chrome.grip)
+	_mouse(g - Vector2(900, 900), false, chrome.grip)
+	await _frames(2)
+	_check(book.panel.size.is_equal_approx(Spellbook.MIN_SIZE), "it stops at its minimum size (%s)" % [book.panel.size])
+	chrome.set_window_size(Vector2(Spellbook.W, Spellbook.H))
+	book.close()
+	ql.reset()
+	player.set_class("operator")
+	await _frames(2)
 
 
 func _frames(n: int) -> void:

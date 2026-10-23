@@ -12,14 +12,22 @@ extends CanvasLayer
 ## cooldown, and either "Drag to your bar" or how it's learned (level X / from the trainer / a talent) when it's locked
 ## (dimmed, can't be dragged). Drag an unlocked entry onto an action-bar slot to place it there. Hover for the tooltip
 ## (with your talents applied).
+## The entries are cards in a CardGrid: two columns with the divider in the gutter between them, one column when the
+## window is too narrow for two readable ones; each card as tall as its content; the page scrolls when they overflow.
+## The window is resizable (UIWindow.make_resizable) and keeps its size.
 
-const W := 1100.0
-const H := 760.0
+const W := 1240.0
+const H := 800.0
+const MIN_SIZE := Vector2(760, 560)
+## Requirement lines: how to learn it (trainer / level / a talent point) amber, "Talent: ..." grey, learned green
+const REQ_LEARN := Color(1.0, 0.68, 0.22, 1.0)
+const REQ_TALENT := Color(0.6, 0.62, 0.62, 1.0)
+const REQ_LEARNED := Color(0.45, 0.85, 0.4, 1.0)
 
 var panel: Control
 var _window: UIWindow
 var _tabs: VBoxContainer
-var _list: GridContainer
+var _list: CardGrid
 var _page_title: Label
 var _page_sub: Label
 var _tab := "class"
@@ -47,30 +55,90 @@ class SpellEntry extends PanelContainer:
 		return shown.tooltip(caster.stats, caster.resource.display_name, caster.stats.level)
 
 
-## The book itself: two dark pages either side of a spine.
+## The book's page: dark, lighter towards the middle, faint ruled lines (the column divider is the CardGrid's).
 class BookPages extends Control:
 	var accent := UIKit.CYAN
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Color(0.03, 0.032, 0.036))
-		var half := size.x * 0.5
-		for side in 2:
-			var pr := Rect2(Vector2(6.0 + side * half, 6.0), Vector2(half - 12.0, size.y - 12.0))
-			var steps := 16
-			for i in steps:
-				var t := float(i) / steps
-				var edge := absf(t - (1.0 if side == 0 else 0.0))       # darker towards the spine
-				var c := Color(0.075, 0.085, 0.095).lerp(Color(0.04, 0.045, 0.05), 1.0 - edge)
-				draw_rect(Rect2(pr.position.x + pr.size.x * t, pr.position.y, pr.size.x / steps + 1.0, pr.size.y), c)
-			draw_rect(pr, Color(accent, 0.22), false, 1.0)
-			var y := pr.position.y + 24.0
-			while y < pr.end.y:                                        # faint ruled lines
-				draw_line(Vector2(pr.position.x + 14.0, y), Vector2(pr.end.x - 14.0, y), Color(1, 1, 1, 0.018), 1.0)
-				y += 28.0
-		draw_rect(Rect2(half - 5.0, 0, 10.0, size.y), Color(0.015, 0.016, 0.018))
-		draw_line(Vector2(half, 4), Vector2(half, size.y - 4), Color(accent, 0.35), 2.0)
+		var pr := r.grow(-6.0)
+		var steps := 24
+		for i in steps:
+			var t := float(i) / steps
+			var c := Color(0.04, 0.045, 0.05).lerp(Color(0.075, 0.085, 0.095), 1.0 - absf(t - 0.5) * 2.0)
+			draw_rect(Rect2(pr.position.x + pr.size.x * t, pr.position.y, pr.size.x / steps + 1.0, pr.size.y), c)
+		draw_rect(pr, Color(accent, 0.22), false, 1.0)
+		var y := pr.position.y + 24.0
+		while y < pr.end.y:                                            # faint ruled lines
+			draw_line(Vector2(pr.position.x + 14.0, y), Vector2(pr.end.x - 14.0, y), Color(1, 1, 1, 0.018), 1.0)
+			y += 28.0
 		draw_rect(r, UIKit.METAL_DARK, false, 2.0)
+
+
+## The entries: `columns` columns (2, or 1 when narrower than two MIN_COL columns and the gutter) of equal width, a
+## GUTTER between them with the divider drawn in its middle; each row as tall as its tallest card. A child with meta
+## "span" takes the whole row.
+class CardGrid extends Container:
+	const MIN_COL := 360.0
+	const GUTTER := 40.0
+	const ROW_GAP := 12.0
+	const EDGE := 8.0                       # kept clear at the right (the scrollbar)
+	var columns := 2
+	var accent := UIKit.CYAN
+	var _height := 0.0
+	var _rows: Array[Vector2] = []           # each row's top and height (the divider runs beside them)
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(MIN_COL + EDGE, _height)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			_sort()
+
+	func column_width() -> float:
+		return (size.x - EDGE - GUTTER * (columns - 1)) / columns
+
+	func _sort() -> void:
+		columns = 2 if size.x - EDGE >= MIN_COL * 2.0 + GUTTER else 1
+		var col_w := column_width()
+		var y := 0.0
+		_rows.clear()
+		var row: Array[Control] = []
+		var cards: Array[Control] = []
+		for c in get_children():
+			if c is Control and (c as Control).visible:
+				cards.append(c)
+		var i := 0
+		while i < cards.size():
+			row.clear()
+			if cards[i].has_meta("span"):
+				row.append(cards[i])
+				i += 1
+			else:
+				while i < cards.size() and row.size() < columns and not cards[i].has_meta("span"):
+					row.append(cards[i])
+					i += 1
+			var w := size.x - EDGE if row.size() == 1 and row[0].has_meta("span") else col_w
+			var h := 0.0
+			for c in row:
+				c.size = Vector2(w, c.size.y)    # (wrapped text's height follows its width)
+				h = maxf(h, c.get_combined_minimum_size().y)
+			for k in row.size():
+				fit_child_in_rect(row[k], Rect2(k * (col_w + GUTTER), y, w, h))
+			_rows.append(Vector2(y, h))
+			y += h + ROW_GAP
+		var total := maxf(0.0, y - ROW_GAP)
+		if not is_equal_approx(total, _height):
+			_height = total
+			update_minimum_size()
+		queue_redraw()
+
+	func _draw() -> void:
+		if columns < 2 or _rows.is_empty():
+			return
+		var x := column_width() + GUTTER * 0.5
+		draw_line(Vector2(x, _rows[0].x + 4.0), Vector2(x, _height - 4.0), Color(accent, 0.3), 2.0)
 
 
 func _ready() -> void:
@@ -81,14 +149,15 @@ func _ready() -> void:
 	panel.theme = load("res://assets/ui/ui_theme.tres")
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = 60
-	panel.offset_right = 60 + W
+	panel.offset_left = 50
+	panel.offset_right = 50 + W
 	panel.offset_top = -H * 0.5
 	panel.offset_bottom = H * 0.5
 	panel.visible = false
 	add_child(panel)
 	var content := UIWindow.frame(panel, "spellbook", "SPELLBOOK", "P", UIKit.CYAN, close)
 	_window = UIWindow.of(panel)
+	_window.make_resizable(MIN_SIZE)
 	var hb := HBoxContainer.new()
 	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hb.add_theme_constant_override("separation", 0)
@@ -108,11 +177,11 @@ func _ready() -> void:
 	right.add_child(book)
 	var inner := VBoxContainer.new()
 	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	inner.offset_left = 22
-	inner.offset_right = -18
+	inner.offset_left = 20
+	inner.offset_right = -20
 	inner.offset_top = 14
-	inner.offset_bottom = -12
-	inner.add_theme_constant_override("separation", 4)
+	inner.offset_bottom = -14
+	inner.add_theme_constant_override("separation", 6)
 	book.add_child(inner)
 	_page_title = UIKit.label("", 24, UIKit.CYAN, "head_bold")
 	inner.add_child(_page_title)
@@ -123,12 +192,10 @@ func _ready() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inner.add_child(scroll)
-	_list = GridContainer.new()
+	scroll.name = "Scroll"
+	_list = CardGrid.new()
 	_list.name = "List"
-	_list.columns = 2
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("h_separation", 30)
-	_list.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_list)
 	right.add_child(UIKit.label("Drag an ability onto your action bar. Drag it off the bar to clear the slot.", 15, UIKit.TEXT_DIM, "medium"))
 	var ql := QuestLog.instance()
@@ -252,6 +319,7 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
+	_list.accent = UIKit.CYAN
 	var known: Array[Ability] = _player.abilities.known
 	var talents: Talents = stats.talents()
 	match _tab:
@@ -280,7 +348,7 @@ func _refresh() -> void:
 			if _list.get_child_count() == 0:
 				var l := UIKit.label("No talents taken yet. You get your first talent point at level %d." % Talents.first_level(), 17, UIKit.TEXT_DIM, "medium")
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				l.custom_minimum_size.x = 420
+				l.set_meta("span", true)
 				_list.add_child(l)
 		_:
 			var spec := _tab
@@ -288,6 +356,7 @@ func _refresh() -> void:
 			var c: Array = Talents.tree(spec).get("color", [1, 1, 1])
 			_page_title.text = "%s  ·  %s" % [String(sd.get("display_name", spec)).to_upper(), String(sd.get("role", ""))]
 			_page_title.add_theme_color_override("font_color", Color(c[0], c[1], c[2]))
+			_list.accent = Color(c[0], c[1], c[2])
 			_page_sub.text = String(sd.get("description", ""))
 			for a: Ability in stats.spec_abilities():
 				if a.spec_id != spec:
@@ -337,54 +406,102 @@ func _enhancements(a: Ability) -> int:
 	return n
 
 
+## The description as shown on the card: all of it when it's short, else its first sentence.
 func _short(text: String) -> String:
+	if text.length() <= 200:
+		return text
 	var dot := text.find(". ")
 	var s := text.substr(0, dot + 1) if dot > 0 else text
-	return s if s.length() <= 110 else s.substr(0, 107) + "..."
+	return s if s.length() <= 200 else s.substr(0, 197) + "..."
 
 
-func _card(dim: bool, accent: Color) -> SpellEntry:
+## The colour of a requirement line: how it's learned amber, from a talent grey.
+static func requirement_color(why: String) -> Color:
+	return REQ_TALENT if why.begins_with("Talent:") or why == "Not learned" else REQ_LEARN
+
+
+## A green check mark (a learned ability's status line).
+static func _check_mark() -> Control:
+	var c := Control.new()
+	c.name = "Check"
+	c.custom_minimum_size = Vector2(16, 16)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		c.draw_polyline(PackedVector2Array([Vector2(2, 8.5), Vector2(6.5, 13), Vector2(14, 3.5)]), REQ_LEARNED, 2.5, true))
+	return c
+
+
+## A wrapped label (its height follows the card's width).
+static func _wrapped(text: String, size: int, color: Color, kind := "medium") -> Label:
+	var l := UIKit.label(text, size, color, kind)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+## A card: padded on every side, the icon at the left, then a column (the returned VBox) with the name and rank on
+## its first line (the rank right-aligned).
+func _card(dim: bool, accent: Color, icon: Control, title: String, title_color: Color, rank_text: String, rank_color: Color) -> Array:
 	var e := SpellEntry.new()
-	e.custom_minimum_size = Vector2(420, 0)
 	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	e.add_theme_stylebox_override("panel", UIKit.box(Color(0.03, 0.035, 0.04, 0.85), UIKit.METAL_DARK if dim else Color(accent, 0.55), 1, 6.0, 8.0))
-	e.modulate = Color(1, 1, 1, 0.6) if dim else Color.WHITE
-	return e
-
-
-func _entry(a: Ability, level: int, why: String) -> SpellEntry:
-	var e := _card(why != "", UIKit.CYAN_DIM)
-	e.ability = a
-	e.caster = _player
-	e.locked = why != ""
-	e.tooltip_text = a.ability_name
-	e.mouse_default_cursor_shape = Control.CURSOR_ARROW if e.locked else Control.CURSOR_DRAG
+	var sb := UIKit.box(Color(0.025, 0.028, 0.032, 0.9) if dim else Color(0.035, 0.042, 0.05, 0.92),
+			Color(UIKit.METAL_DARK, 1.0) if dim else Color(accent, 0.55), 1, 6.0, 14.0)
+	sb.content_margin_top = 12.0
+	sb.content_margin_bottom = 12.0
+	e.add_theme_stylebox_override("panel", sb)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
+	h.name = "Row"
+	h.add_theme_constant_override("separation", 14)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	e.add_child(h)
-	var icon := ActionSlot.new()
 	icon.custom_minimum_size = Vector2(56, 56)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.key_text = ""
 	h.add_child(icon)
-	icon.ready.connect(icon.set_ability.bind(a))          # (its labels exist once it's in the tree)
-	if e.locked:
-		icon.ready.connect(icon.set_state.bind(0.0, "", "locked"))
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 0)
+	vb.name = "Text"
+	vb.add_theme_constant_override("separation", 3)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(vb)
 	var top := HBoxContainer.new()
+	top.name = "Top"
+	top.add_theme_constant_override("separation", 10)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(top)
-	var name_l := UIKit.label(a.ability_name, 20, UIKit.TEXT_DIM if e.locked else a.icon_color.lightened(0.2), "head_bold")
+	var name_l := UIKit.label(title, 20, title_color, "head_bold")
+	name_l.name = "Name"
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name_l)
-	var ranks := 1 + (_enhancements(a) if not e.locked else 0)
-	top.add_child(UIKit.label("Rank %d" % ranks, 14, UIKit.AMBER if ranks > 1 else UIKit.TEXT_DIM, "bold"))
-	var shown: Ability = _player.abilities.effective(a) if not e.locked else a
+	var rank_l := UIKit.label(rank_text, 14, rank_color, "bold", HORIZONTAL_ALIGNMENT_RIGHT)
+	rank_l.name = "Rank"
+	rank_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(rank_l)
+	return [e, vb]
+
+
+func _entry(a: Ability, level: int, why: String) -> SpellEntry:
+	var locked := why != ""
+	var icon := ActionSlot.new()
+	icon.key_text = ""
+	icon.ready.connect(icon.set_ability.bind(a))          # (its labels exist once it's in the tree)
+	if locked:
+		icon.modulate = Color(0.62, 0.62, 0.62)            # dimmed, still recognisable
+	var ranks := 1 + (_enhancements(a) if not locked else 0)
+	var name_col := a.icon_color.lightened(0.2)
+	var made := _card(locked, UIKit.CYAN_DIM, icon, a.ability_name, name_col.lerp(UIKit.TEXT_DIM, 0.55) if locked else name_col,
+			"Rank %d" % ranks, UIKit.AMBER if ranks > 1 else UIKit.TEXT_DIM)
+	var e: SpellEntry = made[0]
+	var vb: VBoxContainer = made[1]
+	e.ability = a
+	e.caster = _player
+	e.locked = locked
+	e.tooltip_text = a.ability_name
+	e.mouse_default_cursor_shape = Control.CURSOR_ARROW if locked else Control.CURSOR_DRAG
+	var shown: Ability = _player.abilities.effective(a) if not locked else a
 	var bits := PackedStringArray()
 	if shown.cost > 0.0:
 		bits.append("%.0f %s" % [shown.cost, _player.resource.display_name])
@@ -394,49 +511,44 @@ func _entry(a: Ability, level: int, why: String) -> SpellEntry:
 		bits.append("%.0f m" % shown.cast_range)
 	if shown.cooldown > 0.0:
 		bits.append("%.0fs cd" % shown.cooldown)
-	vb.add_child(UIKit.label("  ·  ".join(bits), 14, UIKit.TEXT_DIM, "medium"))
+	var stats_l := _wrapped("  ·  ".join(bits), 14, UIKit.TEXT_DIM)
+	stats_l.name = "Stats"
+	vb.add_child(stats_l)
 	if a.description != "":
-		var d := UIKit.label(_short(a.description), 14, UIKit.TEXT, "medium")
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var d := _wrapped(_short(a.description), 15, UIKit.TEXT.darkened(0.2) if locked else UIKit.TEXT)
+		d.name = "Description"
 		vb.add_child(d)
-	var status := UIKit.label(why if e.locked else "Drag to your bar", 14, UIKit.HEALTH_ENEMY.lightened(0.25) if e.locked else UIKit.AMBER_DIM, "bold")
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var status := HBoxContainer.new()
+	status.name = "Status"
+	status.add_theme_constant_override("separation", 6)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(status)
+	if not locked:
+		status.add_child(_check_mark())
+	var req := _wrapped(why if locked else "Learned  ·  drag to your bar", 14, requirement_color(why) if locked else REQ_LEARNED, "bold")
+	req.name = "Requirement"
+	status.add_child(req)
 	return e
 
 
 func _passive(spec: String, n: Dictionary, r: int) -> SpellEntry:
 	var c: Array = Talents.tree(spec).get("color", [1, 1, 1])
 	var col := Color(c[0], c[1], c[2])
-	var e := _card(false, col)
+	var icon := TextureRect.new()
+	icon.texture = UIIcons.talent(String(n.get("icon", "")))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var made := _card(false, col, icon, String(n.name), col.lightened(0.2), "Rank %d/%d" % [r, int(n.max_rank)],
+			UIKit.BOSS_TRIM if r >= int(n.max_rank) else UIKit.AMBER)
+	var e: SpellEntry = made[0]
+	var vb: VBoxContainer = made[1]
 	e.locked = true
 	e.caster = _player
 	e.tooltip_text = "%s (rank %d/%d)\n%s" % [String(n.name), r, int(n.max_rank), Talents.describe(n, r)]
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	e.add_child(h)
-	var icon := TextureRect.new()
-	icon.texture = UIIcons.talent(String(n.get("icon", "")))
-	icon.custom_minimum_size = Vector2(56, 56)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(icon)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 0)
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(vb)
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(top)
-	var name_l := UIKit.label(String(n.name), 20, col.lightened(0.2), "head_bold")
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(name_l)
-	top.add_child(UIKit.label("Rank %d/%d" % [r, int(n.max_rank)], 14, UIKit.BOSS_TRIM if r >= int(n.max_rank) else UIKit.AMBER, "bold"))
-	vb.add_child(UIKit.label("%s  ·  passive" % String(Talents.tree(spec).get("display_name", spec)), 14, UIKit.TEXT_DIM, "medium"))
-	var d := UIKit.label(Talents.describe(n, r), 14, UIKit.TEXT, "medium")
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var sub := _wrapped("%s  ·  passive" % String(Talents.tree(spec).get("display_name", spec)), 14, UIKit.TEXT_DIM)
+	sub.name = "Stats"
+	vb.add_child(sub)
+	var d := _wrapped(Talents.describe(n, r), 15, UIKit.TEXT)
+	d.name = "Description"
 	vb.add_child(d)
 	return e

@@ -9,11 +9,15 @@ extends Control
 ## frame() turns the panel into a top-left-anchored, fixed-size window (its current rect), adds this node (the chrome)
 ## under it and returns the content area below the header. With reparent = false (scene-built windows: the dialogue
 ## box) nothing is reparented: the panel grows upwards by the header's height, its children start under it.
+## make_resizable(minimum) adds a grip in the bottom-right corner; the size is kept like the place
+## (GameSettings "window_size:<id>").
 
 signal moved
+signal resized_by_user
 
 const HEADER := 44.0
 const PAD := 16.0
+const GRIP := 20.0
 
 ## Open windows, oldest first (their panels).
 static var _open: Array[Control] = []
@@ -27,6 +31,9 @@ var key_label: Label
 var close_button: Button
 var _drag := false
 var _drag_from := Vector2.ZERO
+var grip: Control
+var min_size := Vector2.ZERO
+var _resizing := false
 
 
 ## Frames `panel` (already in the tree) as a window; returns the content area.
@@ -111,6 +118,54 @@ static func open_windows() -> Array[Control]:
 static func raise(p: Control) -> void:
 	_open.erase(p)
 	_open.append(p)
+
+
+## Lets the window be resized (down to `minimum`, up to the screen) by dragging the grip in its bottom-right corner;
+## restores the size it was left at.
+func make_resizable(minimum: Vector2) -> void:
+	min_size = minimum
+	grip = Control.new()
+	grip.name = "ResizeGrip"
+	grip.tooltip_text = "Drag to resize"
+	grip.mouse_filter = Control.MOUSE_FILTER_STOP
+	grip.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+	grip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	grip.offset_left = -GRIP - 2.0
+	grip.offset_top = -GRIP - 2.0
+	grip.offset_right = -2.0
+	grip.offset_bottom = -2.0
+	grip.draw.connect(func() -> void:
+		for i in 3:
+			var d := 5.0 + i * 5.0
+			grip.draw_line(Vector2(GRIP - d, GRIP - 2.0), Vector2(GRIP - 2.0, GRIP - d), Color(UIKit.METAL_LIGHT, 0.7), 1.5))
+	grip.gui_input.connect(_on_grip_input)
+	panel.add_child(grip)                      # (last: over the content)
+	var saved: Variant = GameSettings.instance().get_value("window_size:" + id)
+	if saved is Vector2:
+		set_window_size(saved)
+
+
+## Sets the window's size, kept between min_size and the screen.
+func set_window_size(s: Vector2) -> void:
+	var vp := panel.get_viewport_rect().size
+	panel.size = Vector2(clampf(s.x, min_size.x, maxf(min_size.x, vp.x)), clampf(s.y, min_size.y, maxf(min_size.y, vp.y)))
+	_clamp()
+
+
+func _on_grip_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_resizing = true
+			_drag_from = (event as InputEventMouse).global_position - panel.size
+			raise(panel)
+		elif _resizing:
+			_resizing = false
+			GameSettings.instance().set_value("window_size:" + id, panel.size)
+			resized_by_user.emit()
+		grip.accept_event()
+	elif event is InputEventMouseMotion and _resizing:
+		set_window_size((event as InputEventMouse).global_position - _drag_from)
+		grip.accept_event()
 
 
 func set_title(text: String) -> void:
