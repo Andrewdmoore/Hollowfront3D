@@ -97,14 +97,20 @@ the stair and onto the balcony; add a route when you add a building.
 
 ## Ashen Reaches build order
 
+Where everything stands is `zone_layout.py`: the zone's extent (±420 m east-west, ±300 m north-south), the three quest
+hubs (Ashfall Station, Breaker's Yard ~235 m west, Waystation Four ~325 m east), the sites each one's region holds, the
+roads between them and the ground kept clear of mesas round them. Every step below reads it, so a site moved there moves
+everywhere; then update `data/leveling.json` (the areas' centres, Godot x, z = -y), `data/zone_content.json` (the quest
+camps, lairs and pickups) and `tools/place_mobs.gd` `ROADS` / `SAFE_SPOTS` to match.
+
 Run the zone's steps in this order, inside the zone .blend:
 
-1. `zone_terrain.py`: the ring of terrain chunks out to ±300 m. It adds dunes, mesas, canyons, the sensor-array rise,
+1. `zone_terrain.py`: the ring of terrain chunks out to the zone's extent. It adds dunes, mesas, canyons, the sensor-array rise,
    the crevasse and cave descent, roads flattened into the ground, boundary cliffs, and the flat `FLOORS` cut for
    points of interest that stand in the terrain itself (Kassius' rig in the SW canyon). It replaces the chunks.
 2. `cave_underdeep.py`: cuts the cave mouth into the chunks, then builds the mine tunnel and the cavern. It also places
    the cavern markers (`POI_Cavern`, `POI_UnderdeepEntrance`, `BroodSpawn_*`) underground.
-3. `zone_pois.py`: roads, beacons, ridges and the points of interest. Everything is placed on the ground as it now is:
+3. `zone_pois.py`: roads, beacons, ridges and the points of interest (it clears its own collections first). Everything is placed on the ground as it now is:
    sand pads, Kassius' rig on its floor (the build stops if that floor isn't flat), markers lifted onto pads (never the
    underground cave markers), and the boundary. It must run after any terrain change; otherwise props keep the old
    ground's heights.
@@ -115,11 +121,15 @@ Run the zone's steps in this order, inside the zone .blend:
    `zone_terrain.py`'s `LAIR_RAMP`), the secrets (`EchoLog_1..12`, `Cache_1..6`, `KassiusVerse_1..5`), the easter eggs and a
    `Discovery_<Name>` empty at every named location. It clears its own collections first, so it is re-runnable,
    and it places the secrets on the points of interest step 3 just built.
-5. `zone_field_hubs.py`: the two field quest hubs (`docs/LEVELING.md`): the Worker Camp's people (`NPC_CampBoss`,
-   `NPC_CampQuartermaster`, `NPC_StillRunner`, `NPC_OffDutyRosa`, `NPC_WorkerAnsel` round its fire) and Waystation
-   Four, an old Kessler roadside post on the main road between the Foundry and Perimeter's Edge (its sand pad, the
-   cabin with the company mark, the trader's awning, drums, mast, barricades, fire pit, the roadside sign, `POI_Waystation`,
-   `Discovery_Waystation`, its `NPC_*` empties), plus `RestSpot_*` markers on both fires. Re-runnable.
+5. `zone_field_hubs.py`: the two field quest hubs (`docs/LEVELING.md`): Breaker's Yard, the scrappers' fortified camp
+   at the end of the west road (a hull-plate wall with three gates, the gantry, the scrap heap behind one
+   `_InvisibleCol` box, the repair shack, Nell's stall, Vosk's still, tents, the Watch's radio table, a watchtower, the
+   Wanted Board; the Worker Camp's people `NPC_CampBoss` .. `NPC_WorkerAnsel` and `NPC_YardSergeant`), and Waystation
+   Four, the old Kessler post walled in far out east beyond the crevasse (the cabin with the company mark, the
+   scrapper's awning, mast, the infirmary and `NPC_WaystationMedic`, a concrete T-wall with three gates, a watchtower,
+   floodlights, the Wanted Board, the roadside sign). Each gets its sand pad, `POI_*` / `Discovery_*`, a `RestSpot_*` on
+   its fire, `NPC_WantedBoard_<Hub>` and `GuardPost_<Hub><Gate>_Gate` empties (the gate guards: `[Guard_Yard_*]`,
+   `[Guard_Waystation_*]` in data/npc_roster.cfg). The Worker Camp is a plain location again. Re-runnable.
 6. `zone_export.py`: exports every local object of the `Zone_*` / `POI_*` collections to `zones/ashen_reaches.glb`
    (flat, extras, lights, no cameras).
 

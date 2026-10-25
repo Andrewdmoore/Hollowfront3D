@@ -9,7 +9,7 @@ extends Node3D
 ## and a night section (NPC_Kassius_Day at his rig, NPC_Kassius_Night on the Last Light's stage).
 ## [Guard_*] sections are Ashfall Security (Guard3D): `post` names the GuardPost_* empty it stands at, `patrol` the
 ## GuardPatrol_<wall> route whose _01, _02 ... empties it walks (it starts at the first); every guard knows the gates
-## (the GuardPost_*_Gate empties) it defends.
+## (the GuardPost_*_Gate empties: the station's, and the field hubs' in the zone) it defends.
 
 @export var spawn_root: NodePath = ^"../Outpost"
 ## Further roots searched for spawn empties not in the outpost.
@@ -31,8 +31,9 @@ func _ready() -> void:
 		if r:
 			roots.append(r)
 	var gates: Array[Vector3] = []
-	for g in root.find_children("GuardPost_*_Gate", "", true, false):
-		gates.append((g as Node3D).global_position)
+	for r in roots:
+		for g in r.find_children("GuardPost_*_Gate", "", true, false):
+			gates.append((g as Node3D).global_position)
 	for section in CharacterCatalog.config().get_sections():
 		var guard := section.begins_with("Guard_")
 		if not section.begins_with("NPC_") and not guard:

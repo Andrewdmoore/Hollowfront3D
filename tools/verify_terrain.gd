@@ -1,6 +1,6 @@
 extends SceneTree
 ## Terrain integrity check (headless): godot --headless --path . -s res://tools/verify_terrain.gd
-## Sweeps the whole zone (the local terrain and the Ashen Reaches ring, +/-HALF m) on a STEP m grid of rays straight
+## Sweeps the whole zone (the local terrain and the Ashen Reaches ring, +/-HALF_X by +/-HALF m) on a STEP m grid of rays straight
 ## down against the world (collision layer 1) and reports:
 ##   - holes: no ground under a point (a ray from high above finds nothing down to FLOOR_Y), confirmed by dropping a
 ##     player-sized sphere there (so a crack too thin for a body doesn't count) -- the player falls out of the world
@@ -17,7 +17,8 @@ extends SceneTree
 
 const TestEnv := preload("res://tools/test_env.gd")
 
-const HALF := 285.0
+const HALF := 285.0                 # north-south (z)
+const HALF_X := 405.0               # east-west (x): the zone runs +-420 m there
 const STEP := 2.0
 const TOP := 150.0
 const FLOOR_Y := -80.0
@@ -65,28 +66,29 @@ func _run() -> void:
 	var crawl_what := {}         # a point -> "upper mesh / lower mesh" (the first of each group is printed)
 	var sphere := SphereShape3D.new()
 	sphere.radius = BODY_RADIUS
-	var n := int(HALF * 2.0 / STEP) + 1
+	var nx := int(HALF_X * 2.0 / STEP) + 1
+	var nz := int(HALF * 2.0 / STEP) + 1
 	var checked := 0
 	var first_y := PackedFloat32Array()      # per grid point: the first surface's height (NAN: none)
-	first_y.resize(n * n)
+	first_y.resize(nx * nz)
 	var terrain_at: Array[bool] = []         # per grid point: the first surface is terrain
-	terrain_at.resize(n * n)
+	terrain_at.resize(nx * nz)
 	var cave_at: Array[bool] = []            # per grid point: the first surface is the cave (its mouth: meant to be under)
-	cave_at.resize(n * n)
+	cave_at.resize(nx * nz)
 	var candidates := []                     # [ix, iz, floor point, what]
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = BODY_RADIUS
-	for iz in n:
-		for ix in n:
-			var x := -HALF + ix * STEP
+	for iz in nz:
+		for ix in nx:
+			var x := -HALF_X + ix * STEP
 			var z := -HALF + iz * STEP
 			checked += 1
 			var q := PhysicsRayQueryParameters3D.create(Vector3(x, TOP, z), Vector3(x, FLOOR_Y, z), 1)
 			q.exclude = [player.get_rid()]
 			var hit := space.intersect_ray(q)
-			first_y[iz * n + ix] = NAN if hit.is_empty() else (hit.position as Vector3).y
-			terrain_at[iz * n + ix] = not hit.is_empty() and _is_terrain(hit.collider)
-			cave_at[iz * n + ix] = not hit.is_empty() and _mesh_name(hit.collider).begins_with("Terrain_Cave")
+			first_y[iz * nx + ix] = NAN if hit.is_empty() else (hit.position as Vector3).y
+			terrain_at[iz * nx + ix] = not hit.is_empty() and _is_terrain(hit.collider)
+			cave_at[iz * nx + ix] = not hit.is_empty() and _mesh_name(hit.collider).begins_with("Terrain_Cave")
 			if hit.is_empty():
 				# confirm with a body-sized sphere: a crack a ray slips through isn't a hole a player falls through
 				var sq := PhysicsShapeQueryParameters3D.new()
@@ -129,14 +131,14 @@ func _run() -> void:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var jx := int(c[0]) + d.x
 			var jz := int(c[1]) + d.y
-			if jx < 0 or jz < 0 or jx >= n or jz >= n:
+			if jx < 0 or jz < 0 or jx >= nx or jz >= nz:
 				continue
-			var y := first_y[jz * n + jx]
+			var y := first_y[jz * nx + jx]
 			if is_nan(y) or absf(y - low.y) >= 0.6:
 				continue
 			# (rays, not a shape cast: Jolt's cast ignores a face the shape starts against, and the start beside a steep
 			# drift or a pad's slope touches it -- so the start must be clear, and rays at body height must pass)
-			var start := Vector3(-HALF + jx * STEP, low.y + BODY_RADIUS + 0.35, -HALF + jz * STEP)
+			var start := Vector3(-HALF_X + jx * STEP, low.y + BODY_RADIUS + 0.35, -HALF + jz * STEP)
 			var sq := PhysicsShapeQueryParameters3D.new()
 			sq.shape = sphere
 			sq.transform = Transform3D(Basis(), start)
@@ -157,21 +159,21 @@ func _run() -> void:
 	# open edges: a step up to a neighbour with nothing between at body height and nothing under the high side
 	var edges: Array[Vector3] = []
 	var edge_what := {}
-	for iz in n:
-		for ix in n:
-			var ya := first_y[iz * n + ix]
-			if is_nan(ya) or cave_at[iz * n + ix]:
+	for iz in nz:
+		for ix in nx:
+			var ya := first_y[iz * nx + ix]
+			if is_nan(ya) or cave_at[iz * nx + ix]:
 				continue
 			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var jx := ix + d.x
 				var jz := iz + d.y
-				if jx < 0 or jz < 0 or jx >= n or jz >= n:
+				if jx < 0 or jz < 0 or jx >= nx or jz >= nz:
 					continue
-				var yb := first_y[jz * n + jx]
-				if is_nan(yb) or yb < ya + CRAWL_GAP or not terrain_at[jz * n + jx]:
+				var yb := first_y[jz * nx + jx]
+				if is_nan(yb) or yb < ya + CRAWL_GAP or not terrain_at[jz * nx + jx]:
 					continue                         # (a prop's top over the ground isn't a terrain seam)
-				var a := Vector3(-HALF + ix * STEP, ya, -HALF + iz * STEP)
-				var b := Vector3(-HALF + jx * STEP, ya, -HALF + jz * STEP)
+				var a := Vector3(-HALF_X + ix * STEP, ya, -HALF + iz * STEP)
+				var b := Vector3(-HALF_X + jx * STEP, ya, -HALF + jz * STEP)
 				if excused.any(func(e: AABB) -> bool: return e.has_point(a + Vector3.UP * 0.5) or e.has_point(b + Vector3.UP * 0.5)):
 					continue
 				var wq := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.9, b + Vector3.UP * 0.9, 1)
@@ -191,7 +193,7 @@ func _run() -> void:
 	var hole_groups := _cluster(holes)
 	var edge_groups := _cluster(edges)
 	var crawl_groups := _cluster(crawl)
-	print("[terrain] %d points (%.0f m grid, +/-%.0f m), %d excused interior areas" % [checked, STEP, HALF, excused.size()])
+	print("[terrain] %d points (%.0f m grid, +/-%.0f x +/-%.0f m), %d excused interior areas" % [checked, STEP, HALF_X, HALF, excused.size()])
 	for g: Array in hole_groups:
 		print("[terrain]   hole: %d point(s) round (%.1f, %.1f)" % [g[1], (g[0] as Vector3).x, (g[0] as Vector3).z])
 	for g: Array in edge_groups:

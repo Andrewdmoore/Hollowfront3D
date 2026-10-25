@@ -13,8 +13,9 @@ extends SceneTree
 const SAVE := "user://test_runs/verify_zone/save.json"
 const GATE := Vector3(33.5, 0.05, 8.0)
 const CAMP_AREAS := {"SupplyCamp": 4, "MiningRig": 3, "Foundry": 4, "SensorArray": 4}
-## POI_ empties: 8 surface points of interest, the Underdeep's two, the four enterable buildings, Waystation Four
-const POI_COUNT := 15
+## POI_ empties: 8 surface points of interest, the Underdeep's two, the four enterable buildings, the two field hubs
+## (Breaker's Yard, Waystation Four)
+const POI_COUNT := 16
 
 var _ok := true
 var _scene: Node3D
@@ -61,8 +62,10 @@ func _run() -> void:
 			print("   nothing under ", poi.name, " ", hit)
 	_check(grounded == pois.size(), "ground collision under every POI (%d/%d)" % [grounded, pois.size()])
 	var walls := 0
+	# (the walls stand just inside the cliffs' crests: +-414..418 m east-west, +-294..298 m north-south)
 	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(d * 280.0 + Vector3.UP * 30.0, d * 330.0 + Vector3.UP * 30.0, 1))
+		var reach := 400.0 if d.x != 0.0 else 280.0
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(d * reach + Vector3.UP * 30.0, d * (reach + 50.0) + Vector3.UP * 30.0, 1))
 		walls += int(not hit.is_empty())
 	_check(walls == 4, "boundary walls block all four sides (%d/4)" % walls)
 
@@ -242,9 +245,9 @@ func _run() -> void:
 	for i in 4:
 		_ql.record_kill("gun_drone")
 	var turn_in := MapMarkers.objectives(self)
-	var mira := _npc("Tech-Adept Mira Sennit")
-	_check(turn_in.size() == 1 and turn_in[0]["turn_in"] and mira != null and (turn_in[0]["pos"] as Vector3).distance_to(mira.global_position) < 0.1,
-		"ready to turn in: the marker moves to Mira")
+	var giver := _npc(String(QuestData.get_quest_data("hold_the_line").giver))
+	_check(turn_in.size() == 1 and turn_in[0]["turn_in"] and giver != null and (turn_in[0]["pos"] as Vector3).distance_to(giver.global_position) < 0.1,
+		"ready to turn in: the marker moves to its giver at Breaker's Yard (%s)" % QuestData.get_quest_data("hold_the_line").giver)
 	_ql.turn_in("hold_the_line")
 	_ql.accept_quest("ghosts_in_the_machine")
 	objs = MapMarkers.objectives(self)
@@ -260,7 +263,8 @@ func _run() -> void:
 		"minimap location: gate road = '%s', centre = 'Ashfall Station'" % MapMarkers.ZONE_NAME)
 
 	print("[zone] ---- minimap + zone map")
-	_check(MapMarkers.map_texture() != null and MapMarkers.map_texture().get_width() == 2048, "map image loaded (2048 px)")
+	_check(MapMarkers.map_texture() != null and MapMarkers.map_texture().get_height() == 1600 and MapMarkers.map_texture().get_width() == 2240,
+		"map image loaded (2240 x 1600 px: the zone's 840 x 600 m)")
 	var mm_panel := minimap.find_child("Panel", true, false) as Control
 	var vp := root.get_visible_rect().size
 	_check(mm_panel != null and mm_panel.get_global_rect().end.x > vp.x - 40.0 and mm_panel.get_global_rect().position.y < 40.0,

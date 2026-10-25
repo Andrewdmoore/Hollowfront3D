@@ -3,22 +3,23 @@
 ## traces (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md): faded grey-and-amber chevron logos on the old machinery, company
 ## posters in the Workers' Block and the Clinic, the drone-core stash in the pump's hidden room (Lore_KesslerStash) and the
 ## Relay Station's faintly lit screen (Lore_KesslerScreen: the handshake loop, Lore_KesslerHandshake: read it).
-## Blender XY metres, station at the origin (see zone_pois.py). Runs after zone_pois.py (tools/blender/README.md):
+## Blender XY metres, station at the origin (where each building stands: zone_layout.py). Runs after zone_pois.py (tools/blender/README.md):
 ## the buildings stand on their own sand pads and floors, so the marker lift there doesn't touch these markers.
-##   (1) Ashwright Workers' Block (north, off the mining road): two-story worker housing, a looter hideout -- common
+##   (1) Ashwright Workers' Block (far north-east, up the track from Waystation Four): two-story worker housing, a looter hideout -- common
 ##       room, two bunk rooms, a stairwell, stolen loot upstairs, Vex's office; a cracked wall hides a closet (cache),
 ##       a crate stack climbs to the roof (cache). POI_WorkersBlock, LooterSpawn_WB_n, BossSpawn_Vex
-##   (2) Pump Station 3 (south-east, on an embankment over a dry reservoir): pump hall with catwalks over a flooded pit
+##   (2) Pump Station 3 (south-west of Breaker's Yard, on an embankment over a dry reservoir): pump hall with catwalks over a flooded pit
 ##       of dark still water, a ramp down to the basement, rusted machinery, a rusted maintenance door left ajar into a
 ##       hidden room. POI_PumpStation, LooterSpawn_PS_n, Secret_PumpRoom
 ##   (3) Old Relay Station (west, in the dunes): a dead comms bunker half buried in a dune (walk up the drift onto its
 ##       roof), consoles, cable runs, a dead lattice antenna mast outside. POI_RelayStation
-##   (4) The Quarantine Clinic (north-west, past the mining rig): a sealed medical post from the old mining disaster --
+##   (4) The Quarantine Clinic (far south-east, down the track from Waystation Four): a sealed medical post from the old mining disaster --
 ##       decontamination airlock, triage ward, sealed isolation doors, warning signs, a quarantine fence. POI_QuarantineClinic
 ## Every doorway is 2.2 m wide and 2.6 m tall, ceilings 3.4 m, stairs are 2.6 m wide ramps under 30 degrees, so the
 ## 1.8 m player and the navmesh (agent radius 0.75 m) get through. Walls are separate boxes that overlap a few mm,
 ## never share faces (outpost_import.gd: shared faces weld into fragments).
 exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_lib.py").read())
+exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_layout.py").read())
 rng = np.random.default_rng(1717)
 MK = "Zone_Markers"
 RC = "Zone_Roads"
@@ -200,6 +201,17 @@ def kessler_poster(nm, frame, at, facing, lines):
     KESSLER.append(nm)
 
 
+def kessler_stamp_on(nm, target, height=0.6, dist=12.0, size=0.9):
+    """kessler_stamp() aimed at the middle of `target`'s bounding box, `height` of the way up it (for machinery that moves
+    with its site: zone_layout.py)."""
+    bpy.context.view_layer.update()
+    ob = bpy.data.objects[target]
+    pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    kessler_stamp(nm, target, ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z + (hi.z - lo.z) * height), dist, size)
+
+
 def kessler_stamp(nm, target, centre, dist=12.0, size=0.9):
     """A logo stamped on old machinery: a horizontal ray towards `centre` (world) from each side in turn, the first one
     that hits `target` gets the logo on that face. Stops the build if none does."""
@@ -333,8 +345,8 @@ def lamp(name, frame, at, energy, color=(1.0, 0.7, 0.45)):
 
 # ======================================================================= (1) Ashwright Workers' Block
 CB = "POI_WorkersBlock"
-BX, BY = 36.0, 140.0
-B_YAW = facing_yaw(BX, BY, 6.0, 128.0)
+BX, BY = WORKERS_BLOCK
+B_YAW = facing_yaw(BX, BY, *WORKERS_BLOCK_FACING)
 btop = sand_pad("WorkersBlock", BX, BY, 13.5, 10.5, B_YAW, CB)
 BF = Frame((BX, BY, btop + 0.15), B_YAW)
 cut_pad("WorkersBlock", BF, 9.2, 6.2)
@@ -433,12 +445,12 @@ cache(1, BF, (7.7, 4.7, 0.0))                                # behind the cracke
 cache(2, BF, (-7.5, 4.5, ROOF), 0.3)                        # on the roof (the crate climb)
 datapad(2, BF, (3.6, -1.7, ROOF), 1.1)                       # roof, tucked behind the vent
 # the path: off the mining road, west
-road_strip("Path_WorkersBlock_NoCol", [(-11.0, 118.0), (2.0, 124.0), (16.0, 130.0), (*BF.at(-5.0, -14.0)[:2],)], RC, width=3.2)
+road_strip("Path_WorkersBlock_NoCol", [ROADS["Track_WorkersBlock"][-1], (*BF.at(-5.0, -14.0)[:2],)], RC, width=3.2)
 
 # ======================================================================= (2) Pump Station 3 (on an embankment over a dry reservoir)
 CP = "POI_PumpStation"
-PX, PY = 106.0, -160.0
-P_YAW = facing_yaw(PX, PY, 62.0, -142.0)
+PX, PY = PUMP_STATION
+P_YAW = facing_yaw(PX, PY, *PUMP_FACING)
 pfoot = max(ground(*Frame((PX, PY, 0), P_YAW).at(u, v)[:2]) for u in np.linspace(-13, 13, 9) for v in np.linspace(-10, 10, 7))
 ptop = sand_pad("PumpStation", PX, PY, 15.0, 12.0, P_YAW, CP, top=pfoot + 5.0)
 # the dry reservoir (below): at the embankment's foot, where its slope (0.25 from the top's edge, 12 m out) has come down
@@ -519,7 +531,7 @@ obj("PumpStation_WaterTower_Legs", tw + [box(-16.7, -12.3, -6.2, -1.8, 8.9, 9.2)
 obj("PumpStation_WaterTower_Tank", [cylz(-14.5, -4.0, 9.2, 13.2, 2.6, 14), cylz(-14.5, -4.0, 13.2, 14.4, 2.6, 14, 0.4)], "ash_grey", CP, PF, rusty=True)
 obj("PumpStation_Graffiti_NoCol", [decal("TANK WRAITH IS REAL", 0.42, (-14.5, -6.545, 11.2), -math.pi / 2)], "rust", CP, PF)
 mark("POI_PumpStation", PF, (-1.0, -5.5, 0.0), size=2.0)
-for i, (x, y, z) in enumerate([(-6.0, -5.5, 0.0), (9.0, 5.5, 0.0), (-2.0, 4.2, 0.0), (5.5, 6.8, PB)], 1):
+for i, (x, y, z) in enumerate([(-6.0, -5.5, 0.0), (7.1, 4.7, 0.0), (-2.0, 4.2, 0.0), (5.5, 6.8, PB)], 1):
     mark(f"LooterSpawn_PS_{i}", PF, (x, y, z))
 # the dry reservoir below the embankment (south-west), the skeleton fisher on its rim
 rz = ground_avg(RX, RY, 6) - 0.2
@@ -547,7 +559,7 @@ obj("Easter_SkeletonFisher_FishingRod", [seg((0.04, -0.38, 0.3), (0.2, -2.6, 1.6
 obj("Easter_SkeletonFisher_FishingRod_Line_NoCol", [seg((0.2, -2.6, 1.6), (0.25, -2.75, -1.35), 0.004, 3)], "ash_grey", CP, SK)
 obj("Easter_SkeletonFisher_Bucket", [cylz(0.55, 0.15, 0.0, 0.32, 0.17, 8, 0.2)], "rust", CP, SK)
 # the path: off the south road, east, up the embankment
-road_strip("Path_PumpStation_NoCol", [(21.5, -114.0), (42.0, -128.0), (62.0, -142.0), (*PF.at(-1.0, -22.0)[:2],)], RC, width=3.2)
+road_strip("Path_PumpStation_NoCol", [ROADS["Track_Reservoir"][-1], (*PF.at(-1.0, -22.0)[:2],)], RC, width=3.2)
 
 # ======================================================================= (3) Old Relay Station (half buried in a dune)
 CRL = "POI_RelayStation"
@@ -635,8 +647,8 @@ road_strip("Path_RelayStation_NoCol", [(-106.0, 11.5), (-117.0, 26.0), (-125.0, 
 
 # ======================================================================= (4) The Quarantine Clinic
 CQ = "POI_QuarantineClinic"
-QX, QY = -72.0, 178.0
-Q_YAW = facing_yaw(QX, QY, -40.0, 163.0)
+QX, QY = CLINIC
+Q_YAW = facing_yaw(QX, QY, *CLINIC_FACING)
 qtop = sand_pad("QuarantineClinic", QX, QY, 17.0, 10.0, Q_YAW, CQ)
 QF = Frame((QX, QY, qtop + 0.15), Q_YAW)
 cut_pad("QuarantineClinic", QF, 9.2, 6.2)
@@ -698,7 +710,7 @@ obj("QuarantineClinic_IVStands", [cylz(-6.6, -4.6 + 2.4 * k, 0.0, 1.9, 0.025, 5)
 obj("QuarantineClinic_SupplyCart", [box(-3.0, -2.4, 4.6, 5.6, 0.0, 0.9)], "ash_grey_dark", CQ, QF)
 lamp("Light_QuarantineClinic_Ward", QF, (-5.5, 0.0, QH - 0.5), 9, (0.85, 0.95, 1.0))
 lamp("Light_QuarantineClinic_Ward_2", QF, (0.5, 3.4, QH - 0.5), 6, (0.85, 0.95, 1.0))
-datapad(5, QF, (-4.25, 0.2, 0.02), 0.3)                       # under a triage bed
+datapad(5, QF, (-2.87, -0.48, 0.02), 0.3)                      # by the foot of a triage bed
 # outside: the quarantine fence round the pad (a gap at the front), warning boards, the filtration stack, a tent annex
 fence = []
 for side in range(4):
@@ -733,7 +745,7 @@ tent = [prism([(-1.6, 0.0), (1.6, 0.0), (0.0, 2.2)], 0.0, 1.0)]
 tent = [(tuple((p[0] + 7.5, p[2] * 4.0 - 3.0, p[1]) for p in tent[0][0]), tent[0][1])]           # stood up, 4 m long
 obj("QuarantineClinic_TriageTent", [xform(t_, Matrix.Translation((7.0, 1.0, 0.0))) for t_ in tent], "olive", CQ, QF)   # outside the fence, east
 mark("POI_QuarantineClinic", QF, (0.0, -4.5, 0.0), size=2.0)
-road_strip("Path_QuarantineClinic_NoCol", [(-12.5, 150.0), (-26.0, 157.0), (-40.0, 163.0), (*QF.at(0.0, -13.0)[:2],)], RC, width=3.2)
+road_strip("Path_QuarantineClinic_NoCol", [ROADS["Track_Clinic"][-1], (*QF.at(0.0, -13.0)[:2],)], RC, width=3.2)
 
 # ======================================================================= the secret canyon cave (SW canyon, just down-canyon of Kassius' rig)
 CS = "POI_CanyonCave"
@@ -855,10 +867,11 @@ SZ = "Zone_Secrets"
 # echo logs
 x, y, yw = at_obj("Hauler_Hull", -12.5, 1.8)                            # in the hauler's caved-in aft hold, under the ribs
 place(datapad, 6, x, y, yw, z_from=bpy.data.objects["POI_Hauler"].location.z + 1.2)
-place(datapad, 7, 153.4, 10.9, 0.3, z_from=3.5)                        # under the overturned crawler's cab
+place(datapad, 7, SUPPLY_CAMP[0] + 3.4, SUPPLY_CAMP[1] + 14.9, 0.3,
+      z_from=ground(SUPPLY_CAMP[0] + 3.4, SUPPLY_CAMP[1] + 14.9) + 2.4)  # under the overturned crawler's cab
 place(datapad, 8, 74.2, -75.0, 0.9)                                     # behind the worker camp's crates
 place(datapad, 9, 240.4, -66.2, 1.4, z_from=-6.0)                       # the Underdeep cavern, behind a pillar
-place(datapad, 12, -3.4, 175.6, 2.0)                                    # by the mining rig excavator's tracks
+place(datapad, 12, MINING_RIG[0] + 8.6, MINING_RIG[1] + 10.6, 2.0)      # by the mining rig excavator's tracks
 # caches
 x, y, yw = at_obj("Hauler_Hull", -7.0, 2.4)                             # under the Wrecked Hauler: beneath a peeled-up deck plate
 hzz = drop(x, y, 12.0)
@@ -866,8 +879,8 @@ place(cache, 3, x, y, yw, z=hzz)
 obj("Hauler_PeeledDeckPlate", [xform(roty(box(-1.0, 1.0, -0.8, 0.8, 0.0, 0.08), math.radians(28)), Matrix.Translation((0.0, 0.0, 0.6)))],
     "floor_metal", SZ, Frame((x, y, hzz), yw), rusty=True)
 # Kassius' verses
-place(verse, 1, *Frame((-213.0, -132.0, 0), math.radians(-48)).at(-4.6, 0.6)[:2], math.radians(-48) + math.pi / 2)   # on his instrument rack
-place(verse, 2, -232.0 + 3.3, 18.0 - 2.4, 0.18)                         # sensor array, by the control hut
+place(verse, 1, *Frame((*KASSIUS_RIG, 0), math.radians(-48)).at(-4.6, 0.6)[:2], math.radians(-48) + math.pi / 2)   # on his instrument rack
+place(verse, 2, SENSOR_ARRAY[0] + 3.3, SENSOR_ARRAY[1] - 2.4, 0.18)     # sensor array, by the control hut
 place(verse, 3, 258.1, -2.6, 1.9)                                       # Perimeter's Edge, propped against a gouged plate
 # easter egg: a lone deactivated friendly drone, resting on a rock in the empty south-west dunes
 EX, EY = -95.0, -125.0
@@ -911,12 +924,12 @@ kessler_poster("Kessler_Poster_Clinic_Ward", QF, (-8.84, -3.2, 1.7), 0.0, ["KESS
 kessler_logo("Kessler_Clinic_Isolation", QF, (4.44, 0.7, 2.0), math.pi + math.pi / 2, 0.5)
 kessler_logo("Kessler_Clinic_Front", QF, (-2.6, -6.17, 2.6), 0.0, 0.7)
 # the old machinery: half the rusted iron in the Reaches still carries the mark
-kessler_stamp("Kessler_MiningRig_Excavator", "MiningRig_Excavator_Body", (-1.75, 173.85, 6.6))
-kessler_stamp("Kessler_MiningRig_Winch", "MiningRig_Winch", (-6.5, 162.85, 8.4), 8.0, 0.7)
+kessler_stamp_on("Kessler_MiningRig_Excavator", "MiningRig_Excavator_Body", 0.55)
+kessler_stamp_on("Kessler_MiningRig_Winch", "MiningRig_Winch", 0.7, 8.0, 0.7)
 kessler_stamp("Kessler_Foundry_Furnace_1", "Foundry_Furnace_1", (147.15, 69.85, 9.5), 10.0, 1.2)
 kessler_stamp("Kessler_Foundry_Furnace_2", "Foundry_Furnace_2", (160.3, 63.75, 9.5), 10.0, 1.2)
-kessler_stamp("Kessler_Hauler_Hull", "Hauler_Hull", (18.25, -171.15, 7.5), 30.0, 1.6)
-kessler_stamp("Kessler_SupplyCamp_Crawler", "SupplyCamp_Crawler_Hull", (146.3, 7.4, 1.9), 10.0, 0.8)
+kessler_stamp_on("Kessler_Hauler_Hull", "Hauler_Hull", 0.6, 30.0, 1.6)
+kessler_stamp_on("Kessler_SupplyCamp_Crawler", "SupplyCamp_Crawler_Hull", 0.5, 10.0, 0.8)
 kessler_stamp("Kessler_PumpStation_Casing", "PumpStation_Machinery", tuple(PF.at(-1.0, -2.5, PB + 1.6)), 2.5, 0.5)
 
 # ======================================================================= Discovery_<Name> trigger empties at every named location

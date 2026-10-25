@@ -45,9 +45,11 @@ func _run() -> void:
 	# hacked Supply Camp beacon, Worker Camp lantern and Kassius' rig lamp; dust is a pool that follows the player
 	# + corridor D, The Last Light and the Underdeep cave: 3 more interiors, 2 haze volumes and the hub fan; the Ashen
 	# Reaches buildings (Workers' Block, Pump Station + its hidden room, Relay Station, Quarantine Clinic) and the secret
-	# canyon cave: 6 more (ZONE_INTERIORS); the weathered station: 5 more flickering lamps (Atmosphere.STATION_FLICKER)
-	_check(count.call("Interior_") == 16 and count.call("Smoke_") == 7 and count.call("DustWisps_") == Atmosphere.DUST_POOL
-			and flick.size() == 33 and count.call("CantinaHaze_") == 2 and atmo._cantina_fan != null, "all effects built")
+	# canyon cave: 6 more (ZONE_INTERIORS); the weathered station: 5 more flickering lamps (Atmosphere.STATION_FLICKER);
+	# the field hubs (Breaker's Yard, Waystation Four): 2 more smoke columns, their fires and lanterns flicker, and the
+	# roads out to them carry 4 more beacon lights
+	_check(count.call("Interior_") == 16 and count.call("Smoke_") == 9 and count.call("DustWisps_") == Atmosphere.DUST_POOL
+			and flick.size() == 41 and count.call("CantinaHaze_") == 2 and atmo._cantina_fan != null, "all effects built")
 
 	# ---- light leaks: walls stop light (outpost_import.gd): every light inside an interior area casts shadows (and its
 	# spots reach no further than INTERIOR_SPOT_RANGE), and so does every outside light whose range reaches into one

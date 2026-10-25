@@ -10,7 +10,8 @@ extends SceneTree
 ## grenade (hurts inside the ring, not outside), Vex's smoke-bomb reposition and guards at half health (sent away on a
 ## reset); loot (credits, junk, ragged gear; Vex always drops reclaimed+); kill credit and the quest chain
 ## (Rats in the Walls -> Who's Buying? with Vex's ledger: "K." and the Relay Station dead-drop -> Wanted: Vex Harrow,
-## accepted at the Wanted Board; Vex drops the Kessler acquisitions token; it's handed to Warden Kael, who knows the
+## accepted at Waystation Four's Wanted Board; Vex drops the Kessler acquisitions token; it's handed to Lieutenant Cole,
+## who raises Warden Kael on the radio -- and Kael knows the
 ## chevron: "Kessler. Thought we'd seen the last of them." -- docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md).
 
 const GATE := Vector3(33.5, 0.05, 8.0)
@@ -66,7 +67,7 @@ func _run() -> void:
 	for r in rats:
 		var camp := String(r.camp.name) if r.camp else ""
 		var area := "WB" if camp.begins_with("Rats_WB") else "PS" if camp.begins_with("Rats_PS") else "near" if camp.begins_with("Roam_EastRoad") \
-			else "far" if camp.begins_with("Roam_WestFlats") else "vex" if r.enemy_type == "cinder_vex" else "?"
+			else "far" if camp.begins_with("Roam_EastFlats") else "vex" if r.enemy_type == "cinder_vex" else "?"
 		groups[area] = (groups.get(area, []) as Array) + [r.level]
 	print("   levels by area: ", groups)
 	var in_range := func(area: String, lo: int, hi: int) -> bool:
@@ -74,7 +75,7 @@ func _run() -> void:
 		return not l.is_empty() and l.min() >= lo and l.max() <= hi
 	_check(in_range.call("WB", 9, 10) and groups.WB.size() >= 6, "Workers' Block Rats, levels 9-10, its area's band (%s)" % [groups.get("WB")])
 	_check(in_range.call("PS", 6, 7) and groups.PS.size() >= 6, "Pump Station Rats, levels 6-7 (%s)" % [groups.get("PS")])
-	_check(in_range.call("near", 1, 4) and in_range.call("far", 7, 8), "roaming groups: 1-4 near the Worker Camp, 7-8 out west by the Relay (%s / %s)" % [groups.get("near"), groups.get("far")])
+	_check(in_range.call("near", 1, 4) and in_range.call("far", 9, 12), "roaming groups: 1-4 near the Worker Camp, 9-12 out east on the flats by the Workers' Block (%s / %s)" % [groups.get("near"), groups.get("far")])
 	_check(not groups.has("?"), "every Rat belongs to a camp, a patrol or is Vex")
 	var vex := _scene.find_child("Special_CinderVex_cinder_vex_1", true, false) as CinderRat
 	var office := (zone.get_node("BossSpawn_Vex") as Node3D).position
@@ -297,18 +298,18 @@ func _run() -> void:
 	board.refresh_board()
 	row = board.find_child("Bounty_wanted_vex_harrow", true, false)
 	btn = row.find_child("Action", true, false) as Button if row else null
-	_check(btn != null and btn.disabled and btn.text == "Report in", "the board sends you to Warden Kael with it (%s)" % [btn.text if btn else "no row"])
-	const KAEL := "Warden Kael Drauggr"
-	_check(_ql.get_giver_marker(KAEL) == "ready" and _ql.get_objective_target("wanted_vex_harrow").get("npc") == KAEL, "Kael shows the turn-in mark")
-	var kael := _scene.get_node("Npcs").find_child("NPC_Kael", true, false)
-	board._on_npc_interacted(kael)
+	_check(btn != null and btn.disabled and btn.text == "Report in", "the board sends you to Lieutenant Cole with it (%s)" % [btn.text if btn else "no row"])
+	const COLE := "Lieutenant Arden Cole"
+	_check(_ql.get_giver_marker(COLE) == "ready" and _ql.get_objective_target("wanted_vex_harrow").get("npc") == COLE, "Cole shows the turn-in mark")
+	var cole := _scene.get_node("Npcs").find_child("NPC_WaystationLieutenant", true, false)
+	board._on_npc_interacted(cole)
 	var said: Array = board._lines.duplicate()
 	var cr0 := _ql.credits
 	board._on_turn_in()
-	_check(not said.is_empty() and said[-1] == "Kessler. Thought we'd seen the last of them." and " ".join(said).contains("grey-and-amber"),
-		"Kael knows the chevron: \"%s\"" % (said[-1] if not said.is_empty() else ""))
+	_check(not said.is_empty() and said[-1].ends_with("Kessler. Thought we'd seen the last of them.\"") and " ".join(said).contains("grey-and-amber"),
+		"Kael, on Cole's radio, knows the chevron: %s" % (said[-1] if not said.is_empty() else ""))
 	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_TURNED_IN and _ql.credits - cr0 == 400 and not _ql.quest_items.has(TOKEN),
-		"turned in to Kael: the bounty paid (+%d Credits), the token handed over" % (_ql.credits - cr0))
+		"turned in to Cole: the bounty paid (+%d Credits), the token handed over" % (_ql.credits - cr0))
 
 	print("[faction] all ok: ", _ok)
 	quit(0 if _ok else 1)

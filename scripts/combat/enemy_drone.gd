@@ -67,6 +67,8 @@ const ANIM_BLEND := 0.18
 const ARRIVE := 0.2
 const ACCEL := 16.0
 const BODY_GAP := 0.3
+## Extra room (m, between bodies) a mob leaves when it steps round another mob on its way somewhere.
+const PASS_BERTH := 0.45
 ## The player's body (its capsule) for rings and avoidance.
 const TARGET_RADIUS := 0.4
 ## Melee rings: rebuilt every RING_TICKS physics ticks; a mob more than SLOT_SLACK from its slot (or touching another)
@@ -1325,10 +1327,11 @@ func _avoid(desired: Vector3) -> Vector3:
 			continue
 		var perp := rel - fwd * along
 		var pd := perp.length()
-		if pd >= need:
+		var berth := need + (0.0 if other == player else PASS_BERTH)     # (walking past another mob: a little room)
+		if pd >= berth:
 			continue
 		var side := -perp / pd if pd > 0.01 else fwd.cross(Vector3.UP) * (1.0 if get_instance_id() % 2 == 0 else -1.0)
-		out += side * speed * (1.0 - pd / need) * 1.2
+		out += side * speed * (1.0 - pd / berth) * 1.2
 	if speed > 0.01 and out.length() > speed * 1.2:
 		out = out.normalized() * speed * 1.2
 	return out

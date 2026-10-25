@@ -5,7 +5,8 @@ extends CanvasLayer
 ## every location the player has discovered named (DiscoveryTrigger3D; the rest stay unmarked until found), drone camps with their level, the player arrow and tracked quest objectives
 ## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend.
 
-const MAX_SIZE := 900.0
+## The map image's largest height on screen (its width follows MapMarkers.WORLD_RECT's aspect).
+const MAX_SIZE := 820.0
 const COL_TEXT := UIKit.TEXT
 const COL_TITLE := UIKit.AMBER
 
@@ -20,7 +21,7 @@ func _ready() -> void:
 	panel = Control.new()
 	panel.name = "Panel"
 	panel.theme = load("res://assets/ui/ui_theme.tres")
-	panel.size = Vector2(MAX_SIZE + 2.0 * UIWindow.PAD + 60.0, MAX_SIZE + UIWindow.HEADER + 110.0)
+	panel.size = Vector2(MAX_SIZE * _aspect() + 2.0 * UIWindow.PAD + 60.0, MAX_SIZE + UIWindow.HEADER + 110.0)
 	panel.position = ((Vector2(1920, 1080) - panel.size) * 0.5).floor()
 	panel.visible = false
 	add_child(panel)
@@ -62,8 +63,13 @@ func _process(_delta: float) -> void:
 ## Screen rect the map image occupies.
 func map_rect() -> Rect2:
 	var vs := _view.size
-	var s := minf(MAX_SIZE, minf(vs.y - 60.0, vs.x - 40.0))
-	return Rect2(Vector2((vs.x - s) * 0.5, 16.0), Vector2(s, s))
+	var h := minf(MAX_SIZE, minf(vs.y - 60.0, (vs.x - 40.0) / _aspect()))
+	return Rect2(Vector2((vs.x - h * _aspect()) * 0.5, 16.0), Vector2(h * _aspect(), h))
+
+
+## Width / height of the world the map covers.
+static func _aspect() -> float:
+	return MapMarkers.WORLD_RECT.size.x / MapMarkers.WORLD_RECT.size.y
 
 
 func world_to_screen(p: Vector3) -> Vector2:

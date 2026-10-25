@@ -33,7 +33,8 @@ const POIS := {
 	"RelayStation": ["relay_station", "Old Relay Station", [], Vector3(26, 16, 24), 2.0],
 	"QuarantineClinic": ["quarantine_clinic", "Quarantine Clinic", [], Vector3(30, 16, 26), 2.0, "Warning signs everywhere: QUARANTINE."],
 	# the field quest hubs (tools/blender/zone_field_hubs.py)
-	"Waystation": ["waystation", "Waystation Four", [], Vector3(30, 30, 30)],
+	"BreakersYard": ["breakers_yard", "Breaker's Yard", [], Vector3(42, 30, 38)],
+	"Waystation": ["waystation", "Waystation Four", [], Vector3(44, 30, 38)],
 }
 ## Quest camps, bounty lairs, quest pickups and the hubs' rest spots (Batch 7a): data/zone_content.json.
 const ZONE_CONTENT := "res://data/zone_content.json"
@@ -60,22 +61,23 @@ const LOOTER_CAMPS := {
 }
 ## Roaming Cinder Rat groups: [name, [[enemy_type, count, level], ...], patrol route (world X / Z; dropped onto the
 ## ground at runtime)]. Each member type is a spawn point at the route's first point walking the same route.
-## Near the station (between the Worker Camp and the Supply Camp road) levels 3-4; out west between the Relay Station
-## and the Quarantine Clinic 8-9.
+## Near the station (east of the Worker Camp) levels 3-4; out east on the flats between Waystation Four and the
+## Workers' Block, their nest, 10-11 (their area / hub region bands, data/leveling.json).
 const ROAMING_RATS := [
 	["Roam_EastRoad", [["cinder_scavenger", 2, 3], ["cinder_gunner", 1, 4]],
 		[Vector2(92, 50), Vector2(118, 40), Vector2(112, 20), Vector2(90, 28)]],
-	["Roam_WestFlats", [["cinder_scavenger", 2, 8], ["cinder_torchman", 1, 9]],
-		[Vector2(-122, -96), Vector2(-100, -122), Vector2(-88, -148), Vector2(-112, -124)]],
+	["Roam_EastFlats", [["cinder_scavenger", 2, 8], ["cinder_torchman", 1, 9]],
+		[Vector2(368, -118), Vector2(388, -132), Vector2(380, -104), Vector2(362, -100)]],
 ]
 ## Named and rare enemies at single markers: [marker, enemy_type, level (0: its area's, data/leveling.json), respawn seconds].
 const SPECIAL_SPAWNS := [["BossSpawn_Vex", "cinder_vex", 0, 600.0], ["RareSpawn_1", "ashjaw", 11, 1800.0]]
 ## Inspectables (scripts/world/inspectable.gd) at the zone's markers: marker prefix -> kind (caches: the marker's number
 ## is the index; echoes and verses: the one data/secrets.json puts at that marker), Lore_<key> (Kessler's traces), and
 ## the easter eggs: [zone mesh, at (Godot; null: the mesh's own origin -- the fisher's seat on the dry reservoir's rim,
-## wherever zone_buildings.py puts the reservoir), drop to the ground below at runtime].
+## wherever zone_buildings.py puts the reservoir; "aabb": the middle of the mesh -- the graffiti on the pump hall's wall),
+## drop to the ground below at runtime].
 const INSPECT_MARKERS := {"EchoLog_": "echo", "Cache_": "cache", "KassiusVerse_": "verse"}
-const EGGS := [["PumpStation_Graffiti_NoCol", Vector3(105.43, 12.6, 144.6), true],
+const EGGS := [["PumpStation_Graffiti_NoCol", "aabb", true],
 	["Easter_SkeletonFisher", null, false], ["Easter_LoneDrone_Body", Vector3(-95.0, 3.6, 125.0), false]]
 ## Seats (tools/build_seats.gd finds them in the furniture): a Sittable each.
 const SEATS := "res://data/seats.json"
@@ -376,7 +378,10 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	screen.transform = screen_at.transform
 	_own(screen, secrets, root)
 	for egg in EGGS:
-		var at: Vector3 = egg[1] if egg[1] != null else (zone.get_node(String(egg[0])) as Node3D).position
+		var mesh := zone.get_node(String(egg[0])) as Node3D
+		var at: Vector3 = egg[1] if egg[1] is Vector3 else mesh.position
+		if egg[1] is String and mesh is MeshInstance3D:
+			at = (mesh.transform * (mesh as MeshInstance3D).get_aabb()).get_center()
 		var e := _inspectable(secrets, root, "Egg_" + String(egg[0]).trim_suffix("_NoCol"), "egg", 0, egg[0], at)
 		e.set("snap_to_ground", egg[2])
 	var desk := zone.get_node(LEDGER_MESH) as MeshInstance3D
@@ -435,7 +440,7 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		sp.set("enemy_type", camp[1])
 		sp.set("count", camp[3])
 		sp.set("radius", camp[4])
-		sp.set("level_override", _camp_level(camp[1], camp[2]))
+		sp.set("level_override", _camp_level(camp[1], sp.position))
 	for area in ZONE_CAMPS:
 		var slots: Array = ZONE_CAMPS[area]
 		for i in slots.size():

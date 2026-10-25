@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --path . -s res://tools/render_zone_map.gd
 ##   godot --headless --path . --import
 
-const SIZE := 2048
+## The image's height in pixels (its width follows MapMarkers.WORLD_RECT's aspect).
+const SIZE := 1600
 const SCENES := ["res://assets/models/ashen_reaches_terrain.glb", "res://assets/models/hollowfront_outpost.glb",
 	"res://assets/models/zones/ashen_reaches.glb"]
 
@@ -17,7 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var rect := MapMarkers.WORLD_RECT
 	var vp := SubViewport.new()
-	vp.size = Vector2i(SIZE, SIZE)
+	vp.size = Vector2i(roundi(SIZE * rect.size.x / rect.size.y), SIZE)
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -39,7 +40,7 @@ func _run() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_energy = 1.3
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 900.0
+	sun.directional_shadow_max_distance = 1200.0
 	sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-135.0), 0.0)
 	vp.add_child(sun)
 

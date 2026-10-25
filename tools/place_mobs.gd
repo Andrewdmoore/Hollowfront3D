@@ -6,45 +6,49 @@ extends SceneTree
 ## Rules (all distances flat, metres, Godot XZ = Blender (x, -y)):
 ##  - nothing hostile near the roads: every spawn keeps scatter + wander + its type's aggro radius + ROAD_MARGIN
 ##    clear of every road centreline (tools/blender/zone_pois.py ROADS, plus the main road east of the gate);
-##  - nothing near the gate campfire or the worker camp (SAFE_SPOTS), or within WILD_MIN of the station centre;
+##  - nothing near the gate campfire, the two field hubs or the buildings (SAFE_SPOTS), or within WILD_MIN of the station centre;
 ##  - wild spawns keep CAMP_CLEARANCE from the quest camps (Supply Camp, Foundry, Mining Rig, Sensor Array, the
 ##    starter Sentry camps and the cavern Brood), which stay where their quests need them;
 ##  - ground: a raycast hit with a gentle slope, on the navigation mesh and reachable on foot from the gate (_reachable);
 ##  - density rises with distance from the station (acceptance chance up, spacing down), with extra weight along the
-##    rock ridges and in a ring around the points of interest; harder types and bigger groups further out.
+##    rock ridges and in a ring around the points of interest; harder types and bigger groups in the further hubs'
+##    regions (data/leveling.json hubs: the station's near desert, Breaker's Yard's west, Waystation Four's east).
 ## The three starter Sentry camps (Mira's "Welcome to Ashfall", near the gate) are moved to the nearest spot that
 ## keeps them off the road and away from the campfire; they're written under "starter".
 
 const OUT := "res://data/mob_spawns.json"
 const SEED := 2026
 const GATE := Vector3(33.5, 0.0, 8.0)
-const AREA := 285.0                 # candidates within +-AREA (the zone boundary walls are just inside the cliffs)
+const AREA := Vector2(405.0, 285.0)     # candidates within +-AREA (x, z: the zone boundary walls are just inside the cliffs)
 const GRID := 14.0                  # candidate grid step (jittered)
 const WILD_MIN := 105.0             # no wild spawns closer to the station centre
 const ROAD_MARGIN := 4.0
-## gate campfire, worker camp, Waystation Four; the four enterable buildings and the secret canyon cave (tools/blender/zone_buildings.py:
-## their looters, Vex and the rare elite have their own markers)
-const SAFE_SPOTS := [[Vector2(47, 19), 45.0], [Vector2(78, 72), 45.0], [Vector2(36, -140), 26.0], [Vector2(106, 160), 30.0],
-	[Vector2(-140, -70), 22.0], [Vector2(-72, -178), 26.0], [Vector2(-231, 143), 16.0], [Vector2(198, -12), 40.0]]
+## gate campfire, the worker camp's tents, Breaker's Yard, Waystation Four; the four enterable buildings and the secret
+## canyon cave (tools/blender/zone_buildings.py: their looters, Vex and the rare elite have their own markers)
+const SAFE_SPOTS := [[Vector2(47, 19), 45.0], [Vector2(78, 72), 30.0], [Vector2(-235, -10), 52.0], [Vector2(315, -70), 52.0],
+	[Vector2(352, -168), 26.0], [Vector2(-334, 108), 30.0], [Vector2(-140, -70), 22.0], [Vector2(358, 52), 26.0], [Vector2(-231, 143), 16.0]]
 const CAMP_CLEARANCE := 38.0
 ## Starter camps stay between these distances from the station centre: clear of the station wall (corners ~55 m
 ## out), and close enough to keep level 1 (no distance bonus, build_outpost_test.gd _camp_level()).
 const STARTER_MIN := 62.0
 const STARTER_MAX := 88.0
 const MAX_SLOPE_DEG := 26.0
-## Road centrelines (Godot XZ).
+## Road centrelines (Godot XZ: tools/blender/zone_layout.py ROADS with z = -y, and zone_buildings.py's paths).
 const ROADS := [
 	[Vector2(26, 7), Vector2(262, 7)],                                                        # main road, gate -> Perimeter's Edge
-	[Vector2(2, -28.6), Vector2(0, -60), Vector2(-12, -108), Vector2(-12, -150)],                # north, Mining Rig
-	[Vector2(38, 10.5), Vector2(38, 34), Vector2(26, 55), Vector2(16, 70), Vector2(22, 118), Vector2(20, 150)],  # south, Hauler
-	[Vector2(-41.2, -8), Vector2(-80, -10), Vector2(-140, -14), Vector2(-200, -16), Vector2(-222, -18)],  # west, Sensor Array
+	[Vector2(2, -28.6), Vector2(0, -60), Vector2(-14, -100), Vector2(-48, -126), Vector2(-108, -140), Vector2(-176, -146),
+		Vector2(-240, -142)],                                                                    # the mining road, round to the Mining Rig
+	[Vector2(-41.2, -8), Vector2(-80, -10), Vector2(-140, -14), Vector2(-200, -13), Vector2(-216, -11)],  # west road, to Breaker's Yard
+	[Vector2(-254, -12), Vector2(-282, -18), Vector2(-310, -26), Vector2(-340, -30)],            # on west, up to the Sensor Array
 	[Vector2(-120, -13), Vector2(-150, 40), Vector2(-180, 95), Vector2(-200, 116), Vector2(-210, 128)],  # south-west, Kassius
+	[Vector2(-238, 6), Vector2(-252, 38), Vector2(-276, 62), Vector2(-296, 76), Vector2(-317.5, 93.4)],  # track (+ path), reservoir / pump
+	[Vector2(-276, -138), Vector2(-306, -130), Vector2(-334, -122)],                            # track, Mining Rig -> hauler
 	[Vector2(72, 10), Vector2(76, 40), Vector2(78, 64)],                                          # spur, worker camp
 	[Vector2(118, 10), Vector2(134, -22), Vector2(149, -52)],                                     # spur, Foundry
-	[Vector2(-11, -118), Vector2(2, -124), Vector2(16, -130), Vector2(26, -134)],               # path, Workers' Block
-	[Vector2(21.5, 114), Vector2(42, 128), Vector2(62, 142), Vector2(84, 150)],                 # path, Pump Station 3
+	[Vector2(149, -52), Vector2(184, -68), Vector2(228, -78), Vector2(272, -78), Vector2(298, -71)],  # on east, to Waystation Four
+	[Vector2(316, -86), Vector2(322, -112), Vector2(336, -140), Vector2(343.9, -156.5)],         # track (+ path), Workers' Block
+	[Vector2(316, -54), Vector2(322, -26), Vector2(334, 18), Vector2(350.6, 41.3)],             # track (+ path), Quarantine Clinic
 	[Vector2(-106, -11.5), Vector2(-117, -26), Vector2(-125, -40), Vector2(-134, -58)],         # path, Old Relay Station
-	[Vector2(-12.5, -150), Vector2(-26, -157), Vector2(-40, -163), Vector2(-60, -170)],         # path, Quarantine Clinic
 ]
 ## Rock ridges (zone_pois.py, Godot XZ).
 const RIDGES := [
@@ -52,10 +56,13 @@ const RIDGES := [
 	[Vector2(-65, 55), Vector2(-90, 78), Vector2(-112, 98)], [Vector2(95, 105), Vector2(120, 118), Vector2(150, 128)],
 	[Vector2(-150, -115), Vector2(-165, -135), Vector2(-180, -160)], [Vector2(-60, 150), Vector2(-90, 165), Vector2(-115, 185)],
 	[Vector2(175, -150), Vector2(190, -170)], [Vector2(60, -40), Vector2(68, -60)], [Vector2(-45, -125), Vector2(-60, -140)],
+	[Vector2(-286, -64), Vector2(-300, -82), Vector2(-318, -96)], [Vector2(-392, 40), Vector2(-384, 70), Vector2(-372, 96)],
+	[Vector2(286, -150), Vector2(300, -168), Vector2(310, -190)], [Vector2(376, -64), Vector2(384, -92), Vector2(382, -120)],
 ]
 ## Points of interest to ring with mobs (their own camps, if any, stay as they are).
 const POIS := ["POI_SupplyCamp", "POI_Foundry", "POI_MiningRig", "POI_Hauler", "POI_SensorArray", "POI_PerimeterEdge", "POI_KassiusRig"]
-## Group kinds by distance band (0 = near .. 2 = far): [enemy_type, count, scatter radius, wander radius, weight].
+## Group kinds by hub region (0 = the station's near desert, 1 = Breaker's Yard's west, 2 = Waystation Four's east):
+## [enemy_type, count, scatter radius, wander radius, weight].
 const KINDS := [
 	[["sentry_drone", 1, 0.0, 16.0, 4], ["sentry_drone", 2, 3.0, 0.0, 3], ["gun_drone", 1, 0.0, 12.0, 2], ["rust_widow", 1, 0.0, 14.0, 1]],
 	[["sentry_drone", 3, 4.0, 0.0, 2], ["gun_drone", 2, 3.0, 0.0, 3], ["gun_drone", 1, 0.0, 16.0, 2], ["rust_widow", 1, 0.0, 16.0, 3],
@@ -116,6 +123,8 @@ func _run() -> void:
 			for k in 24:
 				var a := TAU * k / 24.0
 				var c: Vector2 = st[0] + Vector2(cos(a), sin(a)) * r
+				if not Leveling.band_area(Vector3(c.x, 0.0, c.y)) in ["gate_wastes", "ashfall_station"]:
+					continue                                  # (Mira's first quest: the Gate Wastes' level-1 Sentries)
 				if c.length() > STARTER_MAX or c.length() < STARTER_MIN or starter.values().any(func(o: Array) -> bool: return Vector2(o[0], o[2]).distance_to(c) < 22.0):
 					continue
 				var p := _ground_ok(c, gap, false)
@@ -134,10 +143,10 @@ func _run() -> void:
 
 	# --- wild spawns
 	var cands: Array[Vector2] = []
-	var x := -AREA
-	while x <= AREA:
-		var z := -AREA
-		while z <= AREA:
+	var x := -AREA.x
+	while x <= AREA.x:
+		var z := -AREA.y
+		while z <= AREA.y:
 			cands.append(Vector2(x, z) + Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.45, 0.45)) * GRID)
 			z += GRID
 		x += GRID
@@ -164,14 +173,14 @@ func _run() -> void:
 			bonus += 0.3
 		if poi_pos.any(func(pp: Vector2) -> bool: return c.distance_to(pp) > 35.0 and c.distance_to(pp) < 80.0):
 			bonus += 0.25
-		if _rng.randf() > 0.12 + 0.5 * t + bonus:
+		if _rng.randf() > 0.1 + 0.3 * t + bonus * 0.6:
 			continue
-		var spacing := lerpf(44.0, 24.0, t)
+		var spacing := lerpf(48.0, 34.0, t)          # (the 840 m zone: ~100 spawn points, the frame budget's share)
 		if placed.any(func(o: Vector2) -> bool: return o.distance_to(c) < spacing):
 			continue
 		if _camps.any(func(o: Vector2) -> bool: return o.distance_to(c) < CAMP_CLEARANCE):
 			continue
-		var band := 0 if t < 0.3 else (1 if t < 0.7 else 2)
+		var band: int = {"ashfall_station": 0, "breakers_yard": 1, "waystation": 2}.get(Leveling.hub_at(Vector3(c.x, 0.0, c.y)), 0)
 		var kind := _pick(KINDS[band], _near_polyline(c, RIDGES, 22.0))
 		var gap: float = kind[2] + kind[3] + (5.0 if kind[3] == 0.0 else 0.0) + _aggro(kind[0]) + ROAD_MARGIN
 		tested += 1
@@ -204,7 +213,7 @@ func _run() -> void:
 
 ## The ground under `c` if it's a valid spawn spot that keeps `road_gap` from the roads, else Vector3.INF.
 func _ground_ok(c: Vector2, road_gap: float, wild: bool) -> Vector3:
-	if absf(c.x) > AREA or absf(c.y) > AREA:
+	if absf(c.x) > AREA.x or absf(c.y) > AREA.y:
 		return Vector3.INF
 	if _near_polyline(c, ROADS, road_gap):
 		return Vector3.INF
@@ -228,8 +237,21 @@ func _ground_ok(c: Vector2, road_gap: float, wild: bool) -> Vector3:
 ## A path on foot from the gate ends at `p` (not on a roof or a navmesh island). The costly check: run it last.
 func _reachable(p: Vector3) -> bool:
 	var on_mesh := NavigationServer3D.map_get_closest_point(_map, p)
-	var path := NavigationServer3D.map_get_path(_map, NavigationServer3D.map_get_closest_point(_map, GATE), on_mesh, true)
+	var path := full_path(_map, NavigationServer3D.map_get_closest_point(_map, GATE), on_mesh)
 	return path.size() >= 2 and path[path.size() - 1].distance_to(on_mesh) <= 2.0
+
+
+## A full-length path (map_get_path() gives up after 4096 polygons -- Godot's default -- and the 0.25 m-cell navmesh
+## across the 840 m zone needs far more for the far hubs' regions).
+static func full_path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var r := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, r)
+	return r.path
 
 
 func _near_polyline(c: Vector2, lines: Array, gap: float) -> bool:

@@ -77,13 +77,17 @@ func _run() -> void:
 	_check(int(_ql.xp) == reward_xp and _ql.credits == 50, "rewards granted: XP %d (quest data %d), Credits %d" % [int(_ql.xp), reward_xp, _ql.credits])
 	print("[quest] HUD readout: '%s'" % _hud.readout_text())
 	_check(_hud.readout_text().contains(str(reward_xp)) and _hud.readout_text().contains("50"), "HUD shows XP / Credits")
-	_check(mira.quest_marker() == "available", "Mira offers the next quest ('!' for Hold the Line)")
+	_ql.grant(maxf(PlayerStats.xp_for_level(3) - _ql.xp, 0.0), 0)      # (her next one, the breadcrumb out west, from level 3)
+	await _settle()
+	mira.call("_refresh_marker")
+	_check(mira.quest_marker() == "available", "Mira offers the next quest at level 3 ('!' for Out to the Yard)")
+	reward_xp = int(_ql.xp)
 
 	_ql.save_game()
 	var restarted := QuestLog.new()
 	restarted.load_game()
 	_check(restarted.get_state(q) == QuestLog.STATE_TURNED_IN and int(restarted.xp) == reward_xp and restarted.credits == 50
-			and restarted.is_available("hold_the_line"), "progress survives a restart (fresh load of %s)" % SAVE)
+			and restarted.is_available("out_to_the_yard"), "progress survives a restart (fresh load of %s)" % SAVE)
 	print("[quest] save file: %s" % ProjectSettings.globalize_path(SAVE))
 	restarted.free()
 

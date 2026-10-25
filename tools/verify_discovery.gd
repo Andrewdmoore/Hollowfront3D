@@ -7,7 +7,7 @@ extends SceneTree
 ## and discovered; the collections journal counts them; MapMarkers.pois still lists every point of interest (the
 ## minimap); the building interiors count as indoors (ash off, ruin ambience) and the Workers' Block roof doesn't.
 
-const DISCOVERY_COUNT := 17
+const DISCOVERY_COUNT := 18
 
 var _ok := true
 var _scene: Node3D
@@ -48,7 +48,7 @@ func _run() -> void:
 	_check(unnamed.is_empty(), "every trigger has a name in secrets.json (%s)" % [unnamed.map(func(t: Node) -> String: return t.get("key"))])
 	var zmap := _scene.get_node("ZoneMap") as ZoneMap
 	_check(Secrets.discovered_count() == 0 and zmap.revealed().is_empty(), "a fresh character has discovered nothing; the zone map names nothing yet")
-	_check(MapMarkers.pois(self).size() == 15, "MapMarkers.pois still lists the 15 points of interest (%d)" % MapMarkers.pois(self).size())
+	_check(MapMarkers.pois(self).size() == 16, "MapMarkers.pois still lists the 16 points of interest (%d)" % MapMarkers.pois(self).size())
 
 	print("[discovery] ---- walking in")
 	var wb := _trigger("WorkersBlock")

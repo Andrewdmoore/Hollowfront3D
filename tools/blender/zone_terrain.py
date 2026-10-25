@@ -1,4 +1,5 @@
-## Ashen Reaches zone terrain: a ring of 8 chunks from the local terrain's edge (+/-200 m) out to +/-300 m.
+## Ashen Reaches zone terrain: a ring of 8 chunks from the local terrain's edge (+/-200 m) out to the zone's extent
+## (zone_layout.py: +/-420 m east-west, +/-300 m north-south, so the three quest hubs lie far apart).
 ## Heights reproduce the local terrain's height function exactly at the seam (same grid, same 2.5 m step), then fade
 ## in zone features: bigger dunes, mesas, canyons, a rise for the sensor array, the crevasse at Perimeter's Edge,
 ## roads flattened into the ground, and boundary cliffs. Re-runnable (replaces the chunks).
@@ -8,8 +9,10 @@
 import bpy, bmesh, math
 import numpy as np
 from mathutils import Vector
+exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_layout.py").read())
 
-INNER, OUTER, STEP = 200.0, 300.0, 2.5
+INNER, STEP = 200.0, 2.5
+OX, OY = EXTENT_X, EXTENT_Y             # the chunks' outer edge
 WIND = math.radians(20)
 wdir = np.array((math.cos(WIND), math.sin(WIND)))
 wperp = np.array((-wdir[1], wdir[0]))
@@ -64,18 +67,16 @@ def seg_dist(x, y, pts):
 
 
 # ---------------------------------------------------------------- zone layout (Blender XY, metres)
-ROADS_RING = {   # road centrelines where they run through the ring (flattened + dirt-coloured)
-    "west": [(-180, 14), (-200, 16), (-222, 18)],
-    "kassius": [(-180, -95), (-200, -116), (-210, -128)],
-    "east": [(195, -7), (252, -7)],
-}
+ROADS_RING = dict(ROADS, east=[(195, -7), (252, -7)])   # road centrelines (flattened + dirt-coloured where in the ring)
 CANYONS = [  # [polyline, floor width, depth below the rim, rim height]
     ([(-196, -112), (-212, -130), (-240, -160), (-262, -192), (-282, -230)], 16.0, 9.0, 9.0),     # Kassius canyon (SW)
     ([(215, 120), (232, 150), (238, 190), (262, 228)], 12.0, 7.0, 8.0),                         # NE canyon past the foundry
     ([(-120, 215), (-160, 236), (-205, 240), (-240, 262)], 12.0, 6.0, 7.0),                      # NW canyon
     ([(120, -215), (150, -240), (190, -250)], 11.0, 6.0, 7.0),                                   # SE gully
+    ([(-302, 226), (-338, 246), (-382, 254)], 11.0, 6.0, 7.0),                                   # far NW gully (west reaches)
+    ([(318, -168), (352, -196), (384, -238)], 11.0, 6.0, 7.0),                                   # far SE gully (east reaches)
 ]
-RISE = ((-232.0, 18.0), 34.0, 7.5)              # sensor array rise: centre, radius, height
+RISE = (SENSOR_ARRAY, 34.0, 7.5)                # sensor array rise: centre, radius, height
 RISE_BASE = 3.0                                 # ground level the rise's dome stands on
 CREVASSE = [(275, -9), (272, 4), (281, 26), (276, 52)]          # north arm: still a dark slot
 ## the cave descent: trench centreline, its floor height at the top (just under the plain) and at the bottom (the cave
@@ -156,6 +157,9 @@ def zone_height(x, y):
     road = np.maximum(road, main_road_mask(x, y))
     feat = 0.7 * dunes(x, y)                                # bigger dunes further out
     mesa = 9.0 * smoothstep(0.62, 0.72, vnoise(x, y, 60.0, 77)) * smoothstep(20.0, 40.0, s)
+    for (cx_, cy_), cr in CLEAR:                            # no mesa steps under the hubs and the sites built on the ground
+        mesa *= smoothstep(cr, cr + 30.0, np.hypot(x - cx_, y - cy_))
+    mesa *= smoothstep(8.0, 60.0, seg_dist(x, y, ROADS["Track_Clinic"]))   # (a broad ramped cut through the mesa, not a slot)
     feat += mesa
     for pts, width, depth, rim in CANYONS:
         d = seg_dist(x, y, pts)
@@ -177,7 +181,7 @@ def zone_height(x, y):
     h = h * (1 - dm) + dome * dm
     cd = seg_dist(x, y, CREVASSE)
     h -= w * 15.0 * (1 - smoothstep(1.5, 4.5, cd + 1.2 * (vnoise(x, y, 7.0, 91) - 0.5)))
-    edge = smoothstep(272.0, 292.0, np.maximum(np.abs(x), np.abs(y)) + 4.0 * (vnoise(x, y, 18.0, 55) - 0.5))
+    edge = smoothstep(272.0, 292.0, np.maximum(np.abs(x) + 300.0 - OX, np.abs(y) + 300.0 - OY) + 4.0 * (vnoise(x, y, 18.0, 55) - 0.5))
     h += edge * (34.0 + 8.0 * vnoise(x, y, 25.0, 56))
     dm, dt = descent_info(x, y)
     floor = DESCENT_Z[0] + (DESCENT_Z[1] - DESCENT_Z[0]) * dt
@@ -198,10 +202,10 @@ def zone_height(x, y):
 
 # ---------------------------------------------------------------- chunks
 CHUNKS = {
-    "N": (-INNER, INNER, INNER, OUTER), "S": (-INNER, INNER, -OUTER, -INNER),
-    "E": (INNER, OUTER, -INNER, INNER), "W": (-OUTER, -INNER, -INNER, INNER),
-    "NE": (INNER, OUTER, INNER, OUTER), "NW": (-OUTER, -INNER, INNER, OUTER),
-    "SE": (INNER, OUTER, -OUTER, -INNER), "SW": (-OUTER, -INNER, -OUTER, -INNER),
+    "N": (-INNER, INNER, INNER, OY), "S": (-INNER, INNER, -OY, -INNER),
+    "E": (INNER, OX, -INNER, INNER), "W": (-OX, -INNER, -INNER, INNER),
+    "NE": (INNER, OX, INNER, OY), "NW": (-OX, -INNER, INNER, OY),
+    "SE": (INNER, OX, -OY, -INNER), "SW": (-OX, -INNER, -OY, -INNER),
 }
 
 
@@ -234,7 +238,7 @@ for key, (x0, x1, y0, y1) in CHUNKS.items():
     X, Y = np.meshgrid(xs, ys)
     H, W, ROAD, CD = zone_height(X.ravel(), Y.ravel())
     verts = np.stack([X.ravel(), Y.ravel(), H], -1)
-    gi0, gj0 = int(round((x0 + OUTER) / STEP)), int(round((y0 + OUTER) / STEP))
+    gi0, gj0 = int(round((x0 + 300.0) / STEP)), int(round((y0 + 300.0) / STEP))   # (the local terrain's grid parity)
     faces = []
     for j in range(ny - 1):
         for i in range(nx - 1):

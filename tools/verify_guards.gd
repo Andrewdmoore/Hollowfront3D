@@ -72,6 +72,8 @@ func _run() -> void:
 		var placed := false
 		if g.mode == Guard3D.Mode.POST:
 			var m := outpost.find_child(String(cfg.get_value(id, "post")), true, false) as Node3D
+			if m == null:                                    # (the field hubs' gate posts are in the zone)
+				m = _scene.get_node("Zone").find_child(String(cfg.get_value(id, "post")), true, false) as Node3D
 			placed = m != null and g.global_position.distance_to(m.global_position) < 0.05
 			where = "post"
 		else:
@@ -79,7 +81,7 @@ func _run() -> void:
 			where = "patrol (%d points)" % g.patrol.size()
 		var hold := g.current_hold()
 		var hold_ok := hold == ("rifle_slung" if g.mode == Guard3D.Mode.POST else "rifle_ready")
-		_check(uniform and helmet != "" and prop and placed and hold_ok and sub != null and sub.text == "<Ashfall Security>",
+		_check(uniform and helmet != "" and prop and placed and hold_ok and sub != null and sub.text == String(cfg.get_value(id, "subtitle", "<Ashfall Security>")),
 			"%s (%s): %s, uniform=%s helmet=%s carbine=%s hold=%s placed=%s" % [id, g.display_name, where, uniform, helmet, prop, hold, placed])
 	_check(bodies.size() == 2 and heads.size() >= 4 and helmets.size() == 2 and radios >= 2 and radios < guards.size(),
 		"variations: body types %s, %d faces, helmets %s, %d with the radio pack" % [bodies.keys(), heads.size(), helmets.keys(), radios])

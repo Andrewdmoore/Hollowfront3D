@@ -38,6 +38,8 @@ var _end_action := "none"
 var _active_quest := ""
 ## The Wanted Board's bounty rows (built in code under the board's Body).
 var _bounties: VBoxContainer
+## The hub of the board that was opened (Terminal3D.hub): it lists only the bounties in that hub's region; "" lists all.
+var _board_hub := ""
 ## Opens the vendor's shop (shown on the last line when the NPC is a vendor).
 var _trade_button: Button
 var _npc: Node
@@ -168,7 +170,11 @@ func _on_npc_interacted(npc: Node) -> void:
 	_refresh_buttons()
 
 
-func _on_terminal_interacted(_terminal: Node) -> void:
+func _on_terminal_interacted(terminal: Node) -> void:
+	_board_hub = String(terminal.get("hub")) if terminal and terminal.get("hub") != null else ""
+	var sub := _board.get_node_or_null("Box/Subtitle") as Label
+	if sub:                               # (each hub's board: "<hub>  —  Bounty Terminal")
+		sub.text = "%s  —  Bounty Terminal" % String(Leveling.hub(_board_hub).get("name", "Ashfall Station"))
 	refresh_board()
 	_board.visible = true
 
@@ -185,6 +191,8 @@ func refresh_board() -> void:
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		return int(QuestData.get_quest_data(a).get("level", 1)) < int(QuestData.get_quest_data(b).get("level", 1)))
 	for quest_id in ids:
+		if _board_hub != "" and Leveling.hub_of_area(String(QuestData.get_quest_data(quest_id).get("area", ""))) != _board_hub:
+			continue
 		var state := ql.get_state(quest_id)
 		var claimed_today := state == QuestLog.STATE_TURNED_IN and String(QuestData.get_quest_data(quest_id).get("reset", "")) == "daily" 				and not ql.is_reset_due(quest_id)
 		if not (ql.is_available(quest_id) or state == QuestLog.STATE_ACTIVE or state == QuestLog.STATE_COMPLETE or claimed_today):

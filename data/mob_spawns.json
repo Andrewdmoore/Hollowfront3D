@@ -2,9 +2,9 @@
 	"_about": "Written by tools/place_mobs.gd (seed 2026); read by tools/build_outpost_test.gd. starter: the Welcome to Ashfall Sentry camps' centres; wild: [name, enemy_type, count, scatter radius, wander radius, position] spawn points.",
 	"starter": {
 		"Camp_EastWreck_Sentries": [
-			64.6,
-			5.2,
-			-56.9
+			43.5,
+			0.6,
+			-54.6
 		],
 		"Camp_NorthWreck_Sentries": [
 			70.9,
@@ -19,24 +19,216 @@
 	},
 	"wild": [
 		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_01_RustWidow",
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_01_Sentry",
 			"position": [
-				-163.0,
-				4.0,
-				-132.8
+				-16.8,
+				4.5,
+				181.0
 			],
-			"radius": 0.0,
-			"wander_radius": 16.0
+			"radius": 3.0,
+			"wander_radius": 0.0
 		},
 		{
 			"count": 2,
 			"enemy_type": "gun_drone",
 			"name": "Wild_02_Gun",
 			"position": [
-				123.2,
-				4.6,
+				-278.6,
+				7.2,
+				163.8
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_03_Sentry",
+			"position": [
+				-161.1,
+				13.7,
+				238.7
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_04_RustWidow",
+			"position": [
+				-67.3,
+				1.4,
+				169.3
+			],
+			"radius": 0.0,
+			"wander_radius": 14.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_05_Heavy",
+			"position": [
+				370.7,
+				1.3,
+				-54.8
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_06_RustWidow",
+			"position": [
+				-283.4,
+				3.3,
+				19.8
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_07_Heavy",
+			"position": [
+				297.1,
+				8.9,
+				32.7
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_08_Gun",
+			"position": [
+				16.3,
+				1.2,
+				-238.9
+			],
+			"radius": 0.0,
+			"wander_radius": 12.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "gun_drone",
+			"name": "Wild_09_Gun",
+			"position": [
+				-161.8,
+				3.4,
+				163.1
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "gun_drone",
+			"name": "Wild_10_Gun",
+			"position": [
+				209.3,
+				2.0,
+				161.7
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_11_Sentry",
+			"position": [
+				116.3,
+				0.4,
+				-120.3
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_12_RustWidow",
+			"position": [
+				167.4,
+				1.2,
+				130.0
+			],
+			"radius": 0.0,
+			"wander_radius": 14.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_13_Sentry",
+			"position": [
+				-46.5,
+				1.5,
+				126.9
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_14_Gun",
+			"position": [
+				26.5,
+				2.4,
+				145.1
+			],
+			"radius": 0.0,
+			"wander_radius": 12.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_15_Ashback",
+			"position": [
+				279.4,
+				3.3,
+				264.7
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_16_Heavy",
+			"position": [
+				383.0,
+				3.7,
+				109.1
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_17_RustWidow",
+			"position": [
+				-88.3,
+				5.4,
+				99.2
+			],
+			"radius": 0.0,
+			"wander_radius": 14.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_18_Sentry",
+			"position": [
+				3.2,
+				4.3,
 				-135.3
 			],
 			"radius": 3.0,
@@ -44,192 +236,60 @@
 		},
 		{
 			"count": 2,
-			"enemy_type": "gun_drone",
-			"name": "Wild_03_Gun",
-			"position": [
-				-141.9,
-				1.3,
-				129.9
-			],
-			"radius": 3.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "heavy_drone",
-			"name": "Wild_04_Heavy",
-			"position": [
-				-2.8,
-				10.2,
-				264.2
-			],
-			"radius": 0.0,
-			"wander_radius": 8.0
-		},
-		{
-			"count": 1,
 			"enemy_type": "rust_widow",
-			"name": "Wild_05_RustWidow",
+			"name": "Wild_19_RustWidow",
 			"position": [
-				90.1,
-				10.4,
-				-244.3
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_06_RustWidow",
-			"position": [
-				161.2,
-				5.4,
-				53.6
-			],
-			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_07_RustWidow",
-			"position": [
-				-59.9,
-				4.7,
-				182.2
-			],
-			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_08_Ashback",
-			"position": [
-				-147.3,
-				2.5,
-				-176.8
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_09_RustWidow",
-			"position": [
-				50.6,
-				13.7,
-				-268.0
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_10_Sentry",
-			"position": [
-				159.6,
-				4.3,
-				150.4
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "gun_drone",
-			"name": "Wild_11_Gun",
-			"position": [
-				189.2,
-				4.0,
-				216.3
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "gun_drone",
-			"name": "Wild_12_Gun",
-			"position": [
-				-216.8,
-				6.7,
-				-80.4
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_13_Sentry",
-			"position": [
-				189.7,
-				0.8,
-				-104.2
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_14_Sentry",
-			"position": [
-				6.2,
-				6.1,
-				-209.8
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 2,
-			"enemy_type": "rust_widow",
-			"name": "Wild_15_RustWidow",
-			"position": [
-				229.8,
-				8.2,
-				153.9
+				337.3,
+				9.0,
+				154.4
 			],
 			"radius": 3.0,
 			"wander_radius": 6.0
 		},
 		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_16_Sentry",
+			"count": 2,
+			"enemy_type": "rust_widow",
+			"name": "Wild_20_RustWidow",
 			"position": [
-				150.8,
-				2.1,
-				108.8
+				286.6,
+				11.4,
+				-243.0
 			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_17_Sentry",
-			"position": [
-				214.1,
-				1.8,
-				175.6
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
+			"radius": 3.0,
+			"wander_radius": 6.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_18_RustWidow",
+			"enemy_type": "sentry_drone",
+			"name": "Wild_21_Sentry",
 			"position": [
-				210.6,
+				-38.0,
+				1.2,
+				-188.7
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "gun_drone",
+			"name": "Wild_22_Gun",
+			"position": [
+				-333.8,
 				3.1,
-				133.4
+				209.2
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_23_RustWidow",
+			"position": [
+				261.9,
+				4.9,
+				-160.3
 			],
 			"radius": 0.0,
 			"wander_radius": 18.0
@@ -237,335 +297,191 @@
 		{
 			"count": 1,
 			"enemy_type": "gun_drone",
-			"name": "Wild_19_Gun",
+			"name": "Wild_24_Gun",
 			"position": [
-				69.8,
-				5.3,
-				-181.4
+				-108.1,
+				2.3,
+				199.1
 			],
 			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_20_Sentry",
-			"position": [
-				-3.3,
-				1.1,
-				209.3
-			],
-			"radius": 4.0,
-			"wander_radius": 0.0
-		},
-		{
-			"count": 2,
-			"enemy_type": "rust_widow",
-			"name": "Wild_21_RustWidow",
-			"position": [
-				107.5,
-				5.5,
-				-199.0
-			],
-			"radius": 3.0,
-			"wander_radius": 6.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_22_Sentry",
-			"position": [
-				182.3,
-				1.4,
-				82.5
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_23_Ashback",
-			"position": [
-				179.3,
-				1.0,
-				174.8
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 2,
-			"enemy_type": "rust_widow",
-			"name": "Wild_24_RustWidow",
-			"position": [
-				-34.0,
-				13.1,
-				249.5
-			],
-			"radius": 3.0,
-			"wander_radius": 6.0
+			"wander_radius": 12.0
 		},
 		{
 			"count": 3,
 			"enemy_type": "sentry_drone",
 			"name": "Wild_25_Sentry",
 			"position": [
-				-99.0,
-				5.2,
-				135.7
+				-349.3,
+				8.0,
+				-190.3
 			],
 			"radius": 4.0,
 			"wander_radius": 0.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_26_Ashback",
-			"position": [
-				218.3,
-				9.9,
-				-87.1
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
 			"enemy_type": "rust_widow",
-			"name": "Wild_27_RustWidow",
+			"name": "Wild_26_RustWidow",
 			"position": [
-				-84.8,
-				5.9,
-				64.0
-			],
-			"radius": 0.0,
-			"wander_radius": 14.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "heavy_drone",
-			"name": "Wild_28_Heavy",
-			"position": [
-				27.3,
-				1.3,
-				-249.3
-			],
-			"radius": 0.0,
-			"wander_radius": 8.0
-		},
-		{
-			"count": 2,
-			"enemy_type": "rust_widow",
-			"name": "Wild_29_RustWidow",
-			"position": [
-				-28.5,
-				10.0,
-				-234.8
-			],
-			"radius": 3.0,
-			"wander_radius": 6.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_30_RustWidow",
-			"position": [
-				-134.0,
-				2.9,
-				162.7
+				-245.8,
+				6.4,
+				-77.5
 			],
 			"radius": 0.0,
 			"wander_radius": 16.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_31_Ashback",
+			"enemy_type": "gun_drone",
+			"name": "Wild_27_Gun",
 			"position": [
-				-73.7,
-				12.3,
-				243.3
+				34.5,
+				4.4,
+				187.5
+			],
+			"radius": 0.0,
+			"wander_radius": 12.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_28_Sentry",
+			"position": [
+				-304.4,
+				17.3,
+				-189.9
 			],
 			"radius": 0.0,
 			"wander_radius": 18.0
 		},
 		{
-			"count": 3,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_32_Sentry",
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_29_Gun",
 			"position": [
-				-99.4,
-				1.4,
-				182.1
+				-192.0,
+				11.7,
+				271.1
 			],
-			"radius": 4.0,
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_30_Gun",
+			"position": [
+				-304.2,
+				2.1,
+				-65.3
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_31_Heavy",
+			"position": [
+				313.1,
+				1.8,
+				122.1
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "gun_drone",
+			"name": "Wild_32_Gun",
+			"position": [
+				-381.6,
+				4.4,
+				68.6
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_33_Sentry",
+			"position": [
+				-8.1,
+				10.5,
+				242.9
+			],
+			"radius": 3.0,
 			"wander_radius": 0.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_33_Ashback",
-			"position": [
-				217.0,
-				3.1,
-				-57.1
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 3,
 			"enemy_type": "sentry_drone",
 			"name": "Wild_34_Sentry",
 			"position": [
-				43.1,
-				0.3,
-				-202.3
+				43.0,
+				2.9,
+				-175.4
 			],
-			"radius": 4.0,
-			"wander_radius": 0.0
+			"radius": 0.0,
+			"wander_radius": 16.0
 		},
 		{
 			"count": 1,
 			"enemy_type": "sentry_drone",
 			"name": "Wild_35_Sentry",
 			"position": [
-				-47.9,
-				1.3,
-				127.0
+				126.0,
+				3.0,
+				265.6
 			],
 			"radius": 0.0,
 			"wander_radius": 16.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_36_RustWidow",
+			"enemy_type": "gun_drone",
+			"name": "Wild_36_Gun",
 			"position": [
-				130.7,
-				1.9,
-				-217.4
+				-89.1,
+				3.5,
+				-245.3
 			],
 			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_37_RustWidow",
-			"position": [
-				-201.1,
-				1.3,
-				27.9
-			],
-			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_38_Ashback",
-			"position": [
-				35.5,
-				10.1,
-				260.5
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_39_RustWidow",
-			"position": [
-				101.5,
-				6.7,
-				214.4
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_40_RustWidow",
-			"position": [
-				-203.2,
-				5.7,
-				-125.4
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_41_Sentry",
-			"position": [
-				-56.3,
-				1.9,
-				-115.8
-			],
-			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_42_Sentry",
-			"position": [
-				-88.1,
-				1.1,
-				-69.9
-			],
-			"radius": 0.0,
-			"wander_radius": 16.0
-		},
-		{
-			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_43_RustWidow",
-			"position": [
-				-244.7,
-				1.5,
-				-93.9
-			],
-			"radius": 0.0,
-			"wander_radius": 18.0
+			"wander_radius": 12.0
 		},
 		{
 			"count": 2,
-			"enemy_type": "sentry_drone",
-			"name": "Wild_44_Sentry",
+			"enemy_type": "rust_widow",
+			"name": "Wild_37_RustWidow",
 			"position": [
-				62.2,
-				5.8,
-				-98.3
+				186.1,
+				3.1,
+				40.0
 			],
 			"radius": 3.0,
-			"wander_radius": 0.0
+			"wander_radius": 6.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "ashback",
-			"name": "Wild_45_Ashback",
+			"enemy_type": "sentry_drone",
+			"name": "Wild_38_Sentry",
 			"position": [
-				122.1,
-				2.3,
-				-167.3
+				-351.3,
+				8.5,
+				147.5
 			],
 			"radius": 0.0,
-			"wander_radius": 14.0
+			"wander_radius": 18.0
 		},
 		{
 			"count": 2,
 			"enemy_type": "gun_drone",
-			"name": "Wild_46_Gun",
+			"name": "Wild_39_Gun",
 			"position": [
-				197.1,
-				6.6,
-				46.9
+				-383.1,
+				7.6,
+				112.3
 			],
 			"radius": 3.0,
 			"wander_radius": 0.0
@@ -573,35 +489,311 @@
 		{
 			"count": 1,
 			"enemy_type": "heavy_drone",
-			"name": "Wild_47_Heavy",
+			"name": "Wild_40_Heavy",
 			"position": [
-				-80.9,
-				2.4,
-				-237.9
+				190.2,
+				0.7,
+				-105.4
 			],
 			"radius": 0.0,
 			"wander_radius": 8.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_41_Sentry",
+			"position": [
+				131.9,
+				1.8,
+				181.4
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_42_Gun",
+			"position": [
+				114.3,
+				1.5,
+				-169.0
+			],
+			"radius": 0.0,
+			"wander_radius": 12.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_43_Sentry",
+			"position": [
+				-218.7,
+				3.5,
+				204.9
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_44_Sentry",
+			"position": [
+				197.4,
+				11.0,
+				239.2
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_45_Sentry",
+			"position": [
+				175.2,
+				0.7,
+				206.0
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_46_Sentry",
+			"position": [
+				-159.1,
+				3.5,
+				-268.3
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_47_RustWidow",
+			"position": [
+				-290.8,
+				9.4,
+				250.9
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
 		},
 		{
 			"count": 3,
 			"enemy_type": "sentry_drone",
 			"name": "Wild_48_Sentry",
 			"position": [
-				236.3,
-				12.8,
-				-120.3
+				-351.9,
+				8.3,
+				47.2
 			],
 			"radius": 4.0,
 			"wander_radius": 0.0
 		},
 		{
 			"count": 1,
-			"enemy_type": "rust_widow",
-			"name": "Wild_49_RustWidow",
+			"enemy_type": "gun_drone",
+			"name": "Wild_49_Gun",
 			"position": [
-				224.6,
-				7.8,
-				235.0
+				-77.5,
+				2.6,
+				-72.4
+			],
+			"radius": 0.0,
+			"wander_radius": 12.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_50_Sentry",
+			"position": [
+				271.9,
+				2.6,
+				-113.0
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "gun_drone",
+			"name": "Wild_51_Gun",
+			"position": [
+				-367.7,
+				17.6,
+				186.3
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "gun_drone",
+			"name": "Wild_52_Gun",
+			"position": [
+				-317.9,
+				16.5,
+				12.4
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_53_Ashback",
+			"position": [
+				258.5,
+				6.8,
+				224.4
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_54_Sentry",
+			"position": [
+				-379.1,
+				3.2,
+				0.2
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_55_Ashback",
+			"position": [
+				178.5,
+				10.1,
+				-256.3
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_56_RustWidow",
+			"position": [
+				221.9,
+				5.0,
+				-233.1
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "gun_drone",
+			"name": "Wild_57_Gun",
+			"position": [
+				384.6,
+				3.4,
+				-237.0
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "gun_drone",
+			"name": "Wild_58_Gun",
+			"position": [
+				-305.5,
+				2.5,
+				186.2
+			],
+			"radius": 3.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_59_Sentry",
+			"position": [
+				52.9,
+				0.7,
+				-130.1
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_60_Ashback",
+			"position": [
+				268.8,
+				10.5,
+				-194.8
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_61_Sentry",
+			"position": [
+				72.2,
+				0.9,
+				-216.6
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_62_Heavy",
+			"position": [
+				336.2,
+				10.7,
+				-254.6
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "gun_drone",
+			"name": "Wild_63_Gun",
+			"position": [
+				262.4,
+				10.0,
+				165.7
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_64_Ashback",
+			"position": [
+				139.5,
+				2.0,
+				-256.0
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_65_Sentry",
+			"position": [
+				-177.6,
+				1.9,
+				194.6
 			],
 			"radius": 0.0,
 			"wander_radius": 18.0
@@ -609,26 +801,146 @@
 		{
 			"count": 2,
 			"enemy_type": "gun_drone",
-			"name": "Wild_50_Gun",
+			"name": "Wild_66_Gun",
 			"position": [
-				157.4,
-				1.8,
-				-129.2
+				-138.1,
+				6.1,
+				-204.2
 			],
 			"radius": 3.0,
 			"wander_radius": 0.0
 		},
 		{
-			"count": 3,
-			"enemy_type": "gun_drone",
-			"name": "Wild_51_Gun",
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_67_RustWidow",
 			"position": [
-				246.5,
+				-240.9,
+				1.4,
+				-200.9
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_68_Sentry",
+			"position": [
+				-229.2,
+				1.8,
+				82.6
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "rust_widow",
+			"name": "Wild_69_RustWidow",
+			"position": [
+				-199.9,
 				2.5,
-				118.4
+				-199.3
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_70_Sentry",
+			"position": [
+				-204.5,
+				2.8,
+				-115.3
 			],
 			"radius": 4.0,
 			"wander_radius": 0.0
+		},
+		{
+			"count": 3,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_71_Sentry",
+			"position": [
+				-362.3,
+				12.9,
+				228.8
+			],
+			"radius": 4.0,
+			"wander_radius": 0.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_72_Sentry",
+			"position": [
+				97.8,
+				16.3,
+				244.7
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "sentry_drone",
+			"name": "Wild_73_Sentry",
+			"position": [
+				137.4,
+				1.7,
+				49.0
+			],
+			"radius": 0.0,
+			"wander_radius": 16.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "heavy_drone",
+			"name": "Wild_74_Heavy",
+			"position": [
+				130.3,
+				1.6,
+				-213.9
+			],
+			"radius": 0.0,
+			"wander_radius": 8.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "rust_widow",
+			"name": "Wild_75_RustWidow",
+			"position": [
+				294.0,
+				3.8,
+				182.2
+			],
+			"radius": 3.0,
+			"wander_radius": 6.0
+		},
+		{
+			"count": 2,
+			"enemy_type": "rust_widow",
+			"name": "Wild_76_RustWidow",
+			"position": [
+				212.0,
+				2.6,
+				-47.5
+			],
+			"radius": 3.0,
+			"wander_radius": 6.0
+		},
+		{
+			"count": 1,
+			"enemy_type": "ashback",
+			"name": "Wild_77_Ashback",
+			"position": [
+				304.5,
+				8.9,
+				-202.1
+			],
+			"radius": 0.0,
+			"wander_radius": 18.0
 		}
 	]
 }

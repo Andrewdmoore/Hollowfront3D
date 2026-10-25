@@ -5,6 +5,8 @@ extends Node3D
 
 var npc_id := ""
 var display_name := ""
+## The quest hub it stands in (roster `hub`; data/leveling.json hubs): a Wanted Board posts only that region's bounties.
+var hub := ""
 var interact_range := 2.2
 var conversation_range := 4.0
 
@@ -15,6 +17,7 @@ func setup(id: String) -> bool:
 	npc_id = id
 	name = id
 	display_name = String(CharacterCatalog.get_value(id, "display_name", id))
+	hub = String(CharacterCatalog.get_value(id, "hub", ""))
 	_hint_label = Label3D.new()
 	_hint_label.no_depth_test = true          # (over the world: never cut by the wall or rock next to it; shown up close only)
 	_hint_label.render_priority = 10

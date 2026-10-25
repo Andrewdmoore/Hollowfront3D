@@ -1,8 +1,9 @@
 class_name Leveling
 extends RefCounted
-## The Ashen Reaches' level map (data/leveling.json; docs/LEVELING.md): which area a point is in and the level a mob
-## spawned there gets. tools/build_outpost_test.gd levels every camp and wild spawn with level_for(); the quest log,
-## the maps (quest area circles) and the zone-complete check read the areas.
+## The Ashen Reaches' level map (data/leveling.json; docs/LEVELING.md): which area a point is in, which quest hub's
+## region it belongs to, and the level a mob spawned there gets. tools/build_outpost_test.gd levels every camp and wild
+## spawn with level_for(); the quest log, the maps (quest area circles), the Wanted Boards (each posts its own region's
+## bounties) and the zone-complete check read the areas and hubs.
 
 const DATA := "res://data/leveling.json"
 
@@ -66,16 +67,58 @@ static func band_area(p: Vector3) -> String:
 	return best
 
 
-## [low, high] at `p`: its area's band, else the distance band from the station.
+## [low, high] at `p`: its area's band, else its hub region's wild band for its distance from the station.
 static func band_at(p: Vector3) -> Vector2i:
 	var id := band_area(p)
 	if id != "":
 		return levels(id)
 	var d := Vector2(p.x, p.z).length()
-	for b: Array in data().get("distance_bands", []):
+	for b: Array in hub(hub_at(p)).get("wild", []):
 		if d <= float(b[0]):
 			return Vector2i(int(b[1][0]), int(b[1][1]))
 	return Vector2i(1, 1)
+
+
+## The quest hubs: id -> {name, area (the hub's own area), levels [low, high], areas (its region), givers (the NPCs
+## whose quests it owns), wild ([max distance from the station, [low, high]] bands for mobs outside every area)}.
+static func hubs() -> Dictionary:
+	return data().get("hubs", {})
+
+
+static func hub(id: String) -> Dictionary:
+	return hubs().get(id, {})
+
+
+## The hub whose region holds `area_id` ("" if none).
+static func hub_of_area(area_id: String) -> String:
+	for id: String in hubs():
+		if area_id in hub(id).get("areas", []):
+			return id
+	return ""
+
+
+## The hub whose quests `giver` (an NPC's display name) belongs to ("" if none; the Wanted Boards stand in every hub).
+static func hub_of_giver(giver: String) -> String:
+	for id: String in hubs():
+		if giver in hub(id).get("givers", []):
+			return id
+	return ""
+
+
+## The hub region `p` lies in: the area it's in (or near) decides; elsewhere the nearest hub.
+static func hub_at(p: Vector3) -> String:
+	var a := band_area(p)
+	if a != "" and hub_of_area(a) != "":
+		return hub_of_area(a)
+	var best := ""
+	var best_d := INF
+	for id: String in hubs():
+		var c := centre(String(hub(id).get("area", "")))
+		var d := Vector2(p.x - c.x, p.z - c.z).length()
+		if d < best_d:
+			best = id
+			best_d = d
+	return best
 
 
 ## The level of a `enemy_type` spawned at `p`: the band's low end plus the type's band_offset (capped at the high

@@ -6,7 +6,8 @@ extends RefCounted
 ## (QuestLog.get_objective_target(): the trigger a quest points at, or the giver once it's ready to turn in), drone
 ## camps, the player and the camera heading. Map space: X = world X (east), Y = world Z (south), so north is up.
 
-const WORLD_RECT := Rect2(-300.0, -300.0, 600.0, 600.0)
+## The zone inside its boundary cliffs: 840 m east-west by 600 m north-south (tools/blender/zone_layout.py EXTENT_X / _Y).
+const WORLD_RECT := Rect2(-420.0, -300.0, 840.0, 600.0)
 ## Rendered by tools/render_zone_map.gd.
 const MAP_TEXTURE := "res://assets/ui/maps/ashen_reaches_map.png"
 const ZONE_NAME := "Ashen Reaches"

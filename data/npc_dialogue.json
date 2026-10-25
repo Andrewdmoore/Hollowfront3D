@@ -230,7 +230,7 @@
 		"type": "questgiver",
 		"portrait": "",
 		"lines": [
-			"Forty people, four tents, one fire. Don't track sand in the tents."
+			"Forty people, a wall made of ships, one fire. Don't track sand in the tents."
 		]
 	},
 	"NPC_CampQuartermaster": {
@@ -251,7 +251,7 @@
 		"type": "questgiver",
 		"portrait": "",
 		"lines": [
-			"Sit. The fire's the only warm thing for a hundred kilometres."
+			"Sit. The fire's the only warm thing for a hundred kilometres. The walls help. A bit."
 		]
 	},
 	"NPC_WorkerAnsel": {
@@ -261,11 +261,18 @@
 			"Ines worries. Tell her I'm fine. I'm mostly fine."
 		]
 	},
+	"NPC_YardSergeant": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Radio's the only thing out here that talks back politely. Sennit's on the other end of it most nights."
+		]
+	},
 	"NPC_WaystationLieutenant": {
 		"type": "questgiver",
 		"portrait": "",
 		"lines": [
-			"Four scouts, one scrapper, a company shed and the end of the world. Welcome to Waystation Four."
+			"A handful of scouts, one scrapper, one medic, a company shed, a wall and the end of the world. Welcome to Waystation Four."
 		]
 	},
 	"NPC_WaystationTrader": {
@@ -280,6 +287,13 @@
 		"portrait": "",
 		"lines": [
 			"The dunes moved last night. Dunes don't move like that."
+		]
+	},
+	"NPC_WaystationMedic": {
+		"type": "questgiver",
+		"portrait": "",
+		"lines": [
+			"Iri trained me, back at the station. Then the east needed a medic more than she did. Sit down if you're bleeding."
 		]
 	}
 }

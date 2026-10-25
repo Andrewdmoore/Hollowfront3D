@@ -4,9 +4,9 @@ extends SceneTree
 ## Run after changing the outpost / terrain models: godot --headless --path . -s res://tools/bake_navmesh.gd
 
 const OUT := "res://assets/navigation/outpost_navmesh.res"
-## Godot-space box the mesh covers: everything inside the zone's boundary walls (+-300 m), from the canyon floors up
-## to the sensor-array rise.
-const BAKE_AABB := AABB(Vector3(-300, -40, -300), Vector3(600, 110, 600))
+## Godot-space box the mesh covers: everything inside the zone's boundary walls (+-420 m east-west, +-300 m north-south:
+## tools/blender/zone_layout.py), from the canyon floors up to the sensor-array rise.
+const BAKE_AABB := AABB(Vector3(-420, -40, -300), Vector3(840, 110, 600))
 
 
 ## Sandboxed like the verify tools (tools/test_env.gd): the scene it loads has the game's save logic in it, and a

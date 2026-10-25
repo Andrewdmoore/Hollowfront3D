@@ -9,7 +9,8 @@ extends Node3D
 ##     and a pool of DUST_POOL emitters kept on the anchors nearest the player.
 ##  3. Dark smoke columns from the foundry smokestacks, lighter smoke from the zone's Foundry Ruins furnaces and a thin
 ##     wisp from the Worker Camp's dead fire pit.
-##  4. Campfire flames + embers, and a fire flicker on Light_Campfire.
+##  4. Campfire flames + embers, and a fire flicker on Light_Campfire; the same at the field hubs' fires (Breaker's
+##     Yard, Waystation Four: CAMPFIRES).
 ##  5. Pulse on the road beacons (station road and the zone's ring roads) and mine warning lights (light + emissive
 ##     lamp mesh); the hacked Supply Camp beacon stutters, the Worker Camp lantern and Kassius' rig lamp flicker.
 ##     In the weathered station (STATION_FLICKER) a plaza lamp and a wall flood are dying, the market shelter's cage
@@ -58,15 +59,21 @@ const ZONE_SMOKE := [
 	["Foundry_Furnace_1", Color(0.3, 0.27, 0.25, 0.55), 8.0, 18],
 	["Foundry_Furnace_2", Color(0.3, 0.27, 0.25, 0.55), 8.0, 18],
 	["WorkerCamp_FirePit_Ash_NoCol", Color(0.55, 0.52, 0.5, 0.35), 2.5, 10],
+	["BreakersYard_FirePit_Ash_NoCol", Color(0.45, 0.42, 0.4, 0.4), 2.5, 12],
+	["Waystation_FirePit_Ash_NoCol", Color(0.45, 0.42, 0.4, 0.4), 2.5, 12],
 ]
+## The burning fires: [logs mesh, fire light, ember mesh ("" = none), node suffix ("" for the gate campfire's own
+## CampfireFlames / CampfireEmbers)].
+const CAMPFIRES := [["Wastes_Campfire_Logs", "Light_Campfire", "Wastes_Campfire_Embers_NoCol", ""],
+	["BreakersYard_FirePit_Logs_NoCol", "Light_BreakersYard_Fire", "", "_BreakersYard"],
+	["Waystation_FirePit_Logs_NoCol", "Light_Waystation_Fire", "", "_Waystation"]]
 ## Dust anchors cover this Godot X / Z area (the Ashen Reaches inside its boundary walls).
-const DUST_AREA := Rect2(-290.0, -290.0, 580.0, 580.0)
+const DUST_AREA := Rect2(-410.0, -290.0, 820.0, 580.0)
 const DUST_SPACING := 30.0
 const DUST_POOL := 16
 const DUST_RADIUS := 110.0
 const ZONE_ASH_DISTANCE := 250.0
 const ZONE_ASH_BOOST := 1.35
-const ZONE_BEACONS := 39
 ## The cantina's haze: two crossed boxes inside the rounded walls, [size along the floor's local x, z] (m).
 const CANTINA_HAZE := [Vector2(12.8, 2.6), Vector2(6.8, 8.6)]
 const CANTINA_HAZE_HEIGHT := 2.4
@@ -142,7 +149,8 @@ func _ready() -> void:
 	_build_interiors()
 	_build_ash()
 	_build_smoke()
-	_build_campfire()
+	for fire: Array in CAMPFIRES:
+		_build_campfire(fire[0], fire[1], fire[2], fire[3])
 	_build_pulses()
 	_build_station_lamps()
 	_build_cantina()
@@ -469,13 +477,13 @@ func _smoke_column(node_name: String, pos: Vector3, color: Color, size: float, a
 
 # ------------------------------------------------------------------ 4. campfire
 
-func _build_campfire() -> void:
-	var logs := _find_mesh("Wastes_Campfire_Logs")
+func _build_campfire(logs_name: String, light_name: String, ember_mesh: String, suffix: String) -> void:
+	var logs := _find_mesh(logs_name)
 	if logs == null:
 		return
 	var base := (logs.global_transform * logs.get_aabb()).get_center()
 	var flames := GPUParticles3D.new()
-	flames.name = "CampfireFlames"
+	flames.name = "CampfireFlames" + suffix
 	flames.amount = 36
 	flames.lifetime = 0.7
 	flames.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 2.5, 2))
@@ -512,7 +520,7 @@ func _build_campfire() -> void:
 	flames.global_position = base + Vector3.UP * 0.05
 
 	var embers := GPUParticles3D.new()
-	embers.name = "CampfireEmbers"
+	embers.name = "CampfireEmbers" + suffix
 	embers.amount = 28
 	embers.lifetime = 2.4
 	embers.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, 5, 4))
@@ -540,8 +548,9 @@ func _build_campfire() -> void:
 	noise.frequency = 6.0
 	var fire := func(t: float) -> float:
 		return clampf(0.78 + 0.22 * noise.get_noise_1d(t) + 0.08 * sin(t * 23.0), 0.45, 1.15)
-	_set_flicker("Light_Campfire", fire)
-	_pulse_mesh("Wastes_Campfire_Embers_NoCol", fire)
+	_set_flicker(light_name, fire)
+	if ember_mesh != "":
+		_pulse_mesh(ember_mesh, fire)
 
 
 # ------------------------------------------------------------------ 5. beacon / warning pulses
@@ -561,15 +570,17 @@ func _build_pulses() -> void:
 		_set_flicker("Light_MineShaft_Warning_%02d" % i, warning)
 		_pulse_mesh("MineShaft_WarningLight_%02d_Lamp" % i, warning)
 	_pulse_mesh("MineShaft_Headframe_Beacon", func(t: float) -> float: return 0.4 + 0.6 * float(fmod(t, 1.2) < 0.15))
-	# the zone's ring-road beacons (every one pulses its lamp; every third also has a light)
-	for i in range(1, ZONE_BEACONS + 1):
-		var phase: float = i * 0.7
+	# the zone's road beacons (every one pulses its lamp; every third also has a light)
+	var n := 1
+	while _find_mesh("Zone_RoadBeacon_%02d_Lamp" % n):
+		var phase: float = n * 0.7
 		var beacon := func(t: float) -> float:
 			return 0.55 + 0.45 * pow(0.5 + 0.5 * sin(t * TAU / 2.4 + phase), 2.0)
-		_pulse_mesh("Zone_RoadBeacon_%02d_Lamp" % i, beacon)
-		var l := get_parent().find_child("Light_ZoneBeacon_%02d" % i, true, false) as Light3D
+		_pulse_mesh("Zone_RoadBeacon_%02d_Lamp" % n, beacon)
+		var l := get_parent().find_child("Light_ZoneBeacon_%02d" % n, true, false) as Light3D
 		if l:
 			l.set_meta("flicker", beacon)
+		n += 1
 	# the drones' hacked beacon at the Supply Camp: an irregular double-blink
 	var hacked := func(t: float) -> float:
 		var c := fmod(t, 1.9)
@@ -584,8 +595,9 @@ func _build_pulses() -> void:
 		return clampf(0.85 + 0.15 * lamp_noise.get_noise_1d(t), 0.6, 1.1)
 	var generator := func(t: float) -> float:
 		return 0.15 if lamp_noise.get_noise_1d(t * 0.5 + 40.0) > 0.45 else 1.0
-	if get_parent().find_child("Light_WorkerCamp_Lantern", true, false):
-		_set_flicker("Light_WorkerCamp_Lantern", lantern)
+	for lamp in ["Light_WorkerCamp_Lantern", "Light_BreakersYard_Lantern", "Light_Waystation_Lantern"]:
+		if get_parent().find_child(lamp, true, false):
+			_set_flicker(lamp, lantern)
 	if get_parent().find_child("Light_KassiusRig_Lamp", true, false):
 		_set_flicker("Light_KassiusRig_Lamp", generator)
 

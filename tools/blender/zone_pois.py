@@ -1,36 +1,42 @@
 ## Ashen Reaches: roads, beacons, ridges, the 8 points of interest, markers and the zone boundary.
 ## Blender XY metres, station at the origin, gate at (33.5, -8), main road along y = -7 (east). The station's other gates
-## (tools/blender/station_v2.py): north (2, 28) for the mining road, west (-40, 8) for the sensor-array road; the
-## hauler road leaves the main road outside the east gate.
+## (tools/blender/station_v2.py): north (2, 28) for the mining road (round to the Mining Rig, north-west), west (-40, 8)
+## for the west road to Breaker's Yard. Where the sites stand and how the roads run: zone_layout.py.
 exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_lib.py").read())
+exec(open(r"C:\Dev\hollowfront3d\tools\blender\zone_layout.py").read())
 rng = np.random.default_rng(2026)
 MK = "Zone_Markers"
 
+# ======================================================================= start clean (re-runnable: a road, beacon, rock or prop
+# this run doesn't make again -- the old south road to the hauler, beacons past a shorter road's end -- doesn't linger)
+for c in ("Zone_Roads", "Zone_Beacons", "Zone_Ridges", "Zone_Boundary", "POI_SupplyCamp", "POI_WorkerCamp", "POI_Foundry",
+          "POI_MiningRig", "POI_Hauler", "POI_SensorArray", "POI_PerimeterEdge", "POI_KassiusRig"):
+    if c in bpy.data.collections:
+        for o in list(bpy.data.collections[c].objects):
+            remove(o.name)
+
 # ======================================================================= roads (+ beacons)
 RC, BC = "Zone_Roads", "Zone_Beacons"
-ROADS = {   # draped strips over the local terrain; they continue into the zone ring, where the ground is flattened
-    "North_MiningRig": [(2, 28.6), (0, 60), (-12, 108), (-12, 150)],
-    "South_Hauler": [(38, -10.5), (38, -34), (26, -55), (16, -70), (22, -118), (20, -150)],
-    "West_SensorArray": [(-41.2, 8), (-80, 10), (-140, 14), (-200, 16), (-222, 18)],
-    "SouthWest_Kassius": [(-120, 13), (-150, -40), (-180, -95), (-200, -116), (-210, -128)],
-    "Spur_WorkerCamp": [(72, -10), (76, -40), (78, -64)],
-    "Spur_Foundry": [(118, -10), (134, 22), (149, 52)],
-}
+# ROADS (zone_layout.py): draped strips over the local terrain; they continue into the zone ring, where the ground is
+# flattened. The roads into the hubs stop at their gates (zone_field_hubs.py builds the camps).
 road_pts = {}
 for nm, pts in ROADS.items():
     _, P = road_strip(f"Road_{nm}_NoCol", pts, RC)
     road_pts[nm] = P
 n_beacons = 0
 for nm, P in road_pts.items():
-    n_beacons += beacons_along(P, BC, every=24.0, start=14.0 if nm.startswith(("North", "South", "West")) else 10.0)
+    if nm.startswith("Track_"):
+        continue                                          # (dirt tracks: no beacons)
+    n_beacons += beacons_along(P, BC, every=24.0, start=14.0 if nm.startswith(("North", "South", "West_Yard")) else 10.0)
 # main road east of the existing beacons (x 40..124 every 14 m on the south edge): continue to the far end,
 # the last ones near Perimeter's Edge knocked over and dark
 for x in range(138, 252, 14):
     beacon(x, -12.4 + rng.uniform(-0.3, 0.3), BC, lit=((x - 138) // 14) % 2 == 0 and x < 220, broken=x >= 234)
     n_beacons += 1
 
-AVOID = [((150, -4), 22), ((78, -72), 18), ((153, 63), 30), ((-12, 165), 26), ((20, -170), 30), ((-232, 18), 30),
-         ((250, -7), 26), ((-213, -132), 18), ((0, 0), 45), ((47, -19), 10)]
+AVOID = [(SUPPLY_CAMP, 22), (WORKER_CAMP, 18), ((153, 63), 30), (MINING_RIG, 26), (HAULER, 30), (SENSOR_ARRAY, 30),
+         (PERIMETER_EDGE, 26), (KASSIUS_RIG, 18), ((0, 0), 45), ((47, -19), 10), (YARD, 40), (WAYSTATION, 40),
+         (RELAY_STATION, 22), (PUMP_STATION, 40), ((-300.0, -78.0), 26), (WORKERS_BLOCK, 26), (CLINIC, 26)]
 for P in road_pts.values():
     for p in P[::6]:
         AVOID.append(((p.x, p.y), 7.0))
@@ -43,12 +49,30 @@ ridges = 0
 for pts, n in [([(-55, 55), (-85, 80), (-105, 100)], 12), ([(55, 110), (85, 125), (110, 140)], 11),
                ([(-65, -55), (-90, -78), (-112, -98)], 12), ([(95, -105), (120, -118), (150, -128)], 10),
                ([(-150, 115), (-165, 135), (-180, 160)], 9), ([(-60, -150), (-90, -165), (-115, -185)], 10),
-               ([(175, 150), (190, 170)], 6), ([(60, 40), (68, 60)], 5), ([(-45, 125), (-60, 140)], 5)]:
+               ([(175, 150), (190, 170)], 6), ([(60, 40), (68, 60)], 5), ([(-45, 125), (-60, 140)], 5),
+               # the far reaches either side (the zone grew east-west when the hubs were spread out)
+               ([(-286, 64), (-300, 82), (-318, 96)], 8), ([(-392, -40), (-384, -70), (-372, -96)], 8),
+               ([(286, 150), (300, 168), (310, 190)], 7), ([(376, 64), (384, 92), (382, 120)], 8)]:
     ridges += ridge(pts, RG, rng, n, avoid=AVOID)
 
 # ======================================================================= (1) Supply Route Drone Camp (east, on the main road)
+# (each point of interest draws from its own seeded stream: a road or ridge added above doesn't re-roll its props)
+rng = np.random.default_rng(2026_01)
 C1 = "POI_SupplyCamp"
-SX, SY = 150.0, -4.0
+SX, SY = SUPPLY_CAMP
+
+
+def road_dist(x, y):
+    """distance from (x, y) to the nearest road centreline"""
+    best = 1e9
+    for P in road_pts.values():
+        for a, b in zip(P[:-1], P[1:]):
+            ab = b - a
+            t = max(0.0, min(1.0, (Vector((x, y)) - a).dot(ab) / max(ab.length_squared, 1e-9)))
+            best = min(best, (Vector((x, y)) - (a + ab * t)).length)
+    return best
+
+
 F1 = Frame((SX, SY, ground_avg(SX, SY, 6)), 0)
 # overturned supply crawler: on its side, north of the road
 cz = ground_min(SX - 4, SY + 10, 5) - 0.2
@@ -62,7 +86,7 @@ obj("SupplyCamp_Crawler_Stripe", [box(-6.0, 4.0, -0.02, 0.0, 1.2, 1.6)], "hazard
 # spilled cargo
 for k in range(14):
     x, y = SX + rng.uniform(-14, 10), SY + rng.uniform(-6, 16)
-    if abs(y - (-7)) < 3.0:
+    if road_dist(x, y) < 3.0:
         continue
     s = rng.uniform(0.6, 1.3)
     obj(f"SupplyCamp_Crate_{k + 1:02d}", [cbox(0, 0, s * 0.45, s * 1.1, s * 0.9, s * 0.9)], rng.choice(["olive", "rust", "wood", "ash_grey_dark"]),
@@ -74,6 +98,8 @@ for k in range(11):
     if 255 <= math.degrees(a) % 360 <= 290 or 65 <= math.degrees(a) % 360 <= 110:
         continue                                          # gaps where the road runs through
     x, y = SX + 15 * math.cos(a), SY + 13 * math.sin(a)
+    if road_dist(x, y) < 3.5:
+        continue                                          # (and where the west road runs through)
     zb = ground(x, y) - 0.1
     BF = Frame((x, y, zb), a + D(90))
     obj(f"SupplyCamp_Barrier_{k + 1:02d}", [prism([(-1.6, -0.45), (1.6, -0.45), (1.6, 0.45), (-1.6, 0.45)], 0, 0.3),
@@ -96,8 +122,9 @@ for k, (dx, dy) in enumerate([(-8, -2), (6, 6), (10, -9), (-3, 13)], 1):
     marker(f"DroneSpawn_SupplyCamp_{k}", SX + dx, SY + dy, MK, kind="SPHERE", size=1.0)
 
 # ======================================================================= (2) Worker tent camp (south-east of the gate campfire)
+# (its crews moved out to Breaker's Yard: the tents stand empty, the fire's cold -- a plain location again)
 C2 = "POI_WorkerCamp"
-WX, WY = 78.0, -72.0
+WX, WY = WORKER_CAMP
 for k, (dx, dy, yaw, tone) in enumerate([(-6, 4, 20, "olive"), (0, 7, -5, "sand_light"), (6, 3, -30, "olive"), (-4, -5, 160, "rust")], 1):
     x, y = WX + dx, WY + dy
     TF = Frame((x, y, ground_min(x, y, 2) - 0.05), D(yaw))
@@ -120,6 +147,7 @@ light("Light_WorkerCamp_Lantern", CF2, (3.0, -2.0, ground(WX + 3, WY - 2) - CF2.
 marker("POI_WorkerCamp", WX, WY, MK)
 
 # ======================================================================= (3) Collapsed Foundry (north-east; the hall + stacks already stand at (165, 88))
+rng = np.random.default_rng(2026_03)
 C3 = "POI_Foundry"
 FF = Frame((165.0, 88.0, 0.0), D(-25))
 annex_c = FF.at(0, -27)
@@ -182,9 +210,9 @@ for k, (lx, ly) in enumerate([(-9, -3), (8, 5), (0, -16), (18, -6)], 1):
     p = AF.at(lx, ly)
     marker(f"DroneSpawn_Foundry_{k}", p.x, p.y, MK, kind="SPHERE", size=1.0, z=(az + 0.25) if abs(lx) <= 15 and abs(ly) <= 10 else None)
 
-# ======================================================================= (4) Abandoned Mining Rig (north)
+# ======================================================================= (4) Abandoned Mining Rig (north-west, Breaker's Yard's country)
 C4 = "POI_MiningRig"
-MX, MY = -12.0, 165.0
+MX, MY = MINING_RIG
 pz = sand_pad("MiningRig", MX, MY, 9.0, 8.0, D(15), C4) - 0.4
 MF = Frame((MX, MY, pz), D(15))
 obj("MiningRig_Pad", [box(-7, 7, -6, 6, -0.6, 0.4)], "concrete", C4, MF, rusty=True)
@@ -215,9 +243,9 @@ for k, (lx, ly) in enumerate([(-5, 8), (8, -6), (-14, -4)], 1):
     p = MF.at(lx, ly)
     marker(f"DroneSpawn_MiningRig_{k}", p.x, p.y, MK, kind="SPHERE", size=1.0)
 
-# ======================================================================= (5) Wrecked Hauler (south) - walk-in hull, future Rust Widow lair
+# ======================================================================= (5) Wrecked Hauler (far north-west) - walk-in hull, the Rust Widow's lair
 C5 = "POI_Hauler"
-HX, HY = 20.0, -170.0
+HX, HY = HAULER
 hz = sand_pad("Hauler", HX, HY, 21.0, 9.0, D(28), C5) - 2.6     # sunk: the deck sits level with the drift around it
 HF5 = Frame((HX, HY, hz), D(28))
 L, Wd, Ht = 36.0, 12.0, 8.0                    # hull: x = length (bow at +x), y = width, z = height
@@ -275,9 +303,9 @@ obj("Hauler_TornPlates", torn, "ash_grey_dark", C5, HF5, rusty=True)
 obj("Hauler_InnerDrift", [xform(prism([(-L / 2 + 2, -5.2), (-4, -5.2), (-4, -1), (-L / 2 + 2, 2)], 2.6, 3.0), TILT)], "sand_ash", C5, HF5)
 marker("POI_Hauler", *HF5.at(0, 0)[:2], MK, z=hz + 2.6)
 
-# ======================================================================= (6) Perimeter Sensor Array (west, on the rise)
+# ======================================================================= (6) Perimeter Sensor Array (far west, on the rise at the west road's end)
 C6 = "POI_SensorArray"
-AX, AY = -232.0, 18.0
+AX, AY = SENSOR_ARRAY
 top = ground(AX, AY)
 for k in range(8):
     a = D(k * 45 + 10)
@@ -306,13 +334,26 @@ for k, a in enumerate((60, 150, 240, 330), 1):
     marker(f"DroneSpawn_SensorArray_{k}", AX + 8 * math.cos(D(a)), AY + 8 * math.sin(D(a)), MK, kind="SPHERE", size=1.0)
 
 # ======================================================================= (7) Perimeter's Edge (far east, end of the road): what killed the drone camp
+rng = np.random.default_rng(2026_07)
 C7 = "POI_PerimeterEdge"
-EX, EY = 250.0, -7.0
+# the way in: from the main road's end into the cave descent stays clear of the wreckage (verify_cave walks it)
+DESCENT_WAY = [(238.0, -7.0), (258.0, -6.0), (262.0, -6.5), (267.0, -18.0)]
+
+
+def on_descent_way(x, y, clear=4.5):
+    p = Vector((x, y))
+    for a, b in zip(DESCENT_WAY[:-1], DESCENT_WAY[1:]):
+        a, b = Vector(a), Vector(b)
+        t = max(0.0, min(1.0, (p - a).dot(b - a) / (b - a).length_squared))
+        if (p - (a + (b - a) * t)).length < clear:
+            return True
+    return False
+EX, EY = PERIMETER_EDGE
 # smashed barriers, torn open
 for k in range(7):
     a = D(rng.uniform(0, 360))
     x, y = EX + rng.uniform(-12, 12), EY + rng.uniform(-12, 12)
-    if abs(y + 7) < 2.5:
+    if abs(y + 7) < 2.5 or on_descent_way(x, y):
         continue
     BF = Frame((x, y, ground(x, y) - 0.15), a)
     obj(f"PerimeterEdge_SmashedBarrier_{k + 1}", [rotx(prism([(-1.6, -0.45), (1.6, -0.45), (1.6, 0.45), (-1.6, 0.45)], 0, 0.3), D(rng.uniform(40, 95))),
@@ -321,6 +362,8 @@ for k in range(7):
 # shredded drones: halves and loose parts flung about
 for k in range(6):
     x, y = EX + rng.uniform(-14, 14), EY + rng.uniform(-14, 14)
+    if on_descent_way(x, y):
+        continue
     DF = Frame((x, y, ground(x, y) - 0.15), D(rng.uniform(0, 360)))
     half = [lathe([(0.0, 0.0), (0.45, 0.05), (0.55, 0.3), (0.0, 0.32)], 8)]
     obj(f"PerimeterEdge_ShreddedDrone_{k + 1}", [rotx(h, D(rng.uniform(60, 120))) for h in half], "ash_grey_dark", C7, DF, rusty=True)
@@ -356,7 +399,7 @@ marker("POI_PerimeterEdge", EX, EY, MK)
 
 # ======================================================================= (8) Kassius's signal rig (far south-west, in the canyon)
 C8 = "POI_KassiusRig"
-KX, KY = -213.0, -132.0
+KX, KY = KASSIUS_RIG
 # the rig stands on the flat canyon floor zone_terrain.py cuts for it (FLOORS["KassiusRig"]), on a pad of bolted deck
 # plates; its footprint (the pad, +/-6.2 x 7.6, and the masts' guy anchors) must be flat or the build stops (its NE corner
 # comes within 3 m of the local terrain's edge, where the floor fades back up to the seam: zone_terrain.SEAM_BLEND)
@@ -406,8 +449,9 @@ kd["spawn_kind"] = "npc"; kd["role"] = "kassius"; kd["schedule"] = "day"
 
 # ======================================================================= sealed boundary: invisible collision walls just inside the cliff crests
 BD = "Zone_Boundary"
-for nm, (x0, x1, y0, y1) in {"N": (-300, 300, 294, 298), "S": (-300, 300, -298, -294),
-                             "E": (294, 298, -300, 300), "W": (-298, -294, -300, 300)}.items():
+BX_, BY_ = EXTENT_X, EXTENT_Y
+for nm, (x0, x1, y0, y1) in {"N": (-BX_, BX_, BY_ - 6, BY_ - 2), "S": (-BX_, BX_, 2 - BY_, 6 - BY_),
+                             "E": (BX_ - 6, BX_ - 2, -BY_, BY_), "W": (2 - BX_, 6 - BX_, -BY_, BY_)}.items():
     obj(f"Zone_Boundary_{nm}_InvisibleCol", [box(x0, x1, y0, y1, -20, 120)], "ash_grey", BD)
 
 fix_normals(NEW)

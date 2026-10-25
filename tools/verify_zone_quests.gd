@@ -3,6 +3,11 @@ extends SceneTree
 ## Sandboxed (TestEnv). Checks:
 ##  - the level map (data/leveling.json): the areas along the path overlap or touch (no level gaps), every camp and
 ##    wild mob in the scene got its area's level (elites 2 above), the Underdeep's band follows The Breach
+##  - the three quest hubs (data/leveling.json hubs): Breaker's Yard 200-250 m from the station, Waystation Four 300 m+,
+##    the hubs far apart; every quest belongs to one hub -- its giver (and turn-in NPC) stands in that hub and its area
+##    lies in the hub's region, at a level in the hub's band; breadcrumbs (giver in one hub, objective in the next) hand
+##    you from the station to the yard to the waystation; each hub has its givers, a vendor, gate guards, a rest spot and
+##    a Wanted Board that posts only its own region's bounties
 ##  - the quests (data/quests.json): ~55-60 of them for 1-13 plus the daily bounties, every level 1-12 has quests, every
 ##    giver / turn-in NPC stands in the scene, every pickup a collect objective needs is placed and reachable on foot,
 ##    every location objective has its trigger, every kill objective's target exists (and its area has some)
@@ -10,7 +15,9 @@ extends SceneTree
 ##    giver only once it's offered (prerequisite turned in, min_level reached: a quest it can't take yet is a level
 ##    gap), does the objective in the world -- kills inside the area (the drones it kills give their real XP), walking
 ##    into the pickups and the triggers, talking, delivering, reading Kassius' verses -- and turns it in; with a couple
-##    of travel kills per quest it reaches level 13 by the end (Classic XP table), and the zone completes (the banner)
+##    of travel kills per quest it reaches level 13 by the end (Classic XP table), and the zone completes (the banner);
+##    taking every quest it leaves each hub a level or two over its band's top (HUB_EXIT: quests are priced at 8-12
+##    same-level kills, verify_balance)
 ##  - the Wanted Board: every bounty's lair spawns its named elite at its level with its mechanic (Scrapjaw rebuilds,
 ##    The Choir share one swing clock, the Rust Widow's web slows you, Ashback charges, Warden-7 slams, the First
 ##    Skitter calls its kin), each can be accepted, killed and claimed, and is offered again the next day only
@@ -21,6 +28,10 @@ const SPEED := 4.0
 const TestEnv := preload("res://tools/test_env.gd")
 ## Travel kills per quest (the "normal kills" a player makes between objectives)
 const TRAVEL_KILLS := 2
+## The walkthrough's level once a hub's last quest is turned in: [low, high]. Every quest done: a level or two over
+## the band's top (Ashfall Station 1-4, Breaker's Yard 4-8, Waystation Four 8-13; level 13 at the end).
+const HUB_EXIT := {"ashfall_station": [6, 7], "breakers_yard": [9, 10], "waystation": [13, 14]}
+var _hub_exit := {}
 
 var _ok := true
 var _scene: Node3D
@@ -50,7 +61,8 @@ func _run() -> void:
 	(_scene.get_node("Sun") as DayNightCycle).set_hour(12.0)
 	await _frames(5)
 	_level_map()
-	_quest_data()
+	_hubs()
+	await _quest_data()
 	await _ux_before()
 	Engine.time_scale = SPEED
 	await _walkthrough()
@@ -96,6 +108,119 @@ func _level_map() -> void:
 		if String(Leveling.area(id).kind) == "field" and not by_area.has(id):
 			empty.append(id)
 	_check(empty.is_empty(), "every field area has mobs (%d areas)%s" % [path.size(), (" EMPTY: " + ", ".join(empty)) if not empty.is_empty() else ""])
+
+
+# ------------------------------------------------------------------ the hubs
+
+## The hub a quest belongs to: the one whose region holds its area, or for a breadcrumb the one its giver stands in.
+static func quest_hub(id: String) -> String:
+	var d := QuestData.get_quest_data(id)
+	if d.has("breadcrumb"):
+		return Leveling.hub_of_giver(String(d.giver))
+	return Leveling.hub_of_area(String(d.area))
+
+
+func _hubs() -> void:
+	print("[zonequests] ---- the quest hubs")
+	var hubs := Leveling.hubs()
+	var st := Leveling.centre("ashfall_station")
+	var yard := Leveling.centre(String(Leveling.hub("breakers_yard").get("area", "")))
+	var way := Leveling.centre(String(Leveling.hub("waystation").get("area", "")))
+	var d_yard := Vector2(yard.x - st.x, yard.z - st.z).length()
+	var d_way := Vector2(way.x - st.x, way.z - st.z).length()
+	var d_between := Vector2(way.x - yard.x, way.z - yard.z).length()
+	_check(hubs.size() == 3 and d_yard >= 200.0 and d_yard <= 250.0 and d_way >= 300.0 and d_between >= 300.0,
+		"three hubs: Breaker's Yard %.0f m from the station (200-250), Waystation Four %.0f m (300+), %.0f m between them" % [d_yard, d_way, d_between])
+	# every quest in one hub: giver, turn-in, area and level
+	var wrong := PackedStringArray()
+	var crumbs := {}
+	for id in QuestData.get_quest_ids():
+		var d := QuestData.get_quest_data(id)
+		if not d.get("requires_systems", []).is_empty():
+			continue
+		var h := quest_hub(id)
+		var area_hub := Leveling.hub_of_area(String(d.area))
+		var band: Array = Leveling.hub(h).get("levels", [0, 0])
+		var o: Dictionary = d.objective
+		if h == "":
+			wrong.append("%s: no hub" % id)
+			continue
+		if String(d.giver) != "Wanted Board" and Leveling.hub_of_giver(String(d.giver)) != h:
+			wrong.append("%s: %s isn't %s's" % [id, d.giver, h])
+		var turn_in := QuestData.turn_in_npc(id)
+		if turn_in != "Wanted Board" and Leveling.hub_of_giver(turn_in) != h:
+			wrong.append("%s: turned in to %s, outside %s" % [id, turn_in, h])
+		var talks := String(o.type) in ["talk", "deliver"]
+		if d.has("breadcrumb"):
+			crumbs[h] = String(d.breadcrumb)
+			if area_hub != String(d.breadcrumb) or not talks or Leveling.hub_of_giver(String(o.get("npc", ""))) != String(d.breadcrumb):
+				wrong.append("%s: a breadcrumb that doesn't end in %s" % [id, d.breadcrumb])
+		elif area_hub != h:
+			wrong.append("%s: in %s's region (%s), given in %s" % [id, area_hub, d.area, h])
+		elif talks and Leveling.hub_of_giver(String(o.get("npc", ""))) != h:
+			wrong.append("%s: sends you to %s, outside %s" % [id, o.get("npc", ""), h])
+		var top := int(band[1]) + (1 if d.get("repeatable", false) else 0)
+		if not d.has("breadcrumb") and (int(d.level) < int(band[0]) or int(d.level) > top):
+			wrong.append("%s: level %d outside %s's %d-%d" % [id, int(d.level), h, int(band[0]), int(band[1])])
+	_check(wrong.is_empty(), "every quest's giver, turn-in, area and level sit in one hub and its region: no hub's quests reach into another's%s" % ((" WRONG: " + ", ".join(wrong)) if not wrong.is_empty() else ""))
+	_check(crumbs.get("ashfall_station", "") == "breakers_yard" and crumbs.get("breakers_yard", "") == "waystation",
+		"breadcrumbs hand you on: the station -> Breaker's Yard -> Waystation Four (%s)" % [crumbs])
+	# each field hub's people: its givers, a vendor, gate guards, a rest spot, its Wanted Board
+	var spawner := _scene.get_node("Npcs") as NpcSpawner
+	var rest := _scene.find_children("RestSpot_*", "", true, false)
+	for h: String in hubs:
+		if h == "ashfall_station":
+			continue
+		var c := Leveling.centre(String(Leveling.hub(h).area))
+		var near := func(n: Node3D) -> bool: return Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < 30.0
+		var givers := PackedStringArray()
+		var vendor := false
+		var guards := 0
+		var board_hub := ""
+		for id: String in spawner.spawned:
+			var n: Node3D = spawner.spawned[id]
+			if not n.is_inside_tree() or not near.call(n):
+				continue
+			if n is Guard3D:
+				guards += 1
+			elif n is Terminal3D:
+				board_hub = String(n.get("hub"))
+			elif n is Npc3D:
+				givers.append(String(n.get("display_name")))
+				vendor = vendor or String(n.get("role")) == "vendor"
+		var missing := PackedStringArray()
+		for g: String in Leveling.hub(h).givers:
+			if g != "Kassius Vol" and not g in givers:
+				missing.append(g)
+		var fire := rest.any(func(r: Node3D) -> bool: return near.call(r))
+		_check(missing.is_empty() and vendor and guards >= 3 and fire and board_hub == h,
+			"%s: %d people (%s), a vendor %s, %d gate guards, a rest spot %s, its own Wanted Board %s%s" % [Leveling.hub(h).name, givers.size(), ", ".join(givers), vendor, guards, fire, board_hub == h,
+				(" MISSING: " + ", ".join(missing)) if not missing.is_empty() else ""])
+	# each board posts only its region's bounties
+	var box = _scene.get_node("DialogueBox")
+	var posted := {}
+	QuestLog.day_override = 1000
+	_grant_to(13)                                  # (every bounty on offer)
+	for h: String in hubs:
+		box.set("_board_hub", h)
+		box.refresh_board()
+		var rows := PackedStringArray()
+		for r in box.get("_bounties").get_children():
+			if not r.is_queued_for_deletion():
+				rows.append(String(r.name).trim_prefix("Bounty_"))
+		posted[h] = rows
+	box.set("_board_hub", "")
+	_ql.reset()
+	QuestLog.day_override = -1
+	var leaks := PackedStringArray()
+	var counts := PackedStringArray()
+	for h: String in posted:
+		counts.append("%s %d" % [h, posted[h].size()])
+		for qid: String in posted[h]:
+			if Leveling.hub_of_area(String(QuestData.get_quest_data(qid).area)) != h:
+				leaks.append("%s on %s's board" % [qid, h])
+	_check(leaks.is_empty() and (posted["breakers_yard"] as PackedStringArray).size() >= 2 and (posted["waystation"] as PackedStringArray).size() >= 2,
+		"each hub's Wanted Board posts its own region's bounties (%s)%s" % [", ".join(counts), (" LEAKS: " + ", ".join(leaks)) if not leaks.is_empty() else ""])
 
 
 # ------------------------------------------------------------------ the quest data
@@ -154,6 +279,16 @@ func _quest_data() -> void:
 	_check(missing.is_empty(), "every giver, turn-in NPC, pickup, trigger and target exists (%d NPCs)%s" % [names.size(), (" MISSING: " + ", ".join(missing)) if not missing.is_empty() else ""])
 	var map := _scene.get_world_3d().navigation_map
 	var gate := NavigationServer3D.map_get_closest_point(map, Vector3(33.5, 0, 8))
+	# the region syncs to the map on a thread: wait until a long path answers (gate -> the far west)
+	var far := NavigationServer3D.map_get_closest_point(map, Leveling.centre("sensor_array"))
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 30000:
+		gate = NavigationServer3D.map_get_closest_point(map, Vector3(33.5, 0, 8))
+		far = NavigationServer3D.map_get_closest_point(map, Leveling.centre("sensor_array"))
+		var fp := full_path(map, gate, far)
+		if fp.size() > 1 and fp[fp.size() - 1].distance_to(far) < 2.0:
+			break
+		await physics_frame
 	var unreachable := PackedStringArray()
 	for c in _scene.find_children("Pickup_*", "", true, false):
 		if c.get("collect_type") == null:
@@ -162,10 +297,23 @@ func _quest_data() -> void:
 		var m := NavigationServer3D.map_get_closest_point(map, p)
 		# underground (The Breach): from the cave mouth (verify_cave walks the route down to it)
 		var from := gate if p.y > -3.0 else NavigationServer3D.map_get_closest_point(map, Vector3(258.0, 1.0, 6.0))
-		var path_pts := NavigationServer3D.map_get_path(map, from, m, true)
+		var path_pts := full_path(map, from, m)
 		if Vector2(m.x - p.x, m.z - p.z).length() > 1.6 or absf(m.y - p.y) > 1.6 or path_pts.size() < 2 or path_pts[path_pts.size() - 1].distance_to(m) > 2.0:
 			unreachable.append("%s %s" % [c.name, p.snappedf(0.1)])
 	_check(unreachable.is_empty(), "every quest pickup lies on the ground on foot from the gate (%d)%s" % [pickups.values().reduce(func(a: int, b: int) -> int: return a + b, 0), (" UNREACHABLE: " + ", ".join(unreachable)) if not unreachable.is_empty() else ""])
+
+
+## A full-length path (map_get_path() gives up after 4096 polygons -- Godot's default -- and the 0.25 m-cell navmesh
+## across the 840 m zone needs far more for the far hubs' regions).
+static func full_path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var r := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, r)
+	return r.path
 
 
 ## The non-repeatable quests this build offers, in the order a player takes them: by level, prerequisites first.
@@ -222,12 +370,20 @@ func _walkthrough() -> void:
 			_fails.append("%s turn-in" % id)
 			continue
 		await _travel_kills(String(d.get("area", "")), TRAVEL_KILLS)
+		_hub_exit[quest_hub(id)] = _ql.player_level()
 		done += 1
 	var level := _ql.player_level()
 	print("[zonequests]   walked %d quests in %.0f s, level %d (%.0f XP)" % [done, (Time.get_ticks_msec() - t_start) / 1000.0, level, _ql.xp])
 	_check(_fails.is_empty() and done == path.size(), "every quest offered, done in the world and turned in (%d / %d)%s" % [done, path.size(), (" FAILED: " + ", ".join(_fails)) if not _fails.is_empty() else ""])
 	_check(_gaps.is_empty(), "no level gaps: every quest was on offer at the level its prerequisites left you%s" % ((" GAPS: " + ", ".join(_gaps)) if not _gaps.is_empty() else ""))
 	_check(level >= 13 and level <= 14, "the zone's quests plus %d travel kills each take a new character to level %d (13 expected)" % [TRAVEL_KILLS, level])
+	var exits := PackedStringArray()
+	var exit_ok := true
+	for h: String in HUB_EXIT:
+		var l := int(_hub_exit.get(h, 0))
+		exit_ok = exit_ok and l >= int(HUB_EXIT[h][0]) and l <= int(HUB_EXIT[h][1])
+		exits.append("%s %d (%d-%d)" % [h, l, HUB_EXIT[h][0], HUB_EXIT[h][1]])
+	_check(exit_ok, "each hub's last quest leaves you just past its band, ready for the next hub: %s" % ", ".join(exits))
 	await _frames(3)
 	var hud := _scene.get_node("QuestHud")
 	var banner = hud.get("banner")

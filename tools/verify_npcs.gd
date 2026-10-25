@@ -226,15 +226,15 @@ func _run() -> void:
 ## tall: the drones' baked mesh is for 0.75 m bodies and leaves the walkways and booths out) over the station's
 ## collision, and a path from just outside the east gate that ends within REACH (inside talking range: the barkeep is
 ## behind his round bar) of where each one stands (a patrol guard: both ends of its walkway); Kassius by day the same way over his rig's canyon, from
-## RIG_APPROACH metres in front of him; the Worker Camp's and Waystation Four's people over their hub, from where its
-## road arrives (HUBS).
+## RIG_APPROACH metres in front of him; Breaker's Yard's and Waystation Four's people and gate guards over their hub,
+## from where its road arrives (HUBS).
 const REACH := 2.6
 const GATE := Vector3(33.5, 0.05, 8.0)
 const STATION_BOX := AABB(Vector3(-48, -3, -34), Vector3(90, 14, 68))
 const RIG_APPROACH := 14.0
 ## The field quest hubs (data/leveling.json areas): their people are walked to over a map baked round the hub, from
 ## where its road arrives [hub centre (x, z), approach point (x, z)].
-const HUBS := {"worker_camp": [Vector2(78, 72), Vector2(78, 58)], "waystation": [Vector2(198, -12), Vector2(198, 4)]}
+const HUBS := {"breakers_yard": [Vector2(-235, -10), Vector2(-212, -11)], "waystation": [Vector2(315, -70), Vector2(292, -71)]}
 
 
 func _reachable(scene: Node3D, spawner: NpcSpawner) -> void:
