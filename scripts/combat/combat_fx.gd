@@ -229,6 +229,14 @@ static func nanite_stream(parent: Node, from: Vector3, to: Vector3, color: Color
 	return root
 
 
+## Frees a one-shot effect after `seconds` whatever happens: GPUParticles3D.finished never comes for one that didn't
+## draw (off screen, culled), and those piled up over a session.
+static func _expire(n: Node, seconds: float) -> void:
+	n.get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
+		if is_instance_valid(n):
+			n.queue_free())
+
+
 static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5) -> GPUParticles3D:
 	if parent == null:
 		return null
@@ -259,6 +267,7 @@ static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 
 	p.global_position = at
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+	_expire(p, p.lifetime + 0.5)
 	return p
 
 
@@ -292,6 +301,7 @@ static func smoke(parent: Node, at: Vector3, amount := 10, life := 2.2) -> GPUPa
 	p.global_position = at
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+	_expire(p, p.lifetime + 0.5)
 	return p
 
 

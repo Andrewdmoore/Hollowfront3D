@@ -247,10 +247,17 @@ func _fight(delta: float, target: Node3D) -> void:
 
 ## Ranged Rats: hold a firing spot near cover; shoot only from it (and only with a clear line).
 func _process_cover(delta: float, target: Node3D) -> void:
-	if _cover_point == Vector3.INF or _cover_timer <= 0.0 or _flat(_cover_point, target.global_position) > attack_range:
+	# (a pick is ~100 rays and a dozen navmesh look-ups: it shares the mobs' per-frame query budget, so a whole room
+	# of Rats noticing you at once spreads its picks over a few frames instead of stalling one)
+	if (_cover_point == Vector3.INF or _cover_timer <= 0.0 or _flat(_cover_point, target.global_position) > attack_range) \
+			and _take_query():
 		_cover_point = pick_cover(target)
 		_cover_timer = randf_range(COVER_REPICK.x, COVER_REPICK.y)
 		_travel_timer = TRAVEL_GIVE_UP
+	if _cover_point == Vector3.INF:      # (no pick yet: hold still a frame and face the target)
+		_move_toward(global_position, 0.0)
+		_face(target, delta)
+		return
 	_spot = _cover_point                 # (kept clear by the other mobs' spot picks)
 	if _flat(global_position, _cover_point) > 0.9:
 		_move_toward(_cover_point, _speed())
@@ -280,7 +287,7 @@ func _process_cover(delta: float, target: Node3D) -> void:
 ## to walls / crates as can be found, not too far to walk. Falls back to a point straight towards the target.
 func pick_cover(target: Node3D) -> Vector3:
 	var tp := target.global_position
-	var map := get_world_3d().navigation_map
+	var map := nav_map()
 	var nav_ready := NavigationServer3D.map_get_iteration_id(map) > 0
 	var bearing := atan2(global_position.x - tp.x, global_position.z - tp.z)
 	var best := Vector3.INF
@@ -386,7 +393,7 @@ func smoke_and_reposition() -> void:
 	var scene := get_tree().current_scene
 	CombatFX.smoke(scene, global_position + Vector3.UP * 0.6, 34, 3.5)
 	CombatFX.sparks(scene, global_position + Vector3.UP * 0.5, 18, Color(0.75, 0.75, 0.7), 3.0, 0.5)
-	var map := get_world_3d().navigation_map
+	var map := nav_map()
 	var dest := global_position
 	for i in 8:
 		var ang := randf() * TAU

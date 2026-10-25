@@ -355,6 +355,12 @@ func get_health_fraction() -> float:
 
 # ------------------------------------------------------------------ per-frame
 
+## The navigation map it queries: its home tile's (NavTiles: a small map, so its path / closest-point look-ups don't
+## scan the whole zone's mesh), the world's until that's built.
+func nav_map() -> RID:
+	return NavTiles.map_for(spawn_position, get_world_3d().navigation_map)
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
@@ -753,7 +759,7 @@ func _build_ring(target: Node3D, old: Dictionary) -> Dictionary:
 		reach.append(maxf(m.attack_range - 0.1, inner))
 		rad.append(float(old_radii[id]) if old_radii.has(id) else maxf(minf(m.attack_range * 0.7, m.attack_range - 0.15), inner))
 		ang.append(float(old_angles[id]) if old_angles.has(id) else atan2(m.global_position.x - tp.x, m.global_position.z - tp.z))
-	var map := get_world_3d().navigation_map
+	var map := nav_map()
 	var nav_ready := NavigationServer3D.map_get_iteration_id(map) > 0
 	var space := get_world_3d().direct_space_state
 	for ring_pass in 10:
@@ -826,7 +832,7 @@ func _build_ring(target: Node3D, old: Dictionary) -> Dictionary:
 ## other mobs and their spots. Falls back to halfway towards the target.
 func pick_ranged_spot(target: Node3D) -> Vector3:
 	var tp := target.global_position
-	var map := get_world_3d().navigation_map
+	var map := nav_map()
 	var nav_ready := NavigationServer3D.map_get_iteration_id(map) > 0
 	var bearing := atan2(global_position.x - tp.x, global_position.z - tp.z)
 	var dist := clampf(preferred_range, 3.0, attack_range * 0.85)
@@ -1232,7 +1238,7 @@ func _move_toward(point: Vector3, speed: float, _target: Node3D = null) -> void:
 	var delta := get_physics_process_delta_time()
 	var desired := Vector3.ZERO
 	if speed > 0.0:
-		var map := get_world_3d().navigation_map
+		var map := nav_map()
 		var dir := Vector3.ZERO
 		var final_leg := true
 		if NavigationServer3D.map_get_iteration_id(map) > 0:

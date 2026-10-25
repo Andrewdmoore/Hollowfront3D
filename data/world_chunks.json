@@ -1,0 +1,14 @@
+{
+	"_about": "The world's chunks, for streaming later (scripts/world/perf_manager.gd: every static mesh is filed under the first chunk whose box holds its centre -- interiors first -- and set_chunk_visible(id, on) shows / hides a chunk; docs/PERFORMANCE.md). box: [x0, z0, x1, z1] Godot metres; y: [floor, ceiling] for interiors stacked under / inside a surface chunk. kind: interior, station, region. hub: the quest hub whose region it is (data/leveling.json).",
+	"chunks": [
+		{"id": "underdeep", "kind": "interior", "box": [200, 20, 300, 110], "y": [-40, -3]},
+		{"id": "workers_block", "kind": "interior", "box": [338, -182, 366, -154]},
+		{"id": "pump_station", "kind": "interior", "box": [-350, 92, -318, 124]},
+		{"id": "relay_station", "kind": "interior", "box": [-152, -82, -128, -58]},
+		{"id": "quarantine_clinic", "kind": "interior", "box": [344, 38, 372, 66]},
+		{"id": "station", "kind": "station", "box": [-48, -34, 42, 36], "hub": "ashfall_station"},
+		{"id": "breakers_yard_region", "kind": "region", "box": [-420, -300, -119, 300], "hub": "breakers_yard"},
+		{"id": "waystation_region", "kind": "region", "box": [150, -300, 420, 300], "hub": "waystation"},
+		{"id": "near_desert", "kind": "region", "box": [-119, -300, 150, 300], "hub": "ashfall_station"}
+	]
+}

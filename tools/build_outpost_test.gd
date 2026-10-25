@@ -237,7 +237,9 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	sun.name = "Sun"
 	sun.set_script(load("res://scenes/test/DayNightCycle.gd"))
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 150.0
+	# (docs/PERFORMANCE.md: two cascades to 100 m -- four to 150 m cost ~7 ms a frame; the fog hides what's past it)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 100.0
 	_own(sun, root, root)
 	sun.set("world_environment", we)
 
@@ -289,6 +291,12 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	_own(atmo, root, root)
 	atmo.set("day_night", sun)
 	atmo.set("world_environment", we)
+
+	# --- performance: draw distance, occluders, sleeping far mobs / NPCs, the shadow budget, far particles / audio
+	var perf := Node.new()
+	perf.name = "PerfManager"
+	perf.set_script(load("res://scripts/world/perf_manager.gd"))
+	_own(perf, root, root)
 
 	# --- quests: HUD (tracker, messages) and journal (L)
 	var hud := CanvasLayer.new()

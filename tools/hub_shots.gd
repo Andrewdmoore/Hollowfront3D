@@ -18,7 +18,7 @@ const SHOTS := [
 	["hub_breakers_yard_gantry", Vector3(-226.5, 11.7, -13.5), Vector3(-246.0, 12.0, -14.0), 70.0, 0.0],
 	["hub_breakers_yard_fire", Vector3(-246.5, 13.2, 1.0), Vector3(-224.0, 10.5, -11.0), 70.0, 0.0],
 	["hub_waystation_aerial", Vector3(356, 50, -24), Vector3(315, 9, -70), 55.0, 30.0],
-	["hub_waystation_inside", Vector3(325.0, 11.6, -63.0), Vector3(309.0, 11.0, -76.0), 70.0, 0.0],
+	["hub_waystation_inside", Vector3(327.5, 12.6, -73.0), Vector3(309.0, 11.0, -74.0), 70.0, 0.0],
 	["hub_waystation_gate", Vector3(276.0, 12.5, -66.0), Vector3(300.0, 11.5, -71.0), 62.0, 0.0],
 ]
 
@@ -47,7 +47,6 @@ func _run() -> void:
 	for c in _scene.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
 	var player: Node3D = _scene.get_node("TestPlayer3D")
-	player.global_position = Vector3(0, 60, 400)               # (out of every shot)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var env := (_scene.get_node("WorldEnvironment") as WorldEnvironment).environment
 	for s: Array in SHOTS:
@@ -66,6 +65,11 @@ func _run() -> void:
 					_scene.add_child(l)
 					l.global_position = (n as Node3D).global_position + Vector3.UP * 3.0
 					labels.append(l)
+		# the player just behind the camera, out of shot: the PerfManager wakes the people there and picks its
+		# shadow-casting lamps round them, as in play
+		var back := (s[1] as Vector3) + ((s[1] as Vector3) - (s[2] as Vector3)).normalized() * 3.0
+		player.global_position = back
+		await create_timer(1.2).timeout
 		var aerial := float(s[4]) > 0.0 or String(s[0]) == "hub_ashfall_station"
 		var fog: bool = env.fog_enabled
 		env.fog_enabled = fog and not aerial

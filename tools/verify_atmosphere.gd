@@ -51,8 +51,9 @@ func _run() -> void:
 	_check(count.call("Interior_") == 16 and count.call("Smoke_") == 9 and count.call("DustWisps_") == Atmosphere.DUST_POOL
 			and flick.size() == 41 and count.call("CantinaHaze_") == 2 and atmo._cantina_fan != null, "all effects built")
 
-	# ---- light leaks: walls stop light (outpost_import.gd): every light inside an interior area casts shadows (and its
-	# spots reach no further than INTERIOR_SPOT_RANGE), and so does every outside light whose range reaches into one
+	# ---- light leaks: walls stop light (outpost_import.gd): every light inside an interior area is built to cast
+	# shadows (and its spots reach no further than INTERIOR_SPOT_RANGE), and so is every outside light whose range
+	# reaches into one (the PerfManager's shadow budget keeps those shadows near the player: checked at night below)
 	var rooms := []
 	for area: Node in atmo.get_children():
 		if area is Area3D and String(area.name).begins_with("Interior_") and area.get_child(0) is CollisionShape3D \
@@ -74,7 +75,7 @@ func _run() -> void:
 			var out := Vector3(maxf(absf(lp.x) - half.x, 0), maxf(absf(lp.y) - half.y, 0), maxf(absf(lp.z) - half.z, 0)).length()
 			inside = inside or out == 0.0
 			near = near or out < reach
-		if (inside or near) and not l.shadow_enabled:
+		if (inside or near) and not bool(l.get_meta(&"casts", l.shadow_enabled)):
 			leaks.append("%s (%s, range %.1f m)" % [l.name, "inside" if inside else "reaches in", reach])
 		elif inside and l is SpotLight3D and reach > 8.01:
 			leaks.append("%s (inside, spot range %.1f m)" % [l.name, reach])
@@ -112,6 +113,29 @@ func _run() -> void:
 			hi = maxf(hi, l.light_energy)
 		print("[flicker] %-28s energy %.2f .. %.2f (on_energy %.2f)" % [light_name, lo, hi, float(l.get_meta("on_energy"))])
 		_check(hi - lo > 0.05 * float(l.get_meta("on_energy")) and lo > 0.0, light_name + " flickers")
+
+	# ---- the shadow budget never opens a leak: at night, in the rooms and outdoors by the walls, every lit light
+	# stopped by walls that would leak into the player's sight casts its shadow -- another space's light reaching
+	# well into the player's room (PerfManager.LEAK_REACH), or, outdoors, an interior's light within PerfManager.WALL_SHADOW (a room's own lamps
+	# needn't while the player's in it: they'd leak onto the far side of its walls, out of sight)
+	var open := PackedStringArray()
+	for spot in [["concourse", Vector3(-13, 0.3, -18)], ["trade deck", Vector3(-26, 0.3, 3)], ["drill hall", Vector3(-15, 0.3, 21)],
+			["inside walls", Vector3(18, 0.3, 14)], ["outside gate", Vector3(40, 0.6, 8)]]:
+		player.global_position = spot[1]
+		player.velocity = Vector3.ZERO
+		for i in 30:
+			await physics_frame
+		var walled := 0
+		var here: int = scene.get_node("PerfManager")._room_at(player.global_position)
+		for l: Light3D in scene.find_children("*", "Light3D", true, false):
+			if l is DirectionalLight3D or not bool(l.get_meta(&"walled", false)) or not l.is_visible_in_tree() or l.light_energy <= 0.0:
+				continue
+			if l.global_position.distance_to(player.global_position) < l.distance_fade_begin and PerfManager.leaks_to(l, player.global_position, here):
+				walled += 1
+				if not l.shadow_enabled:
+					open.append("%s at the %s" % [l.name, spot[0]])
+		print("[atmo] %s at night: %d walled lights that would leak, %d casting shadows" % [spot[0], walled, scene.get_node("PerfManager").shadowed.size()])
+	_check(open.is_empty(), "the shadow budget keeps the walled lights' shadows near the player %s" % [open])
 
 	# ---- dusk haze
 	sun.set_hour(13.0)

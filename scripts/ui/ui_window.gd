@@ -36,7 +36,8 @@ var min_size := Vector2.ZERO
 var _resizing := false
 
 
-## Frames `panel` (already in the tree) as a window; returns the content area.
+## Frames `panel` (already in the tree) as a window; returns the content area (reparent false: the panel itself, its
+## children left where they are).
 static func frame(p: Control, window_id: String, title: String, key := "", accent := UIKit.AMBER, close_cb := Callable(),
 		reparent := true) -> Control:
 	var w := UIWindow.new()
@@ -73,15 +74,16 @@ static func frame(p: Control, window_id: String, title: String, key := "", accen
 	p.add_child(w)
 	p.move_child(w, 1)
 	w._build(title, key, accent)
-	var content := Control.new()
-	content.name = "Content"
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	content.offset_left = PAD
-	content.offset_right = -PAD
-	content.offset_top = HEADER + 6.0
-	content.offset_bottom = -PAD + 2.0
+	var content: Control = p                  # (not reparenting: the panel's own children stay its content)
 	if reparent:
+		content = Control.new()
+		content.name = "Content"
+		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		content.offset_left = PAD
+		content.offset_right = -PAD
+		content.offset_top = HEADER + 6.0
+		content.offset_bottom = -PAD + 2.0
 		p.add_child(content)
 	var saved: Variant = GameSettings.instance().get_value("window:" + window_id)
 	if saved is Vector2:

@@ -151,7 +151,7 @@ func _draw_view() -> void:
 	_view.draw_colored_polygon(MapMarkers.diamond(centre + _clamped(_to_view(-pp), clamp_r), MARKER_HALF * 0.8),
 			MapMarkers.COL_STATION)
 	# blips in range
-	for e in get_tree().get_nodes_in_group(&"enemies"):
+	for e in get_tree().get_nodes_in_group(&"enemies") + get_tree().get_nodes_in_group(&"enemies_asleep"):
 		if e is Node3D and not e.is_queued_for_deletion():
 			_blip(centre, _to_view(MapMarkers.flat(e.global_position) - pp), MapMarkers.COL_ENEMY)
 	for n in get_tree().get_nodes_in_group(&"interactable"):
