@@ -34,3 +34,6 @@ assets/packs/
 assets/Packs/
 # mob_ai_clips.gd raw frames (the sheets and GIFs are committed)
 assets/renders/mob_ai/frames/
+
+# Hand close-up renders (tools/hand_shots.gd), local only
+assets/renders/characters/hands/
