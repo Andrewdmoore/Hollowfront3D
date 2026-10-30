@@ -33,6 +33,11 @@ extends CharacterBody3D
 ## Control effects: apply_slow() (the stronger slow wins, refreshes), apply_root() (can't move, still attacks),
 ## apply_freeze() (can't move or attack; cancels a swing or cast); a blue chill tint shows while any is on.
 ## Holo-Decoy: ignore_target() keeps the player off this mob's aggro list for a few seconds after drop_aggro_on().
+## Dungeon hooks (The Underdeep, scripts/world/underdeep.gd): `held` hands the mob to a script (a boss fight, a burrowed
+## Lurker) -- its own AI stands aside, steer_to() / face_point() move it; nav_map_rid (the dungeon's own navigation
+## map), loot_roll (a boss's themed table instead of LootGenerator.roll), scale_stats() (party size), `immune`
+## (burrowed: no damage, not targetable), behavior "inert" (an egg sac: never moves or attacks), and the elite
+## mechanic's incoming() (a Carapace Guard's frontal block). Elites and bosses wear a silver / gold tag and bar frame.
 
 signal died(drone: EnemyDrone)
 ## A blow / shot landed (or whiffed: target out of reach at the impact). info: clip (the attack clip's position at
@@ -154,6 +159,16 @@ var spawn_position := Vector3.ZERO
 var wander_radius := 0.0
 ## target instance id -> threat (single player today; ready for allies / party)
 var threat_table: Dictionary = {}
+## A script drives it (a boss fight, a burrow): its own AI stands aside (still animated, still controlled).
+var held := false
+## Takes no damage and can't be targeted (a burrowed Lurker, a boss under the floor).
+var immune := false
+## The navigation map it paths on (a dungeon's own); invalid = NavTiles / the world's.
+var nav_map_rid := RID()
+## Rolls the corpse's loot instead of LootGenerator.roll(enemy_type, level) (a boss's themed table): -> {credits, items}.
+var loot_roll := Callable()
+## Turn rate (rad/s) before the size slow-down: a Carapace Guard turns slowly, so its flank can be found.
+var turn_rate := TURN_RATE
 
 var _model: Node3D
 var _optic: Node3D
@@ -174,6 +189,8 @@ var _cast_bg: MeshInstance3D
 var _cast_fill: MeshInstance3D
 var _cast_label: Label3D
 var _ring: MeshInstance3D
+var _elite_tag: Label3D
+var _bar_trim: MeshInstance3D
 var _flash_mat: StandardMaterial3D
 var _meshes: Array[MeshInstance3D] = []
 var _wander_target := Vector3.ZERO
@@ -338,8 +355,11 @@ func _ready() -> void:
 	Targeting.instance().target_changed.connect(_on_target_changed)
 
 
-## The type's model (data scene, scaled by data scale). CinderRat builds a human instead (and sets _anim).
+## The type's model (data scene, scaled by data scale; data model "egg_sac": built in code). CinderRat builds a human
+## instead (and sets _anim).
 func _build_model(data: Dictionary) -> Node3D:
+	if String(data.get("model", "")) == "egg_sac":
+		return BroodMatronFight.egg_sac_model()          # (no glb: built in code)
 	var model := (load(String(data.get("scene", ""))) as PackedScene).instantiate() as Node3D
 	model.scale *= float(data.get("scale", 1.0))
 	return model
@@ -368,6 +388,8 @@ func get_health_fraction() -> float:
 ## The navigation map it queries: its home tile's (NavTiles: a small map, so its path / closest-point look-ups don't
 ## scan the whole zone's mesh), the world's until that's built.
 func nav_map() -> RID:
+	if nav_map_rid.is_valid():
+		return nav_map_rid
 	return NavTiles.map_for(spawn_position, get_world_3d().navigation_map)
 
 
@@ -399,6 +421,10 @@ func _physics_process(delta: float) -> void:
 		if _anim:
 			_anim.active = true
 	_t += delta
+	if held:
+		_tick_swing_clock(delta)
+		_animate(delta)
+		return
 	match state:
 		State.IDLE:
 			_process_idle(delta)
@@ -409,7 +435,17 @@ func _physics_process(delta: float) -> void:
 	_animate(delta)
 
 
+## While held: the swing timer still runs down (a script may let it swing: try_attack()).
+func _tick_swing_clock(delta: float) -> void:
+	if state == State.AGGRO:
+		var target := _get_attack_target()
+		if target:
+			_tick_swing(delta, target)
+
+
 func _process_idle(delta: float) -> void:
+	if behavior == "inert":
+		return
 	var target := _find_aggro_target()
 	if target:
 		_enter_aggro(target)
@@ -430,6 +466,8 @@ func _process_aggro(delta: float) -> void:
 		return
 	if elite_mechanic and elite_mechanic.busy():
 		return                                  # a charge / slam drives it this frame
+	if behavior == "inert":
+		return
 	_tick_swing(delta, target)
 	if state != State.AGGRO:
 		return
@@ -1206,8 +1244,10 @@ func _play_once(clip: String, speed := 1.0) -> void:
 # ------------------------------------------------------------------ damage / death
 
 func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or immune:
 		return
+	if elite_mechanic:
+		amount = elite_mechanic.incoming(amount, source)
 	if state == State.RETURNING:
 		FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 0.6, "Evade", Color(1.0, 1.0, 0.6))
 		return
@@ -1244,12 +1284,17 @@ func _die() -> void:
 	_bar_bg.visible = false
 	_bar_fill.visible = false
 	_ring.visible = false
+	if _elite_tag:
+		_elite_tag.visible = false
+		_bar_trim.visible = false
 	var scene := get_tree().current_scene
 	var centre := aim_point()
 	var by_player := _killer != null and is_instance_valid(_killer) and _killer.is_in_group(&"player")
 	var corpse := LootCorpse.new()
 	corpse.name = "Corpse_%s" % name
-	var loot := LootGenerator.roll(enemy_type, level) if by_player else {}
+	var loot: Dictionary = {}
+	if by_player:
+		loot = loot_roll.call() if loot_roll.is_valid() else LootGenerator.roll(enemy_type, level)
 	if ground:
 		CombatFX.sparks(scene, centre, 24, ichor_color, 3.5, 0.7)      # ichor
 		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))
@@ -1387,6 +1432,29 @@ func _move_toward(point: Vector3, speed: float, _target: Node3D = null) -> void:
 	move_and_slide()
 
 
+## Scripts (a boss fight): walk towards `point` at `speed` along the navmesh (0: stop where it is).
+func steer_to(point: Vector3, speed: float) -> void:
+	_move_toward(point, speed)
+
+
+## Scripts: turn towards `point` (rate-limited, as the AI turns).
+func face_point(point: Vector3, delta: float) -> void:
+	_turn_to((point - global_position) * Vector3(1, 0, 1), delta)
+
+
+## Scripts: a normal swing at `target` if it's in reach and the swing timer is ready (true if one started).
+func try_attack(target: Node3D) -> bool:
+	return in_reach(target) and _try_attack(target)
+
+
+## Party scaling (a dungeon instance): health and damage times these, health refilled.
+func scale_stats(health_mult: float, damage_mult: float) -> void:
+	max_health *= health_mult
+	health = max_health
+	attack_damage *= damage_mult
+	_update_bar()
+
+
 ## Avoidance: looks ahead along `desired` and steps round mobs and the player in the way; on contact it slides round
 ## the other body (no velocity into it) and eases apart -- only then, so mobs standing in their slots stay still.
 func _avoid(desired: Vector3) -> Vector3:
@@ -1509,7 +1577,7 @@ func _turn_to(look_dir: Vector3, delta: float) -> void:
 		return
 	var yaw := atan2(-look_dir.x, -look_dir.z)
 	var diff := angle_difference(rotation.y, yaw)
-	var rate := TURN_RATE / maxf(_body_radius() / 0.5, 1.0) * (0.0 if _freeze_timer > 0.0 or _sleep_timer > 0.0 else 1.0)
+	var rate := turn_rate / maxf(_body_radius() / 0.5, 1.0) * (0.0 if _freeze_timer > 0.0 or _sleep_timer > 0.0 else 1.0)
 	rotation.y += clampf(diff * minf(1.0, 12.0 * delta), -rate * delta, rate * delta)
 
 
@@ -1579,6 +1647,30 @@ func _animate_clips(delta: float) -> void:
 		_anim.play(clip, ANIM_BLEND)
 
 
+## Shows / hides the nameplate, bars and tag (a burrowed Lurker shows nothing).
+func set_plate_visible(on: bool) -> void:
+	_nameplate.visible = on
+	if _elite_tag:
+		_elite_tag.visible = on
+	if on:
+		_update_bar()
+	else:
+		_bar_bg.visible = false
+		_bar_fill.visible = false
+		if _bar_trim:
+			_bar_trim.visible = false
+
+
+## The model node (scripts: a burrow sinks it).
+func model() -> Node3D:
+	return _model
+
+
+## Plays a one-shot clip of the model (scripts: a roar, an attack) if it has it.
+func play_clip(clip: String, speed := 1.0) -> void:
+	_play_once(clip, speed)
+
+
 ## The clip a ground creature is showing ("" for drones).
 func current_clip() -> String:
 	return _anim.current_animation if _anim else ""
@@ -1594,6 +1686,24 @@ func _build_nameplate(radius: float) -> void:
 	_nameplate.pixel_size = 0.0045
 	_nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_nameplate)
+	var data := EnemyTypes.get_enemy_data(enemy_type)
+	var rank := "boss" if data.get("boss", false) else ("elite" if elite else "")
+	if rank != "":
+		# the elite frame: a silver (elite) / gold (boss) tag over the name and a trim round the health bar
+		var trim := UIKit.BOSS_TRIM if rank == "boss" else UIKit.ELITE_TRIM
+		_elite_tag = Label3D.new()
+		_elite_tag.name = "EliteTag"
+		_elite_tag.text = "-- BOSS --" if rank == "boss" else "-- ELITE --"
+		_elite_tag.position.y = top + 0.42
+		_elite_tag.font_size = 26
+		_elite_tag.outline_size = 10
+		_elite_tag.pixel_size = 0.0045
+		_elite_tag.modulate = trim
+		_elite_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(_elite_tag)
+		_bar_trim = _bar_quad(trim, 2.0)
+		_bar_trim.position.y = top
+		(_bar_trim.mesh as QuadMesh).size = Vector2(1.06, 0.14)
 	_bar_bg = _bar_quad(Color(0.05, 0.05, 0.06, 0.85), 1.0)
 	_bar_bg.position.y = top
 	_bar_fill = _bar_quad(Color(0.9, 0.2, 0.2, 1.0), 0.0)
@@ -1640,7 +1750,7 @@ func _bar_quad(color: Color, offset: float) -> MeshInstance3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.no_depth_test = true
-	m.render_priority = int(offset == 0.0)
+	m.render_priority = int(offset == 0.0) - int(offset >= 2.0)
 	m.albedo_color = color
 	q.material = m
 	mi.mesh = q
@@ -1657,6 +1767,8 @@ func _update_bar() -> void:
 	var damaged := health < max_health
 	_bar_bg.visible = damaged
 	_bar_fill.visible = damaged and ratio > 0.0
+	if _bar_trim:
+		_bar_trim.visible = damaged
 	(_bar_fill.mesh as QuadMesh).size.x = maxf(ratio, 0.001)
 	(_bar_fill.mesh as QuadMesh).center_offset.x = -(1.0 - ratio) * 0.5
 

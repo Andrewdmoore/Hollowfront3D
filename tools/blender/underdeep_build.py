@@ -9,18 +9,24 @@
 ##   1 Entry       the inside of Hale's collapsed seal: old Kessler mine works -- rails, ore carts, timber sets, the rusted
 ##                 lift, faded grey-and-amber signage, blast scars and rubble -- then the mine drift down to
 ##   2 Annex       the Kessler survey annex: a corridor, the sample-tank room, the terminal room and the sealed lab
-##                 (its door welded shut; Hale's blast hole from the tank room is the way in)
+##                 (its door welded shut; Hale's blast hole from the tank room is the way in), and off the corridor the
+##                 containment hall: Containment Warden K-7's arena (Batch 8b) -- a 24 m concrete box floored with a 6 x 6
+##                 grid of steam grates (its Purge Protocol), drone hatches in the ceiling, its charging cradle
 ##   3 Galleries   resin-coated tunnels and chambers, egg clusters, teal glow, narrow choke points for trash pulls
 ##   4 SideCavern  optional, off the second chamber: the Brood Matron's arena (egg walls for her adds)
 ##   5 Void        the smooth, unnatural chamber from the Ash Echoes ("walls are too smooth")
-##   6 Nest        THE NEST, ~40 m across: The Maw's arena -- clear floor, six pillars for line of sight, a nest built
+##   6 Nest        THE NEST, ~40 m across: The Maw's arena -- clear floor, eight pillars for line of sight (each its own
+##                 object, UD_Nest_Pillar_<n>: The Maw's roar cracks and then shatters them), a nest built
 ##                 "too organized", and a dark passage at the back sealed with resin (something deeper)
 ## How it's built: every room / tunnel is a closed "air" solid; they overlap, one voxel remesh merges them into a single
 ## watertight surface (no seams, so no holes and no light through the joins), flipped to face inwards: the rock shell,
 ## split per section (Terrain_Cave_Underdeep_<Section>: trimesh collision, double-sided shadows on import). The walls
 ## are pushed out into the rock by noise (rougher deeper down), never in, and the floors stay flat.
-## Markers (collection Underdeep_Markers): DungeonEntrance, DungeonExit, BossArena_Matron, BossArena_Maw, TrashPack_n
-## (custom property `before`: "matron" / "maw"), Lore_n (`lore_key`: data/secrets.json lore), Chest_n, DeeperPassage.
+## Markers (collection Underdeep_Markers): DungeonEntrance, DungeonExit, BossArena_Warden (`radius`, `tile`, `grid`: the
+## grate grid), BossArena_Matron, BossArena_Maw, TrashPack_n (custom property `before`: "warden" / "matron" / "maw"),
+## Lore_n (`lore_key`: data/secrets.json lore), Chest_n, DeeperPassage, ArenaDoor_<Boss> (`width`, `height`: the seal
+## that closes behind you in a boss fight), QuarantineShutter (the corridor on to the galleries, down until K-7 falls),
+## WardenDock_n (where its repair drones come in), BroodSac_n (the Matron's egg sacs).
 ## Lights are named Light_UD_<Kind>_* (outpost_import.gd UD_LIGHTS sets their energy and range); cameras Cam_UD_<Shot>
 ## frame the renders (tools/underdeep_render.gd).
 import bpy, bmesh, math, os, sys
@@ -31,8 +37,10 @@ from mathutils.kdtree import KDTree
 
 REPO = r"C:\Dev\hollowfront3d"
 OUT = os.path.join(REPO, "assets", "models", "zones", "underdeep.blend")
+if "--out" in sys.argv:                                 # (a scratch copy: compare a rebuild with the hand-edited file)
+    OUT = sys.argv[sys.argv.index("--out") + 1]
 ZONE = os.path.join(REPO, "assets", "models", "zones", "ashen_reaches.blend")
-if os.path.exists(OUT) and "--rebuild" not in sys.argv:
+if os.path.exists(OUT) and "--rebuild" not in sys.argv and "--out" not in sys.argv:
     raise SystemExit("underdeep.blend exists: it is the hand-edited source of truth now (delete it or pass -- --rebuild)")
 
 for o in list(bpy.data.objects):
@@ -261,6 +269,11 @@ room(66.4, 69.6, -9.5, -7.5, ZA, ZA + 3.3, "Annex")                 # its door
 room(66.0, 77.0, -3.5, 5.5, ZA, ZA + 4.0, "Annex")                  # R3 the sealed lab
 room(69.9, 73.1, -4.5, -2.5, ZA, ZA + 3.3, "Annex")                 # its (welded) door
 F_BLAST = tunnel([(60.0, 1.5, ZA, 2.1, 3.6), (67.0, 1.2, ZA, 2.0, 3.5)], "Annex", ext0=1.0, ext1=1.0)   # Hale's blast hole
+# the containment hall (Containment Warden K-7): a 24 m box south of the corridor, through a 5 m passage
+WH = Vector((49.0, -24.0, ZA))
+WH_HALF, WH_H, WH_TILE, WH_GRID = 12.0, 7.5, 4.0, 6
+room(WH.x - WH_HALF, WH.x + WH_HALF, WH.y - WH_HALF, WH.y + WH_HALF, ZA, ZA + WH_H, "Annex")
+room(53.0, 58.0, WH.y + WH_HALF - 0.6, -8.0, ZA, ZA + 4.2, "Annex")        # the passage from the corridor
 # ----------------------------------------------------------------------- 3 the resin galleries (each tunnel ends level
 # with the chamber floor it opens into: a drop there would be a ledge nobody climbs back up)
 ZG = ZA
@@ -566,6 +579,38 @@ for q in range(10):
     if pos is not None:
         early.append(blob(pos - n * 0.1, n, rng.uniform(0.3, 0.7)))
 obj("UD_Annex_Resin", early, "olive", PROPS, dark_variant=True)
+# the containment hall: a grate in every 4 m floor tile (the steam of K-7's Purge Protocol comes up through them), plate
+# borders, a charging cradle in the middle, hazard bands round the walls, drone hatches overhead, QUARANTINE boards
+grates, borders, cradle, hb, hatches, qsigns, qbands = ([] for _ in range(7))
+x0, y0 = WH.x - WH_HALF, WH.y - WH_HALF
+for i in range(WH_GRID):
+    for j in range(WH_GRID):
+        tx, ty = x0 + WH_TILE * i, y0 + WH_TILE * j
+        borders.append(box(tx + 0.03, tx + WH_TILE - 0.03, ty + 0.03, ty + WH_TILE - 0.03, ZA, ZA + 0.04))
+        grates += [box(tx + 0.7, tx + WH_TILE - 0.7, ty + 0.7 + 0.42 * q, ty + 0.7 + 0.42 * q + 0.22, ZA + 0.04, ZA + 0.06) for q in range(6)]
+cradle += [xform(ring(0, 0, 0.0, 0.08, 2.0, 2.4, 32), Matrix.Translation(tuple(WH + UP * 0.04))),
+           xform(ring(0, 0, 0.0, 0.06, 1.0, 1.15, 24), Matrix.Translation(tuple(WH + UP * 0.04)))]
+for (ax, ay, bx, by) in ((x0, y0, x0 + 24.0, y0 + 0.12), (x0, y0 + 23.88, x0 + 24.0, y0 + 24.0), (x0, y0, x0 + 0.12, y0 + 24.0), (x0 + 23.88, y0, x0 + 24.0, y0 + 24.0)):
+    hb.append(box(ax, bx, ay, by, ZA + 0.9, ZA + 1.2))
+for (hx, hy) in ((x0 + 3.0, y0 + 3.0), (x0 + 21.0, y0 + 3.0), (x0 + 3.0, y0 + 21.0), (x0 + 21.0, y0 + 21.0)):
+    hatches += [box(hx - 1.1, hx + 1.1, hy - 1.1, hy + 1.1, ZA + WH_H - 0.12, ZA + WH_H - 0.02)]
+for (x, y, yaw) in ((WH.x - 6.0, y0 + 0.14, 0.0), (WH.x + 6.0, y0 + 0.14, 0.0), (x0 + 0.14, WH.y, -math.pi / 2), (x0 + 23.86, WH.y, math.pi / 2)):
+    M = Matrix.Translation((x, y, ZA + 2.4)) @ Matrix.Rotation(yaw, 4, "Z")
+    qsigns.append(xform(box(-1.4, 1.4, 0.0, 0.05, 0.0, 0.9), M)); qbands.append(xform(box(-1.4, 1.4, 0.05, 0.07, 0.6, 0.78), M))
+pf = [box(53.0 - 0.15, 53.0, WH.y + WH_HALF - 0.25, WH.y + WH_HALF + 0.25, ZA, ZA + 4.2), box(58.0, 58.15, WH.y + WH_HALF - 0.25, WH.y + WH_HALF + 0.25, ZA, ZA + 4.2),
+      box(53.0 - 0.15, 58.15, WH.y + WH_HALF - 0.25, WH.y + WH_HALF + 0.25, ZA + 4.0, ZA + 4.25)]
+obj("UD_Warden_FloorPlates_NoCol", borders, "floor_metal", DECOR)
+obj("UD_Warden_Grates_NoCol", grates, "dark_metal", DECOR)
+obj("UD_Warden_Cradle_NoCol", cradle, "hazard", DECOR)
+obj("UD_Warden_HazardBands_NoCol", hb, "hazard", DECOR)
+obj("UD_Warden_Hatches_NoCol", hatches, "dark_metal", DECOR)
+obj("UD_Warden_Signs_NoCol", qsigns, "ash_grey", DECOR)
+obj("UD_Warden_Signs_Band_NoCol", qbands, "hazard", DECOR)
+obj("UD_Warden_DoorFrame", pf, "ash_grey", PROPS, rusty=True)
+for k, (dx, dy) in enumerate(((-6.0, -6.0), (6.0, -6.0), (-6.0, 6.0), (6.0, 6.0), (0.0, 0.0)), 1):
+    light(f"Light_UD_Panel_W{k}", (WH.x + dx, WH.y + dy, ZA + WH_H - 0.6), 26.0, (0.82, 0.9, 0.95))
+for k, (dx, dy) in enumerate(((-11.0, 0.0), (11.0, 0.0)), 1):
+    light(f"Light_UD_Fill_WardenAlarm_{k}", (WH.x + dx, WH.y + dy, ZA + 4.5), 30.0, (1.0, 0.35, 0.25))
 
 # ======================================================================= 3-6: resin, eggs, glow (denser deeper down)
 resin, drips, glow, pools, eggs, mounds = ([] for _ in range(6))
@@ -684,16 +729,23 @@ NEST_WAYS = [math.atan2(F_G5[-1][0].y - CN.y, F_G5[-1][0].x - CN.x), math.atan2(
 def clear_of_ways(a, half=D(16)):
     """Not in front of the Nest's way in or its sealed passage (a party walks in abreast)."""
     return all(abs((a - w + math.pi) % (2 * math.pi) - math.pi) > half for w in NEST_WAYS)
-PILLAR_R, PILLAR_N = 11.5, 6
-for k in range(PILLAR_N):                                 # six pillars for line of sight, evenly round the floor
-    a = 2 * math.pi * k / PILLAR_N + D(30)
+PILLAR_R, PILLAR_N = 11.5, 8
+# eight pillars for line of sight round the floor (The Maw's roar: each hides a party twice before it shatters), turned
+# so that none stands in front of the way in or the sealed passage
+P0 = max((D(q) for q in range(0, 45)), key=lambda o: min(abs((o + 2 * math.pi * k / PILLAR_N - w + math.pi) % (2 * math.pi) - math.pi)
+                                                         for k in range(PILLAR_N) for w in NEST_WAYS))
+PILLARS = []
+for k in range(PILLAR_N):
+    a = 2 * math.pi * k / PILLAR_N + P0
     c = Vector((CN.x + PILLAR_R * math.cos(a), CN.y + PILLAR_R * math.sin(a), CN.z - 0.3))
+    PILLARS.append(c)
     top = CN.z + NH * 0.66
-    pil.append(xform(lathe([(1.9, 0.0), (1.35, 1.2), (1.1, 3.5), (1.05, (top - c.z) * 0.6), (1.4, top - c.z - 1.0), (2.4, top - c.z + 1.5)], 12), Matrix.Translation(c)))
+    one, one_resin = [xform(lathe([(1.9, 0.0), (1.35, 1.2), (1.1, 3.5), (1.05, (top - c.z) * 0.6), (1.4, top - c.z - 1.0), (2.4, top - c.z + 1.5)], 12), Matrix.Translation(c))], []
     for q in range(5):
         z = c.z + rng.uniform(0.6, 7.0); b = rng.uniform(0, 2 * math.pi)
         n = Vector((math.cos(b), math.sin(b), 0))
-        pil_resin.append(blob(c + n * 1.1 + Vector((0, 0, z - c.z)), n, rng.uniform(0.5, 0.9)))
+        one_resin.append(blob(c + n * 1.1 + Vector((0, 0, z - c.z)), n, rng.uniform(0.5, 0.9)))
+    pil.append(one); pil_resin.append(one_resin)
 for k in range(24):                                      # radial ridges from the wall, regular as ribs
     a = 2 * math.pi * k / 24
     if not clear_of_ways(a):
@@ -737,8 +789,9 @@ for q in range(9):
     membrane.append(blob(c, -te, rng.uniform(1.0, 1.7), flat=0.35))
     glow.append(blob(c - te * 0.4, -te, 0.12, flat=0.8))
 membrane.append(xform(box(-0.3, 0.3, -2.6, 2.6, 0.0, 4.4), Matrix.Translation(tuple(pe - te * 1.0)) @ Matrix.Rotation(math.atan2(te.y, te.x), 4, "Z")))
-obj("UD_Nest_Pillars", pil, "rock", PROPS, dark_variant=True)
-obj("UD_Nest_Pillars_Resin", pil_resin, "olive", PROPS, dark_variant=True)
+for k, (one, one_resin) in enumerate(zip(pil, pil_resin), 1):
+    obj(f"UD_Nest_Pillar_{k}", one, "rock", PROPS, dark_variant=True)
+    obj(f"UD_Nest_Pillar_{k}_Resin_NoCol", one_resin, "olive", DECOR, dark_variant=True)
 obj("UD_Nest_Ridges", ridges, "olive", PROPS, dark_variant=True)
 obj("UD_Nest_Ribs_NoCol", ribs, "olive", DECOR, dark_variant=True)
 obj("UD_Nest_FloorInlay_NoCol", inlay, "olive", DECOR)
@@ -770,6 +823,7 @@ def fl_(x, y, z):
 
 marker("DungeonEntrance", fl_(4.0, 0.0, E0), yaw=D(-90))
 marker("DungeonExit", fl_(3.0, 3.6, E0), yaw=D(90))
+marker("BossArena_Warden", fl_(WH.x, WH.y, ZA), size=3.0, radius=float(WH_HALF - 1.0), tile=WH_TILE, grid=WH_GRID)
 marker("BossArena_Matron", fl_(CS.x, CS.y, CS.z), size=3.0, radius=float(rad_cs(0.0) * 0.8))
 marker("BossArena_Maw", fl_(CN.x, CN.y, CN.z), size=4.0, radius=float(NR))
 marker("DeeperPassage", fl_(pe.x - te.x * 3.0, pe.y - te.y * 3.0, CN.z), yaw=math.atan2(te.y, te.x) - math.pi / 2)
@@ -777,7 +831,20 @@ PACKS = [((62.0, -6.0, ZA), "matron"), ((68.0, -13.0, ZA), "matron"), (tuple(fra
          (tuple(C1), "matron"), (tuple(frame_at(F_G2, 12.0)[0]), "matron"), (tuple(C2), "matron"),
          (tuple(frame_at(F_G3, 14.0)[0]), "maw"), (tuple(C3), "maw"), (tuple(frame_at(F_G4, 6.0)[0]), "maw"), (tuple(frame_at(F_G5, 14.0)[0]), "maw")]
 for k, (p, before) in enumerate(PACKS, 1):
-    marker(f"TrashPack_{k}", fl_(*p), size=2.0, before=before)
+    marker(f"TrashPack_{k}", fl_(*p), size=2.0, before=("warden" if k <= 2 else before))
+# the seals that close behind a party in a boss fight (an empty's -y faces the way in), the corridor shutter
+marker("ArenaDoor_Warden", fl_(55.5, WH.y + WH_HALF + 1.0, ZA), yaw=0.0, size=1.0, width=5.6, height=4.4)
+for name, F, back in (("ArenaDoor_Matron", F_S1, 4.0), ("ArenaDoor_Maw", F_G5, 4.0)):
+    fr = frame_at(F, F[-1][3] - back)
+    marker(name, fl_(fr[0].x, fr[0].y, fr[0].z), yaw=math.atan2(fr[1].y, fr[1].x) - math.pi / 2, size=1.0, width=float(2.0 * fr[4] + 0.8), height=4.8)
+marker("QuarantineShutter", fl_(77.8, -6.0, ZA), yaw=-math.pi / 2, size=1.0, width=6.2, height=4.6)
+for k, (dx, dy) in enumerate(((-9.0, -9.0), (9.0, -9.0), (-9.0, 9.0), (9.0, 9.0)), 1):
+    marker(f"WardenDock_{k}", (WH.x + dx, WH.y + dy, ZA + WH_H - 0.8), size=0.8)
+# the Matron's egg sacs: a ring half-way to the wall, none in front of the way in
+way_s = math.atan2(F_S1[-1][0].y - CS.y, F_S1[-1][0].x - CS.x)
+for k in range(6):
+    a = way_s + D(60) + D(48) * k
+    marker(f"BroodSac_{k + 1}", fl_(CS.x + rad_cs(a) * 0.58 * math.cos(a), CS.y + rad_cs(a) * 0.58 * math.sin(a), CS.z), size=0.8)
 LORE = [((2.6, -3.8, E0), "UD_HaleOrder"), ((53.0, 1.2, ZA), "UD_SampleLog"), ((66.3, -15.6, ZA), "UD_SurveyLog"),
         ((74.6, 4.0, ZA), "UD_HeadOffice"), ((C1.x - 4.0, C1.y + 5.0, C1.z), "UD_OkonkwoNotes"), ((158.0, -96.5, CV.z), "UD_OkonkwoLast")]
 for k, (p, key) in enumerate(LORE, 1):
@@ -791,6 +858,7 @@ camera("Cam_UD_Entry", (15.5, 4.5, E0 + 3.2), (2.0, -1.5, E0 + 1.6), 16.0)
 camera("Cam_UD_Mine", (frame_at(F_MINE, 4.0)[0] + UP * 2.4), tuple(frame_at(F_MINE, 26.0)[0] + UP * 1.2), 20.0)
 camera("Cam_UD_Annex", (49.5, -5.0, ZA + 2.6), (78.0, -7.0, ZA + 1.2), 18.0)
 camera("Cam_UD_AnnexLab", (67.0, -2.5, ZA + 2.7), (75.5, 3.5, ZA + 0.9), 14.0)
+camera("Cam_UD_WardenHall", (55.5, -11.0, ZA + 4.0), (WH.x - 2.0, WH.y - 4.0, ZA + 0.5), 14.0)
 camera("Cam_UD_Galleries", tuple(frame_at(F_G2, 2.0)[0] + UP * 2.4), tuple(frame_at(F_G2, 20.0)[0] + UP * 1.3), 18.0)
 camera("Cam_UD_Chamber", tuple(C2 + Vector((-6.0, 6.0, 4.0))), tuple(C2 + Vector((3.0, -4.0, 0.8))), 16.0)
 camera("Cam_UD_SideCavern", tuple(CS + (F_S1[-1][0] - CS).normalized() * 8.0 + UP * 3.5), tuple(CS + Vector((4.0, 2.0, 1.0))), 14.0)

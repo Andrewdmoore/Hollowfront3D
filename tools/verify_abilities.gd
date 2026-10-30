@@ -111,7 +111,7 @@ func _run() -> void:
 	var new_save := QuestLog.new()
 	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
 	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
-			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 6,
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 7,
 		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
 	old_save.free()
 	new_save.free()

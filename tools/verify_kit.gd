@@ -601,7 +601,7 @@ func _saves() -> void:
 	var q2 := QuestLog.new()
 	q2.apply_save_dict({"version": 5, "xp": PlayerStats.xp_for_level(4)})
 	_check(op and corp and q.has_trained("soldier", "Shockwave") and q2.has_trained("corpsman", "Triage") and not q2.has_trained("corpsman", "Regen Field")
-			and q2.has_trained("operator", "Holo-Decoy") and _ql.to_save_dict().version == 6,
+			and q2.has_trained("operator", "Holo-Decoy") and _ql.to_save_dict().version == QuestLog.SAVE_VERSION,
 		"a version-5 save keeps the class abilities its level had unlocked (level 8: all of them; level 4: Triage, Hotshot, Holo-Decoy)")
 	q.free()
 	q2.free()

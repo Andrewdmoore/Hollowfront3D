@@ -2330,10 +2330,10 @@
 			"poi": "the_breach"
 		},
 		{
-			"id": "into_the_underdeep",
-			"title": "Into the Underdeep",
+			"id": "the_sealed_tunnel",
+			"title": "The Sealed Tunnel",
 			"giver": "Lieutenant Arden Cole",
-			"description": "The Brood came up through The Breach. Mira, on Cole's radio, wants the way down found: the tunnel into the Underdeep.",
+			"description": "The Brood came up through The Breach. Mira, on Cole's radio, wants the way down found: the sealed tunnel at the back of the cave.",
 			"prerequisite": "what_the_drones_saw",
 			"level": 12,
 			"min_level": 12,
@@ -2348,7 +2348,7 @@
 				"story_lines": [
 					"At the back of the cave, a tunnel slopes down into the dark, choked with old rubble and something grown over it like a web.",
 					"Beyond it, the hum is so loud you feel it in your teeth.",
-					"The way is sealed. For now."
+					"Hale's seal. And at one edge, where the resin has pulled away from the rock, a gap just wide enough to squeeze through."
 				]
 			},
 			"rewards": {
@@ -2368,11 +2368,95 @@
 				],
 				"ready": [
 					"(Cole raises the station on the mast's radio. Mira:)",
-					"\"Sealed. Grown shut. For now.\"",
-					"\"When it opens, we go down. All of us. Cole's waystation is as close as anyone's going to get. Get ready -- and thank you. You've done more for this station than anyone.\""
+					"\"A gap in Hale's seal. Of course there is -- the Brood didn't come up through solid rock.\"",
+					"\"Then we go down. Cole's waystation is as close as anyone's going to get. Get ready -- and thank you. You've done more for this station than anyone.\""
 				]
 			},
 			"poi": "the_breach"
+		},
+		{
+			"id": "into_the_underdeep",
+			"title": "Into the Underdeep",
+			"giver": "Lieutenant Arden Cole",
+			"description": "Mira, on Cole's radio: go down through the gap in Hale's seal, through Kessler's old survey works, and find what the Brood are guarding at the bottom of the Underdeep. Kill it.",
+			"prerequisite": "the_sealed_tunnel",
+			"level": 14,
+			"min_level": 12,
+			"area": "the_breach",
+			"xp_kills": 18,
+			"quest_type": "main",
+			"dungeon": "underdeep",
+			"auto_turn_in": true,
+			"objective": {
+				"type": "kill",
+				"target": "ud_the_maw",
+				"count": 1,
+				"objective_label": "The Maw slain, in the Nest at the bottom of the Underdeep"
+			},
+			"rewards": {
+				"xp": 2070.0,
+				"credits": 260,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"(Cole hands you the mast's handset. Mira, faint under the static:)",
+					"\"Whatever's at the bottom of the Underdeep is what the Brood are rising for. Kessler found it first -- their survey annex is down there, and something of theirs is still running.\"",
+					"\"Go down. Find what's waiting in the dark and put it down. Take a team if you can find one. And come back.\""
+				],
+				"in_progress": [
+					"Through the gap in Hale's seal at the back of The Breach. Whatever's nesting at the bottom of the Underdeep."
+				],
+				"ready": [
+					"(Your comm crackles. Mira, close to the mic:) \"Your biometrics spiked and then -- you're alive. You're alive. Tell me it's dead.\"",
+					"\"...A signal? From behind the resin? Hold on. I'm recording it.\""
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "up_the_well",
+			"title": "Up the Well",
+			"giver": "Tech-Adept Mira Sennit",
+			"turn_in_to": "Hangar Tech Milo Reyes",
+			"description": "The signal from behind the Nest carries a Kessler routing stamp: OUTPOST-42, the company station in orbit. Mira wants you on the shuttle. Find Milo at the landing pad.",
+			"prerequisite": "into_the_underdeep",
+			"level": 14,
+			"min_level": 12,
+			"area": "ashfall_station",
+			"xp_kills": 14,
+			"quest_type": "main",
+			"dungeon": "underdeep",
+			"auto_accept": true,
+			"objective": {
+				"type": "talk",
+				"npc": "Hangar Tech Milo Reyes",
+				"label": "Find Hangar Tech Milo Reyes by the shuttle at Ashfall Station.",
+				"complete_text": "Milo's the one who can get the shuttle up.",
+				"lines": [
+					"Outpost-42? In orbit? You want to take the shuttle UP?",
+					"She's not flight-ready. Not even close. Give me time and parts -- I'll get her there."
+				]
+			},
+			"rewards": {
+				"xp": 1610.0,
+				"credits": 50,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"(Mira again, over the comm:) \"The signal's a handshake. Same routing stamp as the case Cole found: OUTPOST-42. Kessler's station in orbit.\"",
+					"\"They didn't leave. They went up -- and whatever's under the Nest has been calling them. Get to the landing pad. Milo's the only one who can get the shuttle off the ground.\""
+				],
+				"in_progress": [
+					"Milo, at the landing pad. The shuttle is the only way up to Outpost-42."
+				],
+				"ready": [
+					"(Milo pats the shuttle's scorched hull.) \"She'll fly. Not today. But she'll fly.\"",
+					"\"When she does, you're in the first seat. Outpost-42.\""
+				]
+			},
+			"turn_in_note": "Travel to Outpost-42: coming soon."
 		},
 		{
 			"id": "bounty_warden_7",

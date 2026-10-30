@@ -1,8 +1,9 @@
 class_name DungeonPortal
 extends Node3D
 ## The way into and out of The Underdeep (scripts/world/underdeep.gd): F at Hale's seal at the back of The Breach
-## (mode "enter": tools/build_outpost_test.gd puts one at POI_UnderdeepEntrance) loads the dungeon if needed and puts
-## the player at its DungeonEntrance; F at its DungeonExit (mode "exit": the dungeon adds it) brings them back here.
+## (mode "enter": tools/build_outpost_test.gd puts one at POI_UnderdeepEntrance) loads a fresh instance of the dungeon
+## behind a loading screen and puts the player at its DungeonEntrance; F at its DungeonExit (mode "exit": the dungeon
+## adds it) brings them back here and closes the instance.
 
 @export_enum("enter", "exit") var mode := "enter"
 
@@ -46,7 +47,7 @@ func interact() -> void:
 	if player == null:
 		return
 	if mode == "enter":
-		Underdeep.instance(get_tree()).enter(player, global_transform)
+		Underdeep.enter_instance(get_tree(), player, global_transform)      # a loading screen, a fresh instance
 	else:
 		var u := get_tree().get_first_node_in_group(&"underdeep") as Underdeep
 		if u:

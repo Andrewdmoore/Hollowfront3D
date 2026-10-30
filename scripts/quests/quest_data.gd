@@ -7,6 +7,9 @@ extends RefCounted
 ##   quest_type ("main" / "side"), repeatable, requires_systems (3D: not offered until those exist),
 ##   level, xp_kills (rewards.xp = xp_kills same-level kills: KillXP.same_level(level), rounded to 5),
 ##   rewards {xp, credits, item}, dialogue {available, in_progress, ready},
+##   auto_turn_in (handed in the moment its objective is done: the ready lines come over the radio), auto_accept
+##   (offered and taken the moment its prerequisite is turned in: the available lines over the radio), dungeon (a
+##   dungeon's quest, not the zone's: "underdeep"), turn_in_note (a line shown when it's handed in),
 ##   objective — one of:
 ##     {"type": "none"}                                         completes on accept
 ##     {"type": "kill", "target": <enemy id or "any_drone">, "count": N, "objective_label"?}

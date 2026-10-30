@@ -524,17 +524,22 @@ func _die(source_name: String) -> void:
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		if e.has_method("drop_aggro_on"):
 			e.drop_aggro_on(self)
-	QuestLog.instance().notify.emit("You were killed by %s. Respawning at the gate..." % source_name, "system")
+	var where := "the dungeon entrance" if get_tree().get_first_node_in_group(&"respawn_override") else "the gate"
+	QuestLog.instance().notify.emit("You were killed by %s. Respawning at %s..." % [source_name, where], "system")
 	died.emit()
 	await get_tree().create_timer(respawn_delay).timeout
 	respawn()
 
 
-## Back to PlayerSpawn_Gate (or where you are) at full health.
+## Back to PlayerSpawn_Gate (or where you are) at full health -- or, inside a dungeon instance (a node in group
+## "respawn_override": Underdeep), at its entrance.
 func respawn() -> void:
 	var scene := get_tree().current_scene
 	var spawn: Node3D = scene.find_child("PlayerSpawn_Gate", true, false) as Node3D if scene else null
-	if spawn:
+	var override := get_tree().get_first_node_in_group(&"respawn_override")
+	if override and override.has_method("respawn_transform"):
+		global_transform = override.respawn_transform(self)
+	elif spawn:
 		global_transform = spawn.global_transform
 	velocity = Vector3.ZERO
 	health = max_health

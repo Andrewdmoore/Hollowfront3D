@@ -36,7 +36,9 @@ const STATE_TURNED_IN := 3
 ## (migrate_item_rarities()).
 ## 4: the XP table became Classic WoW's (data/classes.json xp_table): a save keeps its level and its progress into it,
 ## re-expressed in the new table (migrate_xp()).
-const SAVE_VERSION := 6
+## 7: The Underdeep (Batch 8b): the old "find the sealed tunnel" quest's id into_the_underdeep went to the dungeon's
+## quest (kill The Maw); the tunnel quest is the_sealed_tunnel now and a save's progress on it moves across.
+const SAVE_VERSION := 7
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -264,6 +266,8 @@ func turn_in(quest_id: String) -> void:
 	if gained_xp > 0.0 or gained_credits > 0:
 		stats_changed.emit()
 	notify.emit("Quest complete: %s%s" % [data.get("title", quest_id), (" (" + ", ".join(parts) + ")") if parts else ""], "system")
+	if data.has("turn_in_note"):                     # (a stub: "Travel to Outpost-42: coming soon.")
+		notify.emit(String(data.turn_in_note), "story")
 	if String(data.get("reset", "")) == "daily":
 		_set_state(quest_id, STATE_TURNED_IN, 0)
 		_quests[quest_id]["day"] = today()        # offered again tomorrow (is_reset_due)
@@ -272,6 +276,12 @@ func turn_in(quest_id: String) -> void:
 	else:
 		_set_state(quest_id, STATE_TURNED_IN, get_progress(quest_id))
 		_check_zone_complete()
+	for next_id in QuestData.get_quest_ids():          # a follow-up that comes over the radio (auto_accept)
+		var next := QuestData.get_quest_data(next_id)
+		if String(next.get("prerequisite", "")) == quest_id and next.get("auto_accept", false) and is_available(next_id):
+			for line in next.get("dialogue", {}).get("available", []):
+				notify.emit(String(line), "story")
+			accept_quest(next_id)
 
 
 ## XP / Credits from outside quests (kills, looting). Counters until the stat system is ported.
@@ -398,8 +408,8 @@ func zone_quest_ids() -> Array[String]:
 	var out: Array[String] = []
 	for quest_id in QuestData.get_quest_ids():
 		var data := QuestData.get_quest_data(quest_id)
-		if data.get("repeatable", false):
-			continue
+		if data.get("repeatable", false) or data.has("dungeon"):
+			continue                          # (a dungeon's quests aren't the zone's)
 		var ok := true
 		for system in data.get("requires_systems", []):
 			ok = ok and PORTED_SYSTEMS.has(String(system))
@@ -471,6 +481,9 @@ func apply_save_dict(data: Dictionary) -> void:
 		_quests[String(id)] = {"state": int(q.get("state", 0)), "progress": int(q.get("progress", 0))}
 		if q.has("day"):
 			_quests[String(id)]["day"] = int(q["day"])
+	if int(data.get("version", 1)) < 7 and _quests.has("into_the_underdeep"):
+		_quests["the_sealed_tunnel"] = _quests["into_the_underdeep"]
+		_quests.erase("into_the_underdeep")
 	quest_items = {}
 	for k in data.get("quest_items", {}):
 		quest_items[String(k)] = int(data["quest_items"][k])
@@ -602,7 +615,12 @@ func _set_state(quest_id: String, state: int, progress: int) -> void:
 
 
 func _objective_done(quest_id: String) -> void:
-	notify.emit("Objective complete: %s" % QuestData.get_quest_data(quest_id).get("title", quest_id), "system")
+	var data := QuestData.get_quest_data(quest_id)
+	notify.emit("Objective complete: %s" % data.get("title", quest_id), "system")
+	if data.get("auto_turn_in", false):              # handed in over the radio the moment it's done
+		for line in data.get("dialogue", {}).get("ready", []):
+			notify.emit(String(line), "story")
+		turn_in(quest_id)
 
 
 func _add_item(item_name: String, count: int) -> void:

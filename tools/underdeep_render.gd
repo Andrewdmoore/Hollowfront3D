@@ -4,7 +4,8 @@ extends SceneTree
 ##                       above), lit flat so every section reads, its sections and markers labelled
 ##   <shot>.png          from each Cam_UD_<Shot> camera of the .blend, as underground in the game: no sun, the cave's
 ##                       dim teal ambient, the dungeon's own lamps and glow, the player's light at the camera
-## and prints each shot's mean brightness (dim, never black).
+## and prints each shot's mean brightness (dim, never black). The bare level: no packs, bosses or chests (the fights:
+## tools/underdeep_boss_shots.gd).
 ##   godot --path . --resolution 1920x1080 -s res://tools/underdeep_render.gd [-- <out_dir>]
 
 const OUT := "res://assets/renders/underdeep"
@@ -12,7 +13,7 @@ const TestEnv := preload("res://tools/test_env.gd")
 ## The game's underground look (atmosphere.gd CAVE_AMBIENT / CAVE_AMBIENT_TINT, PLAYER_LIGHT)
 const AMBIENT := Color(0.36, 0.5, 0.48)
 const AMBIENT_ENERGY := 0.16
-const SECTIONS := {"Entry": "1  Entry: Hale's seal, the mine works", "Mine": "the mine drift", "Annex": "2  Kessler survey annex",
+const SECTIONS := {"Entry": "1  Entry: Hale's seal, the mine works", "Mine": "the mine drift", "Annex": "2  Kessler survey annex: Containment Warden K-7",
 	"Galleries": "3  Resin galleries", "SideCavern": "4  Side cavern: Brood Matron", "Void": "5  The void", "Nest": "6  THE NEST: The Maw"}
 
 var _ud: Underdeep
@@ -49,6 +50,7 @@ func _run() -> void:
 	we.environment = _env
 	world.add_child(we)
 	_ud = (load(Underdeep.SCENE) as PackedScene).instantiate() as Underdeep
+	_ud.populate = false
 	world.add_child(_ud)
 	for i in 10:
 		await process_frame
@@ -106,7 +108,7 @@ func _labels(box: AABB) -> Array[Label3D]:
 		var sec := String(mi.name).trim_prefix("Terrain_Cave_Underdeep_")
 		var b := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 		out.append(_label(SECTIONS.get(sec, sec), Vector3(b.get_center().x, box.end.y + 5.0, b.get_center().z), 46, Color(1.0, 0.85, 0.45)))
-	for m in ["DungeonEntrance", "BossArena_Matron", "BossArena_Maw", "DeeperPassage"]:
+	for m in ["DungeonEntrance", "BossArena_Warden", "BossArena_Matron", "BossArena_Maw", "DeeperPassage", "QuarantineShutter"]:
 		var n := _ud.marker(m)
 		if n:
 			out.append(_label("* " + m, Vector3(n.global_position.x, box.end.y + 4.0, n.global_position.z + 4.0), 30, Color(0.6, 1.0, 0.9)))

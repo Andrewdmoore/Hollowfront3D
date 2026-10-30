@@ -4,7 +4,8 @@ extends Node
 ## Messages are plain dictionaries, so they can go over the network unchanged later (message() builds one, valid()
 ## checks one that came in, receive() takes it): {"v": 1, "id", "channel", "sender", "sender_id", "text", "time"}.
 ## post() is local delivery; a network layer would send what submit() makes and call receive() with what arrives.
-## Channels (CHANNELS: the chat box tab each shows in, its colour): say and emote (players), system (quests, story,
+## Channels (CHANNELS: the chat box tab each shows in, its colour): say and emote (players), boss (a boss's emotes),
+## system (quests, story,
 ## bags, levels), combat (the combat log: "Out of range" and the other ability warnings, hits, kills and XP), loot.
 ## QuestLog.notify is routed in by kind (system / story -> system, loot -> loot, xp -> combat).
 ## Slash commands (submit()): /say (/s), /emote (/e, /me), /wave, /sit, /dance [n], /cheer, /point, /clear, /help;
@@ -23,6 +24,7 @@ const CHANNELS := {
 	"system": {"tab": "system", "color": Color(1.0, 0.82, 0.3)},
 	"combat": {"tab": "combat", "color": Color(1.0, 0.45, 0.4)},
 	"loot": {"tab": "loot", "color": Color(0.45, 0.9, 0.55)},
+	"boss": {"tab": "say", "color": Color(1.0, 0.36, 0.18)},
 }
 ## QuestLog.notify kinds -> channels
 const NOTIFY_CHANNELS := {"system": "system", "story": "system", "loot": "loot", "xp": "combat"}
@@ -91,6 +93,11 @@ func receive(d: Variant) -> bool:
 
 func system(text: String) -> void:
 	post(message("system", text))
+
+
+## A boss's emote (a dungeon fight: "The Maw inhales deeply..."): shown with the say tab, in boss orange.
+func boss(text: String) -> void:
+	post(message("boss", text))
 
 
 func combat(text: String) -> void:

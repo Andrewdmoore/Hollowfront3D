@@ -8,7 +8,7 @@ own pipeline: `gear/README.md`.
 |---|---|---|
 | `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m, outcrops, wastes props: `terrain_export.py`) | **by hand**: the .blend is the source of truth (`station_v2.py` made the layout once); `terrain_desert.py` rebuilds the ground from the wall posts |
 | `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
-| `assets/models/zones/underdeep.blend` | `zones/underdeep.glb` (the first dungeon: `underdeep_export.py`) | **by hand**: `underdeep_build.py` made it once (2026-10-30) |
+| `assets/models/zones/underdeep.blend` | `zones/underdeep.glb` (the first dungeon: `underdeep_export.py`) | `underdeep_build.py` (rebuilt for Batch 8b, 2026-10-30; no hand edits) |
 
 ## Ashfall Station (the outpost .blend): edit it by hand
 
@@ -217,12 +217,16 @@ Walkable here means for the 1.8 m player and for the navmesh (agent radius 0.75 
 
 ## The Underdeep (the first dungeon, levels 12-14): edit it by hand
 
-`assets/models/zones/underdeep.blend` is its own level file, the source of truth. `underdeep_build.py` made it once and
-refuses to run again while the file exists (delete it or pass `-- --rebuild` to start over from the script). It is
+`assets/models/zones/underdeep.blend` is its own level file, the source of truth. `underdeep_build.py` made it and
+refuses to run again while the file exists (delete it or pass `-- --rebuild` to start over from the script). The .blend
+has had no hand edits since: Batch 8b changed the script and rebuilt it (the build is deterministic; `-- --out <file>`
+writes a scratch copy, so a rebuild can be compared object by object with the file first). It is
 Kessler's deep mining network (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md), a descent from the inside of Hale's seal:
 the Entry (mine works, the rusted lift, signage, blast scars), the mine drift, the Kessler survey annex (sample tanks,
-terminals, the sealed lab reached through Hale's blast hole), the resin galleries (three chambers), the optional side
-cavern (the Brood Matron), the void and THE NEST (The Maw, ~40 m across, six pillars, its sealed deeper passage).
+terminals, the sealed lab reached through Hale's blast hole, and the containment hall: Containment Warden K-7's 24 m
+arena, floored with a 6 x 6 grid of 4 m steam grates), the resin galleries (three chambers), the optional side cavern
+(the Brood Matron), the void and THE NEST (The Maw, ~40 m across, eight pillars -- each its own object,
+`UD_Nest_Pillar_<n>`, so The Maw's roar can crack and shatter them one by one -- and its sealed deeper passage).
 
 - The rock is one watertight shell, split per section: `Terrain_Cave_Underdeep_<Section>` (inward-facing, trimesh
   collision and double-sided shadows on import). The build made it from overlapping "air" solids merged by a voxel
@@ -230,9 +234,12 @@ cavern (the Brood Matron), the void and THE NEST (The Maw, ~40 m across, six pil
   floors where tunnels meet chambers level (a drop is a ledge nobody climbs back up).
 - Collections: `Underdeep_Shell`, `Underdeep_Props` (collide), `Underdeep_Decor` (`_NoCol`), `Underdeep_Lights`,
   `Underdeep_Markers`, `Underdeep_Cameras`. Everything in them is exported.
-- Markers the game and later batches use: `DungeonEntrance`, `DungeonExit`, `BossArena_Matron`, `BossArena_Maw`
-  (`radius`), `TrashPack_<n>` (`before`: "matron" / "maw"), `Lore_<n>` (`lore_key`: data/secrets.json lore),
-  `Chest_<n>`, `DeeperPassage`.
+- Markers the game uses: `DungeonEntrance`, `DungeonExit`, `BossArena_Warden` (`radius`, `tile`, `grid`: the grate
+  grid), `BossArena_Matron`, `BossArena_Maw` (`radius`), `ArenaDoor_<Warden|Matron|Maw>` (`width`, `height`: the seal
+  that closes behind a party in the fight; its -Z faces the way in), `QuarantineShutter` (shut until K-7 falls),
+  `WardenDock_<n>` (K-7's repair drones come in here), `BroodSac_<n>` (the Matron's egg sacs), `TrashPack_<n>`
+  (`before`: "warden" / "matron" / "maw"; what stands there is `Underdeep.PACKS`), `Lore_<n>` (`lore_key`:
+  data/secrets.json lore), `Chest_<n>`, `DeeperPassage`.
 - Lights are `Light_UD_Lamp_*` (work lamps), `Light_UD_Panel_*` (the annex), `Light_UD_Glow_*` (bioluminescence),
   `Light_UD_Fill_*` (the arenas): `outpost_import.gd` `UD_LIGHTS` gives each kind its energy and range.
   `Cam_UD_<Shot>` cameras frame `tools/underdeep_render.gd`'s shots.
@@ -244,11 +251,14 @@ After editing:
 ```
 blender -b assets/models/zones/underdeep.blend --python tools/blender/underdeep_export.py      (underdeep.glb)
 godot --headless --path . --import
+godot --headless --path . -s res://tools/bake_underdeep_nav.gd                                (its mobs' navmesh: underdeep_nav.res)
 godot --headless --path . -s res://tools/verify_underdeep.gd
-godot --path . --resolution 1920x1080 -s res://tools/underdeep_render.gd                     (assets/renders/underdeep/; windowed)
+godot --path . --resolution 1920x1080 -s res://tools/underdeep_render.gd                     (each section; windowed)
+godot --path . --resolution 1920x1080 -s res://tools/underdeep_boss_shots.gd                 (the fights, with the HUD; windowed)
 ```
 
-In the game, `scenes/dungeons/underdeep.tscn` (`scripts/world/underdeep.gd`) loads it at `Underdeep.ORIGIN`, far from
-the zone, the first time the player uses the portal at Hale's seal in The Breach (`DungeonPortal` at
-`POI_UnderdeepEntrance`, placed by `tools/build_outpost_test.gd`); inside, the sun is off and its shells count as
-underground for `atmosphere.gd`.
+In the game, the portal at Hale's seal in The Breach (`DungeonPortal` at `POI_UnderdeepEntrance`, placed by
+`tools/build_outpost_test.gd`) loads a fresh instance of `scenes/dungeons/underdeep.tscn` (`scripts/world/underdeep.gd`)
+at `Underdeep.ORIGIN`, far from the zone, behind a loading screen: its own navigation map, its packs, the three boss
+fights (`scripts/combat/warden_k7_fight.gd`, `brood_matron_fight.gd`, `maw_fight.gd` on `boss_encounter.gd`), the
+chests; leaving frees it. Inside, the sun is off and its shells count as underground for `atmosphere.gd`.

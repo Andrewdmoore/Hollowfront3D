@@ -1,0 +1,78 @@
+{
+	"_about": "The Underdeep's loot (scripts/items/dungeon_loot.gd). Bosses drop Reclaimed or Prototype gear only (never Relics): per kill one piece made for the looter's class (an entry whose class is theirs) and one more from the whole table, each Prototype with prototype_chance, else Reclaimed; plus the materials (each rolled on its own) and, for The Maw, its unique trinket every time. An entry: name (the item's name; weapons keep their weapon type last, so it reads back as that type), slot, base (LootGenerator base name: the model and weapon rules), class (soldier / operator / corpsman / any), primary (the attribute its budget goes to). chests: what each Chest_n holds (credits, rarity cap, how many pieces, prototype_chance, materials).",
+	"bosses": {
+		"ud_warden_k7": {
+			"credits": [45, 75],
+			"prototype_chance": 0.3,
+			"items": [
+				{"name": "Containment Blade", "slot": "primary_weapon", "base": "Blade", "class": "soldier", "primary": "power"},
+				{"name": "Warden-Plate Pauldrons", "slot": "shoulders", "base": "Pauldrons", "class": "soldier", "primary": "power"},
+				{"name": "Lockdown Rifle", "slot": "primary_weapon", "base": "Rifle", "class": "operator", "primary": "precision"},
+				{"name": "Quarantine Officer's Visor", "slot": "headgear", "base": "", "class": "operator", "primary": "precision"},
+				{"name": "Maintenance Scrap Injector", "slot": "primary_weapon", "base": "Scrap Injector", "class": "corpsman", "primary": "synapse"},
+				{"name": "Repair-Drone Cortex Link", "slot": "neural_link", "base": "Cortex Link", "class": "corpsman", "primary": "synapse"},
+				{"name": "Quarantine Seal Belt", "slot": "belt", "base": "Belt", "class": "any", "primary": "vitality"}
+			],
+			"materials": [
+				{"item_name": "Capacitor Cell", "slot_type": "material", "rarity": "field_tested", "chance": 0.8},
+				{"item_name": "Kessler Security Chip", "slot_type": "material", "rarity": "reclaimed", "chance": 0.5}
+			]
+		},
+		"ud_brood_matron": {
+			"credits": [60, 95],
+			"prototype_chance": 0.35,
+			"items": [
+				{"name": "Matron's Chitin Battle Axe", "slot": "primary_weapon", "base": "Battle Axe", "class": "soldier", "primary": "power"},
+				{"name": "Broodguard Carapace", "slot": "chestplate", "base": "Carapace", "class": "soldier", "primary": "power"},
+				{"name": "Spinemaw Pulse Pistol", "slot": "primary_weapon", "base": "Pulse Pistol", "class": "operator", "primary": "precision"},
+				{"name": "Resin-Treated Grips", "slot": "gloves", "base": "Grips", "class": "operator", "primary": "precision"},
+				{"name": "Egg-Sac Focus Orb", "slot": "offhand", "base": "Focus Orb", "class": "corpsman", "primary": "synapse"},
+				{"name": "Broodmother's Mantle", "slot": "shoulders", "base": "Mantle", "class": "corpsman", "primary": "synapse"},
+				{"name": "Hatchling-Hide Boots", "slot": "boots", "base": "Boots", "class": "any", "primary": "vitality"}
+			],
+			"materials": [
+				{"item_name": "Venom Sac", "slot_type": "material", "rarity": "field_tested", "chance": 0.9},
+				{"item_name": "Bile Gland", "slot_type": "material", "rarity": "reclaimed", "chance": 0.6}
+			]
+		},
+		"ud_the_maw": {
+			"credits": [90, 140],
+			"prototype_chance": 0.45,
+			"items": [
+				{"name": "Maw-Fang Battle Axe", "slot": "primary_weapon", "base": "Battle Axe", "class": "soldier", "primary": "power"},
+				{"name": "Nestbreaker Leg Guards", "slot": "legs", "base": "Leg Guards", "class": "soldier", "primary": "power"},
+				{"name": "Devourer Rifle", "slot": "primary_weapon", "base": "Rifle", "class": "operator", "primary": "precision"},
+				{"name": "Pillar-Dust Treads", "slot": "boots", "base": "Treads", "class": "operator", "primary": "precision"},
+				{"name": "Maw-Ichor Scrap Injector", "slot": "primary_weapon", "base": "Scrap Injector", "class": "corpsman", "primary": "synapse"},
+				{"name": "Nestsong Implant", "slot": "implant", "base": "Bio-Node", "class": "corpsman", "primary": "synapse"},
+				{"name": "Roar-Scarred Chestguard", "slot": "chestplate", "base": "Chestguard", "class": "any", "primary": "vitality"}
+			],
+			"materials": [
+				{"item_name": "Serrated Fang", "slot_type": "material", "rarity": "reclaimed", "chance": 1.0},
+				{"item_name": "Ravager Crest", "slot_type": "material", "rarity": "prototype", "chance": 0.4}
+			],
+			"unique": {
+				"item_name": "The Maw's Last Tooth",
+				"slot_type": "augment",
+				"rarity": "prototype",
+				"item_level": 14,
+				"vitality": 22.0,
+				"power": 8.0,
+				"precision": 8.0,
+				"synapse": 8.0,
+				"crit": 6.0,
+				"armor": 24.0,
+				"sell_value": 60,
+				"description": "Unique. A tooth as long as your forearm, still warm. Whatever the Maw was guarding, it's still down there -- and it's listening."
+			}
+		}
+	},
+	"chests": [
+		{"name": "Kessler Supply Locker", "credits": [20, 35], "pieces": 1, "prototype_chance": 0.0,
+			"materials": [{"item_name": "Capacitor Cell", "slot_type": "material", "rarity": "field_tested", "chance": 0.7}, {"item_name": "Scrap Metal", "slot_type": "material", "rarity": "standard_issue", "chance": 0.9}]},
+		{"name": "Brood-Crusted Survey Crate", "credits": [30, 50], "pieces": 1, "prototype_chance": 0.15,
+			"materials": [{"item_name": "Chitin Shard", "slot_type": "material", "rarity": "standard_issue", "chance": 0.9}, {"item_name": "Venom Sac", "slot_type": "material", "rarity": "field_tested", "chance": 0.6}]},
+		{"name": "Swallowed Expedition Cache", "credits": [45, 70], "pieces": 2, "prototype_chance": 0.3,
+			"materials": [{"item_name": "Dense Carapace Fragment", "slot_type": "material", "rarity": "field_tested", "chance": 0.8}, {"item_name": "Hardite Plate", "slot_type": "material", "rarity": "reclaimed", "chance": 0.5}]}
+	]
+}

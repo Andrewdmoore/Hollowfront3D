@@ -45,5 +45,5 @@
 	"path": ["ashfall_station", "gate_wastes", "worker_camp", "breakers_yard", "supply_camp", "dry_reservoir", "relay_station",
 		"mining_rig", "pump_station", "hauler_wreck", "sensor_array", "kassius_rig", "waystation", "foundry", "workers_block",
 		"ash_dunes", "quarantine_clinic", "perimeter_edge", "the_breach"],
-	"underdeep": {"name": "The Underdeep", "levels": [12, 14], "note": "the dungeon under The Breach, reached from Waystation Four (next batch)"}
+	"underdeep": {"name": "The Underdeep", "levels": [12, 14], "note": "the dungeon under The Breach (an instance: scripts/world/underdeep.gd): Containment Warden K-7, the Brood Matron (optional), The Maw"}
 }
