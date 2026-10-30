@@ -192,6 +192,14 @@ var _slow_timer := 0.0
 var _slow_amount := 0.0
 var _root_timer := 0.0
 var _freeze_timer := 0.0
+## Asleep (Neural Jolt, Sedate): like frozen, but any damage wakes it.
+var _sleep_timer := 0.0
+## Player debuffs by name: {"weaken", "attack_slow", "vulnerability", "time"} (Intimidating Roar, Shockwave, Mark Target).
+var _debuffs: Dictionary = {}
+## data/enemy_types.json category ("drone", "brood", "wildlife", "cinder_rat"; creature_type() groups them).
+var category := "drone"
+## A venomous bite: {"damage", "interval", "duration", "kind"} (data poison), else empty.
+var poison: Dictionary = {}
 var _chill_mat: StandardMaterial3D
 ## instance id -> seconds this drone won't aggro on that node (Holo-Decoy)
 var _ignore: Dictionary = {}
@@ -248,6 +256,8 @@ func _ready() -> void:
 	elite = bool(data.get("elite", false)) or bool(data.get("boss", false))
 	credit_reward_min = int(data.get("credit_reward_min", 1))
 	credit_reward_max = int(data.get("credit_reward_max", 3))
+	category = String(data.get("category", "drone"))
+	poison = data.get("poison", {})
 	hover_height = float(data.get("hover_height", 1.5))
 	ground = String(data.get("locomotion", "hover")) in ["ground", "humanoid"]
 	body_height = float(data.get("body_height", hover_height)) * float(data.get("scale", 1.0))
@@ -258,7 +268,7 @@ func _ready() -> void:
 		projectile_color = Color(pc[0], pc[1], pc[2])
 	if level <= 0:
 		level = int(data.get("level", 1))
-	max_health *= 1.0 + (level - 1) * float(scaling.get("health", 0.15))
+	max_health *= 1.0 + (level - 1) * (float(scaling.get("health", 0.15)) + (float(scaling.get("elite_health", 0.0)) if elite else 0.0))
 	attack_damage *= 1.0 + (level - 1) * float(scaling.get("damage", 0.1))
 	health = max_health
 	spawn_position = global_position
@@ -529,6 +539,8 @@ func _find_aggro_target() -> Node3D:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	if player == null or (player.has_method("is_dead") and player.is_dead()) or _ignore.has(player.get_instance_id()):
 		return null
+	if player.get("abilities") is AbilitySystem and (player.abilities as AbilitySystem).is_stealthed():
+		return null                      # Camo Field
 	if global_position.distance_to(player.global_position) <= aggro_range(player) and has_line_of_fire(global_position, player):
 		return player
 	return null
@@ -663,6 +675,13 @@ func add_threat(node: Node, amount: float) -> void:
 	if state == State.RETURNING:
 		return
 	threat_table[node.get_instance_id()] = float(threat_table.get(node.get_instance_id(), 0.0)) + amount
+
+
+## `node`'s threat times `factor` (Mask Signature: 0.5 halves it).
+func scale_threat(node: Node, factor: float) -> void:
+	var id := node.get_instance_id()
+	if threat_table.has(id):
+		threat_table[id] = float(threat_table[id]) * factor
 
 
 ## Something hit us without damage yet (a DoT's first tick is still to come): fight it.
@@ -900,22 +919,92 @@ func apply_freeze(duration: float) -> void:
 	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Frozen", Color(0.55, 0.8, 1.0))
 
 
+## Asleep: can't move or act until `duration` runs out or anything damages it. (Elites: ELITE_CONTROL of the duration.)
+func apply_sleep(duration: float) -> void:
+	if state == State.DEAD or state == State.RETURNING:
+		return
+	_sleep_timer = maxf(_sleep_timer, duration * (ELITE_CONTROL if elite else 1.0))
+	_cancel_swing()
+	interrupt_cast(null, false)
+	FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.0, "Asleep", Color(0.7, 0.6, 1.0))
+
+
+func is_asleep() -> bool:
+	return _sleep_timer > 0.0
+
+
+## What it is, for abilities that only work on some (Sedate: beasts and humanoids): "mech" (drones), "beast" (the Brood,
+## wildlife), "humanoid" (Cinder Rats).
+func creature_type() -> String:
+	match category:
+		"brood", "wildlife":
+			return "beast"
+		"cinder_rat":
+			return "humanoid"
+	return "mech"
+
+
+## A player's debuff for `seconds`: {"weaken": it deals that much less damage, "attack_slow": its attacks come that
+## much slower, "vulnerability": it takes that much more damage}. Recasting refreshes it.
+func apply_debuff(debuff_name: String, effects: Dictionary, seconds: float) -> void:
+	if state == State.DEAD:
+		return
+	_debuffs[debuff_name] = effects.merged({"time": seconds}, true)
+	var words := PackedStringArray()
+	if float(effects.get("weaken", 0.0)) > 0.0:
+		words.append("Weakened")
+	if float(effects.get("attack_slow", 0.0)) > 0.0:
+		words.append("Staggered")
+	if float(effects.get("vulnerability", 0.0)) > 0.0:
+		words.append("Marked")
+	if not words.is_empty():
+		FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 1.3, " ".join(words), Color(1.0, 0.7, 0.4))
+
+
+## The strongest of its debuffs' `key` (they don't stack with each other).
+func debuff_value(key: String) -> float:
+	var v := 0.0
+	for d: Dictionary in _debuffs.values():
+		v = maxf(v, float(d.get(key, 0.0)))
+	return v
+
+
+func debuffs() -> Dictionary:
+	return _debuffs
+
+
+## Thrown `distance` m along `dir` (Scatter Shot), kept on the navmesh, then dazed (frozen) for `daze` s. Elites
+## stand their ground (half the distance).
+func knock_back(dir: Vector3, distance: float, daze: float) -> void:
+	if state == State.DEAD or state == State.RETURNING:
+		return
+	var flat := (dir * Vector3(1, 0, 1)).normalized()
+	var to := global_position + flat * distance * (ELITE_CONTROL if elite else 1.0)
+	var map := nav_map()
+	if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0:
+		var p := NavigationServer3D.map_get_closest_point(map, to)
+		to = Vector3(p.x, to.y if not ground else p.y, p.z)
+	global_position = to
+	velocity = Vector3.ZERO
+	apply_freeze(daze)
+
+
 func is_controlled() -> bool:
-	return _slow_timer > 0.0 or _root_timer > 0.0 or _freeze_timer > 0.0
+	return _slow_timer > 0.0 or _root_timer > 0.0 or _freeze_timer > 0.0 or _sleep_timer > 0.0
 
 
 func is_hard_controlled() -> bool:
-	return _root_timer > 0.0 or _freeze_timer > 0.0
+	return _root_timer > 0.0 or _freeze_timer > 0.0 or _sleep_timer > 0.0
 
 
-## Seconds left: {"slow", "slow_amount", "root", "freeze"} (target frame debuffs, tests).
+## Seconds left: {"slow", "slow_amount", "root", "freeze", "sleep"} (target frame debuffs, tests).
 func control_state() -> Dictionary:
-	return {"slow": _slow_timer, "slow_amount": _slow_amount, "root": _root_timer, "freeze": _freeze_timer}
+	return {"slow": _slow_timer, "slow_amount": _slow_amount, "root": _root_timer, "freeze": _freeze_timer, "sleep": _sleep_timer}
 
 
-## Move speed now: 0 while rooted / frozen, slowed by the active slow.
+## Move speed now: 0 while rooted / frozen / asleep, slowed by the active slow.
 func _speed() -> float:
-	if _root_timer > 0.0 or _freeze_timer > 0.0:
+	if _root_timer > 0.0 or _freeze_timer > 0.0 or _sleep_timer > 0.0:
 		return 0.0
 	return move_speed * (1.0 - _slow_amount if _slow_timer > 0.0 else 1.0)
 
@@ -923,6 +1012,11 @@ func _speed() -> float:
 func _tick_control(delta: float) -> void:
 	_root_timer = maxf(_root_timer - delta, 0.0)
 	_freeze_timer = maxf(_freeze_timer - delta, 0.0)
+	_sleep_timer = maxf(_sleep_timer - delta, 0.0)
+	for k in _debuffs.keys():
+		_debuffs[k].time -= delta
+		if _debuffs[k].time <= 0.0:
+			_debuffs.erase(k)
 	if _slow_timer > 0.0:
 		_slow_timer -= delta
 		if _slow_timer <= 0.0:
@@ -947,7 +1041,7 @@ func is_facing(target: Node3D) -> bool:
 
 ## Swings (or starts its cast) if the swing timer is up, it faces the target and isn't frozen. True if it did.
 func _try_attack(target: Node3D) -> bool:
-	if _swing_cd > 0.0 or _freeze_timer > 0.0 or _winding or _casting or not is_facing(target):
+	if _swing_cd > 0.0 or _freeze_timer > 0.0 or _sleep_timer > 0.0 or _winding or _casting or not is_facing(target):
 		return false
 	if behavior != "melee" and not has_line_of_fire(global_position, target):
 		return false
@@ -973,7 +1067,7 @@ func impact_time() -> float:
 func _start_swing(target: Node3D) -> void:
 	_winding = true
 	_strike_target = target
-	_swing_cd = attack_interval
+	_swing_cd = attack_interval * (1.0 + debuff_value("attack_slow"))
 	_windup_t = 0.0
 	if _anim and _anim.has_animation("Attack"):
 		var length := _anim.get_animation("Attack").length
@@ -1025,7 +1119,7 @@ func _start_cast(target: Node3D) -> void:
 	_casting = true
 	_cast_elapsed = 0.0
 	_cast_target = target
-	_swing_cd = attack_interval
+	_swing_cd = attack_interval * (1.0 + debuff_value("attack_slow"))
 	_update_cast_bar()
 
 
@@ -1095,7 +1189,10 @@ func _strike(target: Node3D) -> void:
 			CombatFX.tracer(scene, muzzle_point(), to, Color(1.0, 0.25, 0.15), 0.05 if enemy_type == "heavy_drone" else 0.03)
 			_lunge = -0.4                       # the ram
 	if target.has_method("take_damage"):
-		target.take_damage(attack_damage, enemy_name, self, damage_type)
+		target.take_damage(attack_damage * (1.0 - debuff_value("weaken")), enemy_name, self, damage_type)
+	if not poison.is_empty() and target.get("abilities") is AbilitySystem and not (target.has_method("is_dead") and target.is_dead()):
+		(target.abilities as AbilitySystem).apply_debuff_dot(String(poison.get("name", "Venom")), String(poison.get("kind", "poison")),
+			float(poison.get("damage", 1.0)) * (1.0 + float(level - 1) * 0.1), float(poison.get("interval", 2.0)), float(poison.get("duration", 8.0)))
 
 
 func _play_once(clip: String, speed := 1.0) -> void:
@@ -1114,6 +1211,8 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 	if state == State.RETURNING:
 		FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 0.6, "Evade", Color(1.0, 1.0, 0.6))
 		return
+	amount = roundf(amount * (1.0 + debuff_value("vulnerability")))       # (Mark Target: from everyone)
+	_sleep_timer = 0.0                                                   # damage wakes a sleeper
 	FloatingText3D.spawn_damage(self, aim_point() + Vector3.UP * 0.6, amount, is_crit)
 	if source and source.is_in_group(&"player"):                        # the combat log
 		Chat.instance().combat("You %s %s for %.0f." % ["crit" if is_crit else "hit", enemy_name, amount])
@@ -1410,7 +1509,7 @@ func _turn_to(look_dir: Vector3, delta: float) -> void:
 		return
 	var yaw := atan2(-look_dir.x, -look_dir.z)
 	var diff := angle_difference(rotation.y, yaw)
-	var rate := TURN_RATE / maxf(_body_radius() / 0.5, 1.0) * (0.0 if _freeze_timer > 0.0 else 1.0)
+	var rate := TURN_RATE / maxf(_body_radius() / 0.5, 1.0) * (0.0 if _freeze_timer > 0.0 or _sleep_timer > 0.0 else 1.0)
 	rotation.y += clampf(diff * minf(1.0, 12.0 * delta), -rate * delta, rate * delta)
 
 

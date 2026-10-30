@@ -463,6 +463,18 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 		return
 	_since_combat = 0.0
 	_rest_bonus_left = 0.0               # combat ends eating / drinking
+	var avoid := stats.avoidance()
+	if damage_type == "physical" and _source != null and not avoid.is_empty():
+		var roll := randf()
+		if roll < float(avoid.get("dodge", 0.0)):
+			abilities.on_avoid()
+			FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 0.8, "Dodge", Color(0.85, 0.85, 0.8))
+			Chat.instance().combat("You dodge %s's attack." % source_name)
+			return
+		if roll < float(avoid.get("dodge", 0.0)) + float(avoid.get("block", 0.0)):
+			abilities.on_avoid()
+			amount *= 1.0 - float(avoid.get("block_reduction", 0.4))
+			FloatingText3D.spawn_text(self, aim_point() + Vector3.UP * 0.8, "Block", Color(0.85, 0.85, 0.8))
 	if damage_type == "physical":
 		amount *= 1.0 - stats.armor_reduction()
 		var aegis: Dictionary = stats.relic_effects.get("aegis", {})
@@ -544,8 +556,11 @@ func _on_progress_changed() -> void:
 		QuestLog.instance().notify.emit("You reached level %d!" % stats.level, "system")
 		if stats.talents() and Talents.points_for_level(stats.level) > Talents.points_for_level(old):
 			QuestLog.instance().notify.emit("You have a talent point to spend (N).", "system")
-		for a in abilities.newly_unlocked(old, stats.level):
-			QuestLog.instance().notify.emit("New ability: %s. Drag it from your spellbook (P) onto your bar." % a.ability_name, "system")
+		var fresh := abilities.newly_trainable(old, stats.level)
+		if not fresh.is_empty():
+			var trainer := String(Talents.trainer_for_class(stats.class_id)).trim_prefix("NPC_")
+			QuestLog.instance().notify.emit("New at your trainer%s: %s." % [(" (%s)" % trainer) if trainer != "" else "",
+				", ".join(PackedStringArray(fresh.map(func(a: Ability) -> String: return a.ability_name + ((" (Rank %d)" % a.rank) if a.rank > 1 else ""))))], "system")
 		health_changed.emit(health, max_health)
 	elif not is_equal_approx(stats.max_health, old_max):
 		max_health = stats.max_health          # talents (Iron Constitution, attributes) changed it
@@ -573,6 +588,17 @@ func _on_progress_reset() -> void:
 	abilities.load_class(stats)
 	if switched:
 		class_changed.emit()        # (after the new resource exists: the HUD binds to it)
+	health_changed.emit(health, max_health)
+
+
+## Buffs changed our attributes or max health (Battle Cry, Rally: AbilitySystem._sync_buff_stats()): they follow, health
+## keeps its fraction (Rally heals the gain itself).
+func refresh_stats() -> void:
+	var frac := health / maxf(max_health, 1.0)
+	stats.recompute(QuestLog.instance().xp, QuestLog.instance().gear)
+	max_health = stats.max_health
+	health = clampf(max_health * frac, 1.0, max_health) if not _dead else health
+	resource.set_maximum(stats.resource_max)
 	health_changed.emit(health, max_health)
 
 

@@ -4,11 +4,13 @@ extends CanvasLayer
 ## the micro-menu; Esc closes), in the shared window frame (UIWindow): a book (BookPages: two pages and a spine) with
 ## category tabs down its left edge --
 ##   GENERAL     the abilities every class has (Attack)
-##   <CLASS>     the class's own abilities
+##   <CLASS>     the class's own abilities: the highest rank learned of each (or how to learn it: from the class
+##               trainer at a level, for Credits); "Show all ranks" lists every rank, learned or not -- a lower rank
+##               can still be dragged to the bar and cast (downranking)
 ##   <SPEC> x2   each spec's abilities, learned or not: its baseline (the first talent point in the tree), trainer
 ##               abilities (Kael / Cyrus / Iri, at a level, for Credits) and talent abilities
 ##   PASSIVES    the talents taken that aren't abilities, with their rank and effect (and a tree's stance: Iron Stance)
-## Each entry: icon (UIIcons), name, rank (1 + the talents enhancing it), a short description, cost / cast / range /
+## Each entry: icon (UIIcons), name, rank (its Classic rank; "+N" when talents enhance it), a short description, cost / cast / range /
 ## cooldown, and either "Drag to your bar" or how it's learned (level X / from the trainer / a talent) when it's locked
 ## (dimmed, can't be dragged). Drag an unlocked entry onto an action-bar slot to place it there. Hover for the tooltip
 ## (with your talents applied).
@@ -32,6 +34,7 @@ var _page_title: Label
 var _page_sub: Label
 var _tab := "class"
 var _player: Node
+var _all_ranks: CheckBox
 
 
 ## One spellbook entry; drag source for the action bar.
@@ -183,8 +186,18 @@ func _ready() -> void:
 	inner.offset_bottom = -14
 	inner.add_theme_constant_override("separation", 6)
 	book.add_child(inner)
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	inner.add_child(head)
 	_page_title = UIKit.label("", 24, UIKit.CYAN, "head_bold")
-	inner.add_child(_page_title)
+	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_page_title)
+	_all_ranks = CheckBox.new()
+	_all_ranks.name = "AllRanks"
+	_all_ranks.text = "Show all ranks"
+	_all_ranks.focus_mode = Control.FOCUS_NONE
+	_all_ranks.toggled.connect(func(_on: bool) -> void: _refresh())
+	head.add_child(_all_ranks)
 	_page_sub = UIKit.label("", 15, UIKit.TEXT_DIM, "medium")
 	_page_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(_page_sub)
@@ -239,6 +252,12 @@ func tab_ids() -> Array[String]:
 			out.append(String(s))
 	out.append("passives")
 	return out
+
+
+## Shows every rank of the class abilities (true) or only the best learned one (false, the default).
+func show_all_ranks(on: bool) -> void:
+	_all_ranks.button_pressed = on
+	_refresh()
 
 
 ## The entry for `ability_name` (tests), or null; turns to its tab if it's on another one.
@@ -320,19 +339,35 @@ func _refresh() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_list.accent = UIKit.CYAN
-	var known: Array[Ability] = _player.abilities.known
 	var talents: Talents = stats.talents()
+	_all_ranks.visible = _tab == "class"
 	match _tab:
 		"general", "class":
 			var general := _general_names()
 			_page_title.text = "GENERAL" if _tab == "general" else class_name_text.to_upper()
 			_page_title.add_theme_color_override("font_color", UIKit.CYAN)
-			_page_sub.text = "Abilities every class has." if _tab == "general" else "Your class's own abilities, learned as you level."
-			var shown := known.filter(func(a: Ability) -> bool:
-				return a.spec_id == "" and (general.has(a.ability_name) == (_tab == "general")))
-			shown.sort_custom(func(a: Ability, b: Ability) -> bool: return a.unlock_level < b.unlock_level)
+			_page_sub.text = "Abilities every class has." if _tab == "general" else \
+				"Your class's own abilities. Your trainer (%s) teaches new ones and stronger ranks as you level." % _trainer_name(stats.class_id)
+			var all := stats.class_abilities().filter(func(a: Ability) -> bool: return general.has(a.ability_name) == (_tab == "general"))
+			var shown: Array = []
+			if _all_ranks.button_pressed and _tab == "class":
+				shown = all
+			else:
+				var order: Array = []
+				var pick := {}
+				for a: Ability in all:
+					if not pick.has(a.ability_name):
+						order.append(a.ability_name)
+						pick[a.ability_name] = a              # rank 1 until a learned rank beats it
+					var best: Ability = pick[a.ability_name]
+					if _player.abilities.is_learned(a) and (not _player.abilities.is_learned(best) or a.rank > best.rank):
+						pick[a.ability_name] = a
+				for n in order:
+					shown.append(pick[n])
+			shown.sort_custom(func(a: Ability, b: Ability) -> bool:
+				return a.unlock_level < b.unlock_level if a.ability_name != b.ability_name or a.rank == b.rank else a.rank < b.rank)
 			for a: Ability in shown:
-				_list.add_child(_entry(a, level, "" if a.is_unlocked(level) else "Requires level %d" % a.unlock_level))
+				_list.add_child(_entry(a, level, _class_requirement(a, level)))
 		"passives":
 			_page_title.text = "PASSIVES"
 			_page_title.add_theme_color_override("font_color", UIKit.AMBER)
@@ -368,6 +403,18 @@ func _refresh() -> void:
 				elif not learned.is_unlocked(level):
 					why = "Requires level %d" % learned.unlock_level
 				_list.add_child(_entry(learned if learned else a, level, why))
+
+
+## Why a class ability (rank) can't be dragged yet ("" if it's learned): the trainer, the level and the price.
+func _class_requirement(a: Ability, level: int) -> String:
+	if _player.abilities.is_learned(a):
+		return "" if a.is_unlocked(level) else "Requires level %d" % a.unlock_level
+	return "From %s at level %d (%d cr)" % [_trainer_name(_player.stats.class_id), a.unlock_level, a.train_cost]
+
+
+static func _trainer_name(class_id: String) -> String:
+	var t := Talents.trainer_for_class(class_id).trim_prefix("NPC_")
+	return t if t != "" else "your trainer"
 
 
 ## How a spec ability is learned (shown while it isn't).
@@ -490,10 +537,10 @@ func _entry(a: Ability, level: int, why: String) -> SpellEntry:
 	icon.ready.connect(icon.set_ability.bind(a))          # (its labels exist once it's in the tree)
 	if locked:
 		icon.modulate = Color(0.62, 0.62, 0.62)            # dimmed, still recognisable
-	var ranks := 1 + (_enhancements(a) if not locked else 0)
+	var enhanced := _enhancements(a) if not locked else 0
 	var name_col := a.icon_color.lightened(0.2)
 	var made := _card(locked, UIKit.CYAN_DIM, icon, a.ability_name, name_col.lerp(UIKit.TEXT_DIM, 0.55) if locked else name_col,
-			"Rank %d" % ranks, UIKit.AMBER if ranks > 1 else UIKit.TEXT_DIM)
+			"Rank %d%s" % [a.rank, ("  +%d" % enhanced) if enhanced > 0 else ""], UIKit.AMBER if enhanced > 0 else UIKit.TEXT_DIM)
 	var e: SpellEntry = made[0]
 	var vb: VBoxContainer = made[1]
 	e.ability = a

@@ -36,7 +36,7 @@ const STATE_TURNED_IN := 3
 ## (migrate_item_rarities()).
 ## 4: the XP table became Classic WoW's (data/classes.json xp_table): a save keeps its level and its progress into it,
 ## re-expressed in the new table (migrate_xp()).
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -497,6 +497,8 @@ func apply_save_dict(data: Dictionary) -> void:
 	for c in td:
 		talents_for(String(c)).from_dict(td[c])
 	trained = data.get("trained", {}).duplicate(true)
+	if int(data.get("version", 1)) < 6:
+		migrate_trainer_kit(PlayerStats.level_for_xp(xp))
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
 	stats_changed.emit()
@@ -723,11 +725,19 @@ func respec(class_id: String, level: int) -> bool:
 	return true
 
 
+## `ability_name` is a rank key for ranks past the first (Ability.train_key(): "Crush (Rank 2)").
 func has_trained(class_id: String, ability_name: String) -> bool:
 	return Array(trained.get(class_id, [])).has(ability_name)
 
 
-## Buys a spec ability from a trainer. The caller checks level, spec and price (TrainerWindow.train_problem()).
+## Does the character know this class ability (rank)? Level-1 first ranks from the start, the rest once trained.
+## (Spec abilities: AbilitySystem._known_for().)
+func knows(class_id: String, a: Ability) -> bool:
+	return a.is_free() or has_trained(class_id, a.train_key())
+
+
+## Buys an ability or rank from a trainer (`ability_name`: its train key). The caller checks level, spec and price
+## (TrainerWindow.train_problem()).
 func train(class_id: String, ability_name: String, cost: int) -> bool:
 	if credits < cost or has_trained(class_id, ability_name):
 		return false
@@ -740,6 +750,36 @@ func train(class_id: String, ability_name: String, cost: int) -> bool:
 	notify.emit("You learn %s." % ability_name, "system")
 	_queue_save()
 	return true
+
+
+## Every class ability and rank up to `level` marked trained, free (tests and tools: a character who has kept up with
+## the trainer; spec abilities with with_specs).
+func train_class_kit(class_id: String, level: int, with_specs := false) -> void:
+	var list: Array = trained.get(class_id, [])
+	var ps := PlayerStats.new(class_id)
+	var all := ps.class_abilities()
+	if with_specs:
+		all.append_array(ps.spec_abilities().filter(func(a: Ability) -> bool: return a.source == "trainer"))
+	for a: Ability in all:
+		if not a.is_free() and a.unlock_level <= level and not list.has(a.train_key()):
+			list.append(a.train_key())
+	trained[class_id] = list
+	talents_changed.emit()
+
+
+## The class abilities a character had by level before trainers taught them (save version < 6): kept, as trained.
+const LEGACY_UNLOCKS := {"soldier": {"Shockwave": 7}, "corpsman": {"Triage": 3, "Regen Field": 5, "Adrenal Boost": 7},
+	"operator": {"Holo-Decoy": 1, "Hotshot": 3, "Target Acquired": 5, "Rimeshot": 7}}
+
+
+func migrate_trainer_kit(level: int) -> void:
+	for c: String in LEGACY_UNLOCKS:
+		var list: Array = trained.get(c, [])
+		for n: String in LEGACY_UNLOCKS[c]:
+			if level >= int(LEGACY_UNLOCKS[c][n]) and not list.has(n):
+				list.append(n)
+		if not list.is_empty():
+			trained[c] = list
 
 
 func bar_layout_for(class_id: String) -> Array:

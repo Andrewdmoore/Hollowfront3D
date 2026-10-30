@@ -2,10 +2,13 @@ class_name TrainerWindow
 extends CanvasLayer
 ## A class trainer's window (Kael: Soldier, Cyrus: Operator, Iri: Corpsman), opened by the Train button of their
 ## dialogue (DialogueBox). Left of the screen, in the shared window frame (UIWindow, the trainer's name in the header):
+##   the class's own abilities and their ranks (data/classes.json abilities past level 1, and every rank past the
+##   first, Classic-style: each rank bought on its own, higher ranks stronger and dearer; learning one replaces the rank
+##   before it on the bar), the ones still to learn ("Show learned" lists the rest too)
 ##   one section per spec of the trainer's class (data/talents.json trees): its trainer abilities (data/classes.json
-##   spec_abilities with source "trainer") -- icon, name, the level it's taught at and its price in Credits, and Learn,
-##   or why not (learned already, level too low, no talent point in that spec's tree yet, not enough Credits); hover
-##   for the ability tooltip
+##   spec_abilities with source "trainer")
+##   each row: icon, name (and rank), the level it's taught at and its price in Credits, and Learn, or why not (learned
+##   already, level too low, no talent point in that spec's tree yet, not enough Credits); hover for the tooltip
 ##   Reset Talents: every talent point back for Talents.respec_cost(level) Credits (the talent window's Respec does
 ##   the same while this window is open)
 ## Only the trainer's own class can train with them. Closes with Esc, the X, or walking away; closing ends the
@@ -22,6 +25,7 @@ var _rows: VBoxContainer
 var _credits: Label
 var _status: Label
 var _respec: Button
+var _show_learned: CheckBox
 
 
 func _ready() -> void:
@@ -31,7 +35,7 @@ func _ready() -> void:
 	panel.name = "Panel"
 	panel.theme = load("res://assets/ui/ui_theme.tres")
 	panel.position = Vector2(60, 150)
-	panel.size = Vector2(600, 780)
+	panel.size = Vector2(720, 780)
 	panel.visible = false
 	add_child(panel)
 	var content := UIWindow.frame(panel, "trainer", "TRAINER", "", UIKit.AMBER, close)
@@ -60,6 +64,12 @@ func _ready() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	vb.add_child(foot)
+	_show_learned = CheckBox.new()
+	_show_learned.name = "ShowLearned"
+	_show_learned.text = "Show learned"
+	_show_learned.focus_mode = Control.FOCUS_NONE
+	_show_learned.toggled.connect(func(_on: bool) -> void: _rebuild())
+	foot.add_child(_show_learned)
 	_respec = Button.new()
 	_respec.name = "Respec"
 	_respec.focus_mode = Control.FOCUS_NONE
@@ -133,34 +143,38 @@ func training(cls: String) -> bool:
 
 ## Why the player can't learn `a` here now ("" if they can).
 static func train_problem(a: Ability, player_class: String, level: int, credits: int) -> String:
-	if a.spec_id == "" or a.source != "trainer":
+	if (a.spec_id != "" and a.source != "trainer") or (a.spec_id == "" and a.is_free()):
 		return "Not taught by a trainer"
 	var ql := QuestLog.instance()
-	if ql.has_trained(player_class, a.ability_name):
+	if ql.has_trained(player_class, a.train_key()):
 		return "Already learned"
 	if level < a.unlock_level:
 		return "Requires level %d" % a.unlock_level
-	if not ql.talents_for(player_class).invested(a.spec_id):
+	if a.spec_id != "" and not ql.talents_for(player_class).invested(a.spec_id):
 		return "Requires a talent point in %s" % String(Talents.tree(a.spec_id).get("display_name", a.spec_id))
 	if credits < a.train_cost:
 		return "Not enough Credits"
 	return ""
 
 
-## Learns `ability_name` (a trainer ability of the player's class). Returns "" or the reason it couldn't.
+## Learns `ability_name` (a class ability or rank -- its train key, "Crush (Rank 2)" -- or a spec trainer ability of
+## the player's class). Returns "" or the reason it couldn't.
 func learn(ability_name: String) -> String:
 	var p := _player()
 	if p == null:
 		return "No player"
 	if String(p.stats.class_id) != class_id:
 		return _report("I only train %ss." % _class_name(class_id))
-	for a: Ability in p.stats.spec_abilities():
-		if a.ability_name == ability_name:
+	for a: Ability in p.stats.class_abilities() + p.stats.spec_abilities():
+		if a.train_key() == ability_name:
 			var err := train_problem(a, class_id, p.stats.level, QuestLog.instance().credits)
-			if err == "" and not QuestLog.instance().train(class_id, a.ability_name, a.train_cost):
+			if err == "" and not QuestLog.instance().train(class_id, a.train_key(), a.train_cost):
 				err = "Can't learn that now"
 			if err == "":
-				QuestLog.instance().notify.emit("Drag %s from your spellbook (P) onto your bar." % a.ability_name, "system")
+				if a.rank > 1:
+					QuestLog.instance().notify.emit("%s (Rank %d) takes the place of the rank before it on your bar." % [a.ability_name, a.rank], "system")
+				else:
+					QuestLog.instance().notify.emit("Drag %s from your spellbook (P) onto your bar." % a.ability_name, "system")
 			_rebuild()
 			return _report(err)
 	return _report("Unknown ability")
@@ -198,7 +212,7 @@ static func _class_name(cls: String) -> String:
 	return String(PlayerStats.class_table().get(cls, {}).get("display_name", cls.capitalize()))
 
 
-## The rows (tests): one per trainer ability, {ability, problem}.
+## The rows (tests): one per trainer ability or rank shown, {ability (its train key), problem}.
 func rows() -> Array:
 	var out := []
 	for r in _rows.get_children():
@@ -227,6 +241,19 @@ func _rebuild() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rows.add_child(l)
 	var stats := PlayerStats.new(class_id)
+	var cc: Color = Color(stats.class_data.get("color", [1, 1, 1])[0], stats.class_data.get("color", [1, 1, 1])[1], stats.class_data.get("color", [1, 1, 1])[2])
+	_rows.add_child(UIKit.label("%s  ·  CLASS ABILITIES" % _class_name(class_id).to_upper(), 18, cc, "head_bold"))
+	var kit: Array = stats.class_abilities().filter(func(a: Ability) -> bool: return not a.is_free())
+	kit.sort_custom(func(x: Ability, y: Ability) -> bool: return x.unlock_level < y.unlock_level or (x.unlock_level == y.unlock_level and x.ability_name < y.ability_name))
+	var shown := 0
+	for a: Ability in kit:
+		var problem := train_problem(a, class_id, level, ql.credits) if mine else "Wrong class"
+		if problem == "Already learned" and not _show_learned.button_pressed:
+			continue
+		_rows.add_child(_row(a, problem))
+		shown += 1
+	if shown == 0:
+		_rows.add_child(UIKit.label("You know everything I can teach you for now.", 14, UIKit.TEXT_DIM, "medium"))
 	var by_spec := {}
 	for a: Ability in stats.spec_abilities():
 		if a.source == "trainer":
@@ -252,8 +279,8 @@ func _rebuild() -> void:
 
 func _row(a: Ability, problem: String) -> Control:
 	var row := PanelContainer.new()
-	row.name = "Row_" + UIIcons.slug(a.ability_name)
-	row.set_meta(&"ability", a.ability_name)
+	row.name = "Row_" + UIIcons.slug(a.ability_name) + ("_r%d" % a.rank if a.rank > 1 else "")
+	row.set_meta(&"ability", a.train_key())
 	row.set_meta(&"problem", problem)
 	var learned := problem == "Already learned"
 	row.add_theme_stylebox_override("panel", UIKit.box(Color(0.05, 0.055, 0.06, 0.95), UIKit.CYAN_DIM if problem == "" else UIKit.METAL_DARK, 1, 5.0, 6.0))
@@ -272,7 +299,12 @@ func _row(a: Ability, problem: String) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
-	v.add_child(UIKit.label(a.ability_name, 18, a.icon_color.lightened(0.2) if problem == "" or learned else UIKit.TEXT_DIM, "bold"))
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 8)
+	v.add_child(title)
+	title.add_child(UIKit.label(a.ability_name, 18, a.icon_color.lightened(0.2) if problem == "" or learned else UIKit.TEXT_DIM, "bold"))
+	if a.rank_text() != "":
+		title.add_child(UIKit.label(a.rank_text(), 14, UIKit.TEXT_DIM, "medium"))
 	var sub := "Level %d" % a.unlock_level
 	if learned:
 		sub += "  ·  Learned"
@@ -291,6 +323,6 @@ func _row(a: Ability, problem: String) -> Control:
 	b.custom_minimum_size = Vector2(104, ROW_H - 16)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = problem != ""
-	b.pressed.connect(func() -> void: learn(a.ability_name))
+	b.pressed.connect(func() -> void: learn(a.train_key()))
 	h.add_child(b)
 	return row

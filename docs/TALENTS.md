@@ -54,7 +54,7 @@ Stance: **Iron Stance** -- Your Vanguard stance, on from your first point in the
 | T5 (12) | Guardian's Call | 1 |  | Learn Guardian's Call: cover an ally (or yourself) so they take 30% less damage for 8 seconds. |
 | T6 (15) | Steadfast Guardian | 2 | Guardian's Call (max) | Guardian's Call blocks a further 10% of the damage and lasts 2 s longer. *At 2/2:* Guardian's Call blocks a further 20% of the damage and lasts 4 s longer. |
 | T6 (15) | Wall of Steel | 2 | Anchored Bulwark (max) | Bulwark's cooldown is 4 s shorter and Shield Wall blocks a further 5%. *At 2/2:* Bulwark's cooldown is 8 s shorter and Shield Wall blocks a further 10%. |
-| T7 (18) | Second Wind | 3 |  | Below 35% health you regenerate 1% of your maximum health every 2 seconds. *At 3/3:* Below 35% health you regenerate 3% of your maximum health every 2 seconds. |
+| T7 (18) | Undying Resolve | 3 |  | Below 35% health you regenerate 1% of your maximum health every 2 seconds. *At 3/3:* Below 35% health you regenerate 3% of your maximum health every 2 seconds. |
 | Capstone (21) | Fortress Protocol | 1 |  | Learn Fortress Protocol: you take 80% less damage for 6 seconds and every enemy within 12 m turns on you. |
 
 ### Starblade -- Melee DPS
@@ -62,7 +62,7 @@ Stance: **Iron Stance** -- Your Vanguard stance, on from your first point in the
 *The mobile blade: dash in, stack bleeds, crit hard, finish the wounded.*
 
 18 nodes, 42 ranks. Baseline: **Blade Rush** (the first point in the tree).
-Stance: **Edge Stance** -- Your Starblade stance, on from your first point in the tree: all-out aggression -- you deal 3% more damage, but your guard is down and you take 30% more.
+Stance: **Edge Stance** -- Your Starblade stance, on from your first point in the tree: all-out aggression -- you deal 3% more damage, but your guard is down and you take 40% more.
 
 **Abilities**
 
@@ -136,7 +136,7 @@ Stance: **Edge Stance** -- Your Starblade stance, on from your first point in th
 | T5 (12) | Focused Fire | 2 |  | Your abilities cost -5% Focus. *At 2/2:* Your abilities cost -10% Focus. |
 | T6 (15) | Sniper's Patience | 3 | Killing Precision (max) | Rail Shot and Killshot aim 0.1 s faster. *At 3/3:* Rail Shot and Killshot aim 0.4 s faster. |
 | T6 (15) | Explosive Payload | 2 | Shrapnel (max) | Frag Grenade's cooldown is 1.5 s shorter and Hotshot's 1 s. *At 2/2:* Frag Grenade's cooldown is 3 s shorter and Hotshot's 2 s. |
-| T7 (18) | Overwatch | 3 | Piercing Mastery (max) | All your damage is 2% higher. *At 3/3:* All your damage is 6% higher. |
+| T7 (18) | Kill Zone | 3 | Piercing Mastery (max) | All your damage is 2% higher. *At 3/3:* All your damage is 6% higher. |
 | Capstone (21) | Perfect Shot | 1 |  | Learn Perfect Shot: a certain critical hit that pierces the line and marks everything it hits three times. |
 
 ### Suppressor -- Control DPS
@@ -149,10 +149,10 @@ Stance: **Edge Stance** -- Your Starblade stance, on from your first point in th
 
 | Ability | How | Cost | Cooldown | Cast | What it does |
 |---|---|---|---|---|---|
-| Cryo Round | baseline (1st point) | 20 Focus | 10 s | instant | A cryogenic round: damage and a heavy slow. |
+| Cryo Round | baseline (1st point) | 20 Focus | 10 s | instant | A cryogenic round that bites deeper than Rimeshot: damage and a 55% slow for 5 seconds. |
 | Web Mine | trainer, level 12, 150 cr | 20 Focus | 15 s | instant | Throw a mine at your target's feet: when it springs, everything within 4 m is rooted, then slowed. |
 | EMP Burst | trainer, level 16, 300 cr | 30 Focus | 30 s | instant | An electromagnetic pulse at your target: interrupts and briefly disables everything within 6 m. |
-| Flash Freeze | trainer, level 20, 500 cr | 25 Focus | 30 s | instant | Freeze your target solid: it can't move or attack. |
+| Flash Freeze | trainer, level 20, 500 cr | 25 Focus | 30 s | instant | Freeze your target solid for 1.5 seconds -- longer than a Flashbang's stun -- so it can't move or attack. |
 | Absolute Zero | talent | 40 Focus | 90 s | instant | Drop the area round your target to absolute zero: everything within 8 m freezes solid and takes half again as much damage from you while frozen. |
 
 **Tree**
@@ -190,7 +190,7 @@ Stance: **Edge Stance** -- Your Starblade stance, on from your first point in th
 
 | Ability | How | Cost | Cooldown | Cast | What it does |
 |---|---|---|---|---|---|
-| Mending Pulse | baseline (1st point) | 25 Energy | 20 s | instant | Wrap an ally (or yourself) in a nanofield that absorbs damage. |
+| Mending Pulse | baseline (1st point) | 25 Energy | 20 s | instant | Wrap an ally (or yourself) in a mending nanofield: it heals them at once and absorbs damage, more than a Nanite Ward. |
 | Suture | trainer, level 12, 150 cr | 12 Energy | 3 s | 1.2 s | Fast field sutures: a quick, cheap heal. |
 | Lifebloom | trainer, level 16, 300 cr | 25 Energy | 8 s | instant | Seed a slow, steady regeneration in an ally: it heals every 2 seconds for 12 seconds. |
 | Triage Protocol | trainer, level 20, 500 cr | 40 Energy | 45 s | instant | An emergency full-body infusion: a huge, instant heal. |

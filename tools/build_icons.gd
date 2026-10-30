@@ -40,6 +40,46 @@ const ICONS := {
 	"Pulse": ["damage", "burst", "abilities"],
 	"Regen Field": ["heal", "field", "abilities"],
 	"Adrenal Boost": ["utility", "bolt", "abilities"],
+	# the general kit, levels 2-36 (data/classes.json abilities)
+	"Battle Cry": ["damage_amber", "battle_cry", "abilities"],
+	"Breach Charge": ["damage_amber", "charge", "abilities"],
+	"Lacerate": ["damage", "claws", "abilities"],
+	"Hobble": ["control", "hobble", "abilities"],
+	"Disrupt": ["control", "disrupt", "abilities"],
+	"Second Wind": ["heal", "second_wind", "abilities"],
+	"Intimidating Roar": ["control", "roar", "abilities"],
+	"Counterstrike": ["damage", "counter", "abilities"],
+	"Grit": ["utility", "grit", "abilities"],
+	"Cleave": ["damage", "cleave", "abilities"],
+	"Rally": ["heal", "rally", "abilities"],
+	"Berserk Protocol": ["damage_amber", "broken_chain", "abilities"],
+	"Hurl": ["damage", "hurl", "abilities"],
+	"Toxin Dart": ["damage", "toxin_dart", "abilities"],
+	"Nanite Ward": ["utility", "hex_ward", "abilities"],
+	"Neural Boost": ["utility", "neural_up", "abilities"],
+	"Mask Signature": ["utility", "mask", "abilities"],
+	"Neural Jolt": ["control", "jolt", "abilities"],
+	"Purge": ["heal", "purge", "abilities"],
+	"Sedate": ["control", "sleep", "abilities"],
+	"Synapse Spike": ["damage", "spike", "abilities"],
+	"Resuscitate": ["heal", "ecg_heart", "abilities"],
+	"Nanite Swarm": ["damage", "swarm", "abilities"],
+	"Synthesize Rations": ["utility", "ration", "abilities"],
+	"Emergency Protocol": ["utility", "alarm", "abilities"],
+	"Mass Mend": ["heal", "multi_cross", "abilities"],
+	"Overflow": ["utility", "overflow", "abilities"],
+	"Combat Knife": ["damage", "knife", "abilities"],
+	"Mark Target": ["damage_amber", "paint_mark", "abilities"],
+	"Tactical Uplink": ["damage_amber", "antenna", "abilities"],
+	"Disruptor Round": ["control", "disruptor", "abilities"],
+	"Sidewinder": ["utility", "back_arrow", "abilities"],
+	"Flashbang": ["control", "flashbang", "abilities"],
+	"Scatter Shot": ["control", "scatter", "abilities"],
+	"Camo Field": ["utility", "eye_slash", "abilities"],
+	"Snare Trap": ["control", "bear_trap", "abilities"],
+	"Volley": ["damage_amber", "volley", "abilities"],
+	"Adrenal Stim": ["damage_amber", "syringe", "abilities"],
+	"Overwatch": ["damage_amber", "watchtower", "abilities"],
 	# spec routes: baselines, trainer and talent abilities (data/classes.json spec_abilities)
 	"Mending Pulse": ["spec", "shield_plus", "abilities"],
 	"Suture": ["spec", "suture", "abilities"],
@@ -100,6 +140,8 @@ const ICONS := {
 	"Frozen": ["control", "snowflake", "status"],
 	"Shield": ["utility", "shield", "status"],
 	"Burning": ["damage_amber", "flame", "status"],
+	"Poisoned": ["damage", "venom_drop", "status"],
+	"Asleep": ["control", "sleep", "status"],
 	# micro-menu and bags
 	"Character": ["ui", "person", "ui"],
 	"Spellbook": ["ui", "book", "ui"],
@@ -544,6 +586,183 @@ static func _symbol(id: String) -> Array:
 		"egg":
 			return [["poly", _pts([0.5, 0.14, 0.62, 0.2, 0.71, 0.34, 0.75, 0.52, 0.72, 0.7, 0.62, 0.82, 0.5, 0.86, 0.38, 0.82, 0.28, 0.7, 0.25, 0.52, 0.29, 0.34, 0.38, 0.2])],
 				["-poly", _pts([0.3, 0.5, 0.38, 0.44, 0.46, 0.52, 0.54, 0.44, 0.62, 0.52, 0.7, 0.44, 0.72, 0.5, 0.62, 0.58, 0.54, 0.5, 0.46, 0.58, 0.38, 0.5, 0.3, 0.56])]]
+		# ---- the general kit (levels 2-36)
+		"battle_cry":
+			var o: Array = _person(Vector2(0.36, 0.56), 0.6)
+			for k in 3:
+				o.append(["arc", 0.46, 0.38, 0.16 + 0.1 * k, 0.026, -60.0, 20.0])
+			return o
+		"charge":
+			return [["poly", _pts([0.38, 0.3, 0.66, 0.3, 0.66, 0.18, 0.9, 0.5, 0.66, 0.82, 0.66, 0.7, 0.38, 0.7])],
+				["seg", 0.08, 0.36, 0.28, 0.36, 0.03], ["seg", 0.04, 0.5, 0.3, 0.5, 0.03], ["seg", 0.08, 0.64, 0.28, 0.64, 0.03]]
+		"claws":
+			var o: Array = []
+			for k in 3:
+				var x := 0.28 + 0.17 * k
+				o.append(["poly", _pts([x, 0.16, x + 0.07, 0.18, x + 0.02, 0.84, x - 0.04, 0.82])])
+			o.append(["circle", 0.36, 0.9, 0.035])
+			o.append(["circle", 0.6, 0.92, 0.03])
+			return o
+		"hobble":
+			return [["poly", _pts([0.4, 0.1, 0.56, 0.1, 0.56, 0.58, 0.62, 0.64, 0.82, 0.68, 0.86, 0.84, 0.36, 0.84, 0.36, 0.6])],
+				["-seg", 0.12, 0.62, 0.9, 0.28, 0.04], ["seg", 0.12, 0.62, 0.9, 0.28, 0.018],
+				["ring", 0.28, 0.42, 0.06, 0.02], ["ring", 0.18, 0.5, 0.06, 0.02]]
+		"disrupt":
+			return [["arc", 0.5, 0.5, 0.3, 0.05, 30.0, 150.0], ["arc", 0.5, 0.5, 0.3, 0.05, 210.0, 330.0],
+				["seg", 0.32, 0.32, 0.68, 0.68, 0.045], ["seg", 0.68, 0.32, 0.32, 0.68, 0.045]]
+		"second_wind":
+			return [["circle", 0.39, 0.46, 0.14], ["circle", 0.61, 0.46, 0.14], ["poly", _pts([0.26, 0.5, 0.74, 0.5, 0.5, 0.82])],
+				["arc", 0.5, 0.5, 0.4, 0.028, 200.0, 300.0], ["poly", _xf(_pts([0.0, -0.07, 0.11, 0.0, 0.0, 0.07]), 30.0, Vector2.ZERO, 1.0, Vector2(0.72, 0.16))]]
+		"roar":
+			var o: Array = [["poly", _pts([0.22, 0.3, 0.6, 0.38, 0.6, 0.62, 0.22, 0.7, 0.34, 0.5])], ["-poly", _pts([0.3, 0.38, 0.52, 0.44, 0.52, 0.56, 0.3, 0.62, 0.38, 0.5])]]
+			for k in 3:
+				o.append(["arc", 0.56, 0.5, 0.14 + 0.1 * k, 0.026, -45.0, 45.0])
+			return o
+		"counter":
+			return [["arc", 0.5, 0.5, 0.28, 0.045, 200.0, 340.0], ["poly", _pts([0.76, 0.34, 0.86, 0.56, 0.64, 0.5])],
+				["arc", 0.5, 0.5, 0.28, 0.045, 20.0, 160.0], ["poly", _pts([0.24, 0.66, 0.14, 0.44, 0.36, 0.5])], ["circle", 0.5, 0.5, 0.07]]
+		"grit":
+			return [["box", 0.5, 0.52, 0.34, 0.2, 0.1], ["-box", 0.5, 0.52, 0.28, 0.14, 0.07],
+				["poly", _pts([0.24, 0.5, 0.33, 0.42, 0.42, 0.56, 0.5, 0.42, 0.58, 0.56, 0.67, 0.42, 0.76, 0.5, 0.76, 0.56, 0.67, 0.48, 0.58, 0.62, 0.5, 0.48, 0.42, 0.62, 0.33, 0.48, 0.24, 0.56])],
+				["seg", 0.3, 0.2, 0.42, 0.28, 0.03], ["seg", 0.7, 0.2, 0.58, 0.28, 0.03]]
+		"cleave":
+			return [["poly", _pts([0.1, 0.62, 0.2, 0.4, 0.36, 0.26, 0.5, 0.22, 0.64, 0.26, 0.8, 0.4, 0.9, 0.62, 0.76, 0.48, 0.62, 0.4, 0.5, 0.38, 0.38, 0.4, 0.24, 0.48])],
+				["seg", 0.5, 0.36, 0.5, 0.9, 0.035], ["poly", _pts([0.5, 0.3, 0.72, 0.36, 0.7, 0.56, 0.5, 0.5])]]
+		"rally":
+			var o: Array = _person(Vector2(0.5, 0.6), 0.5)
+			o.append_array(_person(Vector2(0.24, 0.66), 0.38))
+			o.append_array(_person(Vector2(0.76, 0.66), 0.38))
+			o.append(["poly", _pts([0.5, 0.06, 0.62, 0.2, 0.38, 0.2])])
+			return o
+		"broken_chain":
+			return [["ring", 0.3, 0.62, 0.13, 0.04], ["ring", 0.7, 0.38, 0.13, 0.04], ["-box", 0.42, 0.56, 0.05, 0.05], ["-box", 0.58, 0.44, 0.05, 0.05]] \
+				+ _star_lines(C, 0.06, 0.16, 4, 0.025, PI / 4.0)
+		"hurl":
+			return [["poly", _pts([0.56, 0.24, 0.76, 0.2, 0.86, 0.38, 0.8, 0.58, 0.6, 0.6, 0.5, 0.42])],
+				["seg", 0.12, 0.6, 0.42, 0.48, 0.028], ["seg", 0.16, 0.76, 0.46, 0.6, 0.028], ["seg", 0.3, 0.86, 0.54, 0.7, 0.028]]
+		"toxin_dart":
+			return [["poly", _bullet(Vector2(0.44, 0.56), -40.0, 0.62, 0.12)], ["seg", 0.18, 0.86, 0.3, 0.72, 0.03],
+				["poly", _pts([0.74, 0.12, 0.8, 0.24, 0.84, 0.32, 0.8, 0.4, 0.74, 0.42, 0.68, 0.4, 0.64, 0.32, 0.68, 0.24])]]
+		"hex_ward":
+			var hex := PackedVector2Array()
+			for i in 6:
+				hex.append(C + Vector2(cos(TAU * i / 6.0 + PI / 6.0), sin(TAU * i / 6.0 + PI / 6.0)) * 0.38)
+			var o: Array = [["poly", hex], ["-poly", _xf(hex, 0.0, C, 0.82)]]
+			for i in 6:
+				var a := TAU * i / 6.0
+				o.append(["circle", 0.5 + cos(a) * 0.17, 0.5 + sin(a) * 0.17, 0.045])
+			o.append(["circle", 0.5, 0.5, 0.05])
+			return o
+		"neural_up":
+			return [["circle", 0.4, 0.52, 0.17], ["circle", 0.6, 0.52, 0.17], ["-seg", 0.5, 0.36, 0.5, 0.7, 0.015],
+				["-arc", 0.4, 0.52, 0.08, 0.012, 180.0, 360.0], ["-arc", 0.6, 0.52, 0.08, 0.012, 0.0, 180.0],
+				["poly", _pts([0.5, 0.06, 0.62, 0.22, 0.38, 0.22])]]
+		"mask":
+			return [["poly", _pts([0.12, 0.4, 0.3, 0.32, 0.5, 0.38, 0.7, 0.32, 0.88, 0.4, 0.82, 0.62, 0.62, 0.68, 0.5, 0.58, 0.38, 0.68, 0.18, 0.62])],
+				["-poly", _pts([0.24, 0.46, 0.32, 0.42, 0.42, 0.46, 0.38, 0.54, 0.28, 0.54])], ["-poly", _pts([0.76, 0.46, 0.68, 0.42, 0.58, 0.46, 0.62, 0.54, 0.72, 0.54])]]
+		"jolt":
+			return [["circle", 0.42, 0.42, 0.2], ["poly", _pts([0.3, 0.56, 0.54, 0.56, 0.5, 0.86, 0.34, 0.86])], ["-circle", 0.42, 0.42, 0.12],
+				["poly", _bolt(Vector2(0.72, 0.36), 0.5)]]
+		"purge":
+			return [["poly", _pts([0.38, 0.14, 0.62, 0.14, 0.62, 0.22, 0.58, 0.22, 0.58, 0.44, 0.76, 0.8, 0.24, 0.8, 0.42, 0.44, 0.42, 0.22, 0.38, 0.22])],
+				["-poly", _pts([0.47, 0.26, 0.53, 0.26, 0.53, 0.46, 0.66, 0.72, 0.34, 0.72, 0.47, 0.46])],
+				["box", 0.5, 0.6, 0.1, 0.03], ["box", 0.5, 0.6, 0.03, 0.1]]
+		"sleep":
+			return [["circle", 0.42, 0.56, 0.26], ["-circle", 0.54, 0.46, 0.22],
+				["seg", 0.62, 0.14, 0.76, 0.14, 0.022], ["seg", 0.76, 0.14, 0.62, 0.28, 0.022], ["seg", 0.62, 0.28, 0.76, 0.28, 0.022],
+				["seg", 0.78, 0.34, 0.86, 0.34, 0.016], ["seg", 0.86, 0.34, 0.78, 0.42, 0.016], ["seg", 0.78, 0.42, 0.86, 0.42, 0.016]]
+		"spike":
+			return [["ring", 0.42, 0.58, 0.2, 0.035], ["poly", _xf(_pts([0.5, 0.06, 0.58, 0.5, 0.5, 0.94, 0.42, 0.5]), 40.0)], ["circle", 0.42, 0.58, 0.05]]
+		"ecg_heart":
+			return [["circle", 0.36, 0.4, 0.17], ["circle", 0.64, 0.4, 0.17], ["poly", _pts([0.2, 0.46, 0.8, 0.46, 0.5, 0.86])],
+				["-poly", _pts([0.12, 0.5, 0.34, 0.5, 0.4, 0.36, 0.48, 0.66, 0.56, 0.42, 0.6, 0.5, 0.88, 0.5, 0.88, 0.55, 0.63, 0.55, 0.56, 0.62, 0.48, 0.8, 0.4, 0.5, 0.37, 0.55, 0.12, 0.55])]]
+		"swarm":
+			var o: Array = []
+			for i in 14:
+				var a := TAU * i / 14.0 * 2.3
+				var r := 0.12 + 0.025 * i
+				o.append(["circle", 0.5 + cos(a) * r, 0.5 + sin(a) * r, 0.05 - 0.0018 * i])
+			return o
+		"ration":
+			return [["box", 0.5, 0.54, 0.32, 0.22, 0.04], ["-box", 0.5, 0.54, 0.26, 0.16, 0.02], ["box", 0.36, 0.54, 0.03, 0.22], ["box", 0.64, 0.54, 0.03, 0.22],
+				["box", 0.5, 0.54, 0.32, 0.03], ["poly", _pts([0.3, 0.32, 0.4, 0.2, 0.6, 0.2, 0.7, 0.32])]]
+		"alarm":
+			var oct := PackedVector2Array()
+			for i in 8:
+				oct.append(C + Vector2(cos(TAU * i / 8.0 + PI / 8.0), sin(TAU * i / 8.0 + PI / 8.0)) * 0.38)
+			return [["poly", oct], ["-poly", _xf(oct, 0.0, C, 0.8)], ["box", 0.5, 0.42, 0.045, 0.16, 0.02], ["circle", 0.5, 0.7, 0.05]]
+		"multi_cross":
+			return [["box", 0.5, 0.36, 0.16, 0.055, 0.02], ["box", 0.5, 0.36, 0.055, 0.16, 0.02],
+				["box", 0.26, 0.66, 0.13, 0.045, 0.02], ["box", 0.26, 0.66, 0.045, 0.13, 0.02],
+				["box", 0.74, 0.66, 0.13, 0.045, 0.02], ["box", 0.74, 0.66, 0.045, 0.13, 0.02]]
+		"overflow":
+			return [["poly", _pts([0.22, 0.4, 0.78, 0.4, 0.7, 0.86, 0.3, 0.86])], ["-poly", _pts([0.28, 0.46, 0.72, 0.46, 0.65, 0.8, 0.35, 0.8])],
+				["arc", 0.38, 0.4, 0.08, 0.03, 180.0, 360.0], ["arc", 0.54, 0.4, 0.08, 0.03, 180.0, 360.0], ["arc", 0.7, 0.4, 0.08, 0.03, 180.0, 300.0],
+				["poly", _pts([0.5, 0.06, 0.6, 0.2, 0.4, 0.2])], ["box", 0.5, 0.63, 0.15, 0.1]]
+		"knife":
+			return [["poly", _xf(_pts([0.5, 0.06, 0.58, 0.16, 0.6, 0.56, 0.44, 0.56, 0.44, 0.2]), 35.0)],
+				["seg", 0.3, 0.66, 0.54, 0.82, 0.03], ["seg", 0.28, 0.82, 0.38, 0.92, 0.05]]
+		"paint_mark":
+			return [["poly", _pts([0.5, 0.1, 0.9, 0.5, 0.5, 0.9, 0.1, 0.5])], ["-poly", _pts([0.5, 0.2, 0.8, 0.5, 0.5, 0.8, 0.2, 0.5])],
+				["circle", 0.5, 0.5, 0.11], ["-circle", 0.5, 0.5, 0.05]]
+		"antenna":
+			var o: Array = [["seg", 0.5, 0.44, 0.5, 0.9, 0.035], ["seg", 0.34, 0.9, 0.66, 0.9, 0.03], ["circle", 0.5, 0.4, 0.07]]
+			for k in 2:
+				o.append(["arc", 0.5, 0.4, 0.17 + 0.12 * k, 0.03, 220.0, 320.0])
+			return o
+		"disruptor":
+			return [["poly", _bullet(Vector2(0.38, 0.5), 0.0, 0.5, 0.22)],
+				["poly", _pts([0.66, 0.28, 0.8, 0.42, 0.7, 0.48, 0.86, 0.66, 0.68, 0.54, 0.76, 0.48])]]
+		"back_arrow":
+			return [["arc", 0.56, 0.52, 0.26, 0.05, 160.0, 360.0], ["poly", _pts([0.16, 0.42, 0.42, 0.42, 0.29, 0.66])],
+				["seg", 0.62, 0.84, 0.86, 0.84, 0.025], ["seg", 0.58, 0.9, 0.78, 0.9, 0.02]]
+		"flashbang":
+			var star := PackedVector2Array()
+			for i in 16:
+				var r := 0.42 if i % 2 == 0 else 0.22
+				var a := -PI / 2.0 + TAU * i / 16.0
+				star.append(C + Vector2(cos(a), sin(a)) * r)
+			return [["poly", star], ["-circle", 0.5, 0.5, 0.17], ["circle", 0.5, 0.5, 0.11]]
+		"scatter":
+			var o: Array = [["poly", _pts([0.12, 0.44, 0.3, 0.44, 0.3, 0.56, 0.12, 0.56])]]
+			for i in 7:
+				var a := deg_to_rad(-30.0 + 10.0 * i)
+				var r := 0.42 + 0.06 * (i % 2)
+				o.append(["circle", 0.3 + cos(a) * r, 0.5 + sin(a) * r, 0.045])
+			o.append(["seg", 0.34, 0.5, 0.56, 0.38, 0.016])
+			o.append(["seg", 0.34, 0.5, 0.56, 0.62, 0.016])
+			return o
+		"eye_slash":
+			return [["poly", _pts([0.12, 0.5, 0.3, 0.34, 0.5, 0.28, 0.7, 0.34, 0.88, 0.5, 0.7, 0.66, 0.5, 0.72, 0.3, 0.66])],
+				["-poly", _pts([0.2, 0.5, 0.34, 0.39, 0.5, 0.35, 0.66, 0.39, 0.8, 0.5, 0.66, 0.61, 0.5, 0.65, 0.34, 0.61])],
+				["circle", 0.5, 0.5, 0.1], ["seg", 0.18, 0.84, 0.82, 0.16, 0.035]]
+		"bear_trap":
+			var o: Array = [["arc", 0.5, 0.62, 0.3, 0.04, 180.0, 360.0], ["box", 0.5, 0.66, 0.36, 0.035, 0.01], ["circle", 0.5, 0.66, 0.06]]
+			for i in 5:
+				var x := 0.28 + 0.11 * i
+				o.append(["poly", _pts([x - 0.035, 0.6, x + 0.035, 0.6, x, 0.46])])
+			o.append(["seg", 0.5, 0.72, 0.5, 0.9, 0.025])
+			return o
+		"volley":
+			var o: Array = []
+			for i in 3:
+				var c := Vector2(0.3 + 0.2 * i, 0.36 + 0.14 * (i % 2))
+				o.append(["poly", _bullet(c, 55.0, 0.24, 0.1)])
+				o.append(["seg", c.x - 0.2, c.y - 0.28, c.x - 0.1, c.y - 0.14, 0.014])
+			o.append(["box", 0.5, 0.86, 0.38, 0.025])
+			o.append(["arc", 0.5, 0.86, 0.16, 0.02, 200.0, 340.0])
+			return o
+		"syringe":
+			return [["poly", _xf(_pts([0.4, 0.3, 0.6, 0.3, 0.6, 0.72, 0.4, 0.72]), 45.0)], ["-poly", _xf(_pts([0.45, 0.42, 0.55, 0.42, 0.55, 0.66, 0.45, 0.66]), 45.0)],
+				["seg", 0.64, 0.36, 0.84, 0.16, 0.018], ["seg", 0.28, 0.58, 0.42, 0.72, 0.03], ["seg", 0.3, 0.7, 0.18, 0.82, 0.04]]
+		"watchtower":
+			var o: Array = [["ring", 0.5, 0.42, 0.24, 0.03], ["circle", 0.5, 0.42, 0.05]]
+			o.append_array(_star_lines(Vector2(0.5, 0.42), 0.16, 0.32, 4, 0.025, 0.0))
+			o.append(["poly", _pts([0.1, 0.9, 0.3, 0.72, 0.42, 0.8, 0.58, 0.66, 0.9, 0.9])])
+			return o
+		"venom_drop":
+			return [["poly", _pts([0.5, 0.12, 0.64, 0.36, 0.72, 0.54, 0.68, 0.7, 0.58, 0.8, 0.5, 0.82, 0.42, 0.8, 0.32, 0.7, 0.28, 0.54, 0.36, 0.36])],
+				["-circle", 0.44, 0.56, 0.05], ["-circle", 0.56, 0.56, 0.05], ["-box", 0.5, 0.7, 0.07, 0.015]]
 		# ---- spec abilities (talent port)
 		"shield_wall":
 			var o: Array = []

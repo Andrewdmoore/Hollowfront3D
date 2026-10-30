@@ -87,6 +87,15 @@ static func trainer_class(npc_id: String) -> String:
 	return ""
 
 
+## The trainer NPC (roster id) of a class ("" if none): the trainer of its spec trees.
+static func trainer_for_class(class_id: String) -> String:
+	for spec: String in trees_for(class_id):
+		var t := String(tree(spec).get("trainer", ""))
+		if t != "":
+			return t
+	return ""
+
+
 func _init(cls := "") -> void:
 	class_id = cls
 

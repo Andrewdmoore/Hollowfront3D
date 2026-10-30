@@ -4,7 +4,8 @@ extends SceneTree
 ## its trainer abilities)
 ## verify_balance's fights (the game's own AbilitySystem, EnemyDrone AI and damage, seeded) for every spec at LEVEL:
 ## the class's starter weapon, LEVEL - 9 talent points spent in the spec as a player chasing its capstone would
-## (Talents: deepest node open, ability nodes first) and the spec's trainer abilities, against level-LEVEL Sentry Drones.
+## (Talents: deepest node open, ability nodes first), the spec's trainer abilities and the class kit trained up to LEVEL
+## (every rank), against level-LEVEL Sentry Drones.
 ## A bot per spec plays its rotation (SPECS: its single-target abilities, a healer's HoT) and, in "full" mode, its
 ## cooldowns -- area damage, hard control, defensive cooldowns and heals, as verify_balance counts Shockwave. Targets:
 ##   every spec       verify_balance's Classic-feel fights (SCENARIOS): 1 drone comfortable, 2 drones hurts, 3 drones on
@@ -25,6 +26,8 @@ const SPEED := 4.0
 const LEVEL := 20
 const SPOT := Vector3(38, 0, 0)
 const TIMEOUT := 180.0
+## Fights averaged for the "kills a drone faster" comparison.
+const TTK_FIGHTS := 4
 const COMFORT := 0.5
 ## The sturdiness test: this many drones that can't be killed, for up to SIEGE_TIME game seconds.
 const SIEGE := 5
@@ -104,9 +107,8 @@ func _run() -> void:
 		for sc in (SCENARIOS if report else SCENARIOS.slice(0, 1)):
 			n += 1
 			var r := await _fight(cls, "", sc[2], sc[3], _seed(cls, sc[0]), false, sc[1])
-			if sc[2] == 1 and sc[1] == "sentry_drone":
-				base_ttk[cls] = r.time
 			_line(cls, sc[0], r, true)
+		base_ttk[cls] = await _mean_ttk(cls, "")
 	var only := _arg("--only")
 	for spec in SPECS:
 		if only != "" and not only.split(",").has(spec):
@@ -121,8 +123,8 @@ func _run() -> void:
 			var target: String = TANK_TARGETS.get(sc[0], sc[4]) if spec == "vanguard" else sc[4]
 			_line(spec, sc[0], r, _judge(target, r, res, spec == "vanguard"))
 		if DAMAGE_SPECS.has(spec):
-			var one: Dictionary = res[SCENARIOS[0][0]]
-			_check(one.won and one.time < float(base_ttk[cls]), "%s kills a drone faster than an untalented %s (%.1f s vs %.1f s)" % [spec, cls, one.time, base_ttk[cls]])
+			var ttk := await _mean_ttk(cls, spec)
+			_check(ttk < float(base_ttk[cls]), "%s kills a drone faster than an untalented %s (%.1f s vs %.1f s, the mean of %d fights each)" % [spec, cls, ttk, base_ttk[cls], TTK_FIGHTS])
 		n += 1
 		res["siege"] = await _fight(cls, spec, SIEGE, "full", _seed(spec, "siege"), true)
 		_line(spec, "siege", res.siege, true)
@@ -146,6 +148,16 @@ func _run() -> void:
 	quit()
 
 
+## Time to kill one drone on the rotation, the mean of TTK_FIGHTS seeded fights (one fight's crits and swing timing
+## swing it by a few seconds); a lost fight counts as TIMEOUT.
+func _mean_ttk(cls: String, spec: String) -> float:
+	var total := 0.0
+	for i in TTK_FIGHTS:
+		var r := await _fight(cls, spec, 1, "rotation", _seed(spec if spec != "" else cls, "ttk %d" % i), false, "sentry_drone")
+		total += r.time if r.won else TIMEOUT
+	return total / TTK_FIGHTS
+
+
 ## One fight: `cls` at LEVEL with `spec`'s build ("" = no talents) vs `count` drones. {won, time, hp, taken, killed}
 func _fight(cls: String, spec: String, count: int, mode: String, rng_seed: int, siege := false, type := "sentry_drone") -> Dictionary:
 	seed(rng_seed)
@@ -156,6 +168,7 @@ func _fight(cls: String, spec: String, count: int, mode: String, rng_seed: int, 
 	_ql.reset()
 	_player.set_class(cls)
 	_ql.grant(PlayerStats.xp_for_level(LEVEL), 0)
+	_ql.train_class_kit(cls, LEVEL)               # (the class kit and its ranks up to LEVEL, from the trainer)
 	var t := _ql.talents_for(cls)
 	t.reset()
 	var args := OS.get_cmdline_user_args()

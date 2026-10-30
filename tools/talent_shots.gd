@@ -91,7 +91,8 @@ func _run() -> void:
 	quit()
 
 
-## `cls` at level 40: 22 points in its first tree, 9 in the second, every trainer ability bought.
+## `cls` at level 40: 22 points in its first tree, 9 in the second, every spec trainer ability bought, the class kit
+## trained up to level 30 (the trainer still has its last ranks to sell).
 func _build(cls: String) -> void:
 	_ql.reset()
 	_player.set_class(cls)
@@ -103,6 +104,7 @@ func _build(cls: String) -> void:
 	for a: Ability in _player.stats.spec_abilities():
 		if a.source == "trainer":
 			_ql.trained[cls] = Array(_ql.trained.get(cls, [])) + [a.ability_name]
+	_ql.train_class_kit(cls, 30)
 	_ql.talents_changed.emit()
 	_ql.stats_changed.emit()
 	await _frames(3)

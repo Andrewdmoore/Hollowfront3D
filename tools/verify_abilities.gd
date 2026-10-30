@@ -2,7 +2,8 @@ extends SceneTree
 ## Class / stat / resource / ability check (headless): godot --headless --path . -s res://tools/verify_abilities.gd
 ## Uses its own save file (deleted afterwards). Runs every Operator ability on a test drone and checks:
 ##  - attributes (Might / Reflex / Vitality / Synapse) from class data + level growth + gear, max health, crit, Focus
-##  - level gating (2D unlock levels): locked in the spellbook, can't go on the bar, unlock messages on level-up
+##  - level gating and trainers: locked in the spellbook, can't go on the bar until the level and then until it's
+##    bought from the class trainer; a level-up names what's new at the trainer
 ##  - the spellbook (P): drag-to-bar, bar swap, the layout saved
 ##  - Rail Shot: 1 s cast bar, cost and cooldown only when it lands; interrupts (damage, another key, moving) cost
 ##    nothing; not enough Focus; out of range
@@ -34,6 +35,8 @@ extends SceneTree
 ## its Socket_Muzzle.
 
 const SAVE := "user://test_runs/verify_abilities/save.json"
+## The level the classes are tested at (Holo-Decoy is taught at 14).
+const LEVEL := 14
 const SPEED := 2.0
 const SPOT := Vector3(33.5, 0, 8)
 
@@ -80,14 +83,15 @@ func _run() -> void:
 	var st: PlayerStats = _player.stats
 	_check(st.level == 1 and st.power == 7.0 and st.precision == 15.0 and st.vitality == 8.0 and st.synapse == 4.0,
 		"L1 Operator: Might %d, Reflex %d (14 + 1 from the Scrap Pistol), Vitality %d, Synapse %d" % [st.power, st.precision, st.vitality, st.synapse])
-	_check(_player.max_health == 150.0 and is_equal_approx(_ab.crit_chance(), 0.03), "max health 110 + Vitality x5 = %d, crit Reflex/500 = %.1f%%" % [_player.max_health, _ab.crit_chance() * 100.0])
+	var base_hp := float(st.class_data.base_health)
+	_check(_player.max_health == base_hp + 8.0 * 5.0 and is_equal_approx(_ab.crit_chance(), 0.03), "max health %.0f + Vitality x5 = %d, crit Reflex/500 = %.1f%%" % [base_hp, _player.max_health, _ab.crit_chance() * 100.0])
 	var res: ResourcePool = _player.resource
 	_check(res.display_name == "Focus" and res.maximum == 100.0 and res.current == 100.0 and _hud._p_res_name.text == "FOCUS"
 			and _hud._p_res.value == 100.0, "Focus 100 / 100, shown on the HUD resource bar")
 	var w: Item = _ab.weapon()
 	_check(w != null and w.item_name == "Scrap Pistol" and w.weapon_speed == 2.6 and w.weapon_damage_min == 6.0 and w.weapon_damage_max == 8.0,
 		"starter weapon equipped: %s (catalog Standard-Issue row: 6-8 damage, 2.6 s)" % (w.item_name if w else "none"))
-	_check(_slot_names() == ["Attack", "Rail Shot", "Holo-Decoy", "", "", "", "", "", ""], "default bar: Attack, then the level-1 abilities %s" % [_slot_names()])
+	_check(_slot_names() == ["Attack", "Rail Shot", "", "", "", "", "", "", ""], "default bar: Attack, then the level-1 abilities %s" % [_slot_names()])
 	_check(_ab.known[0].ability_name == "Attack" and _ab.known[0].spec_id == "" and _ab.known[0].type == "auto_attack",
 		"Attack is a General ability, first in the spellbook")
 	var tip_lines := (_ab.known[0].tooltip_lines(st, "Focus") as Array).map(func(l: Array) -> String: return String(l[0]))
@@ -107,7 +111,7 @@ func _run() -> void:
 	var new_save := QuestLog.new()
 	new_save.apply_save_dict({"version": 2, "bar_layouts": {"operator": ["Rail Shot", "Holo-Decoy"]}})
 	_check(old_save.bar_layout_for("operator").slice(0, 3) == ["Attack", "Rail Shot", "Holo-Decoy"] and old_save.bar_layout_for("soldier").slice(0, 3) == ["Attack", "Crush", "Plasma Bash"]
-			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 5,
+			and new_save.bar_layout_for("operator") == ["Rail Shot", "Holo-Decoy"] and _ql.to_save_dict().version == QuestLog.SAVE_VERSION and QuestLog.SAVE_VERSION == 6,
 		"a version-1 save's bars migrate on load (%s); version-2 bars are left as saved" % [old_save.bar_layout_for("operator").slice(0, 4)])
 	old_save.free()
 	new_save.free()
@@ -118,26 +122,30 @@ func _run() -> void:
 	var book = _scene.get_node("Spellbook")
 	var hot_entry = book.entry("Hotshot")
 	_check(book.is_open() and hot_entry != null and hot_entry.locked and hot_entry._get_drag_data(Vector2.ZERO) == null
-			and not book.entry("Rail Shot").locked, "P opens the spellbook: Hotshot locked until level 3 (can't be dragged), Rail Shot ready")
-	var hotshot := _ab.find_ability("Hotshot")
-	_check(not _ab.set_slot(3, hotshot) and _ab.slots[3] == null and _warnings.back() == "Requires level 3", "a level-3 ability can't go on the bar at level 1")
+			and not book.entry("Rail Shot").locked, "P opens the spellbook: Hotshot locked (from Cyrus at level 4: can't be dragged), Rail Shot ready")
+	var hotshot: Ability = hot_entry.ability
+	_check(not _ab.set_slot(3, hotshot) and _ab.slots[3] == null and _warnings.back() == "Requires level 4", "a level-4 ability can't go on the bar at level 1")
 	var msgs: Array[String] = []
 	_ql.notify.connect(func(t: String, _k: String) -> void: msgs.append(t))
-	_ql.grant(PlayerStats.xp_for_level(7), 0)
+	_ql.grant(PlayerStats.xp_for_level(LEVEL), 0)
 	await _wait(0.1)
 	st = _player.stats
-	_check(st.level == 7 and st.precision == 14.0 + 2.0 * 6 + 1.0 and _player.max_health == 110.0 + (8.0 + 6.0) * 5.0,
-		"level 7: Reflex %d, max health %d (per-level growth)" % [st.precision, _player.max_health])
-	var unlocks := msgs.filter(func(t: String) -> bool: return t.begins_with("New ability"))
-	_check(unlocks.size() == 3, "unlock messages for Hotshot, Target Acquired, Rimeshot (%d)" % unlocks.size())
-	hot_entry = book.entry("Hotshot")
+	_check(st.level == LEVEL and st.precision == 14.0 + 2.0 * (LEVEL - 1) + 1.0 and _player.max_health == float(st.class_data.base_health) + (8.0 + LEVEL - 1.0) * 5.0,
+		"level %d: Reflex %d, max health %d (per-level growth)" % [LEVEL, st.precision, _player.max_health])
+	var unlocks := msgs.filter(func(t: String) -> bool: return t.begins_with("New at your trainer (Cyrus)"))
+	_check(unlocks.size() == 1 and ["Hotshot", "Target Acquired", "Rimeshot", "Holo-Decoy", "Rail Shot (Rank 2)"].all(func(n: String) -> bool: return unlocks[0].contains(n)),
+		"the level-up names what's new at the trainer: %s" % [unlocks])
+	_check(book.entry("Hotshot").locked and not _ab.set_slot(3, book.entry("Hotshot").ability) and _warnings.back() == "You haven't learned Hotshot",
+		"the level alone isn't enough: Hotshot is still to buy from the trainer ('%s')" % _warnings.back())
+	_ql.train_class_kit("operator", LEVEL)
+	await _wait(0.1)
 	var slots: Array = _hud._slots
-	for pair in [[3, "Hotshot"], [4, "Target Acquired"], [5, "Rimeshot"]]:
+	for pair in [[2, "Holo-Decoy"], [3, "Hotshot"], [4, "Target Acquired"], [5, "Rimeshot"]]:
 		var data := {"source": "spellbook", "ability": book.entry(pair[1]).ability}      # what dragging the entry carries
 		if slots[pair[0]]._can_drop_data(Vector2.ZERO, data):
 			slots[pair[0]]._drop_data(Vector2.ZERO, data)
 	_check(_slot_names().slice(0, 6) == ["Attack", "Rail Shot", "Holo-Decoy", "Hotshot", "Target Acquired", "Rimeshot"]
-			and _ql.bar_layout_for("operator").slice(0, 6) == _slot_names().slice(0, 6), "dragged from the spellbook onto slots 4-6, layout saved %s" % [_ql.bar_layout_for("operator")])
+			and _ql.bar_layout_for("operator").slice(0, 6) == _slot_names().slice(0, 6), "once trained, dragged from the spellbook onto slots 3-6, layout saved %s" % [_ql.bar_layout_for("operator")])
 	slots[7]._drop_data(Vector2.ZERO, {"source": "bar", "index": 3, "ability": _ab.slots[3]})
 	var swapped: bool = _slot_names()[7] == "Hotshot" and _slot_names()[3] == ""
 	slots[3]._drop_data(Vector2.ZERO, {"source": "bar", "index": 7, "ability": _ab.slots[7]})
@@ -367,8 +375,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var rows: PackedStringArray = sheet.stat_rows()
-	_check(_ql.gear.get_item("chestplate") == plate and _player.max_health == hp_before + 30.0 and rows.has("Vitality|20|+6")
-			and rows.has("Might|14|+2") and sheet.gear_slot("chestplate").item == plate,
+	_check(_ql.gear.get_item("chestplate") == plate and _player.max_health == hp_before + 30.0 and rows.has("Vitality|%d|+6" % roundi(_player.stats.vitality))
+			and rows.has("Might|%d|+2" % int(_player.stats.power)) and sheet.gear_slot("chestplate").item == plate,
 		"right-click equips (+6 Vitality, +2 Might): max health %d -> %d, sheet %s" % [hp_before, _player.max_health, Array(rows).slice(0, 4)])
 	sheet.gear_slot("chestplate").pressed.emit(sheet.gear_slot("chestplate"), MOUSE_BUTTON_RIGHT)
 	await process_frame
@@ -380,7 +388,7 @@ func _run() -> void:
 	if wslot._can_drop_data(Vector2.ZERO, data):
 		wslot._drop_data(Vector2.ZERO, data)
 	await process_frame
-	_check(_ab.weapon() == rifle and _ql.bags.count_of("Scrap Pistol") == 1 and _player.stats.precision == 14.0 + 12.0 + 3.0,
+	_check(_ab.weapon() == rifle and _ql.bags.count_of("Scrap Pistol") == 1 and _player.stats.precision == 14.0 + 2.0 * (LEVEL - 1) + 3.0,
 		"dropping a rifle on the weapon slot equips it (pistol back in the bags, Reflex %d); auto-attack uses it" % _player.stats.precision)
 	sheet.toggle()
 	var saved := _ql.to_save_dict()
@@ -424,8 +432,10 @@ func _soldier() -> void:
 		"F9 switches to the Soldier: Rage starts empty, HUD follows")
 	_check(w != null and w.item_name == "Scrap Baton" and _held() == "Held_scrap_baton" and _idle_combat() == "Idle_Sword",
 		"Scrap Baton equipped and held (%s), %s stance" % [_held(), _idle_combat()])
-	_check(st.power == 12.0 + 2.0 * 6 + 1.0 and _player.max_health == float(st.class_data.base_health) + (15.0 + 2.0 * 6) * 5.0
-			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L7 Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [st.power, _player.max_health, _player._speed_factor])
+	_check(st.power == 12.0 + 2.0 * (LEVEL - 1) + 1.0 and _player.max_health == float(st.class_data.base_health) + (15.0 + 2.0 * (LEVEL - 1)) * 5.0
+			and is_equal_approx(_player._speed_factor, 260.0 / 310.0), "L%d Soldier: Might %d, health %d, run speed x%.2f (2D 260 vs 310)" % [LEVEL, st.power, _player.max_health, _player._speed_factor])
+	_ql.train_class_kit("soldier", LEVEL)
+	await _wait(0.1)
 	_check(_slot_names().slice(0, 4) == ["Attack", "Crush", "Plasma Bash", ""], "its own default bar %s" % [_slot_names().slice(0, 4)])
 	_check(w.gear_id == "scrap_baton" and w.weapon_damage_min == 4.0 and w.weapon_damage_max == 6.0 and w.weapon_speed == 2.8 and w.power == 1.0 and w.weapon_type() == "melee",
 		"Scrap Baton from the catalog: 4-6 damage, 2.8 s, +1 Might, melee")
@@ -553,8 +563,8 @@ func _corpsman() -> void:
 	var src_ok := true
 	for n in sources:
 		var cs := String(sources[n]).split("/")
-		src_ok = src_ok and (cs[1] == "cast_hand" if cs[0] == "corpsman" else cs[1] in ["weapon_muzzle", "self"])
-	_check(src_ok, "effect_source: Corpsman spells cast_hand, Operator / Soldier weapon_muzzle or self (%s)" % ", ".join(sources.values()))
+		src_ok = src_ok and (cs[1] == "cast_hand" or (n == "Toxin Dart" and cs[1] == "weapon_muzzle") if cs[0] == "corpsman" else cs[1] in ["weapon_muzzle", "self"])
+	_check(src_ok, "effect_source: Corpsman spells cast_hand (Toxin Dart: a dart from the injector), Operator / Soldier weapon_muzzle or self (%s)" % ", ".join(sources.values()))
 	var bracer := (_player.get_node("Visual/Model") as Node).find_child("CastEmitter", true, false) as BoneAttachment3D
 	var emitter := bracer.find_child("Socket_Emitter", true, false) as Node3D if bracer else null
 	var sk := (_player.get_node("Visual/Model") as Node).get_node("%GeneralSkeleton") as Skeleton3D
@@ -583,6 +593,8 @@ func _corpsman() -> void:
 		rows.append("%s %.0f-%.0f/%.1fs +%.0f syn +%.0f heal" % [Item.RARITY_NAMES[r], inj.weapon_damage_min, inj.weapon_damage_max, inj.weapon_speed, inj.synapse, inj.healing_power])
 	_check(scales, "injector stats scale up by rarity: %s" % "; ".join(rows))
 	_check(_slot_names().slice(0, 4) == ["Attack", "Nano Beam", "Pulse", ""], "its own default bar %s" % [_slot_names().slice(0, 4)])
+	_ql.train_class_kit("corpsman", LEVEL)
+	await _wait(0.1)
 	var book = _scene.get_node("Spellbook")
 	for pair in [[3, "Triage"], [4, "Regen Field"], [5, "Adrenal Boost"]]:
 		_hud._slots[pair[0]]._drop_data(Vector2.ZERO, {"source": "spellbook", "ability": _ab.find_ability(pair[1])})
@@ -796,6 +808,7 @@ func _corpsman() -> void:
 	var mending := Ability.from_dict({"ability_name": "Mending Pulse", "unlock_level": 1, "icon_color": [0.3, 0.75, 1.0],
 		"type": "absorb_shield", "target_type": "ally", "damage_scaling": "synapse", "amount": 60.0, "duration": 8.0,
 		"cast_range": 29.2, "cooldown": 15.0, "cost": 30.0})
+	_ab.known.append(mending)                      # (a stand-in, not one of the Corpsman's own: learned by hand)
 	_ab.set_slot(6, mending)
 	await _wait(1.1)
 	_key(KEY_7)
@@ -1190,9 +1203,9 @@ func _secondary_stats() -> void:
 	_ab.stop_auto_attack()
 	echo.chance = chance
 	_check(is_equal_approx(aegis_hit, 100.0 * (1.0 - red) * 0.9) and is_equal_approx(siphoned, 8.0) and is_equal_approx(bulwark_heal, base[3] * 1.15)
-			and after_cast >= 100.0 - 25.0 + 25.0 * 0.25 - 0.01 and _ab.echo_strikes >= 1,
-		"Relics: Aegis %.0f physical (-10%% more), Siphon heals %.0f of 100 dealt, Bulwark heal %.0f -> %.0f, Overclock refunds a quarter of Rail Shot's 25 Focus (%.1f left), Echo strikes again (%d)" % [
-			aegis_hit, siphoned, base[3], bulwark_heal, after_cast, _ab.echo_strikes])
+			and after_cast >= 100.0 - rail.cost + rail.cost * 0.25 - 0.01 and _ab.echo_strikes >= 1,
+		"Relics: Aegis %.0f physical (-10%% more), Siphon heals %.0f of 100 dealt, Bulwark heal %.0f -> %.0f, Overclock refunds a quarter of Rail Shot's %.0f Focus (%.1f left), Echo strikes again (%d)" % [
+			aegis_hit, siphoned, base[3], bulwark_heal, rail.cost, after_cast, _ab.echo_strikes])
 	var twin := Item.new()
 	twin.slot_type = "implant"
 	twin.rarity = Item.Rarity.RELIC

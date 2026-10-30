@@ -35,6 +35,10 @@ var recovery_rating := 0.0
 var armor := 0.0
 ## Attribute points from talents (stat_<attr> effects), per attribute.
 var talent_bonus: Dictionary = {}
+## Attribute points and max health (fraction) from active buffs (Battle Cry, Neural Boost, Rally: AbilitySystem sets
+## them, then the caster recomputes).
+var buff_bonus: Dictionary = {}
+var buff_health_pct := 0.0
 ## A Talents to use instead of the QuestLog's (the talent window's preview).
 var talent_override: Talents
 ## Equipped Relics' effects: id -> its data/gear_catalog.json relic_effects entry (each counts once).
@@ -146,8 +150,8 @@ func recompute(total_xp: float, gear: Equipment = null) -> bool:
 	for s in STATS:
 		gear_bonus[s] = gear.get_bonus(s) if gear else 0.0
 		talent_bonus[s] = tal.value("stat_" + s) if tal else 0.0
-		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s] + talent_bonus[s])
-	max_health = (float(class_data.get("base_health", 100.0)) + vitality * 5.0) * (1.0 + (tal.value("max_health_pct") if tal else 0.0))
+		set(s, float(base.get(s, 0.0)) + float(growth.get(s, 0.0)) * n + gear_bonus[s] + talent_bonus[s] + float(buff_bonus.get(s, 0.0)))
+	max_health = (float(class_data.get("base_health", 100.0)) + vitality * 5.0) * (1.0 + (tal.value("max_health_pct") if tal else 0.0) + buff_health_pct)
 	healing_power = gear.get_bonus("healing_power") if gear else 0.0
 	potency = gear.get_bonus("potency") if gear else 0.0
 	haste_rating = gear.get_bonus("haste") if gear else 0.0
@@ -233,9 +237,15 @@ func specs() -> Array:
 	return class_data.get("specs", {}).keys()
 
 
-## The class's abilities, built from the data (in data order).
+## The class's abilities, built from the data (in data order), every rank of each (Ability.expand_ranks()).
 func class_abilities() -> Array[Ability]:
 	var out: Array[Ability] = []
 	for d: Dictionary in class_table().get("general_abilities", []) + class_data.get("abilities", []):
-		out.append(Ability.from_dict(d))
+		out.append_array(Ability.expand_ranks(d))
 	return out
+
+
+## The class's avoidance (data/classes.json avoidance: dodge / block chances; a block takes block_reduction off the
+## hit), {} for a class without.
+func avoidance() -> Dictionary:
+	return class_data.get("avoidance", {})

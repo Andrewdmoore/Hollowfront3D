@@ -275,7 +275,7 @@ func _process_cover(delta: float, target: Node3D) -> void:
 	_move_toward(global_position, 0.0)
 	_face(target, delta)
 	_check_reach(delta, true)
-	if _freeze_timer > 0.0 or _swing_cd > 0.0 or not is_facing(target):
+	if _freeze_timer > 0.0 or _sleep_timer > 0.0 or _swing_cd > 0.0 or not is_facing(target):
 		return
 	if not has_line_of_fire(global_position, target):
 		_cover_timer = 0.0           # blocked: find another spot

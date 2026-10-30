@@ -1,8 +1,8 @@
 extends SceneTree
 ## Difficulty check (headless): godot --headless --path . -s res://tools/verify_balance.gd [-- --report]
-## Simulates real fights in the outpost (the game's own AbilitySystem, EnemyDrone AI and damage) for each class at
-## LEVEL with its starter weapon, against same-level Sentry Drones spawned around it, and checks the Classic-feel
-## targets:
+## Simulates real fights in the outpost (the game's own AbilitySystem, EnemyDrone AI and damage) for each class at each
+## of LEVELS with its starter weapon and the class kit trained up to that level (every rank: data/classes.json, from
+## the trainer), against same-level Sentry Drones spawned around it, and checks the Classic-feel targets:
 ##   1 drone   rotation        comfortable: wins with >= COMFORT of its health left
 ##   2 drones  rotation        hurts: wins, but with HURT_LOW..HURT_HIGH left
 ##   3 drones  rotation        dangerous: dies on its basic rotation ...
@@ -10,17 +10,19 @@ extends SceneTree
 ##   5 drones  full            dies even using everything
 ##   1 Heavy Drone (elite)     a tough single fight: wins, but takes at least TOUGH of its max health in damage on
 ##                             the way (healed or not: a healer tops up but still works for it) and lasts >= 2x a drone
-## A bot plays: keeps a target and auto-attack, uses the class's rotation abilities when ready (cast-bar abilities only
-## with nothing in melee, as a player would), and in "full" mode also its cooldowns (when the situation calls for them).
-## Plus 1 / 2 drones at EARLY_LEVEL (the per-level scaling keeps the same feel), and the pacing rules: Classic WoW's XP
+## A bot plays: keeps a target and auto-attack, its party buff and DoTs up, uses the class's rotation abilities when
+## ready (cast-bar abilities only with nothing in melee, as a player would), and in "full" mode also its cooldowns
+## (when the situation calls for them). Abilities its level hasn't reached are skipped.
+## Plus 1 / 2 drones at EARLY_LEVEL (a new character: the per-level scaling keeps the same feel), and the pacing rules: Classic WoW's XP
 ## table, kill XP (45 + 5 x level, level gap, gray = 0, elites x2), quest XP (8-12 same-level kills, more for chain
 ## finales), slow out-of-combat regen with its food hook, the save migration, and camp pulls.
 ## Prints time-to-kill and remaining health for every fight; each fight is seeded, so runs repeat.
 
 const SAVE := "user://test_runs/verify_balance/save.json"
 const SPEED := 4.0
-const LEVEL := 7
-const EARLY_LEVEL := 3
+const LEVELS := [5, 10, 13]
+const LEVEL := 5                     # (the camp-pull check's drones)
+const EARLY_LEVEL := 1
 ## Classic WoW's XP to go from level N to N + 1 (N = 1 .. 59).
 const XP_TABLE := [400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 8800, 10100, 11400, 12900, 14400, 16000, 17700,
 	19400, 21300, 23200, 25200, 27300, 29400, 31700, 34000, 36400, 38900, 41400, 44300, 47400, 50800, 54500, 58600, 62800,
@@ -34,9 +36,12 @@ const HURT_HIGH := 0.55
 const TOUGH := 0.6
 ## Damage the player took this fight (health lost, before any healing).
 var _taken := 0.0
-## Abilities the bot uses, by class: rotation (always) and cooldowns ("full" mode only).
-const ROTATION := {"operator": ["Rimeshot", "Hotshot", "Rail Shot"], "soldier": ["Plasma Bash", "Crush"], "corpsman": ["Pulse"]}
-const COOLDOWNS := {"operator": ["Target Acquired", "Holo-Decoy"], "soldier": ["Shockwave"], "corpsman": ["Triage", "Regen Field", "Nano Beam"]}
+## Abilities the bot uses, by class: rotation (always) and cooldowns ("full" mode only). Nine bar slots: the
+## unlearned ones (above the level) are skipped, so the lists may run long.
+const ROTATION := {"operator": ["Tactical Uplink", "Mark Target", "Rimeshot", "Hotshot", "Rail Shot", "Combat Knife"],
+	"soldier": ["Battle Cry", "Plasma Bash", "Crush", "Lacerate"], "corpsman": ["Neural Boost", "Toxin Dart", "Pulse"]}
+const COOLDOWNS := {"operator": ["Target Acquired", "Sidewinder", "Flashbang", "Holo-Decoy"], "soldier": ["Shockwave", "Second Wind", "Intimidating Roar"],
+	"corpsman": ["Triage", "Regen Field", "Nano Beam", "Nanite Ward", "Neural Jolt"]}
 ## [label, enemy type, count, mode, target]
 const SCENARIOS := [
 	["1 drone", "sentry_drone", 1, "rotation", "comfortable"],
@@ -88,16 +93,26 @@ func _run() -> void:
 	await _regen_and_camps()
 	Engine.time_scale = SPEED
 	var n := 0
+	var only: String = ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
+	for lvl: int in LEVELS:
+		for cls in ["operator", "soldier", "corpsman"]:
+			print("[balance] ---- %s, level %d (starter weapon, kit trained), vs level-%d enemies" % [cls.capitalize(), lvl, lvl])
+			_single_ttk.erase(cls)
+			for sc in SCENARIOS:
+				n += 1
+				if only != "" and not only.split(",").has(cls):
+					continue
+				var r := await _fight(cls, sc[1], sc[2], sc[3], 7000 + n, lvl)
+				_judge(cls, sc, r)
 	for cls in ["operator", "soldier", "corpsman"]:
-		print("[balance] ---- %s, level %d (starter weapon), vs level-%d enemies" % [cls.capitalize(), LEVEL, LEVEL])
-		for sc in SCENARIOS:
-			n += 1
-			var r := await _fight(cls, sc[1], sc[2], sc[3], 7000 + n, LEVEL)
-			_judge(cls, sc, r)
-	for cls in ["operator", "soldier", "corpsman"]:
-		print("[balance] ---- %s at level %d (early levels keep the feel)" % [cls.capitalize(), EARLY_LEVEL])
+		print("[balance] ---- %s at level %d (a new character keeps the feel)" % [cls.capitalize(), EARLY_LEVEL])
 		for sc in SCENARIOS.slice(0, 2):
 			n += 1
+			if only != "" and not only.split(",").has(cls):
+				continue
 			_judge(cls, sc, await _fight(cls, sc[1], sc[2], sc[3], 7000 + n, EARLY_LEVEL))
 	Engine.time_scale = 1.0
 	_ql.reset()
@@ -121,12 +136,20 @@ func _fight(cls: String, type: String, count: int, mode: String, rng_seed: int, 
 	_player.set_class(cls)
 	_ql.grant(PlayerStats.xp_for_level(level), 0)
 	await physics_frame
+	_ql.train_class_kit(cls, level)
+	await physics_frame
 	_ab.load_class(_player.stats)
 	var names: Array = ROTATION[cls] + (COOLDOWNS[cls] if mode == "full" else [])
 	for i in AbilitySystem.SLOT_COUNT:
 		_ab.slots[i] = null
-	for i in names.size():
-		_ab.slots[i] = _ab.find_ability(names[i])
+	var placed := 0
+	var cds := 0
+	for nm: String in names:
+		var a := _ab.find_ability(nm)
+		if a and a.is_unlocked(level) and placed < AbilitySystem.SLOT_COUNT:
+			_ab.slots[placed] = a
+			placed += 1
+			cds += int(COOLDOWNS[cls].has(nm))
 	_teleport(SPOT)
 	_player.health = _player.max_health
 	_player.resource.set_current(0.0 if _player.resource.refill_type() == "build" else _player.resource.maximum)
@@ -166,7 +189,7 @@ func _fight(cls: String, type: String, count: int, mode: String, rng_seed: int, 
 		if c is LootCorpse:
 			c.queue_free()
 	await physics_frame
-	return {"won": won, "time": t, "hp": hp, "killed": killed, "taken": _taken / _player.max_health}
+	return {"won": won, "time": t, "hp": hp, "killed": killed, "taken": _taken / _player.max_health, "cooldowns": cds}
 
 
 ## The bot's decisions for one frame.
@@ -185,19 +208,50 @@ func _bot(cls: String, mode: String, alive: Array) -> void:
 	var hp: float = _player.health / _player.max_health
 	var in_melee := alive.any(func(d: EnemyDrone) -> bool: return _player.global_position.distance_to(d.global_position) < 5.0)
 	var attackers := alive.filter(func(d: EnemyDrone) -> bool: return d.state == EnemyDrone.State.AGGRO).size()
+	# a cast bar under melee blows usually gets interrupted: only tried when the bar has no instant attack at all (a
+	# level-1 Operator with nothing but Rail Shot tries it anyway)
+	var instant_ready := false
+	for k in AbilitySystem.SLOT_COUNT:
+		var b: Ability = _ab.slots[k]
+		instant_ready = instant_ready or (b != null and b.cast_time <= 0.0 and b.type in ["damage", "damage_over_time", "aoe_damage"])
 	for i in AbilitySystem.SLOT_COUNT:
 		var a: Ability = _ab.slots[i]
 		if a == null or _ab.cooldown_left(a) > 0.0 or (a.cost > 0.0 and not _player.resource.has(a.cost)):
 			continue
-		if a.cast_time > 0.0 and in_melee and a.ability_name != "Nano Beam":
-			continue                              # a cast bar under melee blows only gets interrupted
+		if a.cast_time > 0.0 and in_melee and a.ability_name != "Nano Beam" and instant_ready:
+			continue
+		var cur_t: Node = tgt.current_target
 		match a.ability_name:
 			"Holo-Decoy":
 				if attackers < 3:
 					continue                          # split a big pull: the others wait while you kill one
-			"Shockwave":
+			"Shockwave", "Intimidating Roar":
 				if alive.size() < 2:
 					continue
+			"Battle Cry", "Neural Boost", "Tactical Uplink":
+				if _ab.buffs.any(func(b: Dictionary) -> bool: return b.ability.ability_name == a.ability_name):
+					continue                          # a party buff stays up
+			"Lacerate", "Toxin Dart", "Hotshot":
+				if cur_t and _ab.get_dots_on_target(cur_t).any(func(dd: Dictionary) -> bool: return dd.ability.ability_name == a.ability_name):
+					continue                          # one at a time
+			"Mark Target":
+				if cur_t == null or (cur_t.has_method("debuff_value") and cur_t.debuff_value("vulnerability") > 0.0):
+					continue
+			"Combat Knife":
+				if not in_melee:
+					continue
+			"Second Wind":
+				if hp > 0.5:
+					continue
+			"Nanite Ward":
+				if hp > 0.8 or _player.shield.is_active():
+					continue
+			"Neural Jolt", "Flashbang":
+				if attackers < 2:
+					continue                          # take one out of a pull for a moment
+			"Sidewinder":
+				if attackers < 2 or not in_melee:
+					continue                          # out of the scrum, to shoot
 			"Triage":
 				if hp > 0.7:
 					continue
@@ -273,7 +327,7 @@ func _pacing() -> void:
 	var q60 := QuestLog.new()          # a version-4 character past level 40 (the old cap was 60) lands on 40
 	q60.apply_save_dict({"version": 4, "xp": PlayerStats.xp_for_level(40) + 500000.0})
 	_check(PlayerStats.level_for_xp(migrated) == 7 and is_equal_approx(migrated - PlayerStats.xp_for_level(7), floorf(XP_TABLE[6] * 0.5))
-			and is_equal_approx(q.xp, migrated) and is_equal_approx(q4.xp, 1234.0) and _ql.to_save_dict().version == 5
+			and is_equal_approx(q.xp, migrated) and is_equal_approx(q4.xp, 1234.0) and _ql.to_save_dict().version == QuestLog.SAVE_VERSION
 			and is_equal_approx(q60.xp, PlayerStats.xp_for_level(40)) and PlayerStats.level_for_xp(q60.xp) == 40,
 		"save migration: a level-7 character halfway to 8 (%.0f old XP) stays level 7, halfway: %.0f XP in the new table; a level-40+ save lands on 40; others untouched" % [half7, migrated])
 	q.free()
@@ -333,6 +387,12 @@ func _regen_and_camps() -> void:
 func _judge(cls: String, sc: Array, r: Dictionary) -> void:
 	var target: String = sc[4]
 	var good := false
+	if target == "survives" and int(r.get("cooldowns", 1)) == 0:
+		# no cooldown learned yet (the Soldier's Shockwave and the Operator's Target Acquired come at 6): the fight is the
+		# rotation fight again, which a class should lose -- nothing to check
+		print("[balance]   n/a  %s: %-22s %-11s no cooldowns at this level yet (%s, %.0f%% left)" % [cls, sc[0], target, "WON " if r.won else "DIED", r.hp * 100.0])
+		_results.append([cls, sc[0], r])
+		return
 	match target:
 		"comfortable":
 			good = r.won and r.hp >= COMFORT

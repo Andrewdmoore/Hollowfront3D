@@ -9,7 +9,7 @@ extends SceneTree
 ##             Attack clip never outlasts the swing timer, swings start only facing the target, drones wind up
 ##   ranged    Gun Drones / Gunners / a Spitter hold spots in their band with line of sight, apart from each other;
 ##             shots leave from the muzzle; drones strafe a little
-##   casting   the Torchman's Fire Grenade cast shows over it and in the target frame; an interrupt (Plasma Bash's
+##   casting   the Torchman's Fire Grenade cast shows over it and in the target frame; an interrupt (Disrupt's
 ##             `interrupts`) or a freeze stops it (no grenade), it tries again after the lockout
 ##   aggro     none through a wall (line of sight), the radius scales with the level gap (gray mobs: 30%), social
 ##             aggro pulls idle neighbours that can see it (not through a wall), threat switches at 110% / 130%
@@ -325,14 +325,14 @@ func _casting() -> void:
 	var bash_def: Dictionary = {}
 	var classes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/classes.json"))
 	for a in (classes.get("classes", classes) as Dictionary).soldier.abilities:
-		if a.ability_name == "Plasma Bash":
+		if a.ability_name == "Disrupt":
 			bash_def = a
 	var bash := Ability.from_dict(bash_def)
 	var hp0 := torch.health
 	_player.abilities._use_damage(bash, torch)
 	await process_frame
 	_check(bash.interrupts and not torch.is_casting() and torch.health < hp0 and hud.target_cast_text().ends_with("INTERRUPTED"),
-		"Plasma Bash interrupts it (%.0f damage; frame: '%s')" % [hp0 - torch.health, hud.target_cast_text()])
+		"Disrupt interrupts it (%.0f damage; frame: '%s')" % [hp0 - torch.health, hud.target_cast_text()])
 	for f in 150:
 		await physics_frame
 	_check(get_nodes_in_group(&"enemy_aoe").is_empty() and not torch.is_casting(), "no grenade from the interrupted cast, locked out for %.0f s" % EnemyDrone.INTERRUPT_LOCKOUT)

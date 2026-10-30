@@ -1,26 +1,31 @@
 class_name Ability
 extends Resource
 ## One ability (ported from the 2D ability.gd: the same field names, so 2D ability data drops in). Built from
-## data/classes.json via Ability.from_dict(). Distances are metres (2D pixels / 12). AbilitySystem implements the
-## types: damage, aoe_damage, damage_over_time, heal, heal_over_time, absorb_shield, buff, escape with their slow / root
-## / freeze riders, and the spec types trap (Web Mine), chain_heal (Salvation), dot_detonate (Outbreak), dot_pandemic
-## (Pandemic). Spec abilities (data/classes.json spec_abilities) carry spec_id and source: baseline (the first talent
-## point in the tree grants it), trainer (bought from the class trainer), talent (an ability node grants it).
+## data/classes.json via Ability.from_dict() (Ability.expand_ranks(): one per Classic rank). Distances are metres (2D
+## pixels / 12). AbilitySystem implements the types: damage, aoe_damage, damage_over_time, heal, heal_over_time,
+## absorb_shield, buff, escape with their slow / root / freeze riders, trap (Web Mine, Snare Trap), chain_heal
+## (Salvation, Mass Mend), dot_detonate (Outbreak), dot_pandemic (Pandemic), and charge (Breach Charge), debuff (control
+## and debuffs, no damage: Flashbang, Mark Target), aoe_debuff (Intimidating Roar), movement (Sidewinder), cleanse
+## (Purge), revive (Resuscitate), create_item (Synthesize Rations), restore (Overflow: the class resource). Spec
+## abilities (data/classes.json spec_abilities) carry spec_id and source: baseline (the first talent point in the tree
+## grants it), trainer (bought from the class trainer), talent (an ability node grants it). The class's own abilities
+## past level 1, and every rank past the first, are bought from the class trainer too (QuestLog.train()).
 
 @export var ability_name := "Ability"
 @export var icon_color := Color.WHITE
 @export var icon_texture: Texture2D
 ## Player level required to use it, or to drag it from the spellbook onto the bar.
 @export var unlock_level := 1
-## Trainer price (2D); unused until trainers are ported (abilities unlock by level alone).
+## Trainer price in Credits (0 with unlock_level 1: known from the start).
 @export var train_cost := 0
 ## "power" / "precision" / "synapse" / "none": caster stat that scales amount.
 @export var damage_scaling := "none"
 ## damage / aoe_damage / damage_over_time / heal / heal_over_time / absorb_shield / buff / escape / auto_attack (the
-## general Attack toggle) (implemented);
-## chain_heal / dot_detonate / dot_pandemic / trap / toggle (spec routes, later)
+## general Attack toggle) / chain_heal / dot_detonate / dot_pandemic / trap / charge / debuff / aoe_debuff / movement /
+## cleanse / revive / create_item / restore
 @export var type := "damage"
-## enemy / ally (a selected friendly target that has health -- NPC, party member -- else yourself) / self
+## enemy / ally (a selected friendly target that has health -- NPC, party member -- else yourself) / self / party (you
+## and every party member near you: AbilitySystem.PARTY_RANGE)
 @export var target_type := "enemy"
 ## Player animation: shoot / melee / cast; "" = the class's attack_animation (data/classes.json).
 @export var animation := ""
@@ -102,6 +107,57 @@ extends Resource
 @export var resource_gain := 0.0
 ## buffs: auto-attack speed bonus while it lasts (Ascendant Blade)
 @export var attack_speed_bonus := 0.0
+## Classic ranks (data "ranks": each later rank overrides fields of the first -- unlock_level, train_cost, amount,
+## cost...): this one's rank and the ability's highest. Every rank is a separate Ability, bought from the trainer;
+## they share a name and a cooldown.
+@export var rank := 1
+@export var max_rank := 1
+## buffs: flat attribute points while it lasts ({"power": 4}: Battle Cry), max health +fraction (Rally), haste
+## (casts, GCD, auto-attack: Adrenal Stim), immune to slows / roots (Berserk Protocol), stealth (Camo Field: enemies
+## don't notice you; anything you do ends it)
+@export var stat_bonus: Dictionary = {}
+@export var max_health_pct := 0.0
+@export var haste_bonus := 0.0
+@export var cc_immune := false
+@export var stealth := false
+## Only out of combat (Camo Field, Resuscitate, Synthesize Rations).
+@export var out_of_combat := false
+## The target must be at least this far (m: Breach Charge).
+@export var min_range := 0.0
+## A strike that also hits this many other enemies near the target (Cleave).
+@export var extra_targets := 0
+## Only usable for AbilitySystem.AVOID_WINDOW s after you dodge or block a blow (Counterstrike).
+@export var requires_avoid := false
+## Debuffs on enemies for debuff_duration s: weaken (they deal this much less damage: Intimidating Roar), attack_slow
+## (their attacks come this much slower: Shockwave), vulnerability (they take this much more damage from everyone:
+## Mark Target).
+@export var weaken := 0.0
+@export var attack_slow := 0.0
+@export var vulnerability := 0.0
+@export var debuff_duration := 0.0
+## Puts the target to sleep: it can't move or act, and any damage wakes it (Neural Jolt, Sedate). sleep_types limits
+## it to creature types (EnemyDrone.creature_type(): beast / humanoid / mech); empty = any.
+@export var sleep_duration := 0.0
+@export var sleep_types: Array = []
+## Every enemy fighting you loses this fraction of its threat on you (Mask Signature).
+@export var threat_drop := 0.0
+## Leaps this far straight back (Sidewinder).
+@export var dash_back := 0.0
+## aoe_damage: only enemies in a cone this wide (degrees) in front of you, toward your target (Scatter Shot), knocked
+## back this far (m).
+@export var cone_angle := 0.0
+@export var knockback := 0.0
+## Channelled: the cast bar runs for cast_time and the effect lands every tick_interval while it does (Volley, Overflow).
+@export var channel := false
+## cleanse: debuff kinds removed from the ally (Purge: poison, disease).
+@export var cleanse_kinds: Array = []
+## create_item: the consumable made (Item.CONSUMABLES id) and how many (Synthesize Rations).
+@export var item_id := ""
+@export var item_count := 1
+## absorb_shield: also heals the target for this fraction of the shield at once (Mending Pulse).
+@export var heal_on_cast := 0.0
+## A harmful effect on the player (a mob's venom): its kind for cleanses ("poison", "disease"), "" otherwise.
+@export var debuff_kind := ""
 @export_multiline var description := ""
 
 
@@ -118,6 +174,50 @@ static func from_dict(d: Dictionary) -> Ability:
 	if a.icon_texture == null:
 		a.icon_texture = UIIcons.ability(a.ability_name)      # (tools/build_icons.gd: one per ability, by name)
 	return a
+
+
+## One Ability per rank of `d`: rank 1 is `d` itself, each entry of d.ranks overrides its fields for the next rank.
+static func expand_ranks(d: Dictionary) -> Array[Ability]:
+	var out: Array[Ability] = []
+	var ranks: Array = d.get("ranks", [])
+	var r1 := d.duplicate()
+	r1.erase("ranks")
+	var base := from_dict(r1)
+	base.max_rank = 1 + ranks.size()
+	out.append(base)
+	for i in ranks.size():
+		var a := from_dict(r1.merged(ranks[i], true))
+		a.rank = i + 2
+		a.max_rank = base.max_rank
+		out.append(a)
+	return out
+
+
+## The name a rank is trained and saved under: the ability's name for rank 1, "<name> (Rank N)" after.
+static func rank_key(ability_name_: String, rank_: int) -> String:
+	return ability_name_ if rank_ <= 1 else "%s (Rank %d)" % [ability_name_, rank_]
+
+
+## [name, rank] from a rank_key().
+static func parse_rank_key(key: String) -> Array:
+	var i := key.rfind(" (Rank ")
+	if i > 0 and key.ends_with(")"):
+		return [key.substr(0, i), int(key.substr(i + 7, key.length() - i - 8))]
+	return [key, 1]
+
+
+func train_key() -> String:
+	return rank_key(ability_name, rank)
+
+
+## "Rank 2" for an ability with ranks, "" for one without.
+func rank_text() -> String:
+	return "Rank %d" % rank if max_rank > 1 else ""
+
+
+## Known from the start: a level-1 class ability's first rank costs nothing.
+func is_free() -> bool:
+	return unlock_level <= 1 and train_cost <= 0 and rank <= 1
 
 
 ## Tech / spell damage, which Potency adds to: DoTs and cast_hand (spell) abilities -- anything that isn't a weapon
@@ -166,7 +266,13 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 			var hi := (amount_max if amount_max >= 0.0 else amount * 1.15) * sm
 			lines.append(["Deals %.0f-%.0f damage" % [lo, hi], hit])
 		"aoe_damage":
-			lines.append(["Deals %.0f damage to every enemy within %.0f m" % [amount * sm, aoe_radius], hit])
+			if channel:
+				var vticks := cast_time / maxf(tick_interval, 0.01)
+				lines.append(["Deals %.0f damage every %.1fs to every enemy within %.0f m of the target (%.0f per enemy)" % [amount * sm, tick_interval, aoe_radius, amount * sm * vticks], hit])
+			elif cone_angle > 0.0:
+				lines.append(["Deals %.0f damage to every enemy within %.0f m" % [amount * sm, cast_range], hit])
+			else:
+				lines.append(["Deals %.0f damage to every enemy within %.0f m" % [amount * sm, aoe_radius], hit])
 		"damage_over_time":
 			var ticks := duration / maxf(tick_interval, 0.01)
 			lines.append(["%.0f damage every %.1fs for %.0fs (%.0f total)" % [amount * sm, tick_interval, duration, amount * sm * ticks], hit])
@@ -186,8 +292,49 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 				lines.append(["%+.0f%% move speed for %.0fs" % [(speed_multiplier - 1.0) * 100.0, duration], Color(1.0, 0.85, 0.45)])
 			if aggro_drop:
 				lines.append(["Drops all enemy aggro", cc])
+			var buff := Color(1.0, 0.85, 0.45)
+			var span := ("for %d min" % roundi(duration / 60.0)) if duration >= 120.0 else ("for %.0fs" % duration)
+			for s: String in stat_bonus:
+				lines.append(["+%.0f %s %s" % [float(stat_bonus[s]), PlayerStats.attribute_name(s), span], buff])
+			if max_health_pct > 0.0:
+				lines.append(["+%.0f%% maximum health %s" % [max_health_pct * 100.0, span], buff])
+			if haste_bonus > 0.0:
+				lines.append(["%.0f%% faster casts and global cooldown %s" % [haste_bonus * 100.0, span], buff])
+			if attack_speed_bonus > 0.0:
+				lines.append(["+%.0f%% attack speed %s" % [attack_speed_bonus * 100.0, span], buff])
+			if cc_immune:
+				lines.append(["Immune to slows and roots %s; frees you from them" % span, cc])
+			if stealth:
+				lines.append(["Stealthed %s: enemies don't notice you. Attacking or using an ability ends it" % span, cc])
+			if threat_drop > 0.0:
+				lines.append(["Every enemy fighting you loses %.0f%% of its threat on you" % (threat_drop * 100.0), cc])
+			if target_type == "party":
+				lines.append(["On you and your party", UIKit.TEXT_DIM])
 		"trap":
-			lines.append(["A mine at the target: when an enemy comes within %.0f m it deals %.0f damage to everything near it" % [aoe_radius, amount * sm], hit])
+			if amount > 0.0:
+				lines.append(["A mine at the target: when an enemy comes within %.0f m it deals %.0f damage to everything near it" % [aoe_radius, amount * sm], hit])
+			else:
+				lines.append(["A trap at the target: it springs when an enemy comes within %.0f m" % aoe_radius, cc])
+		"charge":
+			lines.append(["Charges you to the target%s" % (" (at least %.0f m away)" % min_range if min_range > 0.0 else ""), cc])
+		"debuff":
+			if vulnerability > 0.0:
+				lines.append(["The target takes %.0f%% more damage from everyone for %.0fs" % [vulnerability * 100.0, debuff_duration], hit])
+		"aoe_debuff":
+			lines.append(["Hits every enemy within %.0f m of you" % aoe_radius, cc])
+		"movement":
+			if dash_back > 0.0:
+				lines.append(["Leaps %.0f m straight back" % dash_back, cc])
+		"cleanse":
+			lines.append(["Removes %s effects from the target" % " and ".join(PackedStringArray(cleanse_kinds)), UIKit.HEALTH.lightened(0.25)])
+		"revive":
+			lines.append(["Brings a fallen ally back to its feet", UIKit.HEALTH.lightened(0.25)])
+		"create_item":
+			var item_name := String(Item.CONSUMABLES.get(item_id, {}).get("item_name", item_id))
+			lines.append(["Makes %d %s" % [item_count, item_name], UIKit.TEXT])
+		"restore":
+			var rticks := cast_time / maxf(tick_interval, 0.01)
+			lines.append(["Restores %.0f %s every %.1fs for %.0fs (%.0f total)" % [amount, resource_name, tick_interval, cast_time, amount * rticks], Color(0.45, 0.65, 1.0)])
 		"chain_heal":
 			lines.append(["Heals you and every ally within %.0f m for %.0f" % [aoe_radius, amount * sm], UIKit.HEALTH.lightened(0.25)])
 			if damage_reduction > 0.0:
@@ -215,6 +362,27 @@ func tooltip_lines(stats: PlayerStats, resource_name := "Focus", level := 99) ->
 		lines.append(["Freezes for %.1fs" % freeze_duration, cc])
 	if interrupts:
 		lines.append(["Interrupts the target's cast", cc])
+	if sleep_duration > 0.0:
+		var who := "" if sleep_types.is_empty() else " (%s only)" % " / ".join(PackedStringArray(sleep_types))
+		lines.append(["Puts it to sleep for %.0fs%s: any damage wakes it" % [sleep_duration, who], cc])
+	if weaken > 0.0:
+		lines.append(["Weakens: they deal %.0f%% less damage for %.0fs" % [weaken * 100.0, debuff_duration], cc])
+	if attack_slow > 0.0:
+		lines.append(["Their attacks come %.0f%% slower for %.0fs" % [attack_slow * 100.0, debuff_duration], cc])
+	if extra_targets > 0:
+		lines.append(["Also strikes %d more enemy next to the target" % extra_targets, hit])
+	if cone_angle > 0.0:
+		lines.append(["In a %.0f° cone in front of you%s" % [cone_angle, (", knocking them back %.0f m" % knockback) if knockback > 0.0 else ""], cc])
+	if heal_on_cast > 0.0:
+		lines.append(["Heals the target for %.0f at once" % (amount * sm * heal_on_cast), UIKit.HEALTH.lightened(0.25)])
+	if resource_gain > 0.0:
+		lines.append(["Generates %.0f %s" % [resource_gain, resource_name], Color(1.0, 0.6, 0.3)])
+	if channel:
+		lines.append(["Channelled: it lands every %.1fs while you hold still" % tick_interval, UIKit.TEXT_DIM])
+	if requires_avoid:
+		lines.append(["Usable for %.0fs after you dodge or block" % AbilitySystem.AVOID_WINDOW, UIKit.TEXT_DIM])
+	if out_of_combat:
+		lines.append(["Only out of combat", UIKit.TEXT_DIM])
 	if description != "":
 		lines.append([description, UIKit.TEXT])
 	if unlock_level > 1:
@@ -239,6 +407,8 @@ func tooltip(stats: PlayerStats, resource_name := "Focus", level := 99) -> Contr
 	var title := UIKit.label(ability_name, 21, icon_color.lightened(0.15), "head_bold")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	if rank_text() != "":
+		head.add_child(UIKit.label(rank_text(), 17, UIKit.TEXT_DIM, "medium", HORIZONTAL_ALIGNMENT_RIGHT))
 	vb.add_child(head)
 	for l: Array in tooltip_lines(stats, resource_name, level):
 		var lab := UIKit.label(String(l[0]), 18, l[1], "medium")

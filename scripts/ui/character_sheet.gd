@@ -263,7 +263,7 @@ func _fill_proficiencies() -> void:
 		["Attack", ("Melee" if rng < 4.0 else "Ranged, %.0f m" % rng)],
 		["Weapon", w.item_name if w else String(starter.get("item_name", "none"))],
 		["Animation", String(cd.get("attack_animation", "shoot")).capitalize()],
-		["Abilities known", "%d" % (player.abilities.known.size() if player.get("abilities") else 0)],
+		["Abilities known", "%d" % (_distinct_known(player) if player.get("abilities") else 0)],
 		["ARMOUR", ""],
 		["Armour", "Any (Standard-Issue to Relic)"],
 		["Gear slots", "%d" % (Equipment.LEFT.size() + Equipment.RIGHT.size() + Equipment.BOTTOM.size())],
@@ -398,6 +398,14 @@ func _refresh() -> void:
 
 ## The stat rows for the player's stats now, each with the change equipping `_compare` would make (stats recomputed
 ## with it in its slot).
+## Abilities the player knows, each counted once whatever its ranks.
+static func _distinct_known(player: Node) -> int:
+	var names := {}
+	for a: Ability in player.abilities.known:
+		names[a.ability_name] = true
+	return names.size()
+
+
 func _fill_stat_rows() -> void:
 	for box in _boxes.values():
 		for c in box.get_children():

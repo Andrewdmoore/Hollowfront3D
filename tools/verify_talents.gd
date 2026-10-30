@@ -258,8 +258,8 @@ func _saves() -> void:
 	var d := _ql.to_save_dict()
 	var q := QuestLog.new()
 	q.apply_save_dict(JSON.parse_string(JSON.stringify(d)))
-	_check(q.talents_for("operator").ranks == t.ranks and q.has_trained("operator", "Frag Grenade") and int(d.version) == 5,
-		"talent ranks and trained abilities save and load (version 5)")
+	_check(q.talents_for("operator").ranks == t.ranks and q.has_trained("operator", "Frag Grenade") and int(d.version) == QuestLog.SAVE_VERSION,
+		"talent ranks and trained abilities save and load (version %d)" % QuestLog.SAVE_VERSION)
 	var old := QuestLog.new()
 	old.apply_save_dict({"version": 4, "xp": PlayerStats.xp_for_level(40) * 3.0})
 	_check(PlayerStats.level_for_xp(old.xp) == 40 and is_equal_approx(old.xp, PlayerStats.xp_for_level(40)), "an old save past the cap lands on level 40")
@@ -391,8 +391,10 @@ func _trainers() -> void:
 	_check(shown and trainer.is_open() and trainer.class_id == "soldier" and not box.is_open(), "talking to Kael: the Train button opens his training")
 	var rows := trainer.rows()
 	var wall: Dictionary = rows.filter(func(r: Dictionary) -> bool: return r.ability == "Shield Wall").front() if not rows.is_empty() else {}
-	_check(rows.size() == 6 and String(wall.get("problem", "")).begins_with("Requires a talent point in Vanguard"),
-		"6 trainer abilities (both specs); Shield Wall: '%s'" % wall.get("problem", "?"))
+	var spec_rows := rows.filter(func(r: Dictionary) -> bool:
+		return _player.stats.spec_abilities().any(func(a: Ability) -> bool: return a.ability_name == r.ability and a.source == "trainer"))
+	_check(spec_rows.size() == 6 and String(wall.get("problem", "")).begins_with("Requires a talent point in Vanguard"),
+		"6 spec trainer abilities (both specs, after the class kit's %d rows); Shield Wall: '%s'" % [rows.size() - spec_rows.size(), wall.get("problem", "?")])
 	var err := trainer.learn("Shield Wall")
 	_check(err.begins_with("Requires a talent point") and _ab.find_ability("Shield Wall") == null, "can't learn a spec's abilities before investing in it")
 	var t := _ql.talents_for("soldier")

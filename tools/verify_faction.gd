@@ -138,12 +138,15 @@ func _run() -> void:
 	walker.queue_free()
 
 	print("[faction] ---- calling for help")
+	_player.global_position = ground + Vector3(0, 0.5, 40.0)     # (near enough that the PerfManager keeps them awake, out of aggro range)
+	await physics_frame
 	var a := await _spawn("cinder_gunner", ground, 5)
 	var b := await _spawn("cinder_scavenger", ground + Vector3(12, 0, 0), 5)
 	var c := await _spawn("cinder_scavenger", ground + Vector3(0, 0, -26), 5)
 	a._enter_aggro(_player)
 	_check(a.state == EnemyDrone.State.AGGRO and b.state == EnemyDrone.State.AGGRO and c.state == EnemyDrone.State.IDLE,
-		"an aggroed Rat calls the one 12 m away (beyond social range %.1f) but not one 26 m away" % float(EnemyTypes.get_value("social_aggro_radius", 8.3)))
+		"an aggroed Rat calls the one 12 m away (beyond social range %.1f) but not one 26 m away (states %s; player %.0f m away)" % [float(EnemyTypes.get_value("social_aggro_radius", 8.3)),
+			[a, b, c].map(func(r: EnemyDrone) -> String: return EnemyDrone.State.keys()[r.state]), _player.global_position.distance_to(ground)])
 	for n in [a, b, c]:
 		n.queue_free()
 	await physics_frame
