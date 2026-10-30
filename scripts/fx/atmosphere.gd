@@ -141,6 +141,7 @@ var _ruin_player: AudioStreamPlayer
 
 
 func _ready() -> void:
+	add_to_group(&"atmosphere")
 	_player = get_node_or_null(player_path)
 	_gust_noise.frequency = 0.08
 	_soft_tex = _radial_texture()
@@ -857,6 +858,27 @@ func _build_cave_lamps() -> void:
 		var dying := _dying(37.0 * (_cave_lamps.size() + 1))
 		_cave_lamps.append([light, light.light_energy, dying])
 		_pulsing.append([glow, glow.emission_energy_multiplier, dying])
+
+
+## Another underground place (The Underdeep, scripts/world/underdeep.gd, loaded later): `box` (world space) counts as the
+## cave -- underground ambience and audio, no ash, the player's own light.
+func add_cave_box(box: AABB) -> void:
+	var area := get_node_or_null("Interior_Underdeep") as Area3D
+	if area == null:
+		area = Area3D.new()
+		area.name = "Interior_Underdeep"
+		area.monitorable = false
+		area.collision_mask = 2  # the player's own layer (test_player_3d.gd PLAYER_LAYER)
+		add_child(area)
+		area.global_transform = Transform3D.IDENTITY
+		area.body_entered.connect(_on_cave_entered)
+		area.body_exited.connect(_on_cave_exited)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	cs.shape = shape
+	cs.position = box.get_center()
+	area.add_child(cs)
 
 
 func _on_cave_entered(body: Node3D) -> void:

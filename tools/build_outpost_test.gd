@@ -362,6 +362,14 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		dt.set("key", String(m.name).trim_prefix("Discovery_"))
 		var key := String(m.name).trim_prefix("Discovery_")
 		dt.set("radius", 6.0 if key == "CanyonCave" else 9.0 if key in ["Cavern", "UnderdeepEntrance"] else 14.0)
+	# the way into The Underdeep: Hale's seal at the back of The Breach (scripts/world/dungeon_portal.gd)
+	var seal := zone.get_node_or_null("POI_UnderdeepEntrance") as Node3D
+	if seal:
+		var portal := Node3D.new()
+		portal.name = "UnderdeepPortal"
+		portal.set_script(load("res://scripts/world/dungeon_portal.gd"))
+		portal.transform = seal.transform
+		_own(portal, quest_world, root)
 	# secrets you press F on: Ash Echo datapads, caches, Kassius' verses, the easter eggs, Vex's ledger
 	var secrets := Node3D.new()
 	secrets.name = "Secrets"

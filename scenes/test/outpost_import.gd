@@ -66,6 +66,10 @@ const ZONE_INTERIOR := [0.6, 1.1, 5.5]
 ## and range
 const CAVE_LAMP := [1.7, 7.0]
 const CAVE_BIOLUM := [1.6, 1.0, 6.0]
+## The Underdeep dungeon's lights (tools/blender/underdeep_build.py), by name prefix: [energy, range (m)]. All shadowed
+## (dual paraboloid: the tunnels run close, unshadowed light would come through the rock); scripts/world/underdeep.gd
+## keeps the shadows on only for the nearest ones.
+const UD_LIGHTS := {"Light_UD_Lamp_": [1.7, 8.0], "Light_UD_Panel_": [1.3, 8.5], "Light_UD_Glow_": [1.3, 7.5], "Light_UD_Fill_": [1.1, 17.0]}
 ## Walls stop light: every interior light casts shadows (and its pool), and so does every exterior spot and every
 ## exterior omni reaching EXTERIOR_SHADOW_RANGE m or more -- without, the rooms' lamps lit the street and the terrain
 ## through their walls at night and the perimeter / landing-pad floods lit the rooms through their roofs. Interior
@@ -165,6 +169,17 @@ func _set_draw_range(mi: MeshInstance3D, stats: Dictionary) -> void:
 func _fix_light(l: Light3D, zone: bool) -> void:
 	var e := clampf(l.light_energy * ENERGY_SCALE, 0.25, 6.0)
 	var n := String(l.name)
+	for prefix: String in UD_LIGHTS:
+		if n.begins_with(prefix) and l is OmniLight3D:
+			var ol := l as OmniLight3D
+			ol.light_energy = float(UD_LIGHTS[prefix][0])
+			ol.omni_range = float(UD_LIGHTS[prefix][1])
+			ol.omni_attenuation = 1.2
+			ol.shadow_enabled = true
+			ol.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+			ol.set_meta("on_energy", ol.light_energy)
+			ol.add_to_group(&"underdeep_light", true)
+			return
 	var interior := n.contains("Interior") or n.begins_with("Light_Corridor_")
 	var omni_range := clampf(2.5 + 2.2 * e, 4.0, 14.0)
 	l.shadow_enabled = interior

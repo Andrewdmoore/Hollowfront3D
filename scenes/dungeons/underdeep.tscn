@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/underdeep.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/zones/underdeep.glb" id="2_glb"]
+
+[node name="Underdeep" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Level" parent="." instance=ExtResource("2_glb")]

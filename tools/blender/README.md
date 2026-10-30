@@ -8,6 +8,7 @@ own pipeline: `gear/README.md`.
 |---|---|---|
 | `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m, outcrops, wastes props: `terrain_export.py`) | **by hand**: the .blend is the source of truth (`station_v2.py` made the layout once); `terrain_desert.py` rebuilds the ground from the wall posts |
 | `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
+| `assets/models/zones/underdeep.blend` | `zones/underdeep.glb` (the first dungeon: `underdeep_export.py`) | **by hand**: `underdeep_build.py` made it once (2026-10-30) |
 
 ## Ashfall Station (the outpost .blend): edit it by hand
 
@@ -213,3 +214,41 @@ Walkable here means for the 1.8 m player and for the navmesh (agent radius 0.75 
 - **Collision:** datapads and verse plates have no collision. Caches do.
 - **Breakable walls:** a `*_Breakable` mesh gets a `BreakableWall` in the test scene
   (`scripts/world/breakable_wall.gd`). F kicks it in.
+
+## The Underdeep (the first dungeon, levels 12-14): edit it by hand
+
+`assets/models/zones/underdeep.blend` is its own level file, the source of truth. `underdeep_build.py` made it once and
+refuses to run again while the file exists (delete it or pass `-- --rebuild` to start over from the script). It is
+Kessler's deep mining network (docs/HOLLOWFRONT_ASHEN_REACHES_STORY.md), a descent from the inside of Hale's seal:
+the Entry (mine works, the rusted lift, signage, blast scars), the mine drift, the Kessler survey annex (sample tanks,
+terminals, the sealed lab reached through Hale's blast hole), the resin galleries (three chambers), the optional side
+cavern (the Brood Matron), the void and THE NEST (The Maw, ~40 m across, six pillars, its sealed deeper passage).
+
+- The rock is one watertight shell, split per section: `Terrain_Cave_Underdeep_<Section>` (inward-facing, trimesh
+  collision and double-sided shadows on import). The build made it from overlapping "air" solids merged by a voxel
+  remesh, so the joins have no seams; when editing, keep it closed (no holes: no light or player gets out) and keep
+  floors where tunnels meet chambers level (a drop is a ledge nobody climbs back up).
+- Collections: `Underdeep_Shell`, `Underdeep_Props` (collide), `Underdeep_Decor` (`_NoCol`), `Underdeep_Lights`,
+  `Underdeep_Markers`, `Underdeep_Cameras`. Everything in them is exported.
+- Markers the game and later batches use: `DungeonEntrance`, `DungeonExit`, `BossArena_Matron`, `BossArena_Maw`
+  (`radius`), `TrashPack_<n>` (`before`: "matron" / "maw"), `Lore_<n>` (`lore_key`: data/secrets.json lore),
+  `Chest_<n>`, `DeeperPassage`.
+- Lights are `Light_UD_Lamp_*` (work lamps), `Light_UD_Panel_*` (the annex), `Light_UD_Glow_*` (bioluminescence),
+  `Light_UD_Fill_*` (the arenas): `outpost_import.gd` `UD_LIGHTS` gives each kind its energy and range.
+  `Cam_UD_<Shot>` cameras frame `tools/underdeep_render.gd`'s shots.
+- Keep 4.5 m+ clear of anything solid low down where tunnels open into chambers, and tunnels 4.5 m+ wide: the
+  party check (`verify_underdeep.gd`) walks a 2.4 m wide body to both bosses.
+
+After editing:
+
+```
+blender -b assets/models/zones/underdeep.blend --python tools/blender/underdeep_export.py      (underdeep.glb)
+godot --headless --path . --import
+godot --headless --path . -s res://tools/verify_underdeep.gd
+godot --path . --resolution 1920x1080 -s res://tools/underdeep_render.gd                     (assets/renders/underdeep/; windowed)
+```
+
+In the game, `scenes/dungeons/underdeep.tscn` (`scripts/world/underdeep.gd`) loads it at `Underdeep.ORIGIN`, far from
+the zone, the first time the player uses the portal at Hale's seal in The Breach (`DungeonPortal` at
+`POI_UnderdeepEntrance`, placed by `tools/build_outpost_test.gd`); inside, the sun is off and its shells count as
+underground for `atmosphere.gd`.
