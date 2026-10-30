@@ -130,3 +130,18 @@ Waystation Four's east, the station's near desert). Every static mesh is filed u
 would load and unload through. Full streaming isn't implemented: with the numbers above (60+ fps 1% lows over the session
 on the reference machine, memory bounded at ~475-560 MB) the zone doesn't need it yet -- the frame is bound by what's
 round the player, not by the zone's size; the next zone can stream by these chunks.
+
+## Run-to-run spread (2026-10-29)
+
+The reference laptop's frame rate depends on how hot it is. On 2026-10-29, `verify_performance` on code identical to
+55ac816 (no game change since) measured 76.9 / 30.9 fps (avg / 1% low) at the end of a 30-script suite, 90.1 / 51.7 and
+89.8 / 49.9 on two runs back to back, then 100.2 / 58.2 after the machine had idled (`perf_profile quick`: 103.7 / 59.3);
+the 55ac816 write-up has 111.0 / 62.9 for the same quick route. So a low reading after other GPU / CPU work is not a
+regression: let the machine cool, close GPU-heavy apps (video editors, browsers playing video) and run it alone before
+bisecting. Run `verify_performance` first in a full suite, not last.
+
+`perf_ablate` measures the Workers' Block and the cantina too. That day, above its ~2-3 ms noise floor (pausing the
+PerfManager freezes the throttled NPC animations, so every switch "saves" that much):
+- Workers' Block (82 fps, 2100 draw calls): the fight itself, ~5 ms with the awake mobs, physics included.
+- Cantina (68 fps, ~4700 draw calls, ~110 lights in range, ~35 animated NPCs): NPCs ~3.5 ms, the station drawn
+  ~3.5 ms, the sun's shadow ~2 ms -- the CPU-bound frame described above, not something new.

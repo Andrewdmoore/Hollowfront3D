@@ -8,7 +8,8 @@ extends SceneTree
 const TestEnv := preload("res://tools/test_env.gd")
 const MEASURE := 3.0
 const SETTLE := 0.8
-const SPOTS := [["station plaza", Vector3(-4, 0, 4), 0.0], ["desert road", Vector3(-100, 0, -12), 0.0]]
+const SPOTS := [["station plaza", Vector3(-4, 0, 4), 0.0], ["desert road", Vector3(-100, 0, -12), 0.0],
+	["workers block", "Zone/POI_WorkersBlock", 0.0], ["cantina", "Outpost/LastLight_Floor", 0.0]]
 
 var _scene: Node3D
 var _parked: Array = []
