@@ -4,7 +4,8 @@ extends RefCounted
 ## or an elite's blow that hasn't landed; standing acid pools; a Torchman's grenade ring) -- when there are marked safe
 ## spots (The Maw's roar: behind the standing pillars; K-7's purge: the green grates) it runs to the nearest, else to
 ## the nearest clear floor; and it jumps K-7's sweep beam as it comes round. Then, every THINK seconds:
-##   follow   out of a fight: a slot behind its leader (the player), catching up when far behind
+##   follow   out of a fight: a slot behind its leader (the player), catching up when far behind -- never into a boss's
+##            room the leader hasn't entered (it would pull the boss)
 ##   tank     takes whatever hits someone else (Taunt when it's ready, else its strongest blows), stands on the far side
 ##            of the boss from the rest of the party so the boss turns away from them, its rotation and defensive
 ##            cooldowns (verify_specs' rotations)
@@ -200,6 +201,12 @@ func _follow() -> void:
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.FORWARD
 	var slot: Array = FOLLOW.get(_slot, [0.0, 3.0])
 	var spot := leader.global_position + (-fwd).rotated(Vector3.UP, float(slot[0])) * float(slot[1])
+	var room := BossEncounter.room_at(me.get_tree(), spot)
+	if room and room.stage == BossEncounter.Stage.WAITING and not room.inside(leader.global_position):
+		# never into a boss's room you haven't gone into (it would pull it): your side of the door, away from the room
+		var away := leader.global_position - room.arena_center
+		away.y = 0.0
+		spot = leader.global_position + away.normalized().rotated(Vector3.UP, float(slot[0])) * float(slot[1])
 	_anchor = spot
 	var d := me.global_position.distance_to(spot)
 	if d > 2.5:
@@ -259,7 +266,7 @@ func _place_tank(tree: SceneTree, t: Node3D) -> void:
 		var off := want - f.arena_center
 		off.y = 0.0
 		want = f.arena_center + off.limit_length(f.arena_radius * TANK_ROOM) + Vector3.UP * (want.y - f.arena_center.y)
-	var spot := me.on_mesh(want)
+	var spot := _in_room(tree, me.on_mesh(want))
 	_anchor = spot
 	var flat := Vector2(me.global_position.x - t.global_position.x, me.global_position.z - t.global_position.z).length()
 	if me.global_position.distance_to(spot) > 1.6 or flat > reach + 0.8:
@@ -368,6 +375,21 @@ func _dps(tree: SceneTree, fighting: Array[EnemyDrone], focus: Node3D) -> void:
 			return
 
 
+## `spot`, kept inside the room of the boss fight it's in (never a doorway: the doors wait for everyone to be in,
+## and shut on nobody), pulled towards the arena's middle until it is.
+func _in_room(tree: SceneTree, spot: Vector3) -> Vector3:
+	var f := BossEncounter.fighting_at(tree, spot)
+	if f == null:
+		f = BossEncounter.fighting_at(tree, me.global_position)
+	if f == null or f.inside(spot):
+		return spot
+	for k in 12:
+		spot = me.on_mesh(spot.lerp(f.arena_center, 0.2))
+		if f.inside(spot):
+			break
+	return spot
+
+
 ## Is it close to pulling `t` off the tank (THREAT_CAP of the tank's threat), or has it already? Only with a tank in the
 ## party and `t` a mob that keeps a threat table.
 func _too_much_threat(tree: SceneTree, t: Node3D) -> bool:
@@ -438,7 +460,7 @@ func _place_ranged(tree: SceneTree, t: Node3D, dist: float, side: float) -> void
 	var spread := {"dps0": -0.45, "dps1": 0.45, "dps2": 0.0, "healer": 0.0, "tank": 0.0}
 	var dir := back.normalized().rotated(Vector3.UP, float(spread.get(_slot, 0.0)) + side)
 	var base := Vector3(t.global_position.x, me.global_position.y, t.global_position.z)      # (a flier: from under it)
-	var spot := me.on_mesh(base + dir * dist, 8.0)
+	var spot := _in_room(tree, me.on_mesh(base + dir * dist, 8.0))
 	_anchor = spot
 	var d := Vector2(me.global_position.x - t.global_position.x, me.global_position.z - t.global_position.z).length()
 	var los := me.abilities.has_line_of_sight(t) if t is EnemyDrone else true
@@ -456,7 +478,7 @@ func _place_melee(tree: SceneTree, t: Node3D) -> void:
 	if back.length() < 0.3:
 		back = me.global_position - t.global_position
 		back.y = 0.0
-	var spot := me.on_mesh(t.global_position + back.normalized() * _reach(t))
+	var spot := _in_room(tree, me.on_mesh(t.global_position + back.normalized() * _reach(t)))
 	_anchor = spot
 	var flat := Vector2(me.global_position.x - t.global_position.x, me.global_position.z - t.global_position.z).length()
 	if flat > _reach(t) + 0.6 or me.global_position.distance_to(spot) > 2.5:

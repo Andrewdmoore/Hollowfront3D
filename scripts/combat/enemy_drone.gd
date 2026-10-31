@@ -159,6 +159,9 @@ var spawn_position := Vector3.ZERO
 var wander_radius := 0.0
 ## target instance id -> threat (single player today; ready for allies / party)
 var threat_table: Dictionary = {}
+## Who it may notice by sight (proximity aggro); invalid = anyone. A dungeon boss only notices someone inside its room
+## (BossEncounter.inside). Being hit always pulls.
+var aggro_gate: Callable
 ## Never evades for being stuck or cut off (a dungeon boss in its sealed arena: BossEncounter sets it; its leash and
 ## the encounter's wipe check still apply).
 var no_stuck_evade := false
@@ -593,6 +596,8 @@ func _aggroes_on(who: Node3D) -> bool:
 		return false
 	if who.get("abilities") is AbilitySystem and (who.abilities as AbilitySystem).is_stealthed():
 		return false                     # Camo Field
+	if aggro_gate.is_valid() and not aggro_gate.call(who):
+		return false                     # a boss: only someone in its room
 	return global_position.distance_to(who.global_position) <= aggro_range(who) and has_line_of_fire(global_position, who)
 
 
@@ -655,6 +660,8 @@ func _enter_aggro(trigger: Node3D, alert_neighbors := true) -> void:
 		for other in get_tree().get_nodes_in_group(&"enemies"):
 			if other == self or not other is EnemyDrone or (other as EnemyDrone).state != State.IDLE:
 				continue
+			if (other as EnemyDrone).aggro_gate.is_valid():
+				continue                      # a boss isn't pulled by its neighbours' fights
 			if trigger and (other as EnemyDrone)._ignore.has(trigger.get_instance_id()):
 				continue                      # still fooled by a Holo-Decoy: a camp mate's call doesn't undo it
 			var dist := global_position.distance_to(other.global_position)
