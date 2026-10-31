@@ -160,6 +160,29 @@ func _start_sweep() -> void:
 	_sweep_hit.clear()
 
 
+## Seconds until the sweep's beam passes over `p` (INF when there's no sweep, or `p` is out of its reach): when to jump.
+func sweep_eta(p: Vector3) -> float:
+	if _sweep_t < 0.0 or not is_instance_valid(boss):
+		return INF
+	var d := p - boss.global_position
+	if Vector2(d.x, d.z).length() > beam_reach():
+		return INF
+	var omega := TAU / SWEEP_TIME
+	var ahead := wrapf(atan2(d.z, d.x) - _sweep_angle, 0.0, TAU) / omega
+	if _sweep_t < SWEEP_WIND:
+		return SWEEP_WIND - _sweep_t + ahead
+	return ahead if _sweep_t + ahead <= SWEEP_WIND + SWEEP_TIME else INF
+
+
+## The repair drones still flying: kill them first (AI companions).
+func priority_targets() -> Array[EnemyDrone]:
+	var out: Array[EnemyDrone] = []
+	for d in drones:
+		if is_instance_valid(d) and not d.is_dead():
+			out.append(d)
+	return out
+
+
 func beam_reach() -> float:
 	return tile * grid * 0.75
 

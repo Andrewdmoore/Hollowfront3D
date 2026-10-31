@@ -1,16 +1,22 @@
 class_name Party
 extends RefCounted
-## Who is fighting together. Solo for now: the party is the player (group "player"). A shared dungeon instance later
-## puts every member in that group (or replaces members()) and the dungeon's scaling, the bosses' target picks and the
-## wipe checks follow -- they all ask here, never for "the player".
+## Who is fighting together: the player (group "player") and their AI companions (group "companions": Companion,
+## CompanionParty -- /party). A shared dungeon instance later puts other players in here too, and the dungeon's
+## scaling, the bosses' target picks and the wipe checks follow -- they all ask here, never for "the player".
 
-## Everyone in the party (alive or not).
+## Everyone in the party (alive or not): the player first.
 static func members(tree: SceneTree) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for n in tree.get_nodes_in_group(&"player"):
-		if n is Node3D:
-			out.append(n as Node3D)
+	for g in [&"player", &"companions"]:
+		for n in tree.get_nodes_in_group(g):
+			if n is Node3D and not n.is_queued_for_deletion():
+				out.append(n as Node3D)
 	return out
+
+
+## Is `n` one of the party (the player or a companion)?
+static func is_member(n: Variant) -> bool:
+	return n != null and is_instance_valid(n) and n is Node and ((n as Node).is_in_group(&"player") or (n as Node).is_in_group(&"companions"))
 
 
 ## The members still standing.

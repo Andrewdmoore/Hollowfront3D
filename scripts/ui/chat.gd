@@ -34,6 +34,9 @@ const HELP := ["/say <text> (or just type): speak -- a bubble over your head", "
 	"/wave, /sit, /dance [n], /cheer, /point: emotes (moving cancels them)", "/clear: empty the chat", "/help: this list",
 	"Enter opens the chat, Enter sends, Esc cancels"]
 
+## Dev builds only: the AI companion party (CompanionParty).
+const PARTY_HELP := "[dev] /party: fill your group with AI companions; /party dismiss; /party focus <name> (no name: clear)"
+
 static var _instance: Chat
 static var _count := 0
 
@@ -171,9 +174,49 @@ func submit(text: String) -> Dictionary:
 		"help", "?":
 			for h in HELP:
 				system(h)
+			if OS.is_debug_build():
+				system(PARTY_HELP)
+			return {}
+		"party":
+			_party(arg)
 			return {}
 	system("Unknown command: /%s. Type /help for the list." % cmd)
 	return {}
+
+
+## /party (debug builds): summon the AI companions, "dismiss" them, "focus <name>" their damage on an enemy.
+func _party(arg: String) -> void:
+	if not OS.is_debug_build():
+		system("Unknown command: /party. Type /help for the list.")
+		return
+	var t := get_tree() if is_inside_tree() else (Engine.get_main_loop() as SceneTree)
+	var words := arg.split(" ", false, 1)
+	var sub := words[0].to_lower() if words.size() > 0 else ""
+	match sub:
+		"":
+			var p := CompanionParty.summon(t)
+			if p == null:
+				system("No one to lead the party.")
+				return
+			system("[dev] Your party: %s." % ", ".join(PackedStringArray(p.members.map(func(c: Companion) -> String: return "%s (%s)" % [c.display_name, c.spec_name()]))))
+			if Underdeep.current(t):
+				system("[dev] This dungeon was sized for the party you came in with: leave and come back in to size it for five.")
+		"dismiss":
+			system("[dev] Your companions head back to the station." if CompanionParty.dismiss(t) else "You have no companions with you.")
+		"focus":
+			var p := CompanionParty.instance(t)
+			if p == null:
+				system("You have no companions with you.")
+				return
+			var who := p.set_focus(words[1] if words.size() > 1 else "")
+			if words.size() < 2:
+				system("[dev] Party focus cleared: they fight your target.")
+			elif who == "":
+				system("[dev] No enemy called \"%s\" near you." % words[1])
+			else:
+				system("[dev] Party focus: %s." % who)
+		_:
+			system(PARTY_HELP)
 
 
 func _say(text: String) -> Dictionary:

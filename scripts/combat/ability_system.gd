@@ -42,6 +42,9 @@ extends Node
 ##    tick intervals and the GCD (down to secondary_stats.gcd_floor); Critical Strike adds crit chance (damage and
 ##    heals); Relic effects: echo (auto-attacks may strike twice), siphon (damage heals you), bulwark (stronger heals /
 ##    shields), overclock (cast-bar abilities refund part of their cost)
+## A caster that isn't the player (an AI companion: Companion) brings its own: combat_target() (whom it fights or heals,
+## instead of the player's Targeting selection), equipped_weapon() (instead of QuestLog.gear's), knows_ability(a)
+## (what it has learned, instead of QuestLog's training), and `persist_layout` off (its bar isn't saved).
 ## The caster provides: stats (PlayerStats), resource (ResourcePool), global_position, muzzle_position(),
 ## on_shot(target, is_ability, color, animation, effect_source), on_support(target, color, animation, effect_source)
 ## (effect_source: the ability's weapon_muzzle / cast_hand / self), get_rid(); optionally health / max_health /
@@ -104,6 +107,8 @@ const CLEAVE_RADIUS := 5.0
 const KNOCKBACK_DAZE := 0.6
 
 var caster  # the caster node (dynamic: stats, resource, muzzle_position(), on_shot())
+## Save the bar layout per class (the player's); an AI companion's isn't.
+var persist_layout := true
 ## Every ability (rank) the caster has learned: the class's (QuestLog.knows()) and its learned spec abilities.
 var known: Array[Ability] = []
 var slots: Array = []
@@ -187,7 +192,7 @@ func load_class(stats: PlayerStats) -> void:
 	active_cast = {}
 	gcd_remaining = 0.0
 	auto_attack_enabled = false
-	var layout: Array = QuestLog.instance().bar_layout_for(stats.class_id)
+	var layout: Array = QuestLog.instance().bar_layout_for(stats.class_id) if persist_layout else []
 	if not layout.is_empty():
 		for i in mini(layout.size(), SLOT_COUNT):
 			var key := Ability.parse_rank_key(String(layout[i]))
@@ -204,15 +209,24 @@ func load_class(stats: PlayerStats) -> void:
 ## (Talents.granted_abilities()) and trainer abilities of a spec with a point in it.
 func _known_for(stats: PlayerStats) -> Array[Ability]:
 	var ql := QuestLog.instance()
-	var out: Array[Ability] = stats.class_abilities().filter(func(a: Ability) -> bool: return ql.knows(stats.class_id, a))
+	var own: bool = caster != null and caster.has_method("knows_ability")
+	var out: Array[Ability] = stats.class_abilities().filter(func(a: Ability) -> bool:
+		return caster.knows_ability(a) if own else ql.knows(stats.class_id, a))
 	var t: Talents = stats.talents() if stats.has_method("talents") else null
 	if t == null:
 		return out
 	var granted := t.granted_abilities()
 	for a: Ability in stats.spec_abilities():
-		if granted.has(a.ability_name) or (t.invested(a.spec_id) and QuestLog.instance().has_trained(stats.class_id, a.ability_name)):
+		if granted.has(a.ability_name) or (t.invested(a.spec_id) and (caster.knows_ability(a) if own else ql.has_trained(stats.class_id, a.ability_name))):
 			out.append(a)
 	return out
+
+
+## Whom the caster fights or heals: its own pick (combat_target(): an AI companion) or the player's selection.
+func current_target() -> Node:
+	if caster != null and caster.has_method("combat_target"):
+		return caster.combat_target()
+	return Targeting.instance().current_target
 
 
 ## Talents committed / reset or a spec ability trained: re-read what the caster knows (the bar keeps what it still
@@ -615,8 +629,10 @@ func traps() -> Array:
 	return _traps
 
 
-## The equipped weapon (QuestLog.gear primary_weapon), or null.
+## The equipped weapon (the caster's own equipped_weapon(), else QuestLog.gear primary_weapon), or null.
 func weapon() -> Item:
+	if caster != null and caster.has_method("equipped_weapon"):
+		return caster.equipped_weapon()
 	return QuestLog.instance().gear.get_item("primary_weapon")
 
 
@@ -638,7 +654,7 @@ func toggle_auto_attack() -> bool:
 	if auto_attack_enabled:
 		stop_auto_attack()
 		return false
-	var target := Targeting.instance().current_target
+	var target := current_target()
 	if target == null or not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
 		combat_warning.emit("No target")
 		return false
@@ -694,7 +710,7 @@ func _process_auto_attack(delta: float) -> void:
 	_auto_attack_timer += delta
 	if not auto_attack_enabled:
 		return
-	var target := Targeting.instance().current_target
+	var target := current_target()
 	if not Targeting.is_hostile(target) or (target.has_method("is_dead") and target.is_dead()):
 		stop_auto_attack()         # (also a friendly target: an NPC selected with a left-click)
 		return
@@ -775,7 +791,18 @@ func _relic(id: String) -> Dictionary:
 func try_use_ability(index: int) -> bool:
 	if index < 0 or index >= SLOT_COUNT or slots[index] == null:
 		return false
-	var ability: Ability = slots[index]
+	return _try_use(slots[index], index)
+
+
+## Uses a learned ability whether or not it's on the bar (an AI companion's kit is bigger than nine slots), on
+## current_target() / friendly_target() as a key press would. True if it fired or started casting.
+func use(ability: Ability) -> bool:
+	if ability == null or not known.has(ability):
+		return false
+	return _try_use(ability, slots.find(ability))
+
+
+func _try_use(ability: Ability, index: int) -> bool:
 	if ability.type == "auto_attack":           # Attack: a toggle, off the GCD, doesn't cancel a cast (WoW)
 		return toggle_auto_attack()
 	ability = effective(ability)
@@ -805,13 +832,13 @@ func try_use_ability(index: int) -> bool:
 		return false
 	var target: Node = null
 	if ability.type == "revive":
-		target = Targeting.instance().current_target
+		target = current_target()
 		var problem := _revive_problem(ability, target)
 		if problem != "":
 			combat_warning.emit(problem)
 			return false
 	elif _needs_enemy(ability):
-		target = Targeting.instance().current_target
+		target = current_target()
 		var problem := _target_problem(ability, target)
 		if problem == "" and ability.type == "dot_detonate" and get_dots_on_target(target).is_empty():
 			problem = "No DoTs of yours to detonate"
@@ -908,7 +935,7 @@ func _needs_enemy(ability: Ability) -> bool:
 ## The "ally" target: the selected friendly target if it has health (an NPC, a party member), else the caster (2D
 ## _resolve_friendly_target()).
 func friendly_target() -> Node3D:
-	var t := Targeting.instance().current_target
+	var t := current_target()
 	if t and is_instance_valid(t) and not Targeting.is_hostile(t) and "health" in t and t.has_method("heal"):
 		return t as Node3D
 	return caster
@@ -1064,7 +1091,7 @@ func _use_aoe(ability: Ability, target: Node) -> void:
 	var centre: Vector3 = caster.global_position if ability.aoe_around_self else (target as Node3D).global_position
 	caster.on_shot(target if target else caster, true, ability.icon_color, ability.animation, ability.effect_source)
 	var reach := ability.cast_range if ability.cone_angle > 0.0 else ability.aoe_radius
-	var facing := _facing(target if target else Targeting.instance().current_target)
+	var facing := _facing(target if target else current_target())
 	if ability.cone_angle <= 0.0:
 		CombatFX.shockwave(get_tree().current_scene, centre, ability.aoe_radius, ability.icon_color)
 	else:
@@ -1092,7 +1119,7 @@ func _use_aoe(ability: Ability, target: Node) -> void:
 	if hits == 0:
 		combat_warning.emit("%s: no enemies in range" % ability.ability_name)
 	else:
-		var t: Node = target if target else Targeting.instance().current_target
+		var t: Node = target if target else current_target()
 		if t and Targeting.is_hostile(t):
 			_engage(ability)           # Shockwave around you engages your selected enemy
 
@@ -1222,7 +1249,7 @@ func _use_escape(ability: Ability) -> void:
 			if is_instance_valid(e) and e.has_method("apply_slow") and caster.global_position.distance_to((e as Node3D).global_position) <= DECOY_SLOW_RADIUS:
 				e.apply_slow(minf(tv("decoy_slow"), 0.95), 4.0)
 	CombatFX.hologram(get_tree().current_scene, caster.global_position, ability.icon_color, hold)
-	if Targeting.instance().current_target and Targeting.is_hostile(Targeting.instance().current_target):
+	if current_target() and Targeting.is_hostile(current_target()):
 		stop_auto_attack()
 	QuestLog.instance().notify.emit("%s deployed: %d %s lost interest." % [ability.ability_name, dropped, "enemy" if dropped == 1 else "enemies"], "story")
 
@@ -1362,7 +1389,7 @@ func _use_aoe_debuff(ability: Ability) -> void:
 func _use_movement(ability: Ability) -> void:
 	if ability.dash_back <= 0.0 or not (caster is Node3D):
 		return
-	var back := -_facing(Targeting.instance().current_target)
+	var back := -_facing(current_target())
 	var from: Vector3 = caster.global_position
 	var to := from + back * ability.dash_back
 	var space: PhysicsDirectSpaceState3D = caster.get_world_3d().direct_space_state
@@ -1858,6 +1885,7 @@ func _level() -> int:
 func _bar_edited() -> void:
 	for i in SLOT_COUNT:
 		cooldowns[i] = cooldown_left(slots[i])
-	QuestLog.instance().set_bar_layout(String(caster.stats.class_id), slots.map(func(a: Variant) -> String: return _layout_key(a)))
+	if persist_layout:
+		QuestLog.instance().set_bar_layout(String(caster.stats.class_id), slots.map(func(a: Variant) -> String: return _layout_key(a)))
 	bar_changed.emit()
 	cooldowns_changed.emit()

@@ -159,6 +159,9 @@ var spawn_position := Vector3.ZERO
 var wander_radius := 0.0
 ## target instance id -> threat (single player today; ready for allies / party)
 var threat_table: Dictionary = {}
+## Never evades for being stuck or cut off (a dungeon boss in its sealed arena: BossEncounter sets it; its leash and
+## the encounter's wipe check still apply).
+var no_stuck_evade := false
 ## A script drives it (a boss fight, a burrow): its own AI stands aside (still animated, still controlled).
 var held := false
 ## Takes no damage and can't be targeted (a burrowed Lurker, a boss under the floor).
@@ -576,13 +579,21 @@ func _process_returning(delta: float) -> void:
 
 func _find_aggro_target() -> Node3D:
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null or (player.has_method("is_dead") and player.is_dead()) or _ignore.has(player.get_instance_id()):
-		return null
-	if player.get("abilities") is AbilitySystem and (player.abilities as AbilitySystem).is_stealthed():
-		return null                      # Camo Field
-	if global_position.distance_to(player.global_position) <= aggro_range(player) and has_line_of_fire(global_position, player):
+	if _aggroes_on(player):
 		return player
+	if get_tree().has_group(&"companions"):          # AI companions walking with the player (/party)
+		for c in get_tree().get_nodes_in_group(&"companions"):
+			if _aggroes_on(c as Node3D):
+				return c as Node3D
 	return null
+
+
+func _aggroes_on(who: Node3D) -> bool:
+	if who == null or (who.has_method("is_dead") and who.is_dead()) or _ignore.has(who.get_instance_id()):
+		return false
+	if who.get("abilities") is AbilitySystem and (who.abilities as AbilitySystem).is_stealthed():
+		return false                     # Camo Field
+	return global_position.distance_to(who.global_position) <= aggro_range(who) and has_line_of_fire(global_position, who)
 
 
 ## The aggro radius against `who` (WoW: about a yard less per level the player is above the mob, more per level
@@ -695,6 +706,11 @@ func _check_reach(delta: float, can_attack: bool) -> void:
 		return
 	_unreachable = _unreachable + delta if _path_gap > UNREACHABLE_GAP else 0.0
 	if _unreachable > UNREACHABLE_TIME or _stuck_count >= STUCK_LIMIT:
+		if no_stuck_evade:
+			_stuck_count = 0                   # a boss in its sealed arena: it keeps coming (its encounter decides a wipe)
+			_unreachable = 0.0
+			_last_path_target = Vector3.INF
+			return
 		_enter_returning()
 
 
@@ -1290,7 +1306,7 @@ func _die() -> void:
 		_bar_trim.visible = false
 	var scene := get_tree().current_scene
 	var centre := aim_point()
-	var by_player := _killer != null and is_instance_valid(_killer) and _killer.is_in_group(&"player")
+	var by_player := Party.is_member(_killer)          # the player, or a companion fighting with them
 	var corpse := LootCorpse.new()
 	corpse.name = "Corpse_%s" % name
 	var loot: Dictionary = {}

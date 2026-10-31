@@ -106,6 +106,15 @@ func intact_sacs() -> Array[EnemyDrone]:
 	return out
 
 
+## The egg sacs about to hatch: burst them first (AI companions).
+func priority_targets() -> Array[EnemyDrone]:
+	var out: Array[EnemyDrone] = []
+	for s in intact_sacs():
+		if _hatching.has(s.get_instance_id()):
+			out.append(s)
+	return out
+
+
 func _fight(delta: float) -> void:
 	if _busy > 0.0:
 		_busy -= delta
@@ -136,6 +145,7 @@ func _call_sacs() -> void:
 	emote("The Brood Matron shrieks -- her egg sacs begin to pulse!", "EGG SACS HATCHING -- destroy them!", SAC_HATCH)
 	for s in idle.slice(0, sac_call()):
 		var t := circle(s.global_position, 1.9, SAC_HATCH, Telegraph.ACID)
+		t.harmless = true                                 # (the hatch timer: burst the sac, don't run from it)
 		_hatching[s.get_instance_id()] = t
 		t.fired.connect(_hatch.bind(s))
 

@@ -445,8 +445,15 @@ func _guidance() -> void:
 	var wf := _ud.encounters["warden"] as WardenK7Fight
 	var half := wf.tile * wf.grid * 0.5 - 0.8
 	var corners := [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
-	_check(corners.all(func(o: Vector3) -> bool: return wf.covers(wf.arena_center + o)) and not wf.covers(wf.arena_center + Vector3(half + 6.0, 0, 0)),
-		"K-7's hall is square: backing into any of its corners keeps you in the fight (it used to reset it)")
+	var back := _player.global_position
+	var in_corners := 0
+	for o in corners:                          # the fight's own check (in_arena), with you standing there
+		_player.global_position = wf.arena_center + o + Vector3.UP * 0.1
+		if wf.in_arena().has(_player):
+			in_corners += 1
+	_player.global_position = back
+	_check(in_corners == 4 and not wf.covers(wf.arena_center + Vector3(half + 6.0, 0, 0)),
+		"K-7's hall is square: standing in any of its corners keeps you in the fight (%d of 4; it used to reset it)" % in_corners)
 	# the map
 	var nm := load(Underdeep.NAV) as NavigationMesh
 	var lo := Vector2(INF, INF)

@@ -73,6 +73,7 @@ func _spawn_boss() -> void:
 	boss.rotation.y = _spawn_yaw()
 	boss.scale_stats(health_mult, damage_mult)
 	boss.leash_range = arena_radius + 30.0
+	boss.no_stuck_evade = true
 	boss.wander_radius = 0.5
 	boss.loot_roll = DungeonLoot.boss_roll.bind(boss_type, level)
 	boss.died.connect(_on_boss_died)
@@ -119,9 +120,13 @@ func _physics_process(delta: float) -> void:
 
 ## The party members standing in the arena.
 func in_arena() -> Array[Node3D]:
-	return Party.alive(get_tree()).filter(func(n: Node3D) -> bool:
-		return Vector2(n.global_position.x - arena_center.x, n.global_position.z - arena_center.z).length() <= arena_radius + 3.0 \
-			and absf(n.global_position.y - arena_center.y) < 6.0)
+	return Party.alive(get_tree()).filter(func(n: Node3D) -> bool: return covers(n.global_position))
+
+
+## Is `p` in the arena (the fight's room, its doorway included)? A circle round the centre; a square room overrides it
+## (K-7's hall: its corners are further out than any circle that stays inside it).
+func covers(p: Vector3) -> bool:
+	return Vector2(p.x - arena_center.x, p.z - arena_center.z).length() <= arena_radius + 3.0 and absf(p.y - arena_center.y) < 6.0
 
 
 func _engage() -> void:
@@ -203,6 +208,20 @@ func _reset() -> void:
 
 func _defeated() -> void:
 	pass
+
+
+## Adds the party should kill before the boss (repair drones, hatching egg sacs): AI companions switch to them.
+func priority_targets() -> Array[EnemyDrone]:
+	return []
+
+
+## The encounter whose arena holds `p` and whose fight is on (null if none).
+static func fighting_at(tree: SceneTree, p: Vector3) -> BossEncounter:
+	for e in tree.get_nodes_in_group(&"boss_encounter"):
+		var f := e as BossEncounter
+		if f.stage == Stage.FIGHTING and f.covers(p):
+			return f
+	return null
 
 
 ## An emote in chat ("The Maw inhales deeply..."); with `warning`, the raid warning too, its timer `seconds`.
