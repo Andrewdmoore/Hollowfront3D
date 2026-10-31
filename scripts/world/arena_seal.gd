@@ -14,8 +14,8 @@ signal opened
 const LABEL_RANGE := 22.0
 const BUMP_RANGE := 2.6
 const BUMP_EVERY := 8.0
-const UNLOCK_TIME := 0.45
-const OPEN_TIME := 0.9
+const UNLOCK_TIME := 0.25
+const OPEN_TIME := 0.55
 const FLASH_TIME := 2.5
 const SEALED_COLOR := Color(1.0, 0.36, 0.28)
 const OPEN_COLOR := Color(0.4, 1.0, 0.5)
@@ -98,11 +98,9 @@ func close() -> void:
 	if closed:
 		return
 	_stop_tween()
-	_apply(true)
+	_apply(true)                                    # the whole wall at once: it blocks exactly what it shows
 	_paint(Color(1.0, 0.25, 0.15) if look == "energy" else Color(0.25, 0.75, 0.6) * 0.25)
-	_wall.scale = Vector3(1.0, 0.05, 1.0)
-	_tween = _wall.create_tween()
-	_tween.tween_property(_wall, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_flash_on()
 	if is_inside_tree():
 		CombatFX.sparks(get_parent(), global_position + Vector3.UP * 1.2, 20, _mat.emission, 3.0, 0.6)
 	_play("close")
@@ -133,6 +131,29 @@ func open() -> void:
 	if is_inside_tree():
 		CombatFX.sparks(get_parent(), global_position + Vector3.UP * 1.4, 34, OPEN_COLOR, 4.0, 0.8)
 	opened.emit()
+
+
+## Is its collision on (it blocks)? Always the same as `closed` (tests check it against the visuals).
+func blocking() -> bool:
+	return not _shape.disabled
+
+
+## Is the wall showing, at full size (closed), or on its way down (opening: green, passable)?
+func wall_shown() -> bool:
+	return _wall.visible
+
+
+## Is `p` in its doorway: across its width (and a body), within `depth` of its plane, under its top?
+func in_doorway(p: Vector3, depth := 0.8) -> bool:
+	var l := to_local(p)
+	return absf(l.x) <= width * 0.5 + 0.5 and absf(l.z) <= depth and l.y > -1.5 and l.y < height
+
+
+## Closing flash: the field brightens and settles (no growing: the collision is there the moment it shows).
+func _flash_on() -> void:
+	var base := _mat.emission
+	_tween = _wall.create_tween()
+	_tween.tween_method(_paint, base.lightened(0.6), base, 0.35)
 
 
 ## Is it on its way open (unlocked, the wall still going)?

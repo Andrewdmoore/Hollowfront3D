@@ -1,12 +1,14 @@
 class_name RepairDrone
 extends EnemyDrone
-## Containment Warden K-7's maintenance drones (WardenK7Fight): they drop in through the ceiling hatches, fly to a
-## spot beside the Warden and channel a Repair Beam at it (a cast bar over them and in the target frame) -- every beam
+## Containment Warden K-7's maintenance drones (WardenK7Fight): they drop in through the ceiling hatches, fly down to a
+## spot beside the Warden (hovering at its height: in reach of a blade) and channel a Repair Beam at it (a cast bar over them and in the target frame) -- every beam
 ## that completes gives the Warden back HEAL of its health. They never attack. Interrupt the beam (any interrupting
 ## ability: a few seconds' lockout) or shoot them down: they're fragile.
 
 const HEAL := 0.015
 const STAND_OFF := 4.5
+## How fast it comes down from its hatch (m/s).
+const DESCEND := 3.5
 
 var warden: EnemyDrone
 var beams := 0
@@ -34,6 +36,10 @@ func _tick_swing_clock(delta: float) -> void:
 		_cancel_cast()
 		return
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
+	# down from the hatch to the Warden's floor (the hover ray only looks 6 m down: from the ceiling it never found the
+	# floor, and the drones hung out of a melee fighter's reach)
+	if global_position.y > warden.global_position.y + 0.05:
+		global_position.y = move_toward(global_position.y, warden.global_position.y, DESCEND * delta)
 	var spot := post()
 	if _flat(global_position, spot) > 1.0:
 		steer_to(spot, move_speed)

@@ -3,20 +3,31 @@ extends Node3D
 ## A dungeon boss fight (The Underdeep: WardenK7Fight, BroodMatronFight, MawFight), one per arena. It spawns the boss
 ## (an EnemyDrone of boss_type: its own melee AI fights between abilities), then runs the fight:
 ##   intro     the first time the party walks into the arena: the title card (BossBar.intro) and an emote
-##   engage    the boss pulled: the arena's seals close behind you (ArenaSeal), the boss bar shows (name, title,
-##             health, phase markers), the subclass's abilities start (_fight, per physics tick)
+##   pull      the boss only notices someone inside the room itself (inside(): the room side of its doors -- never from
+##             the doorway or the corridor); a hit from anywhere pulls it
+##   engage    the fight starts (the boss bar: name, title, health, phase markers; the subclass's abilities, _fight per
+##             physics tick); the doors seal (ArenaSeal) as soon as every living party member near the arena is inside
+##             and nobody is in a doorway, with the boss inside too -- so a door never shuts on anyone or between the
+##             party and its fight (a pull from the corridor keeps them open until the puller and the boss are in). Once sealed, anyone outside (a leap, a
+##             respawn) is out of the fight: the boss drops them
 ##   abilities each one telegraphed on the floor (Telegraph: the decal fills to the moment it lands) and the big ones
 ##             announced -- an emote in chat (Chat.boss) and a raid warning with a timer (BossBar.warn); while one
 ##             needs the boss (a sweep, a burrow) it's `held`: its own AI stands aside
 ##   phases    health fractions (`phases`) where the fight changes (_phase(k)): markers on the boss bar
-##   wipe      nobody of the party standing in the arena, or the boss evading: everything it made goes (telegraphs,
-##             zones, adds), the seals open, the boss resets to full (_reset), the intro can't play again
+##   wipe      nobody of the party left fighting it (fighters(): inside, or -- before the doors seal -- on its threat
+##             table), or the boss evading: everything it made goes (telegraphs, zones, adds), the seals open, the boss
+##             resets to full (_reset), the intro can't play again
 ##   defeated  the boss dead: seals open, the bar goes, its corpse holds its themed loot (DungeonLoot)
 ## counts[ability] counts what fired, for the checks (tools/verify_underdeep.gd).
 
 signal engaged
 signal defeated
 signal wiped
+
+## How far past a door's plane counts as through it (the wall's half-thickness and a body).
+const DOOR_CLEAR := 0.8
+## Party members this far beyond the arena's edge are still on their way in: the doors wait for them.
+const ARRIVE_RANGE := 30.0
 
 enum Stage { WAITING, FIGHTING, DEFEATED }
 
@@ -39,6 +50,10 @@ var fight_time := 0.0
 var counts := {}
 var intro_done := false
 var _phase_index := 0
+## The doors are shut for this fight (they shut once the party is in: _try_seal()).
+var sealed := false
+## Door changes this encounter made (tests: no flicker).
+var seal_changes := 0
 var _owned: Array[Node] = []        # telegraphs, zones, adds: cleared on a wipe or a kill
 var _zones: Array[Telegraph] = []    # standing hazards that hurt while you stand in them (acid pools)
 var _zone_tick := 0.0
@@ -73,6 +88,8 @@ func _spawn_boss() -> void:
 	boss.rotation.y = _spawn_yaw()
 	boss.scale_stats(health_mult, damage_mult)
 	boss.leash_range = arena_radius + 30.0
+	boss.no_stuck_evade = true
+	boss.aggro_gate = func(n: Node3D) -> bool: return inside(n.global_position)
 	boss.wander_radius = 0.5
 	boss.loot_roll = DungeonLoot.boss_roll.bind(boss_type, level)
 	boss.died.connect(_on_boss_died)
@@ -105,9 +122,13 @@ func _physics_process(delta: float) -> void:
 			if boss.state == EnemyDrone.State.AGGRO:
 				_engage()
 		Stage.FIGHTING:
-			if party.is_empty() or boss.state == EnemyDrone.State.RETURNING or boss.state == EnemyDrone.State.IDLE:
+			if sealed:
+				_drop_leavers()
+			if fighters().is_empty() or boss.state == EnemyDrone.State.RETURNING or boss.state == EnemyDrone.State.IDLE:
 				_wipe()
 				return
+			if not sealed:
+				_try_seal()
 			fight_time += delta
 			BossBar.instance(get_tree()).set_health(boss.get_health_fraction())
 			while _phase_index < phases.size() and boss.get_health_fraction() <= float(phases[_phase_index]):
@@ -117,24 +138,89 @@ func _physics_process(delta: float) -> void:
 			_fight(delta)
 
 
-## The party members standing in the arena.
+## The party members standing in the arena (inside the room: not in a doorway, not beyond one).
 func in_arena() -> Array[Node3D]:
+	return Party.alive(get_tree()).filter(func(n: Node3D) -> bool: return inside(n.global_position))
+
+
+## Who is in the fight: alive party members inside the room -- and, until the doors seal, anyone the boss is after
+## (a pull from the doorway or the corridor).
+func fighters() -> Array[Node3D]:
 	return Party.alive(get_tree()).filter(func(n: Node3D) -> bool:
-		return Vector2(n.global_position.x - arena_center.x, n.global_position.z - arena_center.z).length() <= arena_radius + 3.0 \
-			and absf(n.global_position.y - arena_center.y) < 6.0)
+		return inside(n.global_position) or (not sealed and is_instance_valid(boss) and boss.has_threat_on(n)))
+
+
+## Is `p` in the room itself: in the arena's area (covers()) and on the room side of every door, clear of it.
+func inside(p: Vector3) -> bool:
+	if not covers(p):
+		return false
+	for s in seals:
+		if s == null or not is_instance_valid(s):
+			continue
+		var room := signf(s.to_local(arena_center).z)
+		if s.to_local(p).z * room < DOOR_CLEAR:
+			return false
+	return true
+
+
+## Is `p` in one of the arena's doorways (where a door shutting would land on it)?
+func in_doorway(p: Vector3) -> bool:
+	for s in seals:
+		if s and is_instance_valid(s) and s.in_doorway(p, DOOR_CLEAR):
+			return true
+	return false
+
+
+## Shuts the doors if it's safe: the boss in its room (it may have chased a puller out), every living party member near
+## the arena inside, nobody in a doorway.
+func _try_seal() -> void:
+	if not inside(boss.global_position):
+		return
+	for m in Party.alive(get_tree()):
+		if in_doorway(m.global_position):
+			return
+		if m.global_position.distance_to(arena_center) <= arena_radius + ARRIVE_RANGE and not inside(m.global_position):
+			return
+	sealed = true
+	for s in seals:
+		if not s.closed:
+			s.close()
+			seal_changes += 1
+
+
+## Sealed in: anyone outside the room has left the fight (the boss forgets them; with nobody left, that's a wipe).
+func _drop_leavers() -> void:
+	for m in Party.members(get_tree()):
+		if is_instance_valid(boss) and boss.has_threat_on(m) and not inside(m.global_position):
+			boss.drop_aggro_on(m)
+
+
+func _open_seals() -> void:
+	sealed = false
+	for s in seals:
+		if s.closed:
+			s.open()
+			seal_changes += 1
+
+
+## Is `p` in the arena (the fight's room, its doorway included)? A circle round the centre; a square room overrides it
+## (K-7's hall: its corners are further out than any circle that stays inside it).
+func covers(p: Vector3) -> bool:
+	return Vector2(p.x - arena_center.x, p.z - arena_center.z).length() <= arena_radius + 3.0 and absf(p.y - arena_center.y) < 6.0
 
 
 func _engage() -> void:
 	stage = Stage.FIGHTING
 	fight_time = 0.0
 	_phase_index = 0
-	for s in seals:
-		s.close()
+	sealed = false
 	BossBar.instance(get_tree()).show_boss(display_name(), title, phases)
 	if aggro_line != "":
 		emote(aggro_line)
-	for p in Party.alive(get_tree()):
-		boss.add_threat(p, 0.5)
+	for p in Party.alive(get_tree()):               # everyone in (or right by) the room is in it
+		if inside(p.global_position) or p.global_position.distance_to(arena_center) <= arena_radius + 4.0:
+			boss.add_threat(p, 0.5)
+	_try_seal()
 	_engaged()
 	engaged.emit()
 
@@ -142,8 +228,7 @@ func _engage() -> void:
 func _wipe() -> void:
 	stage = Stage.WAITING
 	_clear()
-	for s in seals:
-		s.open()
+	_open_seals()
 	BossBar.instance(get_tree()).hide_boss()
 	if is_instance_valid(boss) and not boss.is_dead():
 		boss.held = false
@@ -161,8 +246,7 @@ func _wipe() -> void:
 func _on_boss_died(_b: EnemyDrone) -> void:
 	stage = Stage.DEFEATED
 	_clear()
-	for s in seals:
-		s.open()
+	_open_seals()
 	BossBar.instance(get_tree()).hide_boss()
 	if death_line != "":
 		emote(death_line)
@@ -203,6 +287,29 @@ func _reset() -> void:
 
 func _defeated() -> void:
 	pass
+
+
+## Adds the party should kill before the boss (repair drones, hatching egg sacs): AI companions switch to them.
+func priority_targets() -> Array[EnemyDrone]:
+	return []
+
+
+## The encounter (not yet beaten) whose room holds `p` (null if none).
+static func room_at(tree: SceneTree, p: Vector3) -> BossEncounter:
+	for e in tree.get_nodes_in_group(&"boss_encounter"):
+		var f := e as BossEncounter
+		if f.stage != Stage.DEFEATED and f.inside(p):
+			return f
+	return null
+
+
+## The encounter whose arena holds `p` and whose fight is on (null if none).
+static func fighting_at(tree: SceneTree, p: Vector3) -> BossEncounter:
+	for e in tree.get_nodes_in_group(&"boss_encounter"):
+		var f := e as BossEncounter
+		if f.stage == Stage.FIGHTING and (f.covers(p) or f.in_doorway(p)):
+			return f
+	return null
 
 
 ## An emote in chat ("The Maw inhales deeply..."); with `warning`, the raid warning too, its timer `seconds`.

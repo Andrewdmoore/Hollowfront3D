@@ -57,6 +57,8 @@ var rim := Color(0, 0, 0, 0)
 var life := -1.0
 ## Set when it fired.
 var done := false
+## Marks a timer, not a blow (an egg sac's hatch ring): nothing to step out of (AI companions don't dodge it).
+var harmless := false
 var _fill: Decal
 var _base: Decal
 var _flash := 0.0
