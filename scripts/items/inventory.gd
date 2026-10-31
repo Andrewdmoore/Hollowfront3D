@@ -78,6 +78,25 @@ func count_of(item_name: String) -> int:
 	return n
 
 
+## Takes up to `count` items named `item_name` out of the bags (stack by stack); returns how many went.
+func remove_named(item_name: String, count: int) -> int:
+	var left := count
+	for i in slots.size():
+		var it: Item = slots[i]
+		if left <= 0:
+			break
+		if it == null or it.item_name != item_name:
+			continue
+		var take := mini(left, it.stack_count)
+		it.stack_count -= take
+		left -= take
+		if it.stack_count <= 0:
+			slots[i] = null
+	if left < count:
+		changed.emit()
+	return count - left
+
+
 func used_slots() -> int:
 	return slots.filter(func(s: Variant) -> bool: return s != null).size()
 

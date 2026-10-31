@@ -2,16 +2,18 @@ class_name CollectionsPanel
 extends CanvasLayer
 ## The Ashen Reaches collection journal, J ("toggle_collections"; the micro-menu's Collections button) toggles, Esc
 ## closes; in the shared window frame (UIWindow). A tab per category -- Ash Echoes (the Foundry Collapse logs),
-## Kassius's Verses (the Song Beneath the Ash), Caches, Discoveries (locations), Easter Eggs -- each with its count and
+## Kassius's Verses (the Song Beneath the Ash), Caches, Discoveries (locations), Easter Eggs, Fishing (the Angling log:
+## every catch of Pip's pool, its icon and how many you've landed; the Tank Wraith's legendary entry) -- each with its count and
 ## a progress bar. Its page: a grid of cards (the category's icon and name for what's been found, a dark silhouette and
 ## "???" for the rest) and, beside it, the reading pane, a worn datapad screen: a found log's, verse's or egg's text.
 
 const W := 1260.0
 const H := 800.0
 const CARD := Vector2(236, 64)
-const TABS := ["echoes", "verses", "caches", "discoveries", "eggs"]
-const TAB_NAMES := {"echoes": "ASH ECHOES", "verses": "KASSIUS'S VERSES", "caches": "CACHES", "discoveries": "DISCOVERIES", "eggs": "EASTER EGGS"}
-const ICONS := {"echoes": "Ash Echo", "verses": "Verse", "caches": "Cache", "discoveries": "Discovery", "eggs": "Easter Egg"}
+const TABS := ["echoes", "verses", "caches", "discoveries", "eggs", "fishing"]
+const TAB_NAMES := {"echoes": "ASH ECHOES", "verses": "KASSIUS'S VERSES", "caches": "CACHES", "discoveries": "DISCOVERIES", "eggs": "EASTER EGGS",
+	"fishing": "FISHING"}
+const ICONS := {"echoes": "Ash Echo", "verses": "Verse", "caches": "Cache", "discoveries": "Discovery", "eggs": "Easter Egg", "fishing": "Fishing Log"}
 
 var panel: Control
 var _tab := "echoes"
@@ -220,13 +222,30 @@ func refresh() -> void:
 		else:
 			eggs.append(["Egg_" + String(key), "???"])
 	_fill("eggs", "EASTER EGGS  %d / %d" % [found, egg_keys.size()], found, egg_keys.size(), ["Things somebody left out here for you to find."], eggs)
+	# the fishing log (Angling): every catch of Pip's pool
+	var fish: Array = []
+	for c: Dictionary in Angling.catches():
+		var id := String(c.id)
+		var n := Angling.caught(id)
+		if n > 0:
+			var legendary := id == Angling.WRAITH
+			var body := String(c.flavor) + ("\n\n" + String(c.lore) if c.has("lore") else "")
+			fish.append(["Fish_" + id, ("★ " if legendary else "") + String(c.name), String(c.name),
+				"%s  ·  %s  ·  CAUGHT %d" % ["LEGENDARY" if legendary else String(Item.RARITY_NAMES[Item.rarity_from(String(c.rarity))]).to_upper(),
+				String(c.kind).to_upper(), n], body, UIIcons.ui(String(c.name))])
+		else:
+			fish.append(["Fish_" + id, "???"])
+	_fill("fishing", "FISHING LOG  %d / %d" % [Angling.log_size(), Angling.log_total()], Angling.log_size(), Angling.log_total(),
+		["Pip's pool, the station's north-west corner. " + ("Angling %d." % Angling.level() if Angling.knows() else "Pip teaches Angling."),
+		"Reward claimed: Pip's Lucky Lure -- the Tank Wraith is in your log." if Angling.caught(Angling.WRAITH) > 0
+			else "Find all twelve: one of them glows, and only bites at Angling 20."], fish)
 	show_tab(_tab)
 	if _pane_title.text == "":
 		read("NO ENTRY SELECTED", "DATAPAD  ·  ASHEN REACHES", "Pick something you've found to read it here.")
 
 
 ## One category page: header (count) with its progress bar and notes, then the cards. cards: [node name, card text,
-## (found only:) title, subtitle, text for the reading pane].
+## (found only:) title, subtitle, text for the reading pane, optionally its own icon (the fishing log's catches)].
 func _fill(t: String, header: String, have: int, total: int, notes: Array, cards: Array) -> void:
 	var pg: VBoxContainer = _pages[t]
 	for c in pg.get_children():
@@ -242,6 +261,7 @@ func _fill(t: String, header: String, have: int, total: int, notes: Array, cards
 	pg.add_child(bar)
 	for n in notes:
 		var l := UIKit.label(String(n), 16, UIKit.AMBER if String(n).begins_with("Reward") or String(n).begins_with("Find all") else UIKit.TEXT_DIM, "medium")
+		l.name = "Note"
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pg.add_child(l)
 	var scroll := ScrollContainer.new()
@@ -278,6 +298,8 @@ func _fill(t: String, header: String, have: int, total: int, notes: Array, cards
 		b.add_theme_stylebox_override("hover", hover)
 		b.add_theme_stylebox_override("pressed", hover)
 		b.add_theme_stylebox_override("disabled", off)
+		if c.size() > 5 and c[5] is Texture2D:
+			b.icon = c[5]
 		if c.size() > 2:
 			b.tooltip_text = String(c[2])
 			var title := String(c[2])

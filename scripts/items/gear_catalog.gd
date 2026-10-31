@@ -118,8 +118,10 @@ static func relic_effect(id: String) -> Dictionary:
 
 
 ## Every relic effect id.
+## (Not the Angling effects -- Pip's Lucky Lure's: only that lure has them, they never roll on loot.)
 static func relic_effect_ids() -> Array:
-	return data().get("relic_effects", {}).keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+	var fx: Dictionary = data().get("relic_effects", {})
+	return fx.keys().filter(func(k: String) -> bool: return not k.begins_with("_") and not fx[k].get("angling", false))
 
 
 ## A Relic with no effect yet (data written before effects, old saves) gets one, the same every time for its name.
@@ -139,6 +141,8 @@ static func tier_name(tier_id: String) -> String:
 static func icon(it: Item) -> Texture2D:
 	if it and it.effect_type == "bag":
 		return UIIcons.ui(it.item_name)             # (the bags: tools/build_icons.gd)
+	if it and not has(it.gear_id) and it.slot_type in ["fish", "material", "junk", "consumable"]:
+		return UIIcons.ui(it.item_name)             # (Angling's catches and Tamsin's dishes: tools/build_icons.gd)
 	if it == null or not has(it.gear_id):
 		return null
 	var path := "%s/%s_%s.png" % [ICON_DIR, it.gear_id, tier_for_rarity(it.rarity)]

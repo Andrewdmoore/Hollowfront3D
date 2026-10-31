@@ -19,6 +19,9 @@ const COLORS := {
 	"damage": Color(0.92, 0.26, 0.18), "damage_amber": Color(1.0, 0.6, 0.16), "heal": Color(0.36, 0.86, 0.42),
 	"control": Color(0.3, 0.82, 0.97), "utility": Color(0.38, 0.56, 1.0), "spec": Color(0.72, 0.42, 0.98),
 	"talent": Color(0.86, 0.6, 0.32), "ui": Color(1.0, 0.68, 0.22),
+	# Angling's catches (the pool's radioactive green; rare ones blue, salvage grey, lore cyan, the Wraith relic orange)
+	"pool": Color(0.42, 0.95, 0.32), "pool_rare": Color(0.38, 0.56, 1.0), "salvage": Color(0.55, 0.57, 0.58),
+	"lore": Color(0.3, 0.82, 0.97), "relic": Color(1.0, 0.6, 0.1), "dish": Color(0.95, 0.62, 0.3),
 }
 
 ## name -> [category, symbol, folder]
@@ -163,6 +166,28 @@ const ICONS := {
 	"Cache": ["damage_amber", "crate", "ui"],
 	"Discovery": ["heal", "pin", "ui"],
 	"Easter Egg": ["utility", "egg", "ui"],
+	"Fishing Log": ["heal", "rod", "ui"],
+	# Angling (data/fishing.json): the catches and Tamsin's dishes (bag icons: GearCatalog.icon(), the fishing log)
+	"Filter-Eel": ["pool", "eel", "ui"],
+	"Rust-Carp": ["pool", "fish", "ui"],
+	"Coolant-Shrimp": ["pool", "shrimp", "ui"],
+	"Corroded Scrap": ["salvage", "scrap", "ui"],
+	"Waterlogged Data-Core": ["lore", "chip", "ui"],
+	"Old Boot": ["salvage", "boot", "ui"],
+	"Thermal Slug": ["pool", "slug", "ui"],
+	"Sealed Sample Vial": ["lore", "vial", "ui"],
+	"Void-Angler": ["pool_rare", "angler", "ui"],
+	"Circuit Jellyfish": ["pool_rare", "jelly", "ui"],
+	"Memory Leech": ["pool_rare", "leech", "ui"],
+	"Tank Wraith": ["relic", "wraith", "ui"],
+	"Writhing Bait": ["spec", "leech", "ui"],
+	"Grilled Filter-Eel": ["dish", "dish", "ui"],
+	"Rust-Carp Chowder": ["dish", "dish", "ui"],
+	"Coolant-Shrimp Skewer": ["dish", "skewer", "ui"],
+	"Slug Hotpot": ["dish", "dish", "ui"],
+	"Void-Angler Fillet": ["dish", "skewer", "ui"],
+	"Jellied Circuits": ["dish", "dish", "ui"],
+	"Leech Broth": ["dish", "dish", "ui"],
 }
 
 
@@ -586,6 +611,76 @@ static func _symbol(id: String) -> Array:
 		"egg":
 			return [["poly", _pts([0.5, 0.14, 0.62, 0.2, 0.71, 0.34, 0.75, 0.52, 0.72, 0.7, 0.62, 0.82, 0.5, 0.86, 0.38, 0.82, 0.28, 0.7, 0.25, 0.52, 0.29, 0.34, 0.38, 0.2])],
 				["-poly", _pts([0.3, 0.5, 0.38, 0.44, 0.46, 0.52, 0.54, 0.44, 0.62, 0.52, 0.7, 0.44, 0.72, 0.5, 0.62, 0.58, 0.54, 0.5, 0.46, 0.58, 0.38, 0.5, 0.3, 0.56])]]
+		# ---- Angling: the catches, the log's rod, Tamsin's dishes
+		"fish":
+			return [["poly", _pts([0.14, 0.5, 0.24, 0.38, 0.4, 0.3, 0.58, 0.3, 0.7, 0.38, 0.76, 0.5, 0.7, 0.62, 0.58, 0.7, 0.4, 0.7, 0.24, 0.62])],
+				["poly", _pts([0.72, 0.5, 0.9, 0.32, 0.88, 0.68])], ["-circle", 0.3, 0.46, 0.035], ["-arc", 0.42, 0.5, 0.12, 0.012, 300.0, 420.0]]
+		"eel":
+			return [["arc", 0.38, 0.42, 0.18, 0.06, 150.0, 330.0], ["arc", 0.62, 0.58, 0.18, 0.06, -30.0, 150.0], ["circle", 0.2, 0.36, 0.08],
+				["poly", _pts([0.76, 0.66, 0.9, 0.58, 0.88, 0.76])], ["-circle", 0.18, 0.33, 0.025]]
+		"shrimp":
+			var o: Array = [["arc", 0.5, 0.5, 0.22, 0.075, 200.0, 470.0], ["circle", 0.3, 0.38, 0.07]]
+			for k in 4:
+				o.append(["seg", 0.42 + 0.08 * k, 0.7, 0.4 + 0.08 * k, 0.84, 0.018])
+			o.append(["seg", 0.26, 0.32, 0.12, 0.14, 0.015])
+			o.append(["seg", 0.3, 0.3, 0.28, 0.1, 0.015])
+			o.append(["-circle", 0.29, 0.36, 0.02])
+			return o
+		"boot":
+			return [["poly", _pts([0.3, 0.16, 0.56, 0.16, 0.56, 0.56, 0.84, 0.66, 0.86, 0.82, 0.24, 0.82, 0.26, 0.5])],
+				["-seg", 0.3, 0.3, 0.52, 0.3, 0.015], ["-seg", 0.3, 0.4, 0.52, 0.4, 0.015], ["-box", 0.55, 0.78, 0.3, 0.012]]
+		"scrap":
+			return [["poly", _pts([0.16, 0.42, 0.34, 0.2, 0.5, 0.3, 0.7, 0.16, 0.86, 0.44, 0.74, 0.58, 0.82, 0.8, 0.52, 0.72, 0.3, 0.86, 0.22, 0.62])],
+				["-circle", 0.5, 0.5, 0.09], ["circle", 0.5, 0.5, 0.05], ["-seg", 0.28, 0.4, 0.4, 0.52, 0.015]]
+		"chip":
+			var o: Array = [["box", 0.5, 0.5, 0.24, 0.24, 0.04], ["-box", 0.5, 0.5, 0.13, 0.13, 0.02], ["box", 0.5, 0.5, 0.08, 0.08, 0.01]]
+			for k in 4:
+				var t := 0.32 + 0.12 * k
+				o.append(["seg", t, 0.12, t, 0.24, 0.02])
+				o.append(["seg", t, 0.76, t, 0.88, 0.02])
+				o.append(["seg", 0.12, t, 0.24, t, 0.02])
+				o.append(["seg", 0.76, t, 0.88, t, 0.02])
+			return o
+		"vial":
+			return [["box", 0.5, 0.56, 0.14, 0.3, 0.12], ["box", 0.5, 0.2, 0.17, 0.06, 0.02], ["-box", 0.5, 0.4, 0.1, 0.1, 0.02],
+				["circle", 0.46, 0.66, 0.035], ["circle", 0.55, 0.56, 0.025]]
+		"slug":
+			return [["poly", _pts([0.12, 0.74, 0.26, 0.56, 0.5, 0.48, 0.7, 0.44, 0.82, 0.5, 0.86, 0.64, 0.8, 0.74])],
+				["seg", 0.72, 0.46, 0.66, 0.24, 0.02], ["seg", 0.8, 0.48, 0.86, 0.26, 0.02], ["circle", 0.66, 0.24, 0.035], ["circle", 0.86, 0.26, 0.035],
+				["-seg", 0.3, 0.66, 0.66, 0.6, 0.012]]
+		"jelly":
+			var o: Array = [["arc", 0.5, 0.5, 0.2, 0.12, 180.0, 360.0], ["box", 0.5, 0.48, 0.32, 0.03]]
+			for k in 5:
+				var x := 0.26 + 0.12 * k
+				o.append(["arc", x + 0.04, 0.6, 0.04, 0.015, 90.0, 270.0])
+				o.append(["arc", x - 0.0, 0.72, 0.04, 0.015, -90.0, 90.0])
+			return o
+		"leech":
+			var o: Array = [["arc", 0.5, 0.62, 0.28, 0.085, 200.0, 340.0], ["circle", 0.25, 0.68, 0.07], ["circle", 0.77, 0.7, 0.06]]
+			for a in [230.0, 255.0, 280.0, 305.0]:
+				var d := Vector2(cos(deg_to_rad(a)), sin(deg_to_rad(a)))
+				o.append(["-seg", 0.5 + d.x * 0.2, 0.62 + d.y * 0.2, 0.5 + d.x * 0.36, 0.62 + d.y * 0.36, 0.012])
+			o.append(["-circle", 0.25, 0.68, 0.03])
+			return o
+		"angler":
+			return [["poly", _pts([0.14, 0.58, 0.26, 0.42, 0.46, 0.36, 0.64, 0.42, 0.74, 0.56, 0.64, 0.7, 0.44, 0.76, 0.24, 0.72])],
+				["poly", _pts([0.72, 0.56, 0.9, 0.4, 0.9, 0.74])], ["-poly", _pts([0.14, 0.6, 0.34, 0.56, 0.18, 0.68])],
+				["arc", 0.34, 0.3, 0.12, 0.018, 170.0, 300.0], ["circle", 0.22, 0.24, 0.05], ["-circle", 0.36, 0.48, 0.03]]
+		"wraith":
+			var o: Array = [["arc", 0.36, 0.44, 0.22, 0.09, 150.0, 340.0], ["arc", 0.66, 0.6, 0.18, 0.07, -20.0, 160.0], ["circle", 0.16, 0.36, 0.1],
+				["poly", _pts([0.82, 0.66, 0.96, 0.52, 0.94, 0.8])], ["-circle", 0.14, 0.33, 0.03]]
+			o.append_array(_star_lines(Vector2(0.78, 0.22), 0.02, 0.11, 4, 0.018, 45.0))
+			return o
+		"rod":
+			return [["seg", 0.14, 0.86, 0.78, 0.14, 0.03], ["circle", 0.3, 0.68, 0.09], ["-circle", 0.3, 0.68, 0.04],
+				["seg", 0.78, 0.14, 0.78, 0.6, 0.012], ["arc", 0.72, 0.66, 0.06, 0.018, -10.0, 190.0], ["circle", 0.66, 0.6, 0.02]]
+		"dish":
+			return [["arc", 0.5, 0.46, 0.3, 0.07, 10.0, 170.0], ["box", 0.5, 0.48, 0.34, 0.03], ["box", 0.5, 0.82, 0.14, 0.03],
+				["arc", 0.38, 0.28, 0.06, 0.018, 90.0, 270.0], ["arc", 0.38, 0.16, 0.06, 0.018, -90.0, 90.0],
+				["arc", 0.58, 0.3, 0.06, 0.018, 90.0, 270.0], ["arc", 0.58, 0.18, 0.06, 0.018, -90.0, 90.0]]
+		"skewer":
+			return [["seg", 0.14, 0.86, 0.86, 0.14, 0.022], ["circle", 0.36, 0.64, 0.1], ["circle", 0.52, 0.48, 0.1], ["circle", 0.68, 0.32, 0.09],
+				["-seg", 0.3, 0.62, 0.42, 0.58, 0.012], ["-seg", 0.46, 0.46, 0.58, 0.42, 0.012]]
 		# ---- the general kit (levels 2-36)
 		"battle_cry":
 			var o: Array = _person(Vector2(0.36, 0.56), 0.6)

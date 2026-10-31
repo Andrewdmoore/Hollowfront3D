@@ -5,7 +5,9 @@ extends Node
 ## and in tool runs (godot -s) alike, without an autoload.
 ##  - F ("interact") uses the nearest node in group "interactable" whose interact_range covers the player.
 ##  - The open conversation closes by itself when the player walks beyond its conversation_range.
-## Interactables provide: npc_id, interact_range, conversation_range, interact().
+## Interactables provide: npc_id, interact_range, conversation_range, interact(); optionally interact_distance(player)
+## (how far it counts as -- Pip's pool: from its rim, not its middle) and low_priority (only when no other interactable
+## is in reach: F by Pip talks to Pip, not his pool).
 
 signal npc_interacted(npc: Node)
 signal terminal_interacted(terminal: Node)
@@ -64,14 +66,22 @@ func nearest_in_range() -> Node:
 		return null
 	var best: Node = null
 	var best_d := INF
+	var fallback: Node = null                  # (low_priority ones -- Pip's pool -- only when nothing else is in reach)
+	var fallback_d := INF
 	for n in _tree().get_nodes_in_group(&"interactable"):
 		if n is Node3D and absf((n as Node3D).global_position.y - player.global_position.y) > FLOOR_GAP:
 			continue
-		var d := flat_distance(player, n)
-		if d <= float(n.interact_range) and d < best_d:
+		var d := float(n.interact_distance(player)) if n.has_method("interact_distance") else flat_distance(player, n)
+		if d > float(n.interact_range):
+			continue
+		if n.get("low_priority") == true:
+			if d < fallback_d:
+				fallback = n
+				fallback_d = d
+		elif d < best_d:
 			best = n
 			best_d = d
-	return best
+	return best if best else fallback
 
 
 func open(node: Node) -> void:

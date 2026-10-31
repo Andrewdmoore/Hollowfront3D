@@ -1,0 +1,88 @@
+{
+	"_about": "Angling (Batch 7b), ported from the 2D project's fishing_panel.gd / fishing_minigame.gd / catch_database.gd: Pip teaches it and gifts the Rusty Fishing Rod (Tool slot); you fish at his radioactive-green pool in the station's north-west corner. scripts/fishing/angling.gd reads this file. catches: the fishing log's entries in log order -- id, name, rarity (Item tier id; 2D poor/common -> standard_issue, uncommon -> field_tested, rare -> reclaimed, legendary -> relic), kind (fish: Tamsin cooks it; salvage / lore: material; junk), slot (Item slot_type), difficulty (the minigame preset), weight (2D base_weight; 0 = never rolled: the Tank Wraith only comes to the Writhing Bait), min_level (Angling level it starts biting at), sell (what Sol pays for one), color (the fish icon in the minigame), flavor (the log's text, tinted for the toxic run-off), lore (lore finds: what the log reads off it). Weights shift with level as in 2D: junk -1.5 per level (at least 1), field_tested +0.5, reclaimed +1. xp: Angling XP per catch by difficulty; a level takes level_base + level_step x level XP (2D 25 + 15 x level). minigame: the 2D tuning (fractions of the bar, per second); zone grows zone_per_level per Angling level above 1 up to zone_max. bite_wait: seconds from the bobber landing to a bite [min, max]. dishes: what Tamsin cooks a raw fish into (Item.CONSUMABLES fields). pip: his reaction lines (said over his head when you're near the pool). wraith: the Tank Wraith encounter (the she_rises quest, with Writhing Bait).",
+	"max_level": 25,
+	"level_base": 25.0,
+	"level_step": 15.0,
+	"xp": {"easy": 15.0, "medium": 25.0, "hard": 40.0, "legendary": 60.0},
+	"bite_wait": [2.5, 6.0],
+	"minigame": {
+		"zone_base": 0.2,
+		"zone_per_level": 0.02,
+		"zone_max": 0.45,
+		"gravity": 1.8,
+		"lift": 3.5,
+		"max_velocity": 2.5,
+		"damping": 0.92,
+		"fill": 0.4,
+		"drain": 0.25,
+		"start": 0.3,
+		"presets": {
+			"easy": {"speed": 1.0, "t_min": 1.5, "t_max": 3.0},
+			"medium": {"speed": 2.0, "t_min": 0.8, "t_max": 2.0},
+			"hard": {"speed": 3.5, "t_min": 0.3, "t_max": 1.0},
+			"legendary": {"speed": 4.5, "t_min": 0.2, "t_max": 0.7}
+		}
+	},
+	"catches": [
+		{"id": "filter_eel", "name": "Filter-Eel", "rarity": "standard_issue", "kind": "fish", "slot": "fish", "difficulty": "easy", "weight": 25, "min_level": 1, "sell": 4, "color": [0.55, 1.0, 0.6],
+			"flavor": "A translucent eel that feeds on the microparticles in Pip's run-off. Out of the green water its lateral fins still pulse a faint glow -- Pip says it tastes electromagnetic fields. It certainly tastes of something."},
+		{"id": "rust_carp", "name": "Rust-Carp", "rarity": "standard_issue", "kind": "fish", "slot": "fish", "difficulty": "easy", "weight": 25, "min_level": 1, "sell": 4, "color": [0.85, 0.5, 0.25],
+			"flavor": "A stocky bottom-feeder with scales like corroded plate, green-stained along the belly where the run-off pools. It gnaws pipe fittings and excretes iron oxide. Pip swears it tastes like pennies."},
+		{"id": "coolant_shrimp", "name": "Coolant-Shrimp", "rarity": "field_tested", "kind": "fish", "slot": "fish", "difficulty": "medium", "weight": 15, "min_level": 1, "sell": 9, "color": [0.7, 0.95, 1.0],
+			"flavor": "A pale crustacean that thrives in processed coolant, its shell faintly luminous in the dark. Cold to the touch hours after it's caught. Recruits dare each other to eat them raw. Don't."},
+		{"id": "pool_scrap", "name": "Corroded Scrap", "rarity": "standard_issue", "kind": "salvage", "slot": "material", "difficulty": "easy", "weight": 15, "min_level": 1, "sell": 2, "color": [0.6, 0.62, 0.6],
+			"flavor": "Twisted metal that settled at the bottom of the pool, furred green with whatever lives in the run-off. Worthless to most -- but Sol will weigh anything with solder on it."},
+		{"id": "data_core", "name": "Waterlogged Data-Core", "rarity": "field_tested", "kind": "lore", "slot": "material", "difficulty": "medium", "weight": 10, "min_level": 1, "sell": 12, "color": [0.4, 0.75, 1.0],
+			"flavor": "A storage module from a drone somebody dumped in the pool. Some sectors still read.",
+			"lore": "SECTOR 3 OF 9 RECOVERED. '...morale facility, north-west corner, per Command. Fill from the secondary coolant loop -- it's only run-off. Nobody's going to drink it.' A second note, later: 'Somebody is drinking it.'"},
+		{"id": "old_boot", "name": "Old Boot", "rarity": "standard_issue", "kind": "junk", "slot": "junk", "difficulty": "easy", "weight": 10, "min_level": 1, "sell": 1, "color": [0.5, 0.42, 0.32],
+			"flavor": "A regulation station boot, size unknown, owner unknown, faintly glowing at the laces. Pip says every pool has one. He calls it a 'tradition.'"},
+		{"id": "thermal_slug", "name": "Thermal Slug", "rarity": "field_tested", "kind": "fish", "slot": "fish", "difficulty": "medium", "weight": 8, "min_level": 5, "sell": 10, "color": [1.0, 0.55, 0.3],
+			"flavor": "A heat-seeking gastropod that clings to the warm outflow pipes over the pool. Its trail leaves scorch marks on metal. Pip keeps one as a hand warmer."},
+		{"id": "sample_vial", "name": "Sealed Sample Vial", "rarity": "field_tested", "kind": "lore", "slot": "material", "difficulty": "medium", "weight": 5, "min_level": 6, "sell": 14, "color": [0.45, 1.0, 0.35],
+			"flavor": "A coolant-tech's sample vial, still sealed, the label half gone. The liquid inside glows the same green as the pool.",
+			"lore": "LABEL: 'SEC. LOOP RUN-OFF -- SAMPLE 1 OF 1 -- P.' Underneath, scratched in later: 'something moved in the sample. it MOVED.' Pip goes very quiet when you show it to him."},
+		{"id": "void_angler", "name": "Void-Angler", "rarity": "reclaimed", "kind": "fish", "slot": "fish", "difficulty": "hard", "weight": 2, "min_level": 3, "sell": 30, "color": [0.55, 0.4, 1.0],
+			"flavor": "A deep-dwelling predator with a bioluminescent lure dangling from its skull plate, green as the water it hunts in. It shouldn't exist in a coolant run-off. And yet."},
+		{"id": "circuit_jellyfish", "name": "Circuit Jellyfish", "rarity": "reclaimed", "kind": "fish", "slot": "fish", "difficulty": "hard", "weight": 2, "min_level": 8, "sell": 32, "color": [0.3, 1.0, 0.9],
+			"flavor": "A translucent bell trailing filaments of copper wire. It drifts up from the deepest pipe junctions, pulsing with stolen current. Touch the tendrils and your fingers go numb for an hour."},
+		{"id": "memory_leech", "name": "Memory Leech", "rarity": "reclaimed", "kind": "fish", "slot": "fish", "difficulty": "hard", "weight": 2, "min_level": 12, "sell": 34, "color": [0.9, 0.35, 0.65],
+			"flavor": "A worm-like thing that burrows into the electronics people throw in the pool and feeds on the residual charge. Mira wants one alive for study. Pip won't let her have his."},
+		{"id": "tank_wraith", "name": "Tank Wraith", "rarity": "relic", "kind": "legendary", "slot": "fish", "difficulty": "legendary", "weight": 0, "min_level": 20, "sell": 0, "color": [0.55, 1.0, 0.45],
+			"flavor": "The legend of the deep coolant veins. Something vast, something that glows. Pip felt her pull on his line exactly once, twenty years ago, and he hasn't shut up about it since. You caught her. You let her go -- Pip insisted. She'll be down there, glowing, for the next one."}
+	],
+	"dishes": {
+		"filter_eel": {"item_name": "Grilled Filter-Eel", "effect_type": "regen", "effect_amount": 90.0, "sell_value": 6, "description": "Tamsin boiled the glow out of it first. Mostly. Health comes back over 12 seconds."},
+		"rust_carp": {"item_name": "Rust-Carp Chowder", "effect_type": "regen", "effect_amount": 110.0, "sell_value": 6, "description": "Thick, metallic, oddly comforting. Health comes back over 12 seconds."},
+		"coolant_shrimp": {"item_name": "Coolant-Shrimp Skewer", "effect_type": "heal", "effect_amount": 90.0, "sell_value": 12, "description": "Still cold in the middle. Restores health at once."},
+		"thermal_slug": {"item_name": "Slug Hotpot", "effect_type": "regen", "effect_amount": 160.0, "sell_value": 14, "description": "It stays warm for a week. Health comes back over 12 seconds."},
+		"void_angler": {"item_name": "Void-Angler Fillet", "effect_type": "heal", "effect_amount": 220.0, "sell_value": 40, "description": "Tamsin won't say what she did with the lure. Restores a lot of health at once."},
+		"circuit_jellyfish": {"item_name": "Jellied Circuits", "effect_type": "regen", "effect_amount": 260.0, "sell_value": 42, "description": "Tingles. Health comes back over 12 seconds."},
+		"memory_leech": {"item_name": "Leech Broth", "effect_type": "heal", "effect_amount": 240.0, "sell_value": 44, "description": "You'll remember this one. Restores a lot of health at once."}
+	},
+	"pip": {
+		"say_range": 30.0,
+		"first_catch": ["THERE it is! Your first one! I knew you had it in you, friend!", "Look at that! The pool LIKES you!"],
+		"new_entry": ["Ooh, that's a new one for your log!", "Write that down! No -- I'll remember. I always remember."],
+		"junk": ["Ha! The boot! Every pool has one. Tradition!", "Junk's just the pool saying hello."],
+		"salvage": ["Scrap! Sol'll give you a Credit or two for that.", "The pool gives back what we throw in it."],
+		"lore": ["Wait. Let me see that. ...Huh.", "That's been down there a long time, friend."],
+		"rare": ["THAT'S a {name}! I've only ever seen two!", "By the deep... a {name}! Don't you DARE drop it!"],
+		"escape": ["Ohh, she got away. Happens to the best of us.", "Line's slack. Breathe. Cast again.", "Too fast! Keep her in the zone, friend!"],
+		"level_up": ["You're reading the water better. I can SEE it.", "Angling {level}! The pool's starting to trust you."],
+		"wraith_rise": ["She's coming up. SHE'S COMING UP. HOLD ON!"],
+		"wraith_caught": ["SHE'S REAL! I KNEW IT! TWENTY YEARS!"],
+		"wraith_escape": ["No no no -- she's still down there! The bait's still on! Cast again!"]
+	},
+	"wraith": {
+		"quest": "she_rises",
+		"bait": "Writhing Bait",
+		"bite_wait": [4.0, 7.0]
+	},
+	"teach": {
+		"gift_line": 4,
+		"rod": {"item_name": "Rusty Fishing Rod", "gear_id": "rusty_fishing_rod", "rarity": "standard_issue", "slot_type": "tool",
+			"description": "Pip's spare. Equip it in your Tool slot, face his pool and press F (or right-click the water) to cast."},
+		"regift": "Lost your rod? Here -- I keep a spare for exactly this. TREAT HER WELL."
+	}
+}

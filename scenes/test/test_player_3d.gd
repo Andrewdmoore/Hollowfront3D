@@ -28,6 +28,10 @@ extends CharacterBody3D
 ## Posture (PostureModifier, on every character model): full in Idle / Walk / Run, eased down in combat and while
 ## sitting or emoting so attacks and poses read. While the chat box's input is open (ChatBox.typing) the keys type
 ## instead of moving.
+## Fishing (FishingSpot, Angling): F at Pip's pool or a right-click on its water casts; the equipped rod replaces the
+## held weapon while fishing (hold_rod / release_rod, rod_tip: the line leaves its Socket_Tip) and the body plays
+## placeholder clips through the emote layer (fishing_pose: Sword_Slash for the cast, Idle_Sword held while waiting /
+## reeling, Interact to set the hook). In the catch minigame Space reels instead of jumping and the body stands still.
 ## The character model is the single child Visual/Model. At startup it is built from the played character's look
 ## (CharacterStore.active), else from the [player] section of data/npc_roster.cfg: a catalog model if it names one,
 ## else the current default look of its body; any humanoid-retargeted model plays the shared library on the
@@ -80,6 +84,8 @@ const PLAYER_LAYER := 2
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 var stats: PlayerStats
+## Dev (/god, debug builds): takes no damage.
+var god_mode := false
 var abilities: AbilitySystem
 ## The class resource (Focus / Rage / Energy).
 var resource: ResourcePool
@@ -132,6 +138,10 @@ const EMOTE_CLIPS := {"wave": [&"Wave", 0.0], "point": [&"Idle_Gun_Pointing", 2.
 const SOCIAL_LIBRARY := "res://assets/animations/social.res"
 var _emote_left := 0.0
 var _emote_blend := 0.0
+## Fishing: the rod held instead of the weapon (BoneAttachment3D), and the clip to go back to after a one-shot one.
+var _rod: Node3D
+var _fish_hold_left := 0.0
+const FISH_HOLD_CLIP := &"Idle_Sword"
 var _emote_pose: SkeletonModifier3D
 ## The seat sat on (null when not sitting on one) and the one being walked to.
 var seat: Sittable
@@ -460,7 +470,7 @@ func apply_absorb_shield(amount: float, duration: float) -> void:
 ## `damage_type` "physical" (claws, blades, slugs) is reduced by Armor (and Aegis Plating); other types (energy, acid)
 ## aren't.
 func take_damage(amount: float, source_name := "Unknown", _source: Node = null, damage_type := "physical") -> void:
-	if _dead:
+	if _dead or god_mode:
 		return
 	_since_combat = 0.0
 	_rest_bonus_left = 0.0               # combat ends eating / drinking
@@ -818,7 +828,7 @@ func _click(button: MouseButton, pos: Vector2) -> void:
 	var tgt := Targeting.instance()
 	var picked := tgt.pick_any(_camera, pos)
 	if button == MOUSE_BUTTON_LEFT:
-		if picked and not picked.is_in_group(&"loot"):
+		if picked and not picked.is_in_group(&"loot") and not picked is FishingSpot:
 			tgt.select_target(picked)
 			if not Targeting.is_hostile(picked):
 				abilities.stop_auto_attack()
@@ -835,6 +845,11 @@ func _click(button: MouseButton, pos: Vector2) -> void:
 		_loot(picked)
 	elif picked is Sittable:
 		sit_on(picked)
+	elif picked is FishingSpot:
+		if (picked as FishingSpot).in_reach(self):
+			picked.interact()
+		else:
+			QuestLog.instance().notify.emit("Get closer to the water.", "system")
 	elif picked.is_in_group(&"interactable"):
 		_talk(picked)
 
@@ -879,7 +894,7 @@ func _physics_process(delta: float) -> void:
 		_update_animation(delta)
 		return
 	var wants_move := not ChatBox.typing and (Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1 or (_lmb and _rmb))
-	var wants_jump := Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing
+	var wants_jump := Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing 		and not FishingSpot.reeling()                  # (Space reels in the catch minigame)
 	if seat:
 		if wants_move or wants_jump:
 			stop_emote()                                 # moving or jumping stands up
@@ -897,7 +912,7 @@ func _physics_process(delta: float) -> void:
 		abilities.interrupt_cast()
 		stop_emote()
 
-	var input := Vector2.ZERO if ChatBox.typing else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var input := Vector2.ZERO if ChatBox.typing or FishingSpot.reeling() else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _lmb and _rmb:
 		input.y = -1.0                                  # both mouse buttons: run forward
 		input = input.limit_length(1.0)
@@ -953,6 +968,10 @@ func _update_animation(delta: float) -> void:
 		_emote_left -= delta
 		if _emote_left <= 0.0:
 			stop_emote()
+	if emote == "fishing" and _fish_hold_left > 0.0:
+		_fish_hold_left -= delta
+		if _fish_hold_left <= 0.0:
+			_play_emote_clip(FISH_HOLD_CLIP)            # (the cast / the strike done: the rod held out)
 	var clip_on := emote != "" and _emote_pose == null
 	_emote_blend = move_toward(_emote_blend, 1.0 if clip_on else 0.0, delta * 5.0)
 	_anim.set(&"parameters/emote/blend_amount", _emote_blend)
@@ -1113,6 +1132,71 @@ func _play_emote_clip(clip: StringName) -> void:
 	var root := _anim.tree_root as AnimationNodeBlendTree
 	(root.get_node(&"emote_clip") as AnimationNodeAnimation).animation = clip
 	_anim.set(&"parameters/emote_seek/seek_request", 0.0)
+
+
+# ------------------------------------------------------------------ fishing (FishingSpot)
+## The rod (an equipped Tool with a gear model) in the hand instead of the weapon, until release_rod().
+func hold_rod(rod_item: Item) -> void:
+	release_rod()
+	var model := _visual.get_node_or_null(^"Model") as Node3D
+	if model == null or rod_item == null or not GearCatalog.has_model(rod_item.gear_id):
+		return
+	for old in model.find_children("Held_*", "", true, false):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	_hand = null
+	_rod = GearCatalog.attach(model, rod_item.gear_id, GearCatalog.tier_for_rarity(rod_item.rarity))
+
+
+## Puts the rod away: the weapon back in the hand.
+func release_rod() -> void:
+	if _rod and is_instance_valid(_rod):
+		_rod.get_parent().remove_child(_rod)
+		_rod.queue_free()
+		_rod = null
+		_refresh_held()
+	_rod = null
+
+
+func holding_rod() -> bool:
+	return _rod != null and is_instance_valid(_rod)
+
+
+## Where the fishing line leaves: the held rod's Socket_Tip, else above the right hand.
+func rod_tip() -> Vector3:
+	if holding_rod():
+		var tip := _rod.find_child("Socket_Tip", true, false) as Node3D
+		if tip:
+			return tip.global_position
+	return global_position + Vector3.UP * 1.5 + (-_visual.global_basis.z) * 0.6
+
+
+## Turns the body to face `p` (standing still: the cast faces the water).
+func face_point(p: Vector3) -> void:
+	var d := (p - global_position) * Vector3(1, 0, 1)
+	if d.length() < 0.01:
+		return
+	var local_dir := global_basis.inverse() * d
+	_visual.rotation.y = atan2(-local_dir.x, -local_dir.z)
+
+
+## The fishing body (placeholders until fishing clips are added): "cast" (a swing, then the rod held out), "wait" /
+## "reel" (held out), "hook" (a strike, then held out), "" (done).
+func fishing_pose(phase: String) -> void:
+	if phase == "":
+		if emote == "fishing":
+			stop_emote()
+		return
+	if _dead:
+		return
+	if emote != "fishing":
+		stop_emote()
+		emote = "fishing"
+	var clip := {"cast": &"Sword_Slash", "hook": &"Interact"}.get(phase, FISH_HOLD_CLIP) as StringName
+	if not _anim.has_animation(clip):
+		clip = FISH_HOLD_CLIP
+	_play_emote_clip(clip)
+	_fish_hold_left = _anim.get_animation(clip).length * 0.85 if clip != FISH_HOLD_CLIP and _anim.has_animation(clip) else 0.0
 
 
 func _skeleton() -> Skeleton3D:
