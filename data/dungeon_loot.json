@@ -1,7 +1,8 @@
 {
-	"_about": "The Underdeep's loot (scripts/items/dungeon_loot.gd). Bosses drop Reclaimed or Prototype gear only (never Relics): per kill one piece made for the looter's class (an entry whose class is theirs) and one more from the whole table, each Prototype with prototype_chance, else Reclaimed; plus the materials (each rolled on its own) and, for The Maw, its unique trinket every time. An entry: name (the item's name; weapons keep their weapon type last, so it reads back as that type), slot, base (LootGenerator base name: the model and weapon rules), class (soldier / operator / corpsman / any), primary (the attribute its budget goes to). chests: what each Chest_n holds (credits, rarity cap, how many pieces, prototype_chance, materials).",
+	"_about": "The Underdeep's loot (scripts/items/dungeon_loot.gd). Bosses drop Reclaimed or Prototype gear only (never Relics): per kill one piece made for the looter's class (an entry whose class is theirs) and one more from the whole table, each Prototype with prototype_chance, else Reclaimed; plus the materials (each rolled on its own) and, for The Maw, its unique trinket every time. An entry: name (the item's name; weapons keep their weapon type last, so it reads back as that type), slot, base (LootGenerator base name: the model and weapon rules), class (soldier / operator / corpsman / any), primary (the attribute its budget goes to). chests: what each Chest_n holds (credits, rarity cap, how many pieces, prototype_chance, materials). family: the boss's gear family (data/gear_catalog.json families): its pieces take that family's models (K-7: Kessler Containment; the Matron and The Maw: Brood-Chitin); The Maw's Last Tooth has its own model (gear_id).",
 	"bosses": {
 		"ud_warden_k7": {
+			"family": "kessler_containment",
 			"credits": [45, 75],
 			"prototype_chance": 0.3,
 			"items": [
@@ -19,6 +20,7 @@
 			]
 		},
 		"ud_brood_matron": {
+			"family": "brood_chitin",
 			"credits": [60, 95],
 			"prototype_chance": 0.35,
 			"items": [
@@ -36,6 +38,7 @@
 			]
 		},
 		"ud_the_maw": {
+			"family": "brood_chitin",
 			"credits": [90, 140],
 			"prototype_chance": 0.45,
 			"items": [
@@ -52,6 +55,7 @@
 				{"item_name": "Ravager Crest", "slot_type": "material", "rarity": "prototype", "chance": 0.4}
 			],
 			"unique": {
+				"gear_id": "maws_last_tooth",
 				"item_name": "The Maw's Last Tooth",
 				"slot_type": "augment",
 				"rarity": "prototype",

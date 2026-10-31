@@ -70,7 +70,7 @@ func _run() -> void:
 	# bags: a better and a worse weapon than the equipped one, armour without a model
 	var good := LootGenerator.generate_item(8, Item.Rarity.PROTOTYPE, "primary_weapon", "Battle Axe")
 	var hat := LootGenerator.generate_item(5, Item.Rarity.FIELD_TESTED, "headgear")          # (the ragged helmet)
-	var legs := LootGenerator.generate_item(15, Item.Rarity.RECLAIMED, "legs")               # (no model past level 10 yet)
+	var legs := LootGenerator.generate_item(15, Item.Rarity.RECLAIMED, "legs", "Leggings")   # (a plain base name: no family, no model)
 	for it in [good, hat, legs]:
 		ql.bags.add_item(it)
 	var bags = _scene.get_node("Bags")

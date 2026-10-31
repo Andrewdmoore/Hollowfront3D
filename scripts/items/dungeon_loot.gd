@@ -36,10 +36,11 @@ static func boss_roll(boss_type: String, level: int) -> Dictionary:
 	var mine := entries.filter(func(e: Dictionary) -> bool: return String(e.get("class", "any")) == cls)
 	var first: Dictionary = mine.pick_random() if not mine.is_empty() else (entries.pick_random() if not entries.is_empty() else {})
 	if not first.is_empty():
-		items.append(make(first, level, _rarity(float(t.get("prototype_chance", 0.3)))))
+		var fam := String(t.get("family", ""))               # the boss's gear family (its set's looks)
+		items.append(make(first, level, _rarity(float(t.get("prototype_chance", 0.3))), fam))
 		var rest := entries.filter(func(e: Dictionary) -> bool: return e != first)
 		if not rest.is_empty():
-			items.append(make(rest.pick_random(), level, _rarity(float(t.get("prototype_chance", 0.3)))))
+			items.append(make(rest.pick_random(), level, _rarity(float(t.get("prototype_chance", 0.3))), fam))
 	for m: Dictionary in t.get("materials", []):
 		if randf() < float(m.get("chance", 0.0)):
 			items.append(Item.from_dict(m))
@@ -74,8 +75,9 @@ static func _rarity(prototype_chance: float) -> Item.Rarity:
 
 
 ## A table entry made at `level` and `rarity`: its name, its slot / base, its budget on its primary.
-static func make(entry: Dictionary, level: int, rarity: Item.Rarity) -> Item:
-	var it := LootGenerator.generate_item(level, rarity, String(entry.get("slot", "")), String(entry.get("base", "")), Item.Rarity.PROTOTYPE)
+static func make(entry: Dictionary, level: int, rarity: Item.Rarity, family := "") -> Item:
+	var it := LootGenerator.generate_item(level, rarity, String(entry.get("slot", "")), String(entry.get("base", "")), Item.Rarity.PROTOTYPE,
+		"", family)
 	var want := String(entry.get("primary", ""))
 	if want in PRIMARIES:
 		var have := ""

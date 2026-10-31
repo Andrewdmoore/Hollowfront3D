@@ -963,19 +963,22 @@ func _loot_weapons() -> void:
 	var bad := PackedStringArray()
 	var weapons := 0
 	for i in 400:
-		var it := LootGenerator.generate_item(11 + i % 12)        # (levels 1-10 drop the ragged weapons: verify_creator)
+		var it := LootGenerator.generate_item(1 + i % 23)         # (every band's family: Scrap, Salvager, Frontier Guard)
 		if it.slot_type != "primary_weapon":
 			continue
 		weapons += 1
-		var injector := it.gear_id == "scrap_injector"
+		var injector := it.gear_id in ["scrap_injector", "patchwork_injector"]
 		var rule := GearCatalog.weapon_rule(it.weapon_kind)
 		var stat := "synapse" if injector else String(rule.get("stat", ""))
 		if (it.weapon_speed <= 0.0 or it.weapon_damage_min <= 0.0 or it.weapon_damage_max <= it.weapon_damage_min or (it.weapon_kind == "" and not injector)
 				or float(it.get(stat)) < 1.0 or it.weapon_type() != ("ranged" if injector else String(rule.get("weapon_type", "")))):
 			bad.append(it.item_name)
-		var k := "Scrap Injector" if injector else it.weapon_kind
+		var k := "Injector" if injector else it.weapon_kind
 		kinds[k] = int(kinds.get(k, 0)) + 1
-	_check(weapons > 0 and bad.is_empty() and kinds.size() == 6 and not kinds.has("default"),
+	# (random drops come in the gear families' four kinds: Rifle, Pulse Pistol, Blade and an injector -- the Scrap
+	# family's is the catalog Scrap Injector line, the others roll the Injector rule; axes and cannons come from tables
+	# that ask for them: verify_gear_families)
+	_check(weapons > 0 and bad.is_empty() and kinds.size() == 4 and not kinds.has("default"),
 		"%d generated weapons all have damage range, speed and their type's stat (%s)%s" % [weapons, kinds, (" BAD: %s" % bad) if not bad.is_empty() else ""])
 	var rows := PackedStringArray()
 	var scales := true
@@ -1350,9 +1353,9 @@ func _rarity_and_loot() -> void:
 	var caster := 0
 	for i in 1500:
 		var it := LootGenerator.generate_item(5)
-		injectors += int(it.gear_id in ["scrap_injector", "patchwork_injector"])
+		injectors += int(it.slot_type == "primary_weapon" and String(it.weapon_kind).ends_with("Injector") and it.synapse > 0.0)      # (the Salvager family's at level 5)
 		caster += int(it.slot_type in ["neural_link", "implant"] or it.item_name.ends_with("Focus Orb"))
-	_check(injectors > 0 and caster > 0, "loot includes Scrap Injectors (%d) and caster gear (%d) in 1500 drops" % [injectors, caster])
+	_check(injectors > 0 and caster > 0, "loot includes injectors (%d) and caster gear (%d) in 1500 drops" % [injectors, caster])
 
 	# tooltip: ratings with their worth, comparison vs equipped
 	var worn := await _wear({"crit": 10.0, "haste": 5.0})

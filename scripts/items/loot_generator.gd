@@ -21,10 +21,14 @@ extends RefCounted
 ##  - headgear is one of the gear library's headgear items (data/gear_catalog.json items with a "loot" entry: Hard Hat,
 ##    Tactical Helmet, ...): its model (gear_id), its name and its own stat profile (loot.primary / secondaries, Armor
 ##    scaled by loot.armor_scale)
-##  - levels 1-10 (stat_budget.ragged_max_level) drop the ragged line instead: catalog items marked "ragged" -- patched
-##    cloth, scrap plates, tape -- for Chest, Legs, Boots, Gloves, Shoulders and Headgear (their model and name), and the
-##    class weapons (Taped Sidearm, Rebar Cosh, Patchwork Injector: rolled as their weapon_kind); the fancier looks
-##    (the hats, Blades, Rifles ...) come after. A drop asked for by base name keeps it.
+##  - gear families (data/gear_catalog.json families; tools/blender/gear/families.py): a random drop comes from a
+##    family -- the Ashen Reaches band its level falls in (Scrap 1-4, Salvager 5-8, Frontier Guard 9+), a Cinder Rat
+##    kill's Cinder Rat gear, a dungeon boss table's set (Kessler Containment, Brood-Chitin) -- and takes the family's
+##    piece for its slot (Headgear, Shoulders, Chest, Gloves, Legs, Boots, Belt: its model and name; a helmet's own stat
+##    profile) or its weapon kind (Rifle, Pulse Pistol, Blade, Injector: rolled as that kind). Slots no family covers
+##    (neural links, implants, augments, offhands) drop as before. A drop asked for by base name (or a gear id: vendors)
+##    keeps it, unless a family is named too (a boss table's "Battle Axe" in Brood-Chitin: its cleaver, rolled as an
+##    axe).
 
 ## Chance an enemy drops an item on death. Edit this to change drop rates.
 const DROP_CHANCE: float = 0.4
@@ -56,7 +60,7 @@ const BASE_NAMES: Dictionary = {
 ## Which stat profile (data/gear_catalog.json stat_budget.profiles) a slot / base name rolls.
 const ARMOR_SLOTS: Array[String] = ["headgear", "shoulders", "chestplate", "gloves", "belt", "legs", "boots"]
 const CASTER_SLOTS: Array[String] = ["neural_link", "implant"]
-const CASTER_BASES: Array[String] = ["Scrap Injector", "Focus Orb"]
+const CASTER_BASES: Array[String] = ["Scrap Injector", "Injector", "Focus Orb"]
 const GUN_BASES: Array[String] = ["Rifle", "Cannon", "Pulse Pistol", "Sidearm"]
 const MELEE_BASES: Array[String] = ["Blade", "Battle Axe"]
 const SHIELD_BASES: Array[String] = ["Buckler", "Shield Cell"]
@@ -96,7 +100,8 @@ static func _roll_rarity(level: int, max_rarity: int = Item.Rarity.RELIC) -> Ite
 ## Builds a random item for an enemy of `enemy_level` (`rarity` forces the tier, tests; -1 = roll, up to `max_rarity`;
 ## a Relic is only ever made at max level), optionally in `slot` with base name `base`. `ragged`: that ragged-line
 ## catalog item (levels 1-10; a vendor's stock: data/vendors.json) instead of a random one for the slot.
-static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "", max_rarity: int = Item.Rarity.RELIC, ragged := "") -> Item:
+static func generate_item(enemy_level: int, rarity := -1, slot := "", base := "", max_rarity: int = Item.Rarity.RELIC, ragged := "",
+		family := "") -> Item:
 	var level := maxi(enemy_level, 1)
 	var item := Item.new()
 	item.slot_type = slot if slot != "" else SLOT_TYPES[randi() % SLOT_TYPES.size()]
@@ -108,14 +113,18 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	item.rolled_stats = true
 	var names: Array = BASE_NAMES[item.slot_type] if item.slot_type != "headgear" else headgear_ids()
 	var b: String = base if base != "" else String(names.pick_random()) if not names.is_empty() else "Helm"
-	# levels 1-10: the ragged line's item for the slot (its model, name and, for weapons, its weapon type)
+	# the family's piece for the slot / weapon kind (its model, name and, for weapons, its weapon type); an asked-for
+	# gear id (vendors: ragged) is that piece
 	var ragged_id := ""
-	if base == "" and level <= int(GearCatalog.stat_budget().get("ragged_max_level", 10)):
-		var rids := ragged_ids(item.slot_type)
-		if not rids.is_empty():
-			ragged_id = ragged if ragged in rids else String(rids.pick_random())
-			var rg := GearCatalog.item(ragged_id)
-			item.gear_id = ragged_id
+	var fam := family if family != "" else (family_for(level) if base == "" else "")
+	if ragged != "" and GearCatalog.has(ragged):
+		ragged_id = ragged
+	elif fam != "":
+		ragged_id = family_piece(fam, item.slot_type, base)
+	if ragged_id != "":
+		var rg := GearCatalog.item(ragged_id)
+		item.gear_id = ragged_id
+		if base == "":
 			b = String(rg.get("weapon_kind", rg.get("display_name", b)))
 	var sb := GearCatalog.stat_budget()
 	var tier: Dictionary = sb.get("tiers", {}).get(item.get_rarity_id(), {})
@@ -140,7 +149,7 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 
 	# weapons: damage range + speed
 	if item.slot_type == "primary_weapon":
-		if b == "Scrap Injector":
+		if b == "Scrap Injector" and (item.gear_id == "" or not GearCatalog.weapon_stats(item.gear_id, item.rarity).is_empty()):
 			if item.gear_id == "":
 				item.gear_id = INJECTOR_GEAR_ID
 			item.apply_catalog_stats()
@@ -186,6 +195,7 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	if ragged_id != "":
 		var rg := GearCatalog.item(ragged_id)
 		b = String(rg.get("display_name", b))
+		item.weapon_kind = String(rg.get("weapon_kind", "")) if base == "" else item.weapon_kind
 	var prefix := String((RARITY_PREFIXES[r] as Array).pick_random())
 	item.item_name = "%s %s%s" % [prefix, (profile_word + " ") if profile_word != "" else "", b]
 	if r == Item.Rarity.RELIC:
@@ -194,7 +204,54 @@ static func generate_item(enemy_level: int, rarity := -1, slot := "", base := ""
 	return item
 
 
-## The ragged line's catalog items (levels 1-10 loot) for `slot`.
+## The families (data/gear_catalog.json families).
+static func families() -> Dictionary:
+	var out: Dictionary = GearCatalog.data().get("families", {}).duplicate()
+	out.erase("_about")
+	return out
+
+
+## The family a drop comes from: a Cinder Rat's kill (`enemy_type` of category cinder_rat: the Rats, Vex) is Cinder Rat
+## gear, otherwise the Ashen Reaches band (families with "band") its level falls in -- past the last band, the last.
+static func family_for(level: int, enemy_type := "") -> String:
+	if enemy_type != "" and String(EnemyTypes.get_enemy_data(enemy_type).get("category", "")) == "cinder_rat":
+		return "cinder_rat"
+	var best := ""
+	var best_lo := -1
+	var fams := families()
+	for id: String in fams:
+		var f: Dictionary = fams[id]
+		if not f.get("band", false):
+			continue
+		var lv: Array = f.get("levels", [1, 1])
+		if level >= int(lv[0]) and level <= int(lv[1]):
+			return id
+		if level > int(lv[1]) and int(lv[0]) > best_lo:
+			best = id
+			best_lo = int(lv[0])
+	return best
+
+
+## A base name -> the family weapon kind that stands in for it (a Cannon is the family's rifle, an axe its blade).
+const KIND_FOR_BASE := {"Rifle": "Rifle", "Cannon": "Rifle", "Pulse Pistol": "Pulse Pistol", "Sidearm": "Pulse Pistol",
+	"Blade": "Blade", "Battle Axe": "Blade", "Scrap Injector": "Injector", "Injector": "Injector"}
+
+
+## The family's piece (a catalog id) for `slot` -- a weapon: for `base`'s kind, else any of its weapons; "" if the
+## family doesn't cover the slot.
+static func family_piece(family: String, slot: String, base := "") -> String:
+	var f: Dictionary = families().get(family, {})
+	if f.is_empty():
+		return ""
+	if slot == "primary_weapon":
+		var w: Dictionary = f.get("weapons", {})
+		if base != "":
+			return String(w.get(KIND_FOR_BASE.get(base, ""), ""))
+		return String(w.values().pick_random()) if not w.is_empty() else ""
+	return String(f.get("armor", {}).get(slot, ""))
+
+
+## The ragged line's catalog items (the Scrap family's, levels 1-4 loot) for `slot`.
 static func ragged_ids(slot: String) -> Array:
 	var out := []
 	for id: String in GearCatalog.data().get("items", {}):
@@ -248,12 +305,13 @@ static func roll(enemy_type: String, level: int, band := Vector2i.ZERO, at := Ve
 	for entry: Dictionary in data.get("loot_table", []):
 		if randf() < float(entry.get("chance", 0.0)):
 			items.append(Item.from_dict(entry))
+	var fam := family_for(level, enemy_type)
 	if data.has("guaranteed_gear"):        # bosses / rare elites: one piece of at least that tier, always
 		var lo := Item.rarity_from(data.guaranteed_gear)
 		var top := max_rarity_from(data)
-		items.append(generate_item(level, randi_range(lo, maxi(lo, mini(top, lo + 1))), "", "", top))
+		items.append(generate_item(level, randi_range(lo, maxi(lo, mini(top, lo + 1))), "", "", top, "", fam))
 	elif randf() < float(data.get("gear_chance", DROP_CHANCE)):
-		items.append(generate_item(level, -1, "", "", max_rarity_from(data)))
+		items.append(generate_item(level, -1, "", "", max_rarity_from(data), "", fam))
 	return {"credits": randi_range(int(data.get("credit_reward_min", 0)), int(data.get("credit_reward_max", 0))), "items": items}
 
 

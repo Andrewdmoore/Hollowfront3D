@@ -1,6 +1,8 @@
 extends SceneTree
-## Gear fit check (headless): godot --headless --path . -s res://tools/verify_gear_fit.gd [-- <debug_image_dir>]
-## Every body gear piece (the starter sets and the ragged line: torso, legs, feet, gloves, pauldrons, helmet) on both
+## Gear fit check (headless): godot --headless --path . -s res://tools/verify_gear_fit.gd [-- <debug_image_dir> [<only>]]
+## (<only>: just the pieces whose part id contains it -- debugging one piece)
+## Every body gear piece (the starter sets, the ragged line and the gear families: torso, legs, feet, gloves, pauldrons,
+## helmet, belt) on both
 ## frames, worn by the default character (the rest of the bare base body, face, hair), in the rest pose and in Idle
 ## (skinned on the CPU: what the game shows). Each piece is "rendered" from 8 angles round the body: an orthographic grid of rays (1 cm apart) over the piece, against physics trimeshes of the
 ## garment and the body, back faces culled as the part shader culls them. Per piece it counts:
@@ -42,13 +44,17 @@ const GARMENT := 1
 const BODY := 2
 ## the base part the piece replaces: never drawn, but the body the garment sits on
 const REF := 4
-const SLOTS := ["torso", "legs", "feet", "hands", "shoulders", "headwear"]
+const SLOTS := ["torso", "legs", "feet", "hands", "shoulders", "headwear", "waist"]
 ## Pieces laid over the body that don't claim to cover it (a pauldron's plate over a bare shoulder, a helmet over the
 ## hair): no hole test
-const OVERLAYS := ["shoulders", "headwear"]
+const OVERLAYS := ["shoulders", "headwear", "waist"]
+## Designed spikes and horns (the gear families' Rat_Spike / Chitin_Spine surfaces: solid cones by construction) are
+## left out of the audit -- the spike test is for shards, not for a Cinder Rat's pauldron spikes.
+const DESIGNED_SPIKES := ["Rat_Spike", "Chitin_Spine"]
 
 var _ok := true
 var _debug := ""
+var _only := ""
 
 
 func _initialize() -> void:
@@ -56,6 +62,7 @@ func _initialize() -> void:
 		return
 	var a := OS.get_cmdline_user_args()
 	_debug = a[0] if a.size() > 0 else ""
+	_only = a[1] if a.size() > 1 else ""
 	if _debug != "":
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_debug))
 	_run.call_deferred()
@@ -77,7 +84,7 @@ func _run() -> void:
 			for id: String in CharacterParts.data().parts:
 				var p := CharacterParts.part(id)
 				var slot := String(p.slot)
-				if p.body != body or p.get("class") != "gear" or not slot in SLOTS:
+				if p.body != body or p.get("class") != "gear" or not slot in SLOTS or (_only != "" and not id.contains(_only)):
 					continue
 				var look := CharacterAppearance.default_for(body)
 				look.set(slot, id)
@@ -87,7 +94,11 @@ func _run() -> void:
 					if other != id:
 						others[other] = parts[other]
 				var under: Dictionary = base.get(CharacterParts.base_part(body, slot), {}) if slot in CharacterParts.BASE_SLOTS else {}
-				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], parts.get(id, {}), others, under,
+				var garment: Dictionary = (parts.get(id, {}) as Dictionary).duplicate()
+				for m in garment.keys():
+					if String(m).get_slice(":", 0) in DESIGNED_SPIKES:
+						garment.erase(m)
+				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], garment, others, under,
 					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands")
 				total += 1
 				var ok: bool = r.pixels > 0 and r.holes <= MAX_HOLES and r.inverted <= MAX_INVERTED and r.spikes <= MAX_SPIKES and r.floating <= MAX_FLOATING

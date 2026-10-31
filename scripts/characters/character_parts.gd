@@ -15,7 +15,7 @@ extends RefCounted
 
 const PATH := "res://data/character_parts.json"
 const SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear",
-	"torso", "legs", "feet", "back", "shoulders", "hands"]
+	"torso", "legs", "feet", "back", "shoulders", "hands", "waist"]
 ## Slots every character has a part in (the rest are optional: "" = none / bald).
 const REQUIRED_SLOTS: Array[String] = ["head", "torso", "legs", "feet"]
 const HEAD_SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear"]
@@ -23,7 +23,7 @@ const OUTFIT_SLOTS: Array[String] = ["torso", "legs", "feet", "back"]
 ## Body slots a player character always shows the base layer in (when no gear covers them).
 const BASE_SLOTS: Array[String] = ["torso", "legs", "feet"]
 ## Gear-only layers over the body (pauldrons, gloves): empty unless gear fills them.
-const OVERLAY_SLOTS: Array[String] = ["shoulders", "hands"]
+const OVERLAY_SLOTS: Array[String] = ["shoulders", "hands", "waist"]
 ## Head pieces fitted to one face type.
 const FACE_SLOTS: Array[String] = ["facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing"]
 ## What an empty optional slot is called in the creator.
