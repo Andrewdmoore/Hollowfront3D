@@ -247,7 +247,7 @@ func _quest_data() -> void:
 			names[str(n.get("display_name"))] = n
 	var missing := PackedStringArray()
 	var pickups := {}
-	for c in _scene.find_children("Pickup_*", "", true, false):
+	for c in _scene.find_children("Gather_*", "", true, false):
 		if c.get("collect_type") != null:
 			pickups[str(c.get("collect_type"))] = int(pickups.get(str(c.get("collect_type")), 0)) + 1
 	var triggers := {}
@@ -291,7 +291,7 @@ func _quest_data() -> void:
 			break
 		await physics_frame
 	var unreachable := PackedStringArray()
-	for c in _scene.find_children("Pickup_*", "", true, false):
+	for c in _scene.find_children("Gather_*", "", true, false):
 		if c.get("collect_type") == null:
 			continue
 		var p: Vector3 = (c as Node3D).global_position
@@ -423,11 +423,12 @@ func _do_objective(id: String) -> bool:
 					_ql.record_collect("vex_ledger")
 				await _frames(2)
 				return _ql.get_state(id) == QuestLog.STATE_COMPLETE
-			for c in _scene.find_children("Pickup_*", "", true, false):
+			for c in _scene.find_children("Gather_*", "", true, false):
 				if str(c.get("collect_type")) != String(o.target) or _ql.get_state(id) == QuestLog.STATE_COMPLETE:
 					continue
 				_teleport((c as Node3D).global_position)
 				await _frames(6)
+				(c as Gatherable).complete()          # (the gather cast itself: verify_quest_items)
 			return _ql.get_state(id) == QuestLog.STATE_COMPLETE
 		"location":
 			for t in get_nodes_in_group(&"quest_location"):
@@ -481,6 +482,9 @@ func _kill(type: String, at: Vector3) -> void:
 	await physics_frame
 	for c in _scene.get_children():
 		if c is LootCorpse:
+			for i in range(c.items.size() - 1, -1, -1):      # quest drops: looted (they count when looted)
+				if c.items[i].slot_type == "quest":
+					c.take_item(i)
 			c.queue_free()
 
 

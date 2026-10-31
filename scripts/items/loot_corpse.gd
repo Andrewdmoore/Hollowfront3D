@@ -52,6 +52,21 @@ func _ready() -> void:
 	_area.add_child(cs)
 	add_child(_area)
 	_sparkle = CombatFX.sparkle(self, global_position + Vector3.UP * _pick_height, _pick_radius * 0.7)
+	for it in items:                      # a story drop (Vex's token, the memory core) lies on the body as itself
+		var qi := QuestItems.id_named(it.item_name) if it.slot_type == "quest" else ""
+		if qi != "" and QuestItems.entry(qi).get("on_body", false):
+			var m := QuestItems.instantiate(qi)
+			if m:
+				m.name = "QuestDrop_" + qi
+				m.scale = Vector3.ONE * 1.6
+				add_child(m)
+				m.position = Vector3(0.35, 0.05, 0.25)
+				var glow := OmniLight3D.new()
+				glow.light_color = Color(1.0, 0.85, 0.4)
+				glow.light_energy = 0.8
+				glow.omni_range = 1.2
+				glow.position.y = 0.25
+				m.add_child(glow)
 	get_tree().create_timer(LOOT_LINGER).timeout.connect(fade)
 
 
@@ -78,12 +93,24 @@ func take_credits() -> void:
 	_check_empty()
 
 
-## Moves item `index` into the bags. False (it stays here) if the bags are full.
+## Moves item `index` into the bags (a quest item into your quest items, counting for its quest). False (it stays
+## here) if the bags are full.
 func take_item(index: int) -> bool:
 	if index < 0 or index >= items.size():
 		return false
 	var it := items[index]
 	var shown := it.item_name + (" x%d" % it.stack_count if it.stack_count > 1 else "")
+	if it.slot_type == "quest":
+		items.remove_at(index)
+		var on_body := get_node_or_null("QuestDrop_" + QuestItems.id_named(it.item_name))
+		if on_body:
+			on_body.queue_free()
+		if QuestLog.instance().loot_quest_item(it.item_name):
+			QuestLog.instance().notify.emit("You loot [%s]." % shown, "loot")
+		else:
+			QuestLog.instance().notify.emit("You don't need [%s] any more." % shown, "system")
+		_check_empty()
+		return true
 	if not QuestLog.instance().bags.add_item(it):
 		QuestLog.instance().notify.emit("Your bags are full.", "system")
 		return false

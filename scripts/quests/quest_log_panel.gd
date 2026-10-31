@@ -286,6 +286,21 @@ func _refresh_quest_detail() -> void:
 	var obj := _log.get_objective_text(_selected_quest)
 	if not obj.is_empty():
 		_right_content.add_child(_label(obj, 12, Color(0.6, 0.85, 1.0)))
+	var qitem := _log.quest_item_of(_selected_quest)       # the item it has you gather / loot / carry: icon, Quest Item tag
+	if qitem == "":
+		qitem = String(data.get("objective", {}).get("give_on_accept", {}).get("item", ""))
+	if qitem != "":
+		var qrow := HBoxContainer.new()
+		qrow.name = "QuestItem"
+		qrow.add_theme_constant_override("separation", 8)
+		var qslot := ItemSlot.new(40.0)
+		qslot.set_quest_item(qitem, int(_log.quest_items.get(qitem, 0)))
+		qrow.add_child(qslot)
+		var ql := _label("%s   (Quest Item%s)" % [qitem, ", carried: %d" % int(_log.quest_items[qitem]) if _log.quest_items.has(qitem) else ""], 12, ItemSlot.QUEST_COLOR)
+		ql.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ql.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qrow.add_child(ql)
+		_right_content.add_child(qrow)
 	var rewards: Dictionary = data.get("rewards", {})
 	var xp := float(rewards.get("xp", 0.0))
 	var credits := int(rewards.get("credits", 0))

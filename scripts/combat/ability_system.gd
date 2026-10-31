@@ -764,6 +764,8 @@ func attack_interval() -> float:
 
 ## A cast bar's length: the ability's cast time, shortened by Haste.
 func cast_duration(ability: Ability) -> float:
+	if ability.type == "action":
+		return ability.cast_time
 	return effective(ability).cast_time / _haste()
 
 
@@ -873,6 +875,24 @@ func _try_use(ability: Ability, index: int) -> bool:
 	return true
 
 
+## A cast that isn't an ability -- gathering ("Gathering...", data/quest_items.json verb): the cast bar fills for
+## `seconds` (not hasted), moving or taking damage interrupts it like any cast; cast_finished / cast_interrupted fire
+## with the returned Ability (type "action": nothing is dispatched, nothing costs, no GCD).
+func start_action(label: String, seconds: float, color := Color(1.0, 0.85, 0.45)) -> Ability:
+	if is_casting():
+		interrupt_cast("Cancelled")
+	var a := Ability.new()
+	a.ability_name = label
+	a.type = "action"
+	a.target_type = "self"
+	a.cast_time = seconds
+	a.icon_color = color
+	a.effect_source = "none"
+	active_cast = {"ability": a, "index": -1, "target": null, "elapsed": 0.0, "action": true}
+	cast_started.emit(a)
+	return a
+
+
 ## Cancels the cast in progress: no effect, no cost, no cooldown. Called when the caster takes damage or moves, or
 ## another ability key is pressed.
 func interrupt_cast(reason := "Interrupted") -> void:
@@ -896,6 +916,11 @@ func _process_cast(delta: float) -> void:
 		if active_cast.is_empty():
 			return
 		if active_cast.elapsed >= ability.cast_time / _haste() - 0.0001:
+			active_cast = {}
+			cast_finished.emit(ability)
+		return
+	if active_cast.get("action", false):           # (gathering: no ability to dispatch)
+		if active_cast.elapsed >= ability.cast_time - 0.0001:
 			active_cast = {}
 			cast_finished.emit(ability)
 		return

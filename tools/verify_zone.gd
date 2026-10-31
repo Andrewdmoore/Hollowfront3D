@@ -254,6 +254,7 @@ func _run() -> void:
 	_check(objs.size() == 1 and (objs[0]["pos"] as Vector3).distance_to(_trigger("foundry").global_position) < 0.1,
 		"Ghosts in the Machine: map objective on the Foundry Ruins (the deep camp with the Heavy)")
 	_ql.record_kill("heavy_drone")
+	_ql.loot_quest_item("Drone Memory Core")      # (its memory core: looted off the wreck)
 	_ql.turn_in("ghosts_in_the_machine")
 	await _location_quest("what_the_drones_saw", "perimeter_edge")
 	# 2D side quests at the zone's POIs

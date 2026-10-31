@@ -48,6 +48,10 @@ func _ready() -> void:
 	add_child(_hint)
 	add_to_group(&"interactable")
 	add_to_group(&"inspectable")
+	if kind == "ledger":                  # Vex's ledger lies on his desk as itself (data/quest_items.json vex_ledger)
+		var book := QuestItems.instantiate("vex_ledger")
+		if book:
+			add_child(book)
 	if snap_to_ground:
 		await get_tree().physics_frame
 		var hit := get_world_3d().direct_space_state.intersect_ray(

@@ -133,6 +133,13 @@ func _add_row(it: Item, credits: int) -> void:
 		icon.set_item(it)
 		text = it.item_name + (" x%d" % it.stack_count if it.stack_count > 1 else "")
 		col = it.get_rarity_color()
+		if it.slot_type == "quest":            # quest loot: always shown, picked out in quest gold
+			col = ItemSlot.QUEST_COLOR
+			text += "  (Quest)"
+			row.set_meta(&"quest", true)
+			for st in ["normal", "hover", "pressed"]:
+				row.add_theme_stylebox_override(st, UIKit.box(Color(0.22, 0.17, 0.05, 0.9) if st == "normal" else Color(0.32, 0.25, 0.08, 0.95),
+					ItemSlot.QUEST_COLOR, 2, 4.0, 2.0))
 	else:
 		icon.set_quest_item("Credits", 0)
 		text = "%d Credits" % credits

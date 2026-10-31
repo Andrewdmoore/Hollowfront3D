@@ -294,10 +294,12 @@ func _run() -> void:
 		btn.pressed.emit()
 	await process_frame
 	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_ACTIVE, "accepted at the board")
-	_ql.record_kill("cinder_vex")
 	const TOKEN := "Kessler Acquisitions Token"
+	_check(_ql.quest_drops("cinder_vex") == [TOKEN], "Vex drops the token into his loot (quest_drops: %s)" % [_ql.quest_drops("cinder_vex")])
+	_ql.record_kill("cinder_vex")
+	_ql.loot_quest_item(TOKEN)
 	_check(_ql.get_state("wanted_vex_harrow") == QuestLog.STATE_COMPLETE and int(_ql.quest_items.get(TOKEN, 0)) == 1,
-		"killing Vex completes it; on his body, the Kessler acquisitions token (quest item)")
+		"looting Vex's body completes it: the Kessler acquisitions token (quest item)")
 	board.refresh_board()
 	row = board.find_child("Bounty_wanted_vex_harrow", true, false)
 	btn = row.find_child("Action", true, false) as Button if row else null

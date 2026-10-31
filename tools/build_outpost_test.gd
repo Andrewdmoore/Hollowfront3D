@@ -85,7 +85,8 @@ const SEATS := "res://data/seats.json"
 const SCREEN_MARKER := "Lore_KesslerScreen"
 ## Vex's ledger: on his office desk (WorkersBlock_Office_Desk's top).
 const LEDGER_MESH := "WorkersBlock_Office_Desk"
-## [collect_type, display name, position] for Collectible3D (dropped onto the floor / dunes below at startup).
+## [collect_type, display name, position] for the quest Gatherables (scripts/quests/gatherable.gd: the item's own
+## model and name from data/quest_items.json; dropped onto the floor / dunes below at startup).
 ## pump_filter: Pip's "The Pool Filter", on the Trade Deck (as 2D). sporeleaf: Tamsin's "Comfort Food", in the
 ## wastes past the gate (2D had them in the Ashen Reaches zone).
 ## Starter drone camps out past the gate: [name, enemy_type, centre (placed high, dropped to the ground), count,
@@ -332,14 +333,13 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		pickups.append([c[0], c[1], Vector3(c[2][0], c[2][1], c[2][2])])
 	for i in pickups.size():
 		var c: Array = pickups[i]
-		var pick := Area3D.new()
-		pick.name = "Pickup_%s_%02d" % [c[0], i + 1]
-		pick.set_script(load("res://scripts/quests/collectible_3d.gd"))
+		var pick := Node3D.new()
+		pick.name = "Gather_%s_%02d" % [c[0], i + 1]
+		pick.set_script(load("res://scripts/quests/gatherable.gd"))
 		pick.position = c[2]
+		pick.rotation.y = fposmod(float(i) * 2.399, TAU)        # (each lies its own way)
 		_own(pick, quest_world, root)
 		pick.set("collect_type", c[0])
-		pick.set("display_name", c[1])
-		pick.set("respawn_time", 20.0)
 	# Pip's pool: fishable (scripts/fishing/fishing_spot.gd finds its Pool_Water mesh and sits on the surface)
 	var fishing := Node3D.new()
 	fishing.name = "FishingSpot_PipsPool"
