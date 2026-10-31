@@ -136,8 +136,9 @@ func _hubs() -> void:
 	var crumbs := {}
 	for id in QuestData.get_quest_ids():
 		var d := QuestData.get_quest_data(id)
-		if not d.get("requires_systems", []).is_empty() or d.has("dungeon"):
-			continue                          # (a dungeon's quests go by its levels, not a hub's: verify_underdeep)
+		if not d.get("requires_systems", []).is_empty() or d.has("dungeon") or d.has("min_angling"):
+			continue                          # (a dungeon's quests go by its levels, not a hub's: verify_underdeep; Pip's
+			                                  # Angling line by Angling level: verify_fishing)
 		var h := quest_hub(id)
 		var area_hub := Leveling.hub_of_area(String(d.area))
 		var band: Array = Leveling.hub(h).get("levels", [0, 0])

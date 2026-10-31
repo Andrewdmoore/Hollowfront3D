@@ -15,18 +15,30 @@
 	},
 	"NPC_Tamsin": {
 		"type": "questgiver",
-		"portrait": ""
+		"portrait": "",
+		"cook": true,
+		"cook_line": "Fish? From Pip's pool? ...Fine. Hand them over. Nothing that glows goes in my pot without a proper boil."
 	},
 	"NPC_Pip": {
 		"type": "fishing",
 		"portrait": "res://assets/portraits/Pip.png",
-		"_note": "First-meeting lines are fishing_panel.gd TEACHING_LINES without the rod gift and reel controls; add those back with the fishing minigame.",
+		"_note": "First-meeting lines are fishing_panel.gd TEACHING_LINES: Angling is taught and the Rusty Fishing Rod handed over on gift_line (0-based); the controls line is the 3D game's. hint_one_of: said instead of repeat_one_of from Angling hint_level until hint_quest is started (2D WRAITH_HINT_LINES).",
 		"first_meeting": [
 			"You're new. Good, good. You look like you need this more than you know.",
 			"Command put this pool in for 'morale.' Their word. A box to tick. 'Give the recruits something to do so they don't go quietly insane staring at the ash.'",
-			"But me? I figured out what they didn't. This isn't a tank of recycled water, friend. This is the deep. You just have to be willing to see it.",
+			"But me? I figured out what they didn't. This isn't a tank of run-off, friend. This is the deep. You just have to be willing to see it.",
 			"Things LIVE in here. Filter-Eels that taste electromagnetic fields. Rust-Carp that chew through corroded pipe fittings. Even Coolant-Shrimp, if you're patient enough.",
+			"Here. Take this rod. Rusty, but she's caught things you wouldn't believe. TREAT HER WELL.",
+			"Put her in your Tool slot, face the water and press F -- or right-click the pool. When the bobber dips, HOLD ON: hold Space or the left mouse button to lift your zone, let go and it sinks. Keep the fish in it till the bar's full!",
 			"Go on. The water's waiting. And friend? Welcome to the only place on this station that feels real."
+		],
+		"gift_line": 4,
+		"hint_level": 15,
+		"hint_quest": "the_tank_wraith",
+		"hint_one_of": [
+			"There's something down there, friend. Something old. But you're not ready yet. Keep fishing. Get stronger.",
+			"I can feel her stirring some nights. The Tank Wraith. But she'd snap your line like thread. Keep at it.",
+			"You're getting better. I can tell. But the Wraith... she needs a master's touch. Not yet."
 		],
 		"repeat_one_of": [
 			"Caught anything good? Don't lie to me, I can see it in your eyes.",

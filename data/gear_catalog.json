@@ -3,7 +3,8 @@
 	"attach": {
 		"helmet": {"type": "bone", "bone": "Head", "socket": "Socket_Head", "position": [0.0, 0.085, 0.012], "rotation_degrees": [0.0, 180.0, 0.0], "hides": ["hair", "headwear"]},
 		"melee": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "body_position": {"feminine": [-0.0092, 0.1044, 0.0283]}, "rotation_degrees": [48.8, -91.6, 2.9], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}, "trail": {"color": [0.45, 0.85, 1.0], "length": 0.28, "life": 0.22}},
-		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
+		"weapon": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "rotation_degrees": [85.3, -85.5, 174.1], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}},
+		"rod": {"type": "bone", "bone": "RightHand", "socket": "Socket_Grip", "position": [-0.0081, 0.1357, 0.0193], "body_position": {"feminine": [-0.0092, 0.1044, 0.0283]}, "rotation_degrees": [50.0, -61.0, -139.0], "grip_pose": {"animation": "Run_Shoot", "time": 0.0}}
 	},
 	"stat_budget": {
 		"_about": "LootGenerator's stat budget for generated gear (every slot): budget = item level x per_level x the tier's mult. The primary attribute gets the whole budget, each secondary secondary_share of it. Tiers: secondaries = how many secondary stats it rolls (Standard-Issue: the primary only). Profiles say which stats a kind of gear rolls (by slot / weapon type): primary (one of), secondaries (the pool); caster gear first rolls a healing or a potency profile (hybrid_chance: both, at hybrid_scale of the value), named for it (healing: Lifeline, potency: Blight, hybrid: Lifeblight). armor: armour pieces also carry Armor = item level x armor_per_level x the slot's weight x the tier's mult. drop_cap: the best tier an ordinary kill can drop (data/enemy_types.json max_loot_rarity raises it per enemy: Prototype is for dungeon bosses); Relics drop only at max_level (data/classes.json) and always roll one relic_effects entry; a generated Relic below max_level (made before the cap moved) loads as Prototype.",
@@ -34,7 +35,8 @@
 		"siphon": {"name": "Nanite Siphon", "suffix": "of the Siphon", "fraction": 0.08, "text": "8% of the damage you deal heals you."},
 		"bulwark": {"name": "Bulwark Matrix", "suffix": "of the Bulwark", "bonus": 0.15, "text": "Your heals and absorb shields are 15% stronger."},
 		"overclock": {"name": "Overclock", "suffix": "of Overclocking", "refund": 0.25, "text": "Abilities with a cast bar refund 25% of their cost when they land."},
-		"aegis": {"name": "Aegis Plating", "suffix": "of the Aegis", "reduction": 0.1, "text": "Physical damage you take is reduced by a further 10%."}
+		"aegis": {"name": "Aegis Plating", "suffix": "of the Aegis", "reduction": 0.1, "text": "Physical damage you take is reduced by a further 10%."},
+		"lucky_lure": {"name": "Pip's Luck", "suffix": "", "angling": true, "text": "Angling: a wider catch zone, quicker bites and rarer catches at Pip's pool."}
 	},
 	"weapon_rules": {
 		"_about": "Stats for weapons that aren't catalog items (LootGenerator drops: Blade, Rifle, ...; Item.from_dict fills old statless drops the same way). By weapon type (the base name, the last words of the item name; unknown names use default): weapon_type (melee / ranged), weapon_speed (s), damage_min / damage_max at level 1 plus damage_per_level for each level above, and stat, the bonus every weapon of the type carries (power = +Might melee, precision = +Reflex guns, synapse = injectors). Rarity scales the damage (rarity_damage) and the stat bonus (level x rarity_stat, at least 1).",
@@ -93,6 +95,25 @@
 		}
 	},
 	"items": {
+		"rusty_fishing_rod": {
+			"display_name": "Rusty Fishing Rod",
+			"slot": "tool",
+			"category": "tools",
+			"model": "res://assets/gear/tools/rusty_fishing_rod.glb",
+			"attach": {"rule": "rod"},
+			"_angling": "A fishing rod (Angling, scripts/fishing/angling.gd), held by the attach rule rod (the melee grip's palm, turned so that in the fishing hold -- FishingSpot: Idle_Sword -- it points 40 deg up over the water, the reel underneath; computed from that hold's RightHand pose): zone (added to the minigame's catch zone), bite (multiplies the wait for a bite), rare (added to reclaimed catches' weight); lure_color (the bobber's glow; default the pool green).",
+			"angling": {"zone": 0.0, "bite": 1.0, "rare": 0.0},
+			"rarities": ["standard_issue", "field_tested", "reclaimed", "prototype", "relic"]
+		},
+		"pips_lucky_lure": {
+			"display_name": "Pip's Lucky Lure",
+			"slot": "tool",
+			"category": "tools",
+			"model": "res://assets/gear/tools/rusty_fishing_rod.glb",
+			"attach": {"rule": "rod"},
+			"angling": {"zone": 0.06, "bite": 0.7, "rare": 3.0, "lure_color": [1.0, 0.78, 0.25]},
+			"rarities": ["relic"]
+		},
 		"scrap_pistol": {
 			"display_name": "Scrap Pistol",
 			"slot": "primary_weapon",

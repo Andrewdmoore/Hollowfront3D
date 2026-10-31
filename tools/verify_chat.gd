@@ -184,14 +184,45 @@ func _commands() -> void:
 
 	var n := _chat.history.size()
 	_box.submit("/help")
-	var dev := 1 if OS.is_debug_build() else 0         # (debug builds add the /party line: Chat.PARTY_HELP)
-	_check(_chat.history.size() == n + Chat.HELP.size() + dev and _chat.history[-1].channel == "system"
-		and (dev == 0 or _chat.history[-1].text == Chat.PARTY_HELP), "/help lists the commands%s" % (" (and /party: a debug build)" if dev else ""))
+	var dev := 1 if OS.is_debug_build() else 0         # (debug builds add the dev commands' line: Chat.DEV_HELP)
+	var listed := _chat.history.slice(n).map(func(m: Dictionary) -> String: return String(m.text))
+	_check(_chat.history.size() == n + Chat.HELP.size() + Chat.PARTY_HELP.size() + dev and _chat.history[-1].channel == "system"
+		and listed.has(Chat.PARTY_HELP[0]) and (dev == 0 or _chat.history[-1].text == Chat.DEV_HELP),
+		"/help lists the commands and /party%s" % (" (and the dev commands: a debug build)" if dev else ""))
+	await _release_commands()
 	_box.submit("/frobnicate")
 	_check(String(_chat.history[-1].text).begins_with("Unknown command: /frobnicate"), "an unknown command says so: %s" % _chat.history[-1].text)
 	_box.submit("/clear")
 	await _frames(1)
 	_check(_chat.history.is_empty() and _box.history_lines().is_empty(), "/clear empties the chat")
+
+
+## A release build (Chat.dev_override 0): /party is there for everyone (listed in /help, it answers), the dev commands
+## (/level /gear /tp /god /credits /reset /angling) answer "Unknown command" and change nothing; a debug build runs them.
+func _release_commands() -> void:
+	var ql := QuestLog.instance()
+	Chat.dev_override = 0
+	var n := _chat.history.size()
+	_box.submit("/help")
+	var help := _chat.history.slice(n).map(func(m: Dictionary) -> String: return String(m.text))
+	_check(help.has(Chat.PARTY_HELP[0]) and not help.has(Chat.DEV_HELP) and help.size() == Chat.HELP.size() + Chat.PARTY_HELP.size(),
+		"release: /help lists /party and no dev commands (%d lines)" % help.size())
+	_box.submit("/party dismiss")
+	var said := String(_chat.history[-1].text)
+	_check(not said.begins_with("Unknown command") and said.contains("companions"), "release: /party works (/party dismiss: \"%s\")" % said)
+	var xp0 := ql.xp
+	var cr0 := ql.credits
+	var refused: Array[String] = []
+	for c in ["/level 20", "/gear", "/tp the_breach", "/god", "/credits 999", "/reset confirm", "/angling 20"]:
+		_box.submit(c)
+		if String(_chat.history[-1].text).begins_with("Unknown command: " + c.split(" ")[0]):
+			refused.append(c)
+	_check(refused.size() == 7 and ql.xp == xp0 and ql.credits == cr0 and not bool(_player.god_mode),
+		"release: the dev commands are disabled (%d of 7 refused: %s), nothing changed" % [refused.size(), refused])
+	Chat.dev_override = 1
+	_box.submit("/credits 5")
+	_check(ql.credits == cr0 + 5, "debug: the dev commands run (/credits 5: %d -> %d)" % [cr0, ql.credits])
+	Chat.dev_override = -1
 
 
 func _cancel_and_typing() -> void:

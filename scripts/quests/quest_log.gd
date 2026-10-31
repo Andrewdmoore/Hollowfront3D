@@ -72,6 +72,8 @@ var flags: Dictionary = {}
 var talents: Dictionary = {}
 ## class id -> spec ability names bought from a class trainer
 var trained: Dictionary = {}
+## Angling, the fishing proficiency (Angling: {"known", "level", "xp", "log": {catch id: count}}).
+var angling: Dictionary = {}
 var _save_queued := false
 
 
@@ -121,6 +123,8 @@ func is_available(quest_id: String) -> bool:
 	var data := QuestData.get_quest_data(quest_id)
 	if player_level() < int(data.get("min_level", 1)):
 		return false
+	if Angling.level() < int(data.get("min_angling", 0)) or (data.has("min_angling") and not Angling.knows()):
+		return false                      # (Pip's legendary line: an Angling level, not a character level)
 	for system in data.get("requires_systems", []):
 		if not PORTED_SYSTEMS.has(String(system)):
 			return false
@@ -170,6 +174,10 @@ func get_objective_text(quest_id: String) -> String:
 		"secret":
 			var required := int(objective.get("count", 1))
 			return "%s: %d/%d" % [objective.get("objective_label", "Found"), mini(progress, required), required]
+		"catch":
+			if progress >= int(objective.get("count", 1)):
+				return String(objective.get("complete_text", "Return to the quest giver."))
+			return String(objective.get("label", "Catch it."))
 		"location", "talk":
 			if progress >= 1:
 				return String(objective.get("complete_text", "Return to the quest giver."))
@@ -369,6 +377,22 @@ func record_collect(collect_type: String) -> bool:
 	return wanted
 
 
+## A catch was landed at a FishingSpot (Angling.land): "catch" objectives for that catch id count it.
+func record_fish(catch_id: String) -> void:
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) != "catch" or String(objective.get("target", "")) != catch_id:
+			continue
+		var need := int(objective.get("count", 1))
+		var have := mini(get_progress(quest_id) + 1, need)
+		_set_state(quest_id, STATE_COMPLETE if have >= need else STATE_ACTIVE, have)
+		if have >= need:
+			_objective_done(quest_id)
+	_queue_save()
+
+
 ## A secret of `kind` was found (Secrets: "verse" for Kassius' verses): "secret" objectives count it.
 func record_secret(kind: String) -> void:
 	for quest_id in QuestData.get_quest_ids():
@@ -407,8 +431,8 @@ func zone_quest_ids() -> Array[String]:
 	var out: Array[String] = []
 	for quest_id in QuestData.get_quest_ids():
 		var data := QuestData.get_quest_data(quest_id)
-		if data.get("repeatable", false) or data.has("dungeon"):
-			continue                          # (a dungeon's quests aren't the zone's)
+		if data.get("repeatable", false) or data.has("dungeon") or data.has("min_angling"):
+			continue                          # (a dungeon's quests and Pip's Angling line aren't the zone's)
 		var ok := true
 		for system in data.get("requires_systems", []):
 			ok = ok and PORTED_SYSTEMS.has(String(system))
@@ -468,7 +492,7 @@ func record_talk(npc_name: String) -> Array[String]:
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
 		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate(),
-		"talents": _talents_dict(), "trained": trained.duplicate(true)}
+		"talents": _talents_dict(), "trained": trained.duplicate(true), "angling": angling.duplicate(true)}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -513,6 +537,7 @@ func apply_save_dict(data: Dictionary) -> void:
 		migrate_trainer_kit(PlayerStats.level_for_xp(xp))
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
+	angling = (data.get("angling", {}) as Dictionary).duplicate(true)
 	# version 8: every piece of gear has an item level and a required level (Item.from_dict gave the old ones theirs);
 	# anything worn above the character's level comes off into the bags
 	var moved := gear.unequip_over_level(bags, PlayerStats.level_for_xp(xp))
@@ -554,6 +579,7 @@ func use_save(path: String) -> void:
 	flags.clear()
 	talents.clear()
 	trained.clear()
+	angling.clear()
 	xp = 0.0
 	credits = 0
 	load_game()
@@ -575,6 +601,7 @@ func reset() -> void:
 	flags.clear()
 	talents.clear()
 	trained.clear()
+	angling.clear()
 	xp = 0.0
 	credits = 0
 	talents_changed.emit()
@@ -632,6 +659,11 @@ func _add_item(item_name: String, count: int) -> void:
 		return
 	quest_items[item_name] = int(quest_items.get(item_name, 0)) + count
 	_queue_save()
+
+
+## Takes quest items (the Tank Wraith eats the Writhing Bait).
+func take_quest_item(item_name: String, count: int) -> void:
+	_take_item(item_name, count)
 
 
 func _take_item(item_name: String, count: int) -> void:

@@ -11,7 +11,8 @@ extends CanvasLayer
 ##                  resource, Healing Power, Recovery); each row its name, value (gear bonus in green) and what it
 ##                  does underneath; experience and Credits at the bottom. Hovering a bag item (BagsPanel) shows on
 ##                  every row what equipping it would change (green better, red worse).
-##   Proficiencies  the class: role, resource, main attribute, its weapon and attack, armour
+##   Proficiencies  the class: role, resource, main attribute, its weapon and attack, armour; Angling (fishing at
+##                  Pip's pool): its level, XP towards the next with a bar, the fishing log's count and a line of Pip's
 ##   Reputation     the station's factions (placeholder until reputation is tracked)
 ##   PvP            placeholder
 ## Equipping or unequipping updates the attributes and everything derived from them (PlayerStats.recompute()).
@@ -25,6 +26,9 @@ const STATS_W := 600.0
 const TABS := ["Character", "Proficiencies", "Reputation", "PvP"]
 ## stat group -> its rows (by name; anything else goes to Secondary)
 const GROUPS := {"attributes": "ATTRIBUTES", "offense": "OFFENSE", "defense": "DEFENSE", "secondary": "SECONDARY"}
+## A line under the Angling level (2D character_sheet FISHING_FLAVORS), by level.
+const ANGLING_FLAVORS := ["The pool remembers every line you've cast.", "Pip says you're a natural. That might be a lie.",
+	"Something always bites eventually.", "The water hums when nobody's watching."]
 
 var panel: Control
 var _window: UIWindow
@@ -278,6 +282,65 @@ func _fill_proficiencies() -> void:
 		h.add_child(n)
 		h.add_child(UIKit.label(String(r[1]), 19, UIKit.AMBER, "bold"))
 		_prof.add_child(h)
+	_fill_angling()
+
+
+## Angling: level and XP (a bar), the log, a line of Pip's -- or how to learn it.
+func _fill_angling() -> void:
+	var head := UIKit.label("ANGLING", 18, UIKit.CYAN, "head")
+	head.name = "AnglingHeader"
+	_prof.add_child(head)
+	var box := VBoxContainer.new()
+	box.name = "Angling"
+	box.add_theme_constant_override("separation", 4)
+	_prof.add_child(box)
+	var h := HBoxContainer.new()
+	var n := UIKit.label("Angling", 19, UIKit.TEXT, "medium")
+	n.custom_minimum_size.x = 260
+	h.add_child(n)
+	var lv := UIKit.label("Level %d / %d" % [Angling.level(), Angling.max_level()] if Angling.knows() else "Not yet learned", 19,
+		UIKit.AMBER if Angling.knows() else UIKit.TEXT_DIM, "bold")
+	lv.name = "Level"
+	h.add_child(lv)
+	box.add_child(h)
+	if not Angling.knows():
+		box.add_child(UIKit.label("Talk to Pip at his pool, the station's north-west corner.", 17, UIKit.TEXT_DIM, "medium"))
+		return
+	var xh := HBoxContainer.new()
+	xh.add_theme_constant_override("separation", 12)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.x = 260
+	xh.add_child(spacer)
+	var bar := UIKit.bar(Color(0.45, 1.0, 0.35))
+	bar.name = "XPBar"
+	bar.custom_minimum_size = Vector2(360, 16)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var maxed := Angling.level() >= Angling.max_level()
+	bar.max_value = 1.0 if maxed else Angling.threshold()
+	bar.value = 1.0 if maxed else Angling.xp()
+	xh.add_child(bar)
+	var xl := UIKit.label("Mastered" if maxed else "%.0f / %.0f XP" % [Angling.xp(), Angling.threshold()], 17, UIKit.TEXT, "bold")
+	xl.name = "XP"
+	xh.add_child(xl)
+	box.add_child(xh)
+	for r: Array in [["Fishing log", "%d / %d (Collections, J)" % [Angling.log_size(), Angling.log_total()]],
+			["Rod", Angling.rod().item_name if Angling.rod() else "none in your Tool slot"]]:
+		var rh := HBoxContainer.new()
+		var rn := UIKit.label(String(r[0]), 19, UIKit.TEXT, "medium")
+		rn.custom_minimum_size.x = 260
+		rh.add_child(rn)
+		rh.add_child(UIKit.label(String(r[1]), 19, UIKit.AMBER, "bold"))
+		box.add_child(rh)
+	var fl := UIKit.label(ANGLING_FLAVORS[Angling.level() % ANGLING_FLAVORS.size()], 17, Color(0.6, 1.0, 0.55), "medium")
+	fl.name = "Flavor"
+	box.add_child(fl)
+
+
+## The Angling section's level line (tests).
+func angling_text() -> String:
+	var l := _prof.find_child("Level", true, false) as Label
+	var x := _prof.find_child("XP", true, false) as Label
+	return (l.text if l else "") + ("  " + x.text if x else "")
 
 
 func _build_placeholder(page: Control, title: String, rows: Array, note: String) -> void:

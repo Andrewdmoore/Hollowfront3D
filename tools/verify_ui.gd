@@ -167,7 +167,8 @@ func _run() -> void:
 	await _frames(3)
 	var ctabs: Array = coll.panel.find_children("Tab_*", "Button", true, false)
 	var bars: Array = coll.panel.find_children("Progress", "ProgressBar", true, false)
-	_check(ctabs.size() == 5 and bars.size() == 5, "collections: 5 category tabs, a progress bar each (%s)" % [ctabs.map(func(b: Button) -> String: return b.text)])
+	_check(ctabs.size() == CollectionsPanel.TABS.size() and bars.size() == ctabs.size() and ctabs.size() == 6,
+		"collections: 6 category tabs (Fishing too), a progress bar each (%s)" % [ctabs.map(func(b: Button) -> String: return b.text)])
 	coll.close()
 
 	print("[ui] ---- spellbook layout")

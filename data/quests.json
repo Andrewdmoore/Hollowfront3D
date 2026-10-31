@@ -2750,11 +2750,12 @@
 		{
 			"id": "the_tank_wraith",
 			"title": "The Tank Wraith",
-			"giver": "Scrapper Quill Maddox",
-			"description": "Pip, back at the station, radioed Quill for bait: the Tank Wraith won't bite normal bait. Kill the brood scout at The Breach for Writhing Bait.",
+			"giver": "Pip",
+			"description": "Pip says the Tank Wraith won't bite normal bait: she needs something alive, something from the dark. Kill the First Skitter, the brood scout at The Breach, and bring Pip what squirms inside it.",
 			"prerequisite": "",
 			"level": 13,
-			"min_level": 11,
+			"min_level": 1,
+			"min_angling": 20,
 			"area": "the_breach",
 			"xp_kills": 10,
 			"quest_type": "side",
@@ -2771,37 +2772,88 @@
 					"vitality": 0.0,
 					"synapse": 0.0
 				},
-				"complete_text": "Writhing Bait obtained -- show it to Scrapper Quill Maddox, then take it home to Pip's pool and cast your line."
+				"objective_label": "The First Skitter killed",
+				"complete_text": "Writhing Bait obtained -- take it home to Pip at his pool."
 			},
 			"rewards": {
 				"xp": 1100.0,
-				"credits": 300,
+				"credits": 0,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"I've been watching you. The way you read the water. The way you LISTEN. You're ready.",
+					"Her name is the Tank Wraith. She lives in the deepest vein of the coolant system -- deeper than light reaches.",
+					"I've felt her pull on my line ONCE. Twenty years ago. She snapped it like it was nothing and I have never. Stopped. Thinking about her.",
+					"She won't bite normal bait. She needs something alive. Something from the deep dark.",
+					"There's a creature at The Breach -- a brood scout. The First Skitter, the Watch calls it. First of its kind past the perimeter. Kill it. Bring me what squirms inside.",
+					"It's big, friend, and it calls its kin. Don't go alone."
+				],
+				"in_progress": [
+					"The brood scout's at The Breach, the cave by Perimeter's Edge, south-west of Waystation Four. You'll know her -- she's red, angry, and alone."
+				],
+				"ready": [
+					"You have it? I can SMELL it from here. Let me see. ...Oh, she'll LOVE that.",
+					"Here -- I've threaded it on a hook for you. Now go. Cast at the pool. She'll come."
+				]
+			},
+			"poi": "the_breach"
+		},
+		{
+			"id": "she_rises",
+			"title": "She Rises",
+			"giver": "Pip",
+			"description": "The Writhing Bait is on your hook. Cast into Pip's pool and land the Tank Wraith -- she fights like nothing else in there. Then go and tell Pip.",
+			"prerequisite": "the_tank_wraith",
+			"level": 13,
+			"min_level": 1,
+			"min_angling": 20,
+			"area": "ashfall_station",
+			"xp_kills": 8,
+			"quest_type": "side",
+			"auto_accept": true,
+			"objective": {
+				"type": "catch",
+				"target": "tank_wraith",
+				"count": 1,
+				"give_on_accept": {
+					"item": "Writhing Bait",
+					"count": 1
+				},
+				"label": "Catch the Tank Wraith at Pip's pool (the Writhing Bait is on your hook).",
+				"complete_text": "The Tank Wraith landed -- tell Pip."
+			},
+			"rewards": {
+				"xp": 880.0,
+				"credits": 500,
 				"item": {
-					"item_name": "Pip's Lucky Fishing Lure",
+					"item_name": "Pip's Lucky Lure",
+					"gear_id": "pips_lucky_lure",
 					"rarity": "relic",
-					"relic_effect": "siphon",
+					"relic_effect": "lucky_lure",
 					"slot_type": "tool",
 					"power": 0.0,
 					"precision": 3.0,
 					"vitality": 0.0,
-					"synapse": 2.0
+					"synapse": 2.0,
+					"description": "Pip's lucky lure on his old rod. Equip it in your Tool slot: a wider catch zone, quicker bites, rarer catches."
 				}
 			},
 			"dialogue": {
 				"available": [
-					"Got a message for you. From the station. From... Pip. The fishing girl. On the Watch's radio.",
-					"She says the Tank Wraith won't bite normal bait. Needs something ALIVE. Something from the dark.",
-					"There's a brood scout down at The Breach, south-west of here. First of its kind to breach the perimeter. Kill it. Bring what's inside back here first -- I want to see it before it goes in a pool."
+					"Cast at the pool, friend. She'll come for the bait."
 				],
 				"in_progress": [
-					"The brood scout's down at The Breach, south-west of the waystation. Red, angry, alone."
+					"You have the bait? I can SMELL it. Cast at the pool -- she'll come. GO!"
 				],
 				"ready": [
-					"...That's bait? That's moving. Get it out of my shop.",
-					"Take it back to Pip. And don't tell me how it goes."
+					"You... you actually... let me see. Let me SEE.",
+					"...She's real. She's REAL. I KNEW it. Twenty years they laughed at me. TWENTY YEARS.",
+					"This is the greatest moment of my life. And YOU did it. I could hug you, but I won't, because I'm crying.",
+					"Take this. My lucky lure. She's caught me more than fish over the years -- she's caught me hope. You've earned her."
 				]
 			},
-			"poi": "the_breach"
+			"poi": "ashfall_station"
 		}
 	]
 }

@@ -426,10 +426,12 @@ func _demote_relic() -> void:
 
 
 ## The level it takes to equip it: REQUIRED_LEVEL_GAP below its item level (at least 1), max level for a Relic;
-## 0 for non-gear.
+## 0 for non-gear. Tools (fishing rods: a proficiency's, not a fighter's) need level 1 whatever their rarity.
 func required_level() -> int:
 	if not is_gear():
 		return 0
+	if slot_type == "tool":
+		return 1
 	if rarity == Rarity.RELIC:
 		return PlayerStats.max_level()
 	return clampi(item_level - REQUIRED_LEVEL_GAP, 1, PlayerStats.max_level())

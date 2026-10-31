@@ -340,6 +340,11 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		pick.set("collect_type", c[0])
 		pick.set("display_name", c[1])
 		pick.set("respawn_time", 20.0)
+	# Pip's pool: fishable (scripts/fishing/fishing_spot.gd finds its Pool_Water mesh and sits on the surface)
+	var fishing := Node3D.new()
+	fishing.name = "FishingSpot_PipsPool"
+	fishing.set_script(load("res://scripts/fishing/fishing_spot.gd"))
+	_own(fishing, quest_world, root)
 	# the field hubs' fires (RestSpot_<name> markers)
 	for key: String in content.get("rest_spots", {}):
 		var m := zone.get_node_or_null(key) as Node3D

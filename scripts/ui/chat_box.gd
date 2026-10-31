@@ -153,10 +153,15 @@ func _on_message(m: Dictionary) -> void:
 	_wake()
 
 
-## The node a message's sender is (the local player now; remote players later).
+## The node a message's sender is (the local player; an NPC for "npc:<spawn id>" -- Pip's fishing reactions; remote
+## players later).
 func _speaker(sender_id: String) -> Node3D:
 	if sender_id == Chat.local_id():
 		return get_tree().get_first_node_in_group(&"player") as Node3D
+	if sender_id.begins_with("npc:"):
+		for n in get_tree().get_nodes_in_group(&"interactable"):
+			if String(n.get("npc_id")) == sender_id.substr(4):
+				return n as Node3D
 	return null
 
 

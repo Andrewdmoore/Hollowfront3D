@@ -34,8 +34,13 @@ const HELP := ["/say <text> (or just type): speak -- a bubble over your head", "
 	"/wave, /sit, /dance [n], /cheer, /point: emotes (moving cancels them)", "/clear: empty the chat", "/help: this list",
 	"Enter opens the chat, Enter sends, Esc cancels"]
 
-## Dev builds only: the AI companion party (CompanionParty).
-const PARTY_HELP := "[dev] /party: fill your group with AI companions; /party dismiss; /party focus <name> (no name: clear)"
+## The AI companion party (CompanionParty): in every build, release too, so friends can run the dungeon before
+## multiplayer exists.
+const PARTY_HELP := ["/party: fill your group with AI companions (Vanguard, Biosmith, damage dealers at your level)",
+	"/party dismiss: send them home; /party focus <enemy name>: they all hit that one (no name: your target again)"]
+## Dev commands: debug builds only (a release answers "Unknown command", like any other).
+const DEV_HELP := "[dev] /level <n>, /gear, /tp <area>, /god, /credits <n>, /reset confirm, /angling <n>"
+const DEV_COMMANDS := ["level", "gear", "tp", "god", "credits", "reset", "angling"]
 
 static var _instance: Chat
 static var _count := 0
@@ -172,23 +177,31 @@ func submit(text: String) -> Dictionary:
 			clear()
 			return {}
 		"help", "?":
-			for h in HELP:
+			for h in HELP + PARTY_HELP:
 				system(h)
-			if OS.is_debug_build():
-				system(PARTY_HELP)
+			if dev_enabled():
+				system(DEV_HELP)
 			return {}
 		"party":
 			_party(arg)
 			return {}
+	if cmd in DEV_COMMANDS and dev_enabled():
+		_dev(cmd, arg)
+		return {}
 	system("Unknown command: /%s. Type /help for the list." % cmd)
 	return {}
 
 
-## /party (debug builds): summon the AI companions, "dismiss" them, "focus <name>" their damage on an enemy.
+## Dev commands work in debug builds only (tests can turn them off to check a release's behaviour).
+static var dev_override := -1
+
+
+static func dev_enabled() -> bool:
+	return OS.is_debug_build() if dev_override < 0 else dev_override == 1
+
+
+## /party (every build): summon the AI companions, "dismiss" them, "focus <name>" their damage on an enemy.
 func _party(arg: String) -> void:
-	if not OS.is_debug_build():
-		system("Unknown command: /party. Type /help for the list.")
-		return
 	var t := get_tree() if is_inside_tree() else (Engine.get_main_loop() as SceneTree)
 	var words := arg.split(" ", false, 1)
 	var sub := words[0].to_lower() if words.size() > 0 else ""
@@ -198,11 +211,11 @@ func _party(arg: String) -> void:
 			if p == null:
 				system("No one to lead the party.")
 				return
-			system("[dev] Your party: %s." % ", ".join(PackedStringArray(p.members.map(func(c: Companion) -> String: return "%s (%s)" % [c.display_name, c.spec_name()]))))
+			system("Your party: %s." % ", ".join(PackedStringArray(p.members.map(func(c: Companion) -> String: return "%s (%s)" % [c.display_name, c.spec_name()]))))
 			if Underdeep.current(t):
-				system("[dev] This dungeon was sized for the party you came in with: leave and come back in to size it for five.")
+				system("This dungeon was sized for the party you came in with: leave and come back in to size it for five.")
 		"dismiss":
-			system("[dev] Your companions head back to the station." if CompanionParty.dismiss(t) else "You have no companions with you.")
+			system("Your companions head back to the station." if CompanionParty.dismiss(t) else "You have no companions with you.")
 		"focus":
 			var p := CompanionParty.instance(t)
 			if p == null:
@@ -210,13 +223,71 @@ func _party(arg: String) -> void:
 				return
 			var who := p.set_focus(words[1] if words.size() > 1 else "")
 			if words.size() < 2:
-				system("[dev] Party focus cleared: they fight your target.")
+				system("Party focus cleared: they fight your target.")
 			elif who == "":
-				system("[dev] No enemy called \"%s\" near you." % words[1])
+				system("No enemy called \"%s\" near you." % words[1])
 			else:
-				system("[dev] Party focus: %s." % who)
+				system("Party focus: %s." % who)
 		_:
-			system(PARTY_HELP)
+			for h in PARTY_HELP:
+				system(h)
+
+
+## The dev commands (debug builds): /level <n> (XP set to the start of that level), /gear (a generated Field-Tested set
+## for your level, equipped where a slot is free), /tp <area> (data/leveling.json areas; no name lists them), /god (take
+## no damage), /credits <n>, /reset confirm (wipe this character's progress), /angling <n> (Angling level).
+func _dev(cmd: String, arg: String) -> void:
+	var ql := QuestLog.instance()
+	var player := _player()
+	match cmd:
+		"level":
+			if not arg.is_valid_int():
+				system("[dev] Usage: /level <1-%d>" % PlayerStats.max_level())
+				return
+			var lvl := clampi(int(arg), 1, PlayerStats.max_level())
+			ql.xp = PlayerStats.xp_for_level(lvl)
+			ql.stats_changed.emit()
+			ql._queue_save()
+			system("[dev] Level set to %d." % lvl)
+		"gear":
+			var lvl := ql.player_level()
+			var n := 0
+			for slot in ["headgear", "shoulders", "chestplate", "gloves", "belt", "legs", "boots", "neural_link", "implant", "augment"]:
+				var it := LootGenerator.generate_item(lvl, Item.Rarity.FIELD_TESTED, slot, "", Item.Rarity.FIELD_TESTED)
+				if it and ql.gear.equip_new(it):
+					n += 1
+			system("[dev] Equipped %d generated pieces for level %d (filled the empty slots)." % [n, lvl])
+		"tp":
+			var areas := Leveling.areas().keys()
+			if arg == "" or not Leveling.areas().has(arg):
+				system("[dev] Usage: /tp <area>: %s" % ", ".join(PackedStringArray(areas)))
+				return
+			if player is Node3D:
+				var c := Leveling.centre(arg)
+				(player as Node3D).global_position = Vector3(c.x, c.y + 40.0, c.z)
+				system("[dev] Teleported to %s." % String(Leveling.area(arg).get("name", arg)))
+		"god":
+			if player and player.get("god_mode") != null:
+				player.god_mode = not bool(player.god_mode)
+				system("[dev] God mode %s." % ("on" if player.god_mode else "off"))
+		"credits":
+			if not arg.is_valid_int():
+				system("[dev] Usage: /credits <n>")
+				return
+			ql.grant(0.0, int(arg))
+			system("[dev] +%d Credits." % int(arg))
+		"reset":
+			if arg != "confirm":
+				system("[dev] /reset confirm wipes this character's progress.")
+				return
+			ql.reset()
+			system("[dev] Progress reset.")
+		"angling":
+			if not arg.is_valid_int():
+				system("[dev] Usage: /angling <1-%d>" % Angling.max_level())
+				return
+			Angling.set_level(int(arg))
+			system("[dev] Angling set to %d." % Angling.level())
 
 
 func _say(text: String) -> Dictionary:

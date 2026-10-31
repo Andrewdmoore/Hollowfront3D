@@ -9,6 +9,10 @@ extends CanvasLayer
 ## "NPC_Kassius"); "lines_day" / "lines_night" come before "lines" for an NPC with that roster schedule; type "guard"
 ## says one line of repeat_one_of. Vendors (data/vendors.json): with nothing quest-related to say they open their
 ## shop straight away (ShopWindow, the greeting in its header); otherwise the last line has a Trade button.
+## Pip (type "fishing") teaches Angling on the first meeting: his first_meeting lines, the Rusty Fishing Rod handed
+## over when gift_line shows (Angling.teach(); bags full: nothing learned, talk to him again); later he hands over a
+## spare when you've lost yours, and from hint_level Angling hints at the Tank Wraith until Pip's quest is offered.
+## An NPC with "cook" (Tamsin) has a Cook button on the last line while you carry raw fish (Angling.cook_all()).
 ## Both are in the shared window frame (UIWindow: the NPC's name / WANTED BOARD in the header, drag it, the position
 ## is kept). Space = Continue / Accept / Turn In, Esc = Decline / Close (the newest window first). The mouse is freed while a panel is open so buttons can be
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
@@ -47,6 +51,11 @@ var _vendor := false
 ## Opens the trainer's window (shown on the last line when the NPC is a class trainer: Talents.trainer_class()).
 var _train_button: Button
 var _trainer := false
+## Cooks the raw fish in the bags (shown on the last line when the NPC cooks: Tamsin).
+var _cook_button: Button
+var _cook := false
+## The line index that hands over the rod (Pip's first meeting); -1 = none.
+var _gift_line := -1
 
 
 func _ready() -> void:
@@ -64,6 +73,12 @@ func _ready() -> void:
 	_close_button.get_parent().add_child(_train_button)
 	_close_button.get_parent().move_child(_train_button, _close_button.get_index())
 	_train_button.pressed.connect(_open_training)
+	_cook_button = _close_button.duplicate() as Button
+	_cook_button.name = "CookButton"
+	_cook_button.text = "Cook"
+	_close_button.get_parent().add_child(_cook_button)
+	_close_button.get_parent().move_child(_cook_button, _close_button.get_index())
+	_cook_button.pressed.connect(_on_cook)
 	_apply_style()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if parsed is Dictionary:
@@ -112,7 +127,7 @@ func _apply_style() -> void:
 	_body_label.add_theme_font_override("font", UIKit.font("medium"))
 	_body_label.add_theme_font_size_override("font_size", 17)
 	_body_label.add_theme_color_override("font_color", UIKit.TEXT)
-	for b in [_accept_button, _turn_in_button, _trade_button]:
+	for b in [_accept_button, _turn_in_button, _trade_button, _cook_button]:
 		b.add_theme_color_override("font_color", UIKit.AMBER)
 	var box := _board.get_node("Box")
 	(box.get_node("Title") as Label).add_theme_font_override("font", UIKit.font("head_bold"))
@@ -167,6 +182,7 @@ func _on_npc_interacted(npc: Node) -> void:
 	_line_index = 0
 	_body_label.text = String(_lines[0])
 	_panel.visible = true
+	_line_shown()
 	_refresh_buttons()
 
 
@@ -291,16 +307,25 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 	var ql := QuestLog.instance()
 	_end_action = "none"
 	_active_quest = ""
+	_gift_line = -1
+	_cook = entry.get("cook", false) and not Angling.cookable().is_empty()
 	_lines = []
 	_lines.append_array(ql.record_talk(npc_name))
 	_lines.append_array(_optional_lines(id, entry))
 	_quest_free = _lines.is_empty()
 	var npc_type := String(entry.get("type", "flavor"))
 	var first_meeting: Array = entry.get("first_meeting", [])
-	if npc_type == "fishing" and not first_meeting.is_empty() and not ql.flags.has("met:" + id):
+	if npc_type == "fishing" and not first_meeting.is_empty() and not Angling.knows():
+		_gift_line = _lines.size() + int(entry.get("gift_line", first_meeting.size() - 1))
 		_lines.append_array(first_meeting)            # Pip teaches before he asks for anything (as 2D)
 		return
+	if npc_type == "fishing" and not Angling.has_any_rod() and Angling.teach():
+		_lines.append(String(Angling.data().get("teach", {}).get("regift", "Here, take a spare.")))
 	if _setup_quest_dialogue(npc_name):
+		_quest_free = false
+		return
+	if _cook:
+		_lines.append(String(entry.get("cook_line", "Got something for the pot?")))
 		_quest_free = false
 		return
 	match npc_type:
@@ -308,6 +333,8 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 			_lines.append("Nothing else for you right now. Stay safe out there.")
 		"fishing":
 			var pool: Array = entry.get("repeat_one_of", [])
+			if Angling.level() >= int(entry.get("hint_level", 99)) and ql.get_state(String(entry.get("hint_quest", ""))) == QuestLog.STATE_NOT_STARTED:
+				pool = entry.get("hint_one_of", pool)    # (the Tank Wraith, before Pip's ready to ask)
 			_lines.append(pool.pick_random() if not pool.is_empty() else "...")
 		"vendor":
 			var greet: Array = entry.get("greeting_one_of", [])
@@ -382,7 +409,15 @@ func _advance() -> void:
 	if _line_index < _lines.size() - 1:
 		_line_index += 1
 		_body_label.text = String(_lines[_line_index])
+		_line_shown()
 		_refresh_buttons()
+
+
+## A line came up: Pip's rod line hands the rod over (and teaches Angling).
+func _line_shown() -> void:
+	if _line_index == _gift_line:
+		_gift_line = -1
+		Angling.teach()
 
 
 func _refresh_buttons() -> void:
@@ -394,6 +429,7 @@ func _refresh_buttons() -> void:
 	_turn_in_button.visible = is_last and _end_action == "turn_in"
 	_trade_button.visible = is_last and _vendor and _end_action != "turn_in"
 	_train_button.visible = is_last and _trainer and _end_action != "turn_in"
+	_cook_button.visible = is_last and _cook and _end_action != "turn_in"      # (beside a quest offer too)
 
 
 ## The Trade button: the dialogue gives way to the vendor's shop (the conversation stays open).
@@ -410,6 +446,14 @@ func _open_training() -> void:
 	if w and _npc and is_instance_valid(_npc):
 		_hide_all()
 		w.open(_npc, String(_lines[0]) if not _lines.is_empty() else "")
+
+
+## The Cook button: the NPC (Tamsin) cooks every raw fish in the bags into its dish.
+func _on_cook() -> void:
+	var made := Angling.cook_all()
+	if not made.is_empty():
+		QuestLog.instance().notify.emit("%s cooks your catch: %s." % [_name_label.text, ", ".join(made)], "loot")
+	_close()
 
 
 func _on_accept() -> void:
