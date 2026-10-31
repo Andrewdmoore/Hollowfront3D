@@ -184,7 +184,9 @@ func _commands() -> void:
 
 	var n := _chat.history.size()
 	_box.submit("/help")
-	_check(_chat.history.size() == n + Chat.HELP.size() and _chat.history[-1].channel == "system", "/help lists the commands")
+	var dev := 1 if OS.is_debug_build() else 0         # (debug builds add the /party line: Chat.PARTY_HELP)
+	_check(_chat.history.size() == n + Chat.HELP.size() + dev and _chat.history[-1].channel == "system"
+		and (dev == 0 or _chat.history[-1].text == Chat.PARTY_HELP), "/help lists the commands%s" % (" (and /party: a debug build)" if dev else ""))
 	_box.submit("/frobnicate")
 	_check(String(_chat.history[-1].text).begins_with("Unknown command: /frobnicate"), "an unknown command says so: %s" % _chat.history[-1].text)
 	_box.submit("/clear")
