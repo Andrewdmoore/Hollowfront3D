@@ -913,7 +913,7 @@
 				"objective_label": "Drones stripped for power cells",
 				"area": "supply_camp",
 				"item": {
-					"item_name": "Intact Power Cells",
+					"item_name": "Intact Power Cell",
 					"rarity": "standard_issue",
 					"slot_type": "material"
 				},
@@ -1309,7 +1309,7 @@
 				"objective_label": "Mining Rig drones destroyed",
 				"area": "mining_rig",
 				"item": {
-					"item_name": "Targeting Logs",
+					"item_name": "Targeting Log",
 					"rarity": "standard_issue",
 					"slot_type": "material"
 				},

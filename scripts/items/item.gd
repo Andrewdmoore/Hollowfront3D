@@ -85,6 +85,7 @@ const SLOT_TYPE_NAMES: Dictionary = {
 	"material": "Material",
 	"consumable": "Consumable",
 	"junk": "Junk",
+	"quest": "Quest Item",
 }
 
 ## Retired gear ids -> what a saved item becomes (the placeholder Salvager Helmet -> the Tactical Helmet).
@@ -474,7 +475,7 @@ func estimate_item_level() -> int:
 
 ## Equippable (not a material, consumable, fish or junk).
 func is_gear() -> bool:
-	return slot_type != "" and not is_stackable() and slot_type != "consumable"
+	return slot_type != "" and not is_stackable() and slot_type != "consumable" and slot_type != "quest"
 
 
 ## An old drop saved before generated weapons had weapon stats: its type from its name, its level estimated from its

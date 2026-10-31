@@ -7,7 +7,7 @@ extends Node
 ##  - The open conversation closes by itself when the player walks beyond its conversation_range.
 ## Interactables provide: npc_id, interact_range, conversation_range, interact(); optionally interact_distance(player)
 ## (how far it counts as -- Pip's pool: from its rim, not its middle) and low_priority (only when no other interactable
-## is in reach: F by Pip talks to Pip, not his pool).
+## is in reach: F by Pip talks to Pip, not his pool) and can_interact() (false: skipped -- a Gatherable nobody needs).
 
 signal npc_interacted(npc: Node)
 signal terminal_interacted(terminal: Node)
@@ -72,8 +72,8 @@ func nearest_in_range() -> Node:
 		if n is Node3D and absf((n as Node3D).global_position.y - player.global_position.y) > FLOOR_GAP:
 			continue
 		var d := float(n.interact_distance(player)) if n.has_method("interact_distance") else flat_distance(player, n)
-		if d > float(n.interact_range):
-			continue
+		if d > float(n.interact_range) or (n.has_method("can_interact") and not n.can_interact()):
+			continue                          # (a Gatherable no quest needs right now)
 		if n.get("low_priority") == true:
 			if d < fallback_d:
 				fallback = n

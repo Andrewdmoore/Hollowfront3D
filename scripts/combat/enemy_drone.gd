@@ -1320,6 +1320,11 @@ func _die() -> void:
 	if by_player:
 		loot = loot_roll.call() if loot_roll.is_valid() else LootGenerator.roll(enemy_type, level,
 			LootGenerator.drop_band(get_tree(), global_position), global_position)
+		for qn in QuestLog.instance().quest_drops(enemy_type, global_position):     # quest items: real loot
+			if not loot.has("items"):
+				loot["items"] = []
+			(loot["items"] as Array).append(QuestItems.loot_item(QuestItems.id_named(qn)) if QuestItems.id_named(qn) != "" \
+				else Item.from_dict({"item_name": qn, "slot_type": "quest"}))
 	if ground:
 		CombatFX.sparks(scene, centre, 24, ichor_color, 3.5, 0.7)      # ichor
 		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))

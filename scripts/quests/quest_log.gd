@@ -75,6 +75,8 @@ var trained: Dictionary = {}
 ## Angling, the fishing proficiency (Angling: {"known", "level", "xp", "log": {catch id: count}}).
 var angling: Dictionary = {}
 var _save_queued := false
+## wants_collect()'s answers (cleared whenever a quest's state or progress changes).
+var _want_cache := {}
 
 
 static func instance() -> QuestLog:
@@ -252,8 +254,9 @@ func turn_in(quest_id: String) -> void:
 		return
 	var data := QuestData.get_quest_data(quest_id)
 	var objective: Dictionary = data.get("objective", {})
-	if String(objective.get("type", "")) == "kill_collect":
-		_take_item(String(objective.get("item", {}).get("item_name", "")), 1)
+	var carried := quest_item_of(quest_id)            # (the items it had you gather or loot: handed over)
+	if carried != "" and String(objective.get("type", "")) in ["kill_collect", "collect"]:
+		_take_item(carried, int(objective.get("count", 1)))
 	var rewards: Dictionary = data.get("rewards", {})
 	var parts: Array[String] = []
 	var gained_xp := float(rewards.get("xp", 0.0))
@@ -299,9 +302,15 @@ func grant(gained_xp: float, gained_credits: int) -> void:
 	_queue_save()
 
 
-## Drops an active quest (quest log ABANDON).
+## Drops an active quest (quest log ABANDON); the items it had you gather, loot or carry go with it.
 func abandon(quest_id: String) -> void:
+	var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+	for item_name in [quest_item_of(quest_id), String(objective.get("give_on_accept", {}).get("item", ""))]:
+		if item_name != "" and quest_items.has(item_name):
+			quest_items.erase(item_name)
+			inventory_changed.emit()
 	_quests.erase(quest_id)
+	_want_cache.clear()
 	quest_state_changed.emit(quest_id)
 	_queue_save()
 
@@ -317,8 +326,8 @@ func record_kill(enemy_type: String, at := Vector3.INF) -> void:
 		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
 		var obj_type := String(objective.get("type", ""))
 		var target := String(objective.get("target", ""))
-		if obj_type != "kill" and obj_type != "kill_collect":
-			continue
+		if obj_type != "kill":
+			continue                      # (kill_collect: the kill drops the item -- quest_drops() -- looting it counts)
 		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")) \
 				and not (target == "any_cinder_rat" and enemy_type.begins_with("cinder_")):
 			continue
@@ -329,11 +338,63 @@ func record_kill(enemy_type: String, at := Vector3.INF) -> void:
 		var done := progress >= required
 		_set_state(quest_id, STATE_COMPLETE if done else STATE_ACTIVE, progress)
 		if done:
-			if obj_type == "kill_collect":
-				var item_name := String(objective.get("item", {}).get("item_name", ""))
-				_add_item(item_name, 1)
-				notify.emit("You recover %s." % item_name, "loot")
 			_objective_done(quest_id)
+
+
+## The quest items a kill of `enemy_type` at `at` drops (item names): one for every active kill_collect objective it
+## counts for (target, any_drone / any_cinder_rat, area) that still needs items. They go into the corpse's loot
+## (EnemyDrone) and count when looted (loot_quest_item()).
+func quest_drops(enemy_type: String, at := Vector3.INF) -> Array[String]:
+	var out: Array[String] = []
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) != "kill_collect":
+			continue
+		var target := String(objective.get("target", ""))
+		if target != enemy_type and not (target == "any_drone" and enemy_type.ends_with("_drone")) \
+				and not (target == "any_cinder_rat" and enemy_type.begins_with("cinder_")):
+			continue
+		if not in_objective_area(objective, at) or get_progress(quest_id) >= int(objective.get("count", 1)):
+			continue
+		out.append(String(objective.get("item", {}).get("item_name", "")))
+	return out
+
+
+## A quest item was looted (a corpse's drop): it goes to the quest items and counts for the kill_collect objective
+## that wants it. False when no active quest wants it any more (it's left where it was).
+func loot_quest_item(item_name: String) -> bool:
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) != "kill_collect" or String(objective.get("item", {}).get("item_name", "")) != item_name:
+			continue
+		var required := int(objective.get("count", 1))
+		if get_progress(quest_id) >= required:
+			continue
+		_add_item(item_name, 1)
+		var progress := get_progress(quest_id) + 1
+		_set_state(quest_id, STATE_COMPLETE if progress >= required else STATE_ACTIVE, progress)
+		if progress >= required:
+			_objective_done(quest_id)
+		return true
+	return false
+
+
+## The quest item `quest_id` has you gather or loot (its name; "" if none): a kill_collect's item, a collect's item.
+func quest_item_of(quest_id: String) -> String:
+	var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+	match String(objective.get("type", "")):
+		"kill_collect":
+			return String(objective.get("item", {}).get("item_name", ""))
+		"collect":
+			var qi := QuestItems.for_collect(String(objective.get("target", "")))
+			return QuestItems.item_name(qi) if qi != "" and QuestItems.gives_item(qi) else ""
+		"deliver":
+			return String(objective.get("item", ""))
+	return ""
 
 
 ## The player entered a QuestTrigger3D tagged `location_id`.
@@ -350,7 +411,24 @@ func record_location(location_id: String) -> void:
 		_objective_done(quest_id)
 
 
-## The player picked up a Collectible3D of `collect_type`. Returns true if any quest wanted it.
+## Does an active quest still want `collect_type` gathered (a collect objective not met yet)? Cached per type until a
+## quest's state or progress changes (every Gatherable asks each frame).
+func wants_collect(collect_type: String) -> bool:
+	if _want_cache.has(collect_type):
+		return _want_cache[collect_type]
+	var want := false
+	for quest_id in QuestData.get_quest_ids():
+		if get_state(quest_id) != STATE_ACTIVE:
+			continue
+		var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
+		if String(objective.get("type", "")) == "collect" and String(objective.get("target", "")) == collect_type 				and get_progress(quest_id) < int(objective.get("count", 1)):
+			want = true
+			break
+	_want_cache[collect_type] = want
+	return want
+
+
+## The player gathered a Gatherable of `collect_type` (or read Vex's ledger). Returns true if any quest wanted it.
 func record_collect(collect_type: String) -> bool:
 	var wanted := false
 	for quest_id in QuestData.get_quest_ids():
@@ -362,6 +440,9 @@ func record_collect(collect_type: String) -> bool:
 				if String(objective.get("target", "")) != collect_type:
 					continue
 				wanted = true
+				var qi := QuestItems.for_collect(collect_type)
+				if qi != "" and QuestItems.gives_item(qi):
+					_add_item(QuestItems.item_name(qi), 1)
 				var required := int(objective.get("count", 1))
 				var progress := mini(get_progress(quest_id) + 1, required)
 				_set_state(quest_id, STATE_COMPLETE if progress >= required else STATE_ACTIVE, progress)
@@ -496,6 +577,7 @@ func to_save_dict() -> Dictionary:
 
 
 func apply_save_dict(data: Dictionary) -> void:
+	_want_cache.clear()
 	if int(data.get("version", 1)) < 3:
 		data = migrate_item_rarities(data)
 	_quests = {}
@@ -569,6 +651,7 @@ func load_game() -> void:
 ## file's (empty if it doesn't exist yet); nothing is written or deleted.
 func use_save(path: String) -> void:
 	save_path = path
+	_want_cache.clear()
 	_quests.clear()
 	quest_items.clear()
 	bags.reset_slots()
@@ -592,6 +675,7 @@ func use_save(path: String) -> void:
 ## Clears all progress (new game) and deletes the save file.
 func reset() -> void:
 	_quests.clear()
+	_want_cache.clear()
 	quest_items.clear()
 	bags.reset_slots()            # (not bags.clear() / gear.clear(): those queue a save of the file being deleted)
 	for slot in gear.slots:
@@ -627,7 +711,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			var objective: Dictionary = QuestData.get_quest_data(quest_id).get("objective", {})
 			if get_state(quest_id) == STATE_ACTIVE and String(objective.get("type", "")) in ["kill", "kill_collect"]:
 				var target := String(objective.get("target", ""))
-				record_kill("sentry_drone" if target == "any_drone" else ("cinder_scavenger" if target == "any_cinder_rat" else target))
+				if String(objective.type) == "kill_collect":
+					loot_quest_item(quest_item_of(quest_id))
+				else:
+					record_kill("sentry_drone" if target == "any_drone" else ("cinder_scavenger" if target == "any_cinder_rat" else target))
 				notify.emit("[dev] counted a %s kill" % target, "story")
 
 
@@ -641,6 +728,7 @@ func _notification(what: int) -> void:
 
 func _set_state(quest_id: String, state: int, progress: int) -> void:
 	_quests[quest_id] = {"state": state, "progress": progress}
+	_want_cache.clear()
 	quest_state_changed.emit(quest_id)
 	_queue_save()
 
@@ -658,6 +746,7 @@ func _add_item(item_name: String, count: int) -> void:
 	if item_name.is_empty():
 		return
 	quest_items[item_name] = int(quest_items.get(item_name, 0)) + count
+	inventory_changed.emit()              # (the bags' quest row)
 	_queue_save()
 
 
@@ -672,6 +761,7 @@ func _take_item(item_name: String, count: int) -> void:
 		quest_items[item_name] = left
 	else:
 		quest_items.erase(item_name)
+	inventory_changed.emit()
 	_queue_save()
 
 

@@ -28,6 +28,9 @@ extends CharacterBody3D
 ## Posture (PostureModifier, on every character model): full in Idle / Walk / Run, eased down in combat and while
 ## sitting or emoting so attacks and poses read. While the chat box's input is open (ChatBox.typing) the keys type
 ## instead of moving.
+## Gathering (Gatherable): right-click or F on a quest object a quest needs walks there, kneels to it (placeholder
+## clip Interact) with its cast bar (AbilitySystem.start_action; moving or damage interrupts), then it's gathered; the
+## cursor turns into the gather hand over one (GATHER_CURSOR).
 ## Fishing (FishingSpot, Angling): F at Pip's pool or a right-click on its water casts; the equipped rod replaces the
 ## held weapon while fishing (hold_rod / release_rod, rod_tip: the line leaves its Socket_Tip) and the body plays
 ## placeholder clips through the emote layer (fishing_pose: Sword_Slash for the cast, Idle_Sword held while waiting /
@@ -141,6 +144,18 @@ var _emote_blend := 0.0
 ## Fishing: the rod held instead of the weapon (BoneAttachment3D), and the clip to go back to after a one-shot one.
 var _rod: Node3D
 var _fish_hold_left := 0.0
+## Gathering (Gatherable): the one being walked to, the one being gathered and its cast (AbilitySystem.start_action).
+var _walk_gather: Gatherable
+var _gathering: Gatherable
+var _gather_cast: Ability
+## close enough (flat m) to gather; the walk gives up after WALK_TO_GATHER_TIME
+const GATHER_REACH := 1.3
+const WALK_TO_GATHER_TIME := 8.0
+## The clip the gather pose plays (placeholder until a kneeling pick-up clip is added).
+const GATHER_CLIP := &"Interact"
+## The cursor over something you can gather (tools/build_icons.gd "Gather Cursor"), and whether it's showing.
+const GATHER_CURSOR := "res://assets/icons/ui/gather_cursor.png"
+var _gather_cursor_on := false
 const FISH_HOLD_CLIP := &"Idle_Sword"
 var _emote_pose: SkeletonModifier3D
 ## The seat sat on (null when not sitting on one) and the one being walked to.
@@ -195,6 +210,8 @@ func _ready() -> void:
 	abilities.cast_started.connect(_on_cast_started)
 	abilities.cast_finished.connect(_on_cast_ended)
 	abilities.cast_interrupted.connect(func(a: Ability, _r: String) -> void: _on_cast_ended(a))
+	abilities.cast_finished.connect(_on_gather_cast_done.bind(true))
+	abilities.cast_interrupted.connect(func(a: Ability, _r: String) -> void: _on_gather_cast_done(a, false))
 	ql.stats_changed.connect(_on_progress_changed)
 	ql.equipment_changed.connect(_on_gear_changed)
 	ql.progress_reset.connect(_on_progress_reset)
@@ -729,6 +746,8 @@ func _fit_capsule() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not (_lmb or _rmb):
+		_hover_cursor(event.position)
 	if event is InputEventMouseMotion and (_lmb or _rmb):
 		_drag_px += event.relative.length()
 		_pivot.rotate_y(-event.relative.x * mouse_sensitivity)
@@ -828,7 +847,7 @@ func _click(button: MouseButton, pos: Vector2) -> void:
 	var tgt := Targeting.instance()
 	var picked := tgt.pick_any(_camera, pos)
 	if button == MOUSE_BUTTON_LEFT:
-		if picked and not picked.is_in_group(&"loot") and not picked is FishingSpot:
+		if picked and not picked.is_in_group(&"loot") and not picked is FishingSpot and not picked is Gatherable:
 			tgt.select_target(picked)
 			if not Targeting.is_hostile(picked):
 				abilities.stop_auto_attack()
@@ -845,6 +864,8 @@ func _click(button: MouseButton, pos: Vector2) -> void:
 		_loot(picked)
 	elif picked is Sittable:
 		sit_on(picked)
+	elif picked is Gatherable:
+		gather(picked)
 	elif picked is FishingSpot:
 		if (picked as FishingSpot).in_reach(self):
 			picked.interact()
@@ -905,6 +926,8 @@ func _physics_process(delta: float) -> void:
 			return
 	if _walk_seat and (wants_move or wants_jump or not is_instance_valid(_walk_seat)):
 		_walk_seat = null                                # a key takes over from the walk to a seat
+	if _walk_gather and (wants_move or wants_jump or not is_instance_valid(_walk_gather)):
+		_walk_gather = null
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	elif wants_jump:   # Space advances dialogue
@@ -923,6 +946,8 @@ func _physics_process(delta: float) -> void:
 	dir = dir.normalized()
 	if _walk_seat:
 		dir = _walk_to_seat(delta)
+	elif _walk_gather:
+		dir = _walk_to_gather(delta)
 	if dir.length() > 0.1:
 		abilities.interrupt_cast()                       # moving breaks a cast (WoW)
 		stop_emote()                                     # and an emote
@@ -962,7 +987,7 @@ func _update_animation(delta: float) -> void:
 	var combat_now := float(_anim.get("parameters/loco/Idle/combat/blend_amount"))
 	_anim.set("parameters/loco/Idle/combat/blend_amount", move_toward(combat_now, 1.0 if in_combat else 0.0, delta * 3.0))
 	# the emote layer: in while a clip emote plays, out after
-	if emote != "" and abilities and abilities.is_casting():
+	if emote != "" and emote != "gather" and abilities and abilities.is_casting():
 		stop_emote()
 	if _emote_left > 0.0:
 		_emote_left -= delta
@@ -1132,6 +1157,89 @@ func _play_emote_clip(clip: StringName) -> void:
 	var root := _anim.tree_root as AnimationNodeBlendTree
 	(root.get_node(&"emote_clip") as AnimationNodeAnimation).animation = clip
 	_anim.set(&"parameters/emote_seek/seek_request", 0.0)
+
+
+# ------------------------------------------------------------------ gathering (Gatherable)
+## Gathers `g` (right-click / F on it): walks over if it's out of reach, then kneels to it with its cast bar
+## ("Gathering...": moving or taking damage interrupts). False when it can't (not needed, dead, busy).
+func gather(g: Gatherable) -> bool:
+	if _dead or g == null or not is_instance_valid(g):
+		return false
+	if not g.can_interact():
+		QuestLog.instance().notify.emit("You don't need that right now.", "system")
+		return false
+	if FishingSpot.active() or (abilities and abilities.is_casting()):
+		return false
+	stop_emote()
+	abilities.stop_auto_attack()
+	if _flat(global_position, g.global_position) > GATHER_REACH:
+		_walk_gather = g
+		_walk_time = WALK_TO_GATHER_TIME
+		return true
+	return _gather_now(g)
+
+
+func _walk_to_gather(delta: float) -> Vector3:
+	var g := _walk_gather
+	_walk_time -= delta
+	var to := g.global_position - global_position
+	to.y = 0.0
+	if to.length() <= GATHER_REACH * 0.85:
+		_walk_gather = null
+		_gather_now(g)
+		return Vector3.ZERO
+	if _walk_time <= 0.0 or not g.can_interact():
+		_walk_gather = null
+		if _walk_time <= 0.0:
+			QuestLog.instance().notify.emit("You can't reach that.", "system")
+		return Vector3.ZERO
+	return to.normalized()
+
+
+func _gather_now(g: Gatherable) -> bool:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	face_point(g.global_position)
+	_gathering = g
+	emote = "gather"
+	_play_emote_clip(GATHER_CLIP)
+	_gather_cast = abilities.start_action(g.verb(), QuestItems.cast_time())
+	return true
+
+
+## Is the player gathering now (the cast running)?
+func is_gathering() -> bool:
+	return _gathering != null and abilities.is_casting() and abilities.active_cast.get("ability") == _gather_cast
+
+
+func _on_gather_cast_done(a: Ability, finished: bool) -> void:
+	if a == null or a != _gather_cast:
+		return
+	var g := _gathering
+	_gathering = null
+	_gather_cast = null
+	if emote == "gather":
+		stop_emote()
+	if finished and g and is_instance_valid(g):
+		g.complete()
+
+
+## The gather hand while the cursor is over something you can gather (else the normal arrow).
+func _hover_cursor(pos: Vector2) -> void:
+	var picked := Targeting.instance().pick_any(_camera, pos)
+	var on := picked is Gatherable and (picked as Gatherable).can_interact()
+	if on == _gather_cursor_on:
+		return
+	_gather_cursor_on = on
+	if on and ResourceLoader.exists(GATHER_CURSOR):
+		Input.set_custom_mouse_cursor(load(GATHER_CURSOR), Input.CURSOR_ARROW, Vector2(15, 2))
+	else:
+		Input.set_custom_mouse_cursor(null)
+
+
+## Is the gather cursor showing (tests)?
+func gather_cursor_on() -> bool:
+	return _gather_cursor_on
 
 
 # ------------------------------------------------------------------ fishing (FishingSpot)

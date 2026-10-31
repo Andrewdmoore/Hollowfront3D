@@ -49,7 +49,8 @@ func set_item(new_item: Item, new_index := -1) -> void:
 	if item == null:
 		_show("", UIKit.METAL_DARK, 0, false)
 	else:
-		_show(item.item_name, item.get_rarity_color(), item.stack_count if item.is_stackable() else 1, true)
+		_show(item.item_name, QUEST_COLOR if item.slot_type == "quest" else item.get_rarity_color(),
+			item.stack_count if item.is_stackable() else 1, true)
 
 
 func set_quest_item(item_name: String, count: int) -> void:
@@ -78,6 +79,8 @@ func _show(item_name: String, col: Color, count: int, filled: bool) -> void:
 	_glyph.add_theme_color_override("font_color", col)
 	_count.text = str(count) if count > 1 else ""
 	_icon.texture = GearCatalog.icon(item) if filled and item else null
+	if filled and ((item and item.slot_type == "quest") or (item == null and _quest_name != "")):
+		_icon.texture = QuestItems.icon(item.item_name if item else _quest_name)      # (quest items: their own icons)
 	_icon.visible = _icon.texture != null
 	_icon.modulate = Color(1.0, 0.45, 0.42) if filled and item and item.is_gear() and not item.can_equip_at(_player_level()) else Color.WHITE
 	_glyph.visible = not _icon.visible
@@ -144,15 +147,32 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		var hint := "Right-click to equip" if Equipment.is_equippable(item) and index >= 0 else ""
 		return ItemSlot.tooltip_for(item, hint)
 	if _quest_name != "":
-		return ItemSlot.tooltip_lines(_quest_name, QUEST_COLOR, [["Quest Item", UIKit.TEXT_DIM],
-				["Count: %d" % _quest_count, UIKit.TEXT]])
+		var lines := quest_item_lines(_quest_name)
+		lines.insert(1, ["Count: %d" % _quest_count, UIKit.TEXT])
+		return ItemSlot.tooltip_lines(_quest_name, QUEST_COLOR, lines, QuestItems.icon(_quest_name))
 	return null
+
+
+## A quest item's tooltip lines: "Quest Item", the quest it's for, its line, and that it can't be sold or destroyed
+## while its quest is open.
+static func quest_item_lines(item_name: String) -> Array:
+	var lines: Array = [["Quest Item", QUEST_COLOR]]
+	var q := QuestItems.quest_of(item_name)
+	if q != "":
+		lines.append(["Quest: %s" % QuestData.get_quest_data(q).get("title", q), UIKit.TEXT])
+	var d := String(QuestItems.entry(QuestItems.id_named(item_name)).get("desc", ""))
+	if d != "":
+		lines.append([d, UIKit.AMBER_DIM.lightened(0.3)])
+	lines.append(["Can't be sold or destroyed while its quest is open", UIKit.TEXT_DIM])
+	return lines
 
 
 ## The tooltip body for `item` (also used by the loot window rows): slot and rarity, item level, weapon damage / speed /
 ## DPS, every stat (secondary ratings with what they're worth at your level), a Relic's effect, then -- for gear that
 ## isn't the equipped piece -- the difference from what's equipped in that slot (green better, red worse).
 static func tooltip_for(it: Item, hint := "") -> Control:
+	if it.slot_type == "quest":
+		return tooltip_lines(it.item_name, QUEST_COLOR, quest_item_lines(it.item_name), QuestItems.icon(it.item_name))
 	var lines: Array = [["%s  ·  %s" % [it.get_slot_type_name(), it.get_rarity_name()], UIKit.TEXT_DIM]]
 	if it.item_level > 0:
 		lines.append(["Item Level %d" % it.item_level, UIKit.AMBER_DIM])

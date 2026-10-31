@@ -386,7 +386,9 @@ func _wraith() -> void:
 		_box.call("_advance")
 	_box.call("_on_accept")
 	_check(_ql.get_state("the_tank_wraith") == QuestLog.STATE_ACTIVE, "accepted: kill the First Skitter (%s)" % _ql.get_objective_text("the_tank_wraith"))
+	_check(_ql.quest_drops("first_skitter") == ["Writhing Bait"], "the First Skitter drops Writhing Bait into its loot")
 	_ql.record_kill("first_skitter")
+	_ql.loot_quest_item("Writhing Bait")
 	_check(_ql.get_state("the_tank_wraith") == QuestLog.STATE_COMPLETE and int(_ql.quest_items.get("Writhing Bait", 0)) == 1,
 		"the First Skitter killed: Writhing Bait")
 	_pip.interact()

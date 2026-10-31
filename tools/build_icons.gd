@@ -200,6 +200,7 @@ func _initialize() -> void:
 		var img := render(spec[0], _symbol(String(spec[1])))
 		img.save_png(dir.path_join(slug(icon_name) + ".png"))
 		n += 1
+	render_cursor(_symbol("gather_hand")).save_png(OUT.path_join("ui/gather_cursor.png"))     # the gather cursor (no frame)
 	print("[icons] %d icons -> %s" % [n, OUT])
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:                            # a quick contact sheet (review): 10 per row at 2x
@@ -272,6 +273,25 @@ static func render(category: String, ops: Array) -> Image:
 			# gloss on the upper half, bevel line under the rim
 			c = c.lerp(Color(1, 1, 1), 0.06 * inner * clampf(1.0 - p.y * 2.2, 0.0, 1.0))
 			c.a = a_frame
+			img.set_pixel(x, y, c)
+	return img
+
+
+## A 32 x 32 mouse cursor of `ops`: the symbol in quest gold with a dark outline and a soft shadow, no frame.
+static func render_cursor(ops: Array) -> Image:
+	var n := 32
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var px := 1.0 / n
+	for y in n:
+		for x in n:
+			var p := Vector2((x + 0.5) * px, (y + 0.5) * px)
+			var d := _sdf(p, ops)
+			var shadow := clampf(0.5 - (_sdf(p - Vector2(1.5 * px, 1.5 * px), ops) - 1.0 * px) / px, 0.0, 1.0) * 0.5
+			var outline := clampf(0.5 - (d - 1.4 * px) / px, 0.0, 1.0)
+			var fill := clampf(0.5 - d / px, 0.0, 1.0)
+			var c := Color(0, 0, 0, shadow)
+			c = c.lerp(Color(0.06, 0.05, 0.03, 1.0), outline)
+			c = c.lerp(Color(1.0, 0.86, 0.45).lerp(Color(0.85, 0.6, 0.2), p.y), fill)
 			img.set_pixel(x, y, c)
 	return img
 
@@ -611,6 +631,9 @@ static func _symbol(id: String) -> Array:
 		"egg":
 			return [["poly", _pts([0.5, 0.14, 0.62, 0.2, 0.71, 0.34, 0.75, 0.52, 0.72, 0.7, 0.62, 0.82, 0.5, 0.86, 0.38, 0.82, 0.28, 0.7, 0.25, 0.52, 0.29, 0.34, 0.38, 0.2])],
 				["-poly", _pts([0.3, 0.5, 0.38, 0.44, 0.46, 0.52, 0.54, 0.44, 0.62, 0.52, 0.7, 0.44, 0.72, 0.5, 0.62, 0.58, 0.54, 0.5, 0.46, 0.58, 0.38, 0.5, 0.3, 0.56])]]
+		"gather_hand":                                       # an open hand reaching down to pick something up
+			return [["box", 0.5, 0.66, 0.17, 0.16, 0.07], ["seg", 0.37, 0.52, 0.35, 0.16, 0.048], ["seg", 0.47, 0.5, 0.47, 0.08, 0.048],
+				["seg", 0.57, 0.5, 0.59, 0.11, 0.048], ["seg", 0.66, 0.56, 0.71, 0.24, 0.045], ["seg", 0.34, 0.7, 0.16, 0.52, 0.05]]
 		# ---- Angling: the catches, the log's rod, Tamsin's dishes
 		"fish":
 			return [["poly", _pts([0.14, 0.5, 0.24, 0.38, 0.4, 0.3, 0.58, 0.3, 0.7, 0.38, 0.76, 0.5, 0.7, 0.62, 0.58, 0.7, 0.4, 0.7, 0.24, 0.62])],

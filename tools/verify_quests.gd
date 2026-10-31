@@ -104,17 +104,22 @@ func _run() -> void:
 	var tamsin: Npc3D = npcs.spawned["NPC_Tamsin"]
 	_check(tamsin.quest_marker() == "available", "Tamsin shows '!'")
 	await _talk(tamsin, "accept")
-	var picks := _scene.get_node("QuestWorld").get_children().filter(func(n: Node) -> bool: return n is Collectible3D and n.collect_type == "sporeleaf")
-	for p: Node3D in picks:
-		_player.global_position = p.global_position + Vector3.UP * 0.3
-		for i in 20:
+	var picks := _scene.get_node("QuestWorld").get_children().filter(func(n: Node) -> bool: return n is Gatherable and n.collect_type == "sporeleaf")
+	for p: Node3D in picks:                   # gathered: walk up, right-click (gather()), the cast bar, the bundle
+		_player.global_position = p.global_position + Vector3(1.0, 0.3, 0.0)
+		for i in 15:
 			await physics_frame
-	print("[quest] after %d pickups: %s" % [picks.size(), _ql.get_objective_text("comfort_food")])
-	_check(_ql.get_state("comfort_food") == QuestLog.STATE_COMPLETE, "5 sporeleaf pickups complete it")
+		_player.gather(p)
+		for i in 150:
+			await physics_frame
+	print("[quest] after %d gathers: %s" % [picks.size(), _ql.get_objective_text("comfort_food")])
+	_check(_ql.get_state("comfort_food") == QuestLog.STATE_COMPLETE and int(_ql.quest_items.get("Sporeleaf Bundle", 0)) == 5,
+		"5 Sporeleaf gathered complete it (5 Sporeleaf Bundles in the quest items)")
 	var xp_before := _ql.xp
 	await _talk(tamsin, "turn_in")
 	var food_xp := float(QuestData.get_quest_data("comfort_food").rewards.xp)
-	_check(_ql.get_state("comfort_food") == QuestLog.STATE_TURNED_IN and _ql.xp == xp_before + food_xp, "turned in to Tamsin (+%.0f XP)" % food_xp)
+	_check(_ql.get_state("comfort_food") == QuestLog.STATE_TURNED_IN and _ql.xp == xp_before + food_xp and not _ql.quest_items.has("Sporeleaf Bundle"),
+		"turned in to Tamsin (+%.0f XP), the bundles handed over" % food_xp)
 	var stew: Item = _ql.bags.get_item(_ql.bags.slots.find_custom(func(it: Variant) -> bool: return it != null and it.item_name == "Tamsin's Stew"))
 	_check(_ql.bags.used_slots() == 1 and stew != null and stew.slot_type == "augment" and stew.vitality == 5.0, "item reward goes into the bags (%s)" % [stew.to_dict() if stew else "missing"])
 	var saved: Dictionary = _ql.to_save_dict()
