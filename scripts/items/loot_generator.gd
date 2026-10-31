@@ -28,6 +28,8 @@ extends RefCounted
 
 ## Chance an enemy drops an item on death. Edit this to change drop rates.
 const DROP_CHANCE: float = 0.4
+## A drop's item level may sit this far past its area's band (an elite's level is the band's low end + elite_bonus).
+const BAND_SLACK := 1
 
 const SLOT_TYPES: Array[String] = [
 	"headgear", "neural_link", "shoulders",
@@ -237,9 +239,11 @@ static func max_rarity_from(enemy_data: Dictionary) -> Item.Rarity:
 
 ## What one kill of `enemy_type` at `level` leaves behind: {"credits": int, "items": Array[Item]}. The random gear
 ## drop's chance is the type's gear_chance (default DROP_CHANCE); a type with guaranteed_gear (a tier id) always drops
-## one piece of that tier or the next one up (capped by max_loot_rarity) instead.
-static func roll(enemy_type: String, level: int) -> Dictionary:
+## one piece of that tier or the next one up (capped by max_loot_rarity) instead. `band`: the level band of where it
+## died (drop_band()); the gear comes at about that area's level (drop_level()).
+static func roll(enemy_type: String, level: int, band := Vector2i.ZERO, at := Vector3.ZERO) -> Dictionary:
 	var data := EnemyTypes.get_enemy_data(enemy_type)
+	level = drop_level(level, band, at)
 	var items: Array[Item] = []
 	for entry: Dictionary in data.get("loot_table", []):
 		if randf() < float(entry.get("chance", 0.0)):
@@ -251,3 +255,21 @@ static func roll(enemy_type: String, level: int) -> Dictionary:
 	elif randf() < float(data.get("gear_chance", DROP_CHANCE)):
 		items.append(generate_item(level, -1, "", "", max_rarity_from(data)))
 	return {"credits": randi_range(int(data.get("credit_reward_min", 0)), int(data.get("credit_reward_max", 0))), "items": items}
+
+
+## The item level of a drop from a level-`level` kill in an area of level `band` ([low, high]; ZERO = unknown): about
+## the area's level -- the kill's level, a level under it at some spots (by place, so no dice are spent), kept within
+## the band (BAND_SLACK either side, elites' bonus above).
+static func drop_level(level: int, band := Vector2i.ZERO, at := Vector3.ZERO) -> int:
+	var lvl := level - absi(hash(Vector2i(roundi(at.x * 0.5), roundi(at.z * 0.5)))) % 2 if at != Vector3.ZERO else level
+	if band != Vector2i.ZERO:
+		lvl = clampi(lvl, band.x - BAND_SLACK, band.y + BAND_SLACK + int(Leveling.data().get("elite_bonus", 2)))
+	return clampi(lvl, 1, PlayerStats.max_level())
+
+
+## The level band of the place `at` (a dungeon instance's own levels inside one, else the zone's: Leveling.band_at).
+static func drop_band(tree: SceneTree, at: Vector3) -> Vector2i:
+	for d in tree.get_nodes_in_group(&"underdeep"):
+		if (d as Node3D).global_position.distance_to(at) < Underdeep.EXTENT:
+			return Vector2i(Underdeep.LEVELS[0], Underdeep.LEVELS[1])
+	return Leveling.band_at(at)

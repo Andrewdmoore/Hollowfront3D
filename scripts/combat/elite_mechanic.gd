@@ -38,7 +38,7 @@ var _busy := 0.0
 var _rebuild_left := 0.0
 var _rebuild_rate := 0.0
 var _charge_to := Vector3.INF
-var _ring: MeshInstance3D
+var _ring: Telegraph
 var _burrowed := false
 var _tele: Telegraph
 var _charge_end := Vector3.INF
@@ -147,28 +147,11 @@ func _physics_process(delta: float) -> void:
 func _start_slam() -> void:
 	_busy = float(spec.get("windup", 1.2))
 	_cd = float(spec.get("every", 9.0))
-	_ring = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = float(spec.get("radius", 6.0))
-	disc.bottom_radius = disc.top_radius
-	disc.height = 0.05
-	_ring.mesh = disc
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.15, 0.1, 0.25)
-	_ring.material_override = mat
-	drone.get_tree().current_scene.add_child(_ring)
-	_ring.global_position = drone.global_position - Vector3.UP * (drone.hover_height - 0.05)
-	_ring.scale = Vector3(0.1, 1, 0.1)
+	_ring = Telegraph.circle(drone.get_parent(), drone.global_position, float(spec.get("radius", 6.0)), _busy + 0.05)
 	FloatingText3D.spawn_text(drone, drone.aim_point() + Vector3.UP * 1.2, "%s winds up a slam!" % drone.enemy_name, Color(1.0, 0.4, 0.3))
 
 
 func _tick_slam(target: Node3D) -> void:
-	var total := float(spec.get("windup", 1.2))
-	if _ring:
-		var f := clampf(1.0 - _busy / total, 0.1, 1.0)
-		_ring.scale = Vector3(f, 1, f)
 	if _busy > 0.0:
 		return
 	_clear_ring()

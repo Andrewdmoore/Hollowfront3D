@@ -1,8 +1,12 @@
 class_name Telegraph
 extends Node3D
-## A telegraphed area on the ground (the dungeon's boss and elite abilities): the area drawn faintly, and a brighter
-## fill that grows over the wind-up -- the fill timer -- so you can see where it lands and when. When the fill is
-## complete it fires (`fired`), flashes and goes; the ability checks who is still inside (contains()).
+## A telegraphed area on the ground (boss and elite abilities, Torchman grenades, elite slams): the area drawn faintly,
+## and a brighter fill that grows over the wind-up -- the fill timer -- so you can see where it lands and when. When
+## the fill is complete it fires (`fired`), flashes and goes; the ability checks who is still inside (contains()).
+## It lies on the floor: placed where a ray straight down from the spot meets the world (floor_point: through anyone
+## standing there), drawn as Decals projected down onto whatever is under it -- slopes, stairs, ramps, grates -- with a
+## box as tall as the floor rises and falls under the shape (_fit_to_floor); characters' meshes are on CHARACTER_LAYER
+## (keep_off), which the decals skip, and steep faces fade out (normal_fade).
 ##   circle  grows out from the middle (a slam, an eruption, falling rocks: the shadow grows)
 ##   cone    grows out from its tip along -Z (a bite, an acid spray)
 ##   line    grows from its start to its end (a charge, a sweep's warning)
@@ -19,8 +23,22 @@ const ENERGY := Color(0.3, 0.75, 1.0)
 ## A falling rock's shadow: dark and strong (alpha over 1 scales the decal up), with a dusty rim.
 const SHADOW := Color(0.02, 0.015, 0.01, 2.0)
 const LIFT := 0.06
-## The height window above and below the decal that counts as inside (the floor is flat in the arenas).
+## How far above / below the decal's floor (and its slope's rise and fall) still counts as inside.
 const HEIGHT := 3.0
+## floor_point's ray: from this far above the spot to this far below it, on the world layer.
+const PROBE_UP := 2.5
+const PROBE_DOWN := 12.0
+const WORLD_LAYER := 1
+## The most a shape's floor may rise or fall from its centre and still be painted (one storey).
+const MAX_SPAN := 4.0
+## The decals' textures' size, and how steep a surface still takes paint (Decal.normal_fade: floors, slopes, stair
+## treads -- not walls, nor the legs of anyone standing in it).
+const TEX := 128
+const NORMAL_FADE := 0.3
+## The render layer characters' meshes are on (keep_off): the decals skip it, so they never paint anyone standing in them.
+const CHARACTER_LAYER := 1 << 10
+## How much the decals glow (x their layer's alpha): enough to read in the dark caves, not to light them up.
+const EMISSION := 0.15
 
 enum Shape { CIRCLE, CONE, LINE, SQUARE }
 
@@ -39,9 +57,12 @@ var rim := Color(0, 0, 0, 0)
 var life := -1.0
 ## Set when it fired.
 var done := false
-var _fill: MeshInstance3D
-var _base: MeshInstance3D
+var _fill: Decal
+var _base: Decal
 var _flash := 0.0
+var _span_lo := -0.6        # the floor's fall / rise under the shape, from its centre (_fit_to_floor)
+var _span_hi := 0.6
+static var _textures := {}
 
 
 static func circle(parent: Node, center: Vector3, r: float, wind_up: float, c := DANGER) -> Telegraph:
@@ -80,26 +101,96 @@ func _place(parent: Node, at: Vector3, dir: Vector3, wind_up: float, c: Color) -
 	name = "Telegraph_%s" % Shape.keys()[shape].capitalize()
 	add_to_group(&"telegraph")
 	parent.add_child(self)
-	global_position = at + Vector3.UP * LIFT
 	var flat := Vector3(dir.x, 0.0, dir.z)
-	if flat.length() > 0.001:
-		global_rotation = Vector3(0.0, atan2(-flat.x, -flat.z), 0.0)
-	var unit := _unit_mesh()
+	var yaw := atan2(-flat.x, -flat.z) if flat.length() > 0.001 else 0.0
+	var ground := floor_point(self, at)
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), ground + Vector3.UP * LIFT)
+	_fit_to_floor()
 	var strength := c.a
-	_base = _mesh(unit, Color(c, minf(0.2 * strength, 1.0)), 1)
+	_base = _decal(_texture(false), Color(c, minf(0.2 * strength, 1.0)), 1)
 	if time > 0.0:
-		_fill = _mesh(unit, Color(c, minf(0.42 * strength, 1.0)), 2)
+		_fill = _decal(_texture(false), Color(c, minf(0.42 * strength, 1.0)), 2)
 		_set_fill(0.0)
-	var edge := _edge_mesh()
+	var edge := _texture(true)
 	if edge:
 		if rim.a <= 0.0:
 			rim = Color(0.85, 0.72, 0.55) if c == SHADOW else c.lightened(0.25)
-		_mesh(edge, Color(rim, minf(0.75 * maxf(strength, 1.0), 1.0)), 3)
-	_base.scale = _extent()
+		_decal(edge, Color(rim, minf(0.75 * maxf(strength, 1.0), 1.0)), 3)
+	_size_decal(_base, 1.0)
 	for k in get_children():
-		if k != _fill:
-			(k as Node3D).scale = _extent()
+		if k != _fill and k is Decal:
+			_size_decal(k as Decal, 1.0)
 	return self
+
+
+## Puts `root`'s meshes -- and any added under it later (gear, a rebuilt body) -- on CHARACTER_LAYER only, out of the
+## telegraphs' reach (players, mobs, NPCs).
+static func keep_off(root: Node) -> void:
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).layers = CHARACTER_LAYER
+	if not root.child_entered_tree.is_connected(keep_off):
+		root.child_entered_tree.connect(keep_off)
+	for c in root.get_children():
+		keep_off(c)
+
+
+## The floor under `p`: a ray down from a little above it onto the world (layer 1), passing through bodies -- the
+## player's capsule is on layer 1 too, so a plain ray from over someone's head lands on their head -- and never
+## catching the inside of a ceiling (no back faces). `p` itself when there's no floor below.
+static func floor_point(from: Node3D, p: Vector3, above := PROBE_UP) -> Vector3:
+	if from == null or not from.is_inside_tree():
+		return p
+	var space := from.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * above, p + Vector3.DOWN * PROBE_DOWN, WORLD_LAYER)
+	q.hit_back_faces = false
+	q.hit_from_inside = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return p
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D:
+			skip.append(hit.rid)
+			continue
+		return hit.position
+	return p
+
+
+## How far the floor under the shape rises and falls from where it's centred (slopes, stairs, ramps): the decals'
+## box is that tall, so they paint all of it -- and only floors (normal_fade: not walls, not anyone standing in it).
+func _fit_to_floor() -> void:
+	var probes: Array[Vector3] = []
+	match shape:
+		Shape.CIRCLE, Shape.SQUARE:
+			for k in 8:
+				var a := TAU * k / 8.0
+				probes.append(Vector3(cos(a), 0.0, sin(a)) * radius * 0.75)
+				probes.append(Vector3(cos(a), 0.0, sin(a)) * radius * 0.4)
+		Shape.CONE:
+			for k in 5:
+				var a := lerpf(-half_angle, half_angle, k / 4.0)
+				for d in [0.4, 0.8]:
+					probes.append(Vector3(sin(a), 0.0, -cos(a)) * radius * d)
+		Shape.LINE:
+			for k in 9:
+				probes.append(Vector3(0.0, 0.0, -length * k / 8.0))
+	var lo := 0.0
+	var hi := 0.0
+	var origin := global_position
+	for lp in probes:
+		var w := global_transform * lp
+		var reach := minf(Vector2(lp.x, lp.z).length() + 0.5, MAX_SPAN)     # a floor no steeper than 45 degrees
+		var f := floor_point(self, Vector3(w.x, origin.y, w.z), PROBE_UP + reach)
+		if f.is_equal_approx(Vector3(w.x, origin.y, w.z)):
+			continue
+		var dy := f.y - origin.y
+		if absf(dy) > reach:
+			continue                   # a wall, a ledge, the rock's outside -- not this floor
+		lo = minf(lo, dy)
+		hi = maxf(hi, dy)
+	_span_lo = lo - 0.6
+	_span_hi = hi + 0.6
 
 
 ## The fill so far (0..1).
@@ -107,9 +198,10 @@ func fraction() -> float:
 	return clampf(elapsed / time, 0.0, 1.0) if time > 0.0 else 1.0
 
 
-## Is `p` inside (flat, within HEIGHT of the decal)?
+## Is `p` inside (flat, and on the floor it's painted on: within HEIGHT of it, its slope included)?
 func contains(p: Vector3) -> bool:
-	if absf(p.y - global_position.y) > HEIGHT:
+	var dy := p.y - global_position.y
+	if dy < _span_lo - HEIGHT * 0.5 or dy > _span_hi + HEIGHT:
 		return false
 	var local := global_transform.affine_inverse() * p
 	match shape:
@@ -143,95 +235,95 @@ func _physics_process(delta: float) -> void:
 		done = true
 		fired.emit(self)
 		_flash = 0.22
-		(_base.material_override as StandardMaterial3D).albedo_color = Color(color.lightened(0.4), minf(0.7 * color.a, 0.9))
+		_base.modulate = Color(color.lightened(0.4), minf(0.7 * color.a, 0.9))
 
 
 func _set_fill(f: float) -> void:
-	if _fill == null:
-		return
-	var e := _extent()
+	if _fill:
+		_size_decal(_fill, maxf(f, 0.001))
+
+
+## The shape's box on the floor (local, -Z forward): its centre and size across (x, z), the tip / start at the origin.
+func _footprint() -> Array:
 	match shape:
-		Shape.CIRCLE, Shape.SQUARE:
-			_fill.scale = Vector3(e.x * maxf(f, 0.001), 1.0, e.z * maxf(f, 0.001))
+		Shape.LINE:
+			return [Vector3(0.0, 0.0, -length * 0.5), Vector3(width, 0.0, length)]
 		Shape.CONE:
-			_fill.scale = Vector3(e.x * maxf(f, 0.001), 1.0, e.z * maxf(f, 0.001))
-		Shape.LINE:
-			_fill.scale = Vector3(e.x, 1.0, e.z * maxf(f, 0.001))
-
-
-func _extent() -> Vector3:
-	match shape:
-		Shape.LINE:
-			return Vector3(width, 1.0, length)
+			var xh := radius if half_angle >= PI * 0.5 else radius * sin(half_angle)
+			var back := maxf(0.0, -radius * cos(half_angle))
+			return [Vector3(0.0, 0.0, (back - radius) * 0.5), Vector3(xh * 2.0, 0.0, radius + back)]
 		_:
-			return Vector3(radius, 1.0, radius)
+			return [Vector3.ZERO, Vector3(radius * 2.0, 0.0, radius * 2.0)]
 
 
-func _mesh(m: Mesh, c: Color, prio: int) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.render_priority = prio
-	mat.albedo_color = c
-	mi.material_override = mat
-	mi.position.y = 0.004 * prio
-	add_child(mi)
-	return mi
+## Sizes a decal to the shape grown to `f` (the fill: out from the middle, the tip, or the start).
+func _size_decal(d: Decal, f: float) -> void:
+	var fp := _footprint()
+	var c: Vector3 = fp[0]
+	var sz: Vector3 = fp[1]
+	var k := Vector3(1.0, 1.0, f) if shape == Shape.LINE else Vector3(f, 1.0, f)
+	d.position = Vector3(c.x * k.x, (_span_lo + _span_hi) * 0.5, c.z * k.z)
+	d.size = Vector3(maxf(sz.x * k.x, 0.01), _span_hi - _span_lo, maxf(sz.z * k.z, 0.01))
 
 
-## The shape at unit size (radius / length 1), forward -Z.
-func _unit_mesh() -> ArrayMesh:
-	var v := PackedVector3Array()
-	match shape:
-		Shape.CIRCLE:
-			for k in 48:
-				var a0 := TAU * k / 48.0
-				var a1 := TAU * (k + 1) / 48.0
-				v.append_array([Vector3.ZERO, Vector3(cos(a1), 0, sin(a1)), Vector3(cos(a0), 0, sin(a0))])
-		Shape.CONE:
-			for k in 24:
-				var a0 := lerpf(-half_angle, half_angle, k / 24.0)
-				var a1 := lerpf(-half_angle, half_angle, (k + 1) / 24.0)
-				v.append_array([Vector3.ZERO, Vector3(sin(a0), 0, -cos(a0)), Vector3(sin(a1), 0, -cos(a1))])
-		Shape.LINE:
-			v.append_array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 0, -1), Vector3(-0.5, 0, 0), Vector3(0.5, 0, -1), Vector3(-0.5, 0, -1)])
-		Shape.SQUARE:
-			v.append_array([Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
+## A decal projected down onto whatever floor is under it (hugging slopes, stairs and ramps).
+func _decal(tex: Texture2D, c: Color, prio: int) -> Decal:
+	var d := Decal.new()
+	d.texture_albedo = tex
+	if color != SHADOW:
+		d.texture_emission = tex                     # (premultiplied: dark outside the shape -- decal emission ignores alpha)
+		d.emission_energy = minf(c.a, 1.0) * EMISSION
+	d.modulate = c
+	d.albedo_mix = 1.0
+	d.normal_fade = NORMAL_FADE
+	d.cull_mask = 0xFFFFF & ~CHARACTER_LAYER
+	d.upper_fade = 0.15
+	d.lower_fade = 0.15
+	d.sorting_offset = prio
+	add_child(d)
+	return d
 
 
-## A thin bright rim (circles and squares), so the edge reads against busy floors.
-func _edge_mesh() -> ArrayMesh:
-	var v := PackedVector3Array()
-	var w := 0.06
-	match shape:
-		Shape.CIRCLE:
-			for k in 48:
-				var a0 := TAU * k / 48.0
-				var a1 := TAU * (k + 1) / 48.0
-				var o0 := Vector3(cos(a0), 0, sin(a0))
-				var o1 := Vector3(cos(a1), 0, sin(a1))
-				v.append_array([o0 * (1.0 - w), o1, o0, o0 * (1.0 - w), o1 * (1.0 - w), o1])
-		Shape.SQUARE:
-			for side in 4:
-				var b := Basis(Vector3.UP, side * PI * 0.5)
-				var q := [b * Vector3(-1, 0, -1), b * Vector3(1, 0, -1), b * Vector3(1 - w, 0, -1 + w), b * Vector3(-1 + w, 0, -1 + w)]
-				v.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
-		_:
-			return null
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
+## The shape's texture (`edge`: its thin bright rim -- circles and squares only, null otherwise), across the
+## footprint's box; made once per shape (and cone angle).
+func _texture(edge: bool) -> Texture2D:
+	if edge and not (shape == Shape.CIRCLE or shape == Shape.SQUARE):
+		return null
+	var key := "%s_%s_%d" % [Shape.keys()[shape], edge, roundi(rad_to_deg(half_angle)) if shape == Shape.CONE else 0]
+	if _textures.has(key):
+		return _textures[key]
+	var img := Image.create(TEX, TEX, false, Image.FORMAT_RGBA8)
+	var fp := _footprint()
+	var c: Vector3 = fp[0]
+	var sz: Vector3 = fp[1]
+	var aa := 1.5 / TEX
+	for y in TEX:
+		for x in TEX:
+			var u := (x + 0.5) / TEX
+			var v := (y + 0.5) / TEX
+			var a := 0.0
+			match shape:
+				Shape.CIRCLE:
+					var r := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0).length()
+					a = clampf((1.0 - r) / (aa * 2.0), 0.0, 1.0)
+					if edge:
+						a *= clampf((r - 0.93) / (aa * 2.0), 0.0, 1.0)
+				Shape.SQUARE:
+					a = 1.0
+					if edge:
+						var m := minf(minf(u, 1.0 - u), minf(v, 1.0 - v))
+						a = 1.0 - clampf((m - 0.03) / aa, 0.0, 1.0)
+				Shape.CONE:
+					# the box: x across, v down the decal's +Z (v = 0 at its -Z end: the far edge; v = 1: the tip)
+					var lx := c.x + (u - 0.5) * sz.x
+					var lz := c.z + (v - 0.5) * sz.z
+					var d2 := Vector2(lx, -lz) / maxf(radius, 0.001)
+					var ang := absf(atan2(d2.x, d2.y))
+					a = clampf((1.0 - d2.length()) / (aa * 2.0), 0.0, 1.0) * clampf((half_angle - ang) * TEX * 0.25, 0.0, 1.0)
+				Shape.LINE:
+					a = 1.0
+			img.set_pixel(x, y, Color(a, a, a, a))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_textures[key] = tex
+	return tex

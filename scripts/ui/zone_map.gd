@@ -4,6 +4,9 @@ extends CanvasLayer
 ## (UIWindow): the whole Ashen Reaches map image with the station and
 ## every location the player has discovered named (DiscoveryTrigger3D; the rest stay unmarked until found), drone camps with their level, the player arrow and tracked quest objectives
 ## (gold = main story, green = side; a quest ready to turn in points at its giver), plus a legend.
+## Inside a dungeon (MapMarkers.dungeon) it's the dungeon's map instead: its floor plan, the route through it (the way
+## on, gold; the optional branch dimmer), each boss by name (the next one to fight ringed, the dead ones grey), the
+## doors (red while sealed, with what opens them; green once open), the entrance and the exit, and the player.
 
 ## The map image's largest height on screen (its width follows MapMarkers.WORLD_RECT's aspect).
 const MAX_SIZE := 820.0
@@ -57,14 +60,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if panel.visible:
+		var u := MapMarkers.dungeon(get_tree())
+		var w := UIWindow.of(panel)
+		if w and w.title_label:
+			w.title_label.text = (Underdeep.DISPLAY_NAME if u else MapMarkers.ZONE_NAME).to_upper() + "  ·  MAP"
 		_view.queue_redraw()
 
 
 ## Screen rect the map image occupies.
 func map_rect() -> Rect2:
 	var vs := _view.size
-	var h := minf(MAX_SIZE, minf(vs.y - 60.0, (vs.x - 40.0) / _aspect()))
-	return Rect2(Vector2((vs.x - h * _aspect()) * 0.5, 16.0), Vector2(h * _aspect(), h))
+	var a := _dungeon_aspect() if MapMarkers.dungeon(get_tree()) else _aspect()
+	var h := minf(MAX_SIZE, minf(vs.y - 60.0, (vs.x - 40.0) / a))
+	return Rect2(Vector2((vs.x - h * a) * 0.5, 16.0), Vector2(h * a, h))
+
+
+static func _dungeon_aspect() -> float:
+	return Underdeep.MAP_RECT.size.x / Underdeep.MAP_RECT.size.y
 
 
 ## Width / height of the world the map covers.
@@ -81,6 +93,10 @@ func _draw_view() -> void:
 	var r := map_rect()
 	var font := UIKit.font("bold")
 	_draw_bezel(r.grow(14.0))
+	var u := MapMarkers.dungeon(get_tree())
+	if u:
+		_draw_dungeon(u, r, font)
+		return
 	if _tex:
 		_view.draw_texture_rect(_tex, r, false, Color(0.85, 0.85, 0.85))
 	else:
@@ -139,6 +155,66 @@ func _draw_view() -> void:
 	for item in [[MapMarkers.COL_PLAYER, "You"], [MapMarkers.COL_OBJECTIVE_MAIN, "Main quest"],
 			[MapMarkers.COL_OBJECTIVE_SIDE, "Side quest"], [MapMarkers.COL_POI, "Point of interest"],
 			[MapMarkers.COL_ENEMY, "Drone camp"]]:
+		_view.draw_colored_polygon(MapMarkers.diamond(Vector2(lx + 7.0, ly - 6.0), 6.0), item[0])
+		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
+		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_text(font, Vector2(r.end.x - 200.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## A world point on the dungeon map.
+func dungeon_to_screen(u: Underdeep, p: Vector3) -> Vector2:
+	var r := map_rect()
+	return r.position + u.map_uv(p) * r.size
+
+
+func _draw_dungeon(u: Underdeep, r: Rect2, font: Font) -> void:
+	var tex := MapMarkers.dungeon_texture()
+	if tex:
+		_view.draw_texture_rect(tex, r, false)
+	else:
+		_view.draw_rect(r, Color(0.08, 0.075, 0.07))
+	_text(font, r.position + Vector2(r.size.x * 0.5 - 6.0, 22.0), "N", 18, COL_TEXT)
+	var routes := MapMarkers.dungeon_route(u)
+	for i in routes.size():
+		var pts := PackedVector2Array()
+		for q in routes[i]:
+			pts.append(dungeon_to_screen(u, q))
+		if pts.size() > 1:
+			_view.draw_polyline(pts, Color(MapMarkers.COL_ROUTE, 0.85 if i == 0 else 0.4), 3.0 if i == 0 else 2.0, true)
+	var ppm := r.size.x / Underdeep.MAP_RECT.size.x
+	for mk in MapMarkers.dungeon_marks(u):
+		var sp := dungeon_to_screen(u, mk.pos)
+		match String(mk.kind):
+			"seal":
+				var across := Vector2(cos(-float(mk.yaw)), sin(-float(mk.yaw))) * float(mk.width) * 0.5 * ppm
+				var col: Color = MapMarkers.COL_SEALED if mk.closed else MapMarkers.COL_OPEN
+				_view.draw_line(sp - across, sp + across, Color(0, 0, 0, 0.9), 8.0)
+				_view.draw_line(sp - across, sp + across, col, 5.0)
+				if mk.closed and String(mk.name) != "":
+					_text(font, sp + Vector2(-150.0, 28.0), String(mk.name), 15, col, 300.0, HORIZONTAL_ALIGNMENT_CENTER)
+			"boss":
+				var col: Color = MapMarkers.COL_DONE if mk.done else MapMarkers.COL_BOSS
+				if mk.next:
+					_view.draw_arc(sp, 20.0, 0.0, TAU, 32, MapMarkers.COL_ROUTE, 3.0)
+				_view.draw_colored_polygon(MapMarkers.diamond(sp, 13.0), Color(0, 0, 0, 0.85))
+				_view.draw_colored_polygon(MapMarkers.diamond(sp, 10.0), col)
+				var label := String(mk.name) + (" (optional)" if mk.optional else "") + (" -- defeated" if mk.done else "")
+				_text(font, sp + Vector2(-150.0, -22.0), label, 18, col.lightened(0.2), 300.0, HORIZONTAL_ALIGNMENT_CENTER)
+			_:
+				_view.draw_colored_polygon(MapMarkers.diamond(sp, 9.0), Color(0, 0, 0, 0.85))
+				_view.draw_colored_polygon(MapMarkers.diamond(sp, 7.0), MapMarkers.COL_STATION)
+				var dy := 26.0 if mk.kind == "entrance" else -14.0          # (they're close: one under, one over)
+				_text(font, sp + Vector2(-60.0, dy), String(mk.name), 16, MapMarkers.COL_STATION, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+	var player := MapMarkers.player(get_tree())
+	if player:
+		var pp := dungeon_to_screen(u, player.global_position)
+		var h := MapMarkers.heading(get_viewport())
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 13.0), Color(0, 0, 0, 0.85))
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 10.0), MapMarkers.COL_PLAYER)
+	var lx := r.position.x
+	var ly := r.end.y + 30.0
+	for item in [[MapMarkers.COL_PLAYER, "You"], [MapMarkers.COL_ROUTE, "The way on"], [MapMarkers.COL_BOSS, "Boss"],
+			[MapMarkers.COL_SEALED, "Sealed door"], [MapMarkers.COL_OPEN, "Open door"], [MapMarkers.COL_STATION, "Entrance / exit"]]:
 		_view.draw_colored_polygon(MapMarkers.diamond(Vector2(lx + 7.0, ly - 6.0), 6.0), item[0])
 		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
 		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

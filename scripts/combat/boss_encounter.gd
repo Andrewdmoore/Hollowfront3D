@@ -223,22 +223,22 @@ func own(n: Node) -> Node:
 	return n
 
 
-## A telegraph on the arena floor, owned by the fight.
+## A telegraph on the arena floor (Telegraph puts it on the floor under `at`), owned by the fight.
 func circle(at: Vector3, r: float, wind_up: float, c := Telegraph.DANGER) -> Telegraph:
-	return own(Telegraph.circle(dungeon, Vector3(at.x, arena_center.y, at.z), r, wind_up, c)) as Telegraph
+	return own(Telegraph.circle(dungeon, at, r, wind_up, c)) as Telegraph
 
 
 func cone(tip: Vector3, dir: Vector3, half: float, reach: float, wind_up: float, c := Telegraph.DANGER) -> Telegraph:
-	return own(Telegraph.cone(dungeon, Vector3(tip.x, arena_center.y, tip.z), dir, half, reach, wind_up, c)) as Telegraph
+	return own(Telegraph.cone(dungeon, tip, dir, half, reach, wind_up, c)) as Telegraph
 
 
 func line(from: Vector3, to: Vector3, w: float, wind_up: float, c := Telegraph.DANGER) -> Telegraph:
-	return own(Telegraph.line(dungeon, Vector3(from.x, arena_center.y, from.z), Vector3(to.x, arena_center.y, to.z), w, wind_up, c)) as Telegraph
+	return own(Telegraph.line(dungeon, from, to, w, wind_up, c)) as Telegraph
 
 
 ## A standing hazard: `per_second` x the boss's damage while you stand in it, until the fight ends (or `life` s).
 func zone(at: Vector3, r: float, c := Telegraph.ACID, life := -1.0) -> Telegraph:
-	var t := own(Telegraph.circle(dungeon, Vector3(at.x, arena_center.y, at.z), r, 0.0, c)) as Telegraph
+	var t := own(Telegraph.circle(dungeon, at, r, 0.0, c)) as Telegraph
 	t.life = life
 	_zones.append(t)
 	return t
@@ -310,7 +310,7 @@ func snap(p: Vector3) -> Vector3:
 	if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0:
 		var q := NavigationServer3D.map_get_closest_point(map, p)
 		if q != Vector3.ZERO:
-			return Vector3(q.x, arena_center.y, q.z)
+			return q
 	return Vector3(p.x, arena_center.y, p.z)
 
 

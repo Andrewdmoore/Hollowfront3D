@@ -298,7 +298,7 @@ func _refresh_quest_detail() -> void:
 		if credits > 0:
 			_right_content.add_child(_label("  +%d Credits" % credits, 12, COL_TEXT))
 		if not item.is_empty():               # the reward as an item slot: its icon and the full tooltip on hover
-			var it := Item.from_dict(item)
+			var it := QuestData.reward_item(_selected_quest)
 			var row := HBoxContainer.new()
 			row.name = "RewardItem"
 			row.add_theme_constant_override("separation", 8)

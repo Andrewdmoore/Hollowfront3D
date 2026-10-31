@@ -255,6 +255,7 @@ var _evade_time := 0.0
 
 
 func _ready() -> void:
+	Telegraph.keep_off(self)                          # (ground telegraphs paint the floor under it, not its legs)
 	var data := EnemyTypes.get_enemy_data(enemy_type)
 	var scaling: Dictionary = EnemyTypes.get_value("level_scaling", {})
 	enemy_name = String(data.get("display_name", "Drone"))
@@ -1294,7 +1295,8 @@ func _die() -> void:
 	corpse.name = "Corpse_%s" % name
 	var loot: Dictionary = {}
 	if by_player:
-		loot = loot_roll.call() if loot_roll.is_valid() else LootGenerator.roll(enemy_type, level)
+		loot = loot_roll.call() if loot_roll.is_valid() else LootGenerator.roll(enemy_type, level,
+			LootGenerator.drop_band(get_tree(), global_position), global_position)
 	if ground:
 		CombatFX.sparks(scene, centre, 24, ichor_color, 3.5, 0.7)      # ichor
 		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))

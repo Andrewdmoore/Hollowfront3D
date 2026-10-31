@@ -1,11 +1,9 @@
 class_name FireGrenade
 extends Node3D
-## A Cinder Rat Torchman's fire grenade: a warning ring on the ground where it will land (it fills up over the
-## telegraph), the grenade lobbed along an arc onto it, then the blast -- fire damage to the player if still inside
+## A Cinder Rat Torchman's fire grenade: a warning ring on the floor where it will land (a Telegraph decal, on the
+## floor under the spot -- not on anyone standing there -- filling up over the telegraph), the grenade lobbed along an arc onto it, then the blast -- fire damage to the player if still inside
 ## `radius`. Lives in the scene, not on the thrower, so it still goes off if the Torchman dies mid-throw.
 ## Group "enemy_aoe" (tests, and anything that wants to show danger zones).
-
-const GROUND_LAYER := 1
 
 var radius := 3.2
 var telegraph := 1.4
@@ -16,9 +14,7 @@ var color := Color(1.0, 0.45, 0.1)
 
 var _from := Vector3.ZERO
 var _t := 0.0
-var _ring: MeshInstance3D
-var _fill: MeshInstance3D
-var _fill_mat: StandardMaterial3D
+var _ring: Telegraph
 var _shell: MeshInstance3D
 var _done := false
 
@@ -36,31 +32,13 @@ static func throw(parent: Node, from: Vector3, at: Vector3, r: float, delay: flo
 	g.color = tint
 	g._from = from
 	parent.add_child(g)
-	var space := g.get_world_3d().direct_space_state
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.0, at + Vector3.DOWN * 12.0, GROUND_LAYER))
-	g.global_position = hit.position if not hit.is_empty() else at
+	g.global_position = Telegraph.floor_point(g, at)
+	g._ring = Telegraph.circle(parent, g.global_position, r, delay * 1.05, Color(tint, 1.4))
 	return g
 
 
 func _ready() -> void:
 	add_to_group(&"enemy_aoe")
-	_ring = _disc(radius, radius - 0.18, Color(color.r, color.g, color.b, 0.9))
-	_fill_mat = StandardMaterial3D.new()
-	_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_fill_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_fill_mat.albedo_color = Color(color.r, color.g * 0.6, color.b * 0.4, 0.28)
-	_fill = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius
-	cyl.height = 0.02
-	cyl.radial_segments = 40
-	cyl.material = _fill_mat
-	_fill.mesh = cyl
-	_fill.position.y = 0.06
-	_fill.scale = Vector3(0.05, 1, 0.05)
-	_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_fill)
 	_shell = MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 0.12
@@ -80,8 +58,6 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var k := clampf(_t / telegraph, 0.0, 1.0)
-	_fill.scale = Vector3(maxf(k, 0.05), 1, maxf(k, 0.05))
-	_ring.scale.y = 0.12 * (1.0 + 0.5 * sin(_t * 18.0))
 	var arc := _from.lerp(global_position, k) + Vector3.UP * (4.0 * k * (1.0 - k) * (2.0 + _from.distance_to(global_position) * 0.15))
 	_shell.global_position = arc
 	if k >= 1.0:
@@ -96,6 +72,8 @@ func covers(pos: Vector3) -> bool:
 
 func _explode() -> void:
 	_done = true
+	if is_instance_valid(_ring):
+		_ring.queue_free()
 	var scene := get_parent()
 	CombatFX.sparks(scene, global_position + Vector3.UP * 0.4, 46, color, 6.5, 0.8)
 	CombatFX.shockwave(scene, global_position + Vector3.UP * 0.1, radius, color)
@@ -107,20 +85,6 @@ func _explode() -> void:
 	queue_free()
 
 
-func _disc(outer: float, inner: float, c: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.outer_radius = outer
-	torus.inner_radius = inner
-	torus.rings = 40
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = c
-	torus.material = m
-	mi.mesh = torus
-	mi.scale = Vector3(1, 0.12, 1)
-	mi.position.y = 0.08
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
+func _exit_tree() -> void:
+	if is_instance_valid(_ring):          # an interrupted / cleared grenade takes its ring with it
+		_ring.queue_free()

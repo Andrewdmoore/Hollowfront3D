@@ -182,6 +182,7 @@ func setup(id: String) -> bool:
 
 func _ready() -> void:
 	add_to_group(&"allies")
+	Telegraph.keep_off(self)
 	if _anim:
 		_anim.play(idle_animation)
 		_anim.seek(randf() * _anim.current_animation_length, true)    # don't idle in lockstep

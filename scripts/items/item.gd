@@ -109,6 +109,9 @@ const ITEM_MIGRATION: Dictionary = {
 ## The stat bonuses a catalog weapon_stats row can carry (Item property names).
 const WEAPON_ROW_STATS: Array[String] = ["power", "precision", "vitality", "synapse", "healing_power"]
 
+## Gear's required level: this far below its item level ("Item Level 12" -> "Requires Level 10").
+const REQUIRED_LEVEL_GAP := 2
+
 ## Gear's sell value grows this much per item level above 1 (a level 10 piece sells for 3.7x a level 1 one).
 const SELL_PER_LEVEL := 0.3
 
@@ -233,7 +236,9 @@ const CONSUMABLES: Dictionary = {
 @export var crit: float = 0.0
 @export var recovery: float = 0.0
 @export var armor: float = 0.0
-## Item level (generated gear: the enemy's level); 0 = not rolled.
+## Item level: what its stat budget was built from (LootGenerator: budget = item level x per_level x the tier's
+## mult; drops come at about their area's level). Every piece of gear has one -- hand-made gear (starter kits, quest
+## rewards, saves from before) gets it from its stats when it loads (estimate_item_level()); 0 only for non-gear.
 @export var item_level: int = 0
 ## Its stats were rolled (LootGenerator): a catalog weapon_stats row then only sets damage and speed, never the stats.
 @export var rolled_stats: bool = false
@@ -400,6 +405,8 @@ static func from_dict(data: Dictionary) -> Item:
 		item._demote_relic()
 	if item.rarity == Rarity.RELIC and item.relic_effect == "" and item.is_gear():
 		item.relic_effect = GearCatalog.relic_effect_for(item.item_name)      # every Relic carries one
+	if item.is_gear() and item.item_level <= 0:
+		item.item_level = item.estimate_item_level()       # (hand-made gear, saves from before item levels)
 	return item
 
 
@@ -416,6 +423,51 @@ func _demote_relic() -> void:
 		if item_name.begins_with(p + " "):
 			item_name = "Prototype " + item_name.trim_prefix(p + " ")
 			break
+
+
+## The level it takes to equip it: REQUIRED_LEVEL_GAP below its item level (at least 1), max level for a Relic;
+## 0 for non-gear.
+func required_level() -> int:
+	if not is_gear():
+		return 0
+	if rarity == Rarity.RELIC:
+		return PlayerStats.max_level()
+	return clampi(item_level - REQUIRED_LEVEL_GAP, 1, PlayerStats.max_level())
+
+
+## Can a character of `level` equip it?
+func can_equip_at(level: int) -> bool:
+	return required_level() <= level
+
+
+## The item level its stats are worth (gear without one: hand-made pieces, saves from before item levels): the level
+## LootGenerator would have needed to give its rarity these stats -- its biggest attribute (the whole budget; a
+## hand-made weapon: its damage instead), else its Armor, else its biggest secondary; at least 1.
+func estimate_item_level() -> int:
+	var sb := GearCatalog.stat_budget()
+	var mult := float(sb.get("tiers", {}).get(get_rarity_id(), {}).get("mult", 1.0)) * float(sb.get("per_level", 1.0))
+	var est := 1.0
+	var top := 0.0
+	for s in ["power", "precision", "vitality", "synapse"]:
+		top = maxf(top, float(get(s)))
+	var slot_w := float(sb.get("armor_slots", {}).get(slot_type, 0.0))
+	if weapon_speed > 0.0 and not (rolled_stats and top > 0.0):          # (a rolled weapon's attribute is the budget)
+		var rules: Dictionary = GearCatalog.data().get("weapon_rules", {})
+		var rule := GearCatalog.weapon_rule(weapon_kind if weapon_kind != "" else GearCatalog.weapon_kind_for(item_name))
+		var dmul := float(rules.get("rarity_damage", {}).get(get_rarity_id(), 1.0))
+		var base := (float(rule.get("damage_min", 5)) + float(rule.get("damage_max", 7))) * 0.5
+		var r := damage_range()
+		est = ((r.x + r.y) * 0.5 / maxf(dmul, 0.01) - base) / maxf(float(rule.get("damage_per_level", 0.5)), 0.01) + 1.0
+	elif top > 0.0:
+		est = top / maxf(mult, 0.01)
+	elif armor > 0.0 and slot_w > 0.0:
+		est = armor / maxf(float(sb.get("armor_per_level", 2.0)) * slot_w * mult / float(sb.get("per_level", 1.0)), 0.01)
+	else:
+		var sec := 0.0
+		for s2 in SECONDARY_NAMES:
+			sec = maxf(sec, float(get(s2)))
+		est = sec / maxf(mult * float(sb.get("secondary_share", 0.7)), 0.01)
+	return clampi(roundi(est), 1, PlayerStats.max_level())
 
 
 ## Equippable (not a material, consumable, fish or junk).

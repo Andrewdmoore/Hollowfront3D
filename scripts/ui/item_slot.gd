@@ -79,6 +79,7 @@ func _show(item_name: String, col: Color, count: int, filled: bool) -> void:
 	_count.text = str(count) if count > 1 else ""
 	_icon.texture = GearCatalog.icon(item) if filled and item else null
 	_icon.visible = _icon.texture != null
+	_icon.modulate = Color(1.0, 0.45, 0.42) if filled and item and item.is_gear() and not item.can_equip_at(_player_level()) else Color.WHITE
 	_glyph.visible = not _icon.visible
 	if _icon.visible:                              # the icon brings its own rarity frame
 		add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 9.0, 0.0))
@@ -155,8 +156,8 @@ static func tooltip_for(it: Item, hint := "") -> Control:
 	var lines: Array = [["%s  ·  %s" % [it.get_slot_type_name(), it.get_rarity_name()], UIKit.TEXT_DIM]]
 	if it.item_level > 0:
 		lines.append(["Item Level %d" % it.item_level, UIKit.AMBER_DIM])
-	if it.rarity == Item.Rarity.RELIC:
-		lines.append(["Requires level %d" % PlayerStats.max_level(), UIKit.TEXT_DIM if _player_level() >= PlayerStats.max_level() else UIKit.HEALTH_ENEMY])
+	if it.is_gear():                                 # red when you're too low a level to wear it
+		lines.append(["Requires Level %d" % it.required_level(), UIKit.TEXT_DIM if it.can_equip_at(_player_level()) else UIKit.HEALTH_ENEMY])
 	if it.is_consumable() and it.effect_type == "heal":
 		lines.append(["Restores %.0f HP" % it.effect_amount, UIKit.HEALTH])
 		lines.append(["Right-click to use", UIKit.TEXT_DIM])

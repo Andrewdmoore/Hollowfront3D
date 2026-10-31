@@ -271,7 +271,10 @@ func _row(it: Item, price: int, action: String, affordable: bool, on_press: Call
 	var sub := it.get_slot_type_name()
 	if it.item_level > 0:
 		sub += "  ·  Item Level %d" % it.item_level
-	v.add_child(UIKit.label(sub, 13, UIKit.TEXT_DIM, "medium"))
+	var too_low := it.is_gear() and not it.can_equip_at(ItemSlot._player_level())
+	if it.is_gear():
+		sub += "  ·  Requires Level %d" % it.required_level()
+	v.add_child(UIKit.label(sub, 13, UIKit.HEALTH_ENEMY if too_low else UIKit.TEXT_DIM, "medium"))
 	var p := UIKit.label("%d cr" % price, 17, UIKit.AMBER if affordable else UIKit.HEALTH_ENEMY, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
 	p.custom_minimum_size.x = 80
 	p.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

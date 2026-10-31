@@ -89,7 +89,7 @@ func _run() -> void:
 	print("[legacy] ---- saves")
 	var fixture := TestEnv.dir().path_join("pre_migration.save.json")
 	var f := FileAccess.open(fixture, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"version": 1, "player_class": "soldier", "xp": 0.0, "credits": 3,
+	f.store_string(JSON.stringify({"version": 1, "player_class": "soldier", "xp": 99999999.0, "credits": 3,
 		"equipped": {"primary_weapon": {"item_name": "Scrap MedStaff", "slot_type": "primary_weapon", "rarity": 2, "weapon_speed": 3.2, "weapon_damage": 3.0},
 			"headgear": {"item_name": "Hardened Salvager Helmet", "gear_id": "salvager_helmet", "slot_type": "headgear", "rarity": 2, "armor": 9}},
 		"inventory": [{"item_name": "Scrap Baton", "slot_type": "primary_weapon", "weapon_speed": 2.8, "weapon_damage": 5.0, "power": 1.0}]}))

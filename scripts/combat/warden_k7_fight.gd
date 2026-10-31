@@ -74,6 +74,13 @@ func _defeated() -> void:
 	_end_sweep()
 
 
+## The hall is square (GRID x TILE m a side): all of it, out to the walls and the doorway, is the arena -- a circle
+## would leave its corners outside, and backing into one would reset the fight.
+func covers(p: Vector3) -> bool:
+	var half := tile * grid * 0.5 + 2.0
+	return absf(p.x - arena_center.x) <= half and absf(p.z - arena_center.z) <= half and absf(p.y - arena_center.y) < 6.0
+
+
 ## The centres of the hall's floor tiles (GRID x GRID, TILE m).
 func tiles() -> Array[Vector3]:
 	var out: Array[Vector3] = []

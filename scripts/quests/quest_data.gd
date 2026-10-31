@@ -65,6 +65,19 @@ static func get_quest_data(quest_id: String) -> Dictionary:
 	return _quests.get(quest_id, {})
 
 
+## The quest's reward item (null if none): its item level is the quest's level unless the data gives one -- a
+## reward is always wearable by whoever earns it.
+static func reward_item(quest_id: String) -> Item:
+	var data := get_quest_data(quest_id)
+	var row: Dictionary = (data.get("rewards", {}) as Dictionary).get("item", {})
+	if row.is_empty():
+		return null
+	row = row.duplicate()
+	if not row.has("item_level"):
+		row["item_level"] = maxi(int(data.get("level", 1)), 1)
+	return Item.from_dict(row)
+
+
 static func get_quest_ids() -> Array[String]:
 	_ensure()
 	return _order

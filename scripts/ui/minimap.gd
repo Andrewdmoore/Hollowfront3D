@@ -5,12 +5,15 @@ extends CanvasLayer
 ## diamonds and quest objective markers -- the last two clamp to the edge as direction pointers when out of range,
 ## as 2D's static markers did. The zone / location name sits on a plate underneath, in a chunky
 ## beveled bezel (the windows' buttons are on the micro-menu, bottom right: MicroMenu).
+## Inside a dungeon (MapMarkers.dungeon) it shows the dungeon's own map instead, closer in (DUNGEON_RANGE): its floor,
+## the route through it, the bosses (grey once dead), the sealed doors (red; green open), the mobs.
 
 const SIZE := 240.0                ## panel is SIZE x SIZE pixels (2D: 160)
 const MARGIN := 24.0
 const BEZEL := 12.0
 ## World-space half-width shown, metres (2D: 800 px = 67 m). One value to zoom in or out.
 const MINIMAP_RANGE := 80.0
+const DUNGEON_RANGE := 45.0
 const BLIP_SIZE := 6.0
 const MARKER_HALF := 7.0
 const EDGE_PAD := 10.0
@@ -101,7 +104,7 @@ func _process(delta: float) -> void:
 		_objectives = MapMarkers.objectives(get_tree())
 		var p := MapMarkers.player(get_tree())
 		if p:
-			_location.text = location_name(p.global_position)
+			_location.text = Underdeep.DISPLAY_NAME if MapMarkers.dungeon(get_tree()) else location_name(p.global_position)
 	_redraw_t -= delta
 	if _redraw_t <= 0.0:
 		_redraw_t = REDRAW_INTERVAL
@@ -120,7 +123,10 @@ func location_name(pos: Vector3) -> String:
 
 ## Pixel offset from the view centre for a world-space offset from the player.
 func _to_view(offset: Vector2) -> Vector2:
-	return offset * (SIZE * 0.5 / MINIMAP_RANGE)
+	return offset * (SIZE * 0.5 / (DUNGEON_RANGE if _in_dungeon else MINIMAP_RANGE))
+
+
+var _in_dungeon := false
 
 
 func _draw_view() -> void:
@@ -130,6 +136,12 @@ func _draw_view() -> void:
 	if player == null:
 		return
 	var pp := MapMarkers.flat(player.global_position)
+	var u := MapMarkers.dungeon(get_tree())
+	_in_dungeon = u != null
+	if u:
+		_view.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.055, 0.05, 0.047))     # (the map image's rock)
+		_draw_dungeon(u, player, centre, pp)
+		return
 
 	# map image: the part of the texture under the view, clipped to the texture
 	if _tex:
@@ -182,6 +194,49 @@ func _draw_view() -> void:
 	# north tick
 	_view.draw_string(UIKit.font("head_bold"), Vector2(SIZE * 0.5 - 5.0, 18.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15,
 			UIKit.AMBER)
+
+
+## The dungeon around the player: its map image, the route, seals, bosses, mobs, the arrow.
+func _draw_dungeon(u: Underdeep, player: Node3D, centre: Vector2, pp: Vector2) -> void:
+	var tex := MapMarkers.dungeon_texture()
+	if tex:
+		var origin := MapMarkers.flat(u.global_position)
+		var world := Rect2(origin + Underdeep.MAP_RECT.position, Underdeep.MAP_RECT.size)
+		var view := Rect2(pp - Vector2.ONE * DUNGEON_RANGE, Vector2.ONE * DUNGEON_RANGE * 2.0)
+		var shown := view.intersection(world)
+		if shown.has_area():
+			var ts := tex.get_size()
+			var src := Rect2((shown.position - world.position) / world.size * ts, shown.size / world.size * ts)
+			_view.draw_texture_rect_region(tex, Rect2(centre + _to_view(shown.position - pp), _to_view(shown.size)), src)
+	for line in MapMarkers.dungeon_route(u):
+		var pts := PackedVector2Array()
+		for q in line:
+			pts.append(centre + _to_view(MapMarkers.flat(q) - pp))
+		if pts.size() > 1:
+			_view.draw_polyline(pts, Color(MapMarkers.COL_ROUTE, 0.45), 2.0)
+	var clamp_r := SIZE * 0.5 - EDGE_PAD
+	for e in get_tree().get_nodes_in_group(&"enemies"):
+		if e is Node3D and u.is_ancestor_of(e) and not e.is_queued_for_deletion():
+			_blip(centre, _to_view(MapMarkers.flat(e.global_position) - pp), MapMarkers.COL_ENEMY)
+	for mk in MapMarkers.dungeon_marks(u):
+		var m := _to_view(MapMarkers.flat(mk.pos) - pp)
+		match String(mk.kind):
+			"seal":
+				if absf(m.x) < SIZE * 0.5 and absf(m.y) < SIZE * 0.5:
+					var across := Vector2(cos(-float(mk.yaw)), sin(-float(mk.yaw))) * _to_view(Vector2(float(mk.width) * 0.5, 0.0)).x
+					_view.draw_line(centre + m - across, centre + m + across, MapMarkers.COL_SEALED if mk.closed else MapMarkers.COL_OPEN, 4.0)
+			"boss":
+				var col: Color = MapMarkers.COL_DONE if mk.done else MapMarkers.COL_BOSS
+				var at := centre + (_clamped(m, clamp_r) if mk.next else m)
+				if mk.next or (absf(m.x) < SIZE * 0.5 and absf(m.y) < SIZE * 0.5):
+					_view.draw_colored_polygon(MapMarkers.diamond(at, MARKER_HALF + 2.0), Color(0, 0, 0, 0.8))
+					_view.draw_colored_polygon(MapMarkers.diamond(at, MARKER_HALF), col)
+			_:
+				_view.draw_colored_polygon(MapMarkers.diamond(centre + _clamped(m, clamp_r), MARKER_HALF * 0.8), MapMarkers.COL_STATION)
+	var heading := MapMarkers.heading(get_viewport())
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 10.0), Color(0, 0, 0, 0.8))
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 8.0), MapMarkers.COL_PLAYER)
+	_view.draw_string(UIKit.font("head_bold"), Vector2(SIZE * 0.5 - 5.0, 18.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UIKit.AMBER)
 
 
 func _clamped(m: Vector2, r: float) -> Vector2:

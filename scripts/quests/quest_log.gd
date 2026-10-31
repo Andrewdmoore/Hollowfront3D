@@ -38,7 +38,7 @@ const STATE_TURNED_IN := 3
 ## re-expressed in the new table (migrate_xp()).
 ## 7: The Underdeep (Batch 8b): the old "find the sealed tunnel" quest's id into_the_underdeep went to the dungeon's
 ## quest (kill The Maw); the tunnel quest is the_sealed_tunnel now and a save's progress on it moves across.
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -256,9 +256,8 @@ func turn_in(quest_id: String) -> void:
 	if gained_credits > 0:
 		credits += gained_credits
 		parts.append("+%d Credits" % gained_credits)
-	var item: Dictionary = rewards.get("item", {})
-	if not item.is_empty():
-		var reward := Item.from_dict(item)
+	var reward := QuestData.reward_item(quest_id)
+	if reward:
 		if bags.add_item(reward):
 			parts.append(reward.item_name)
 		else:
@@ -514,6 +513,11 @@ func apply_save_dict(data: Dictionary) -> void:
 		migrate_trainer_kit(PlayerStats.level_for_xp(xp))
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
+	# version 8: every piece of gear has an item level and a required level (Item.from_dict gave the old ones theirs);
+	# anything worn above the character's level comes off into the bags
+	var moved := gear.unequip_over_level(bags, PlayerStats.level_for_xp(xp))
+	for it in moved:
+		notify.emit("%s needs level %d: it's back in your bags." % [it.item_name, it.required_level()], "system")
 	stats_changed.emit()
 
 

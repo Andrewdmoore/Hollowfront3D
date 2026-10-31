@@ -17,6 +17,14 @@ extends SceneTree
 ## party members stand where a check needs someone):
 ##   instance  the seal at the back of The Breach shows the loading screen (name, levels) and puts the player in a
 ##             fresh instance (at the entrance, sun off, underground); its own navigation map; party scaling
+##   the way   the quest tracker's dungeon objectives ("Defeat Containment Warden K-7  0/1", the Matron optional, The
+##             Maw) and where the next one is; the shut quarantine shutter says why (over it, its tooltip, in chat when
+##             you walk into it), the arena doors too; K-7's square hall's corners count as in the fight; the dungeon
+##             map (its image covers the navmesh), the route entrance -> K-7 -> shutter -> Nest and the Matron branch,
+##             the minimap and map window in dungeon mode; after K-7: the shutter unlocks (green, its sound, UNSEALED)
+##             and drops away, the tracker ticks it off
+##   telegraphs on the floor under where they're cast (not on the head of whoever stands there: a grenade aimed at
+##             you), decals reaching the floor across a slope
 ##   mobs      every trash and elite type is there in its pack (Lurkers burrowed: unseen, untargetable); elites and
 ##             bosses wear their silver / gold tags; each elite's mechanic fires with its telegraph (the Lurker's
 ##             ambush, the Carapace Guard's frontal block, the Ravager's line charge, the Spitter Mother's acid rain)
@@ -385,6 +393,8 @@ func _in_game() -> void:
 	var lore := _ud.find_children("Inspect_Lore_*", "Node3D", true, false)
 	_check(lore.size() == 6, "its six lore pickups are there to read (%d)" % lore.size())
 	_fortify()
+	await _guidance()
+	await _telegraphs()
 	await _mobs()
 	await _warden()
 	await _matron()
@@ -401,6 +411,117 @@ func _wait_inside() -> Underdeep:
 		if u and u.is_prepared and u.inside and get_first_node_in_group(&"loading_screen") == null:
 			return u
 	return null
+
+
+# ------------------------------------------------------------------ finding the way
+
+func _guidance() -> void:
+	print("[underdeep] ---- in the game: the way through (objectives, doors, the map)")
+	await _frames(15)
+	var lines: PackedStringArray = _scene.get_node("QuestHud").call("tracker_lines")
+	_check(lines.has("THE UNDERDEEP") and lines.has("  Defeat Containment Warden K-7  0/1") and lines.has("  Defeat the Brood Matron (optional)  0/1")
+		and lines.has("  Defeat The Maw  0/1") and lines.has("  " + String(Underdeep.OBJECTIVES[0][3])),
+		"the quest tracker leads with the dungeon's objectives and where the next one is: %s" % " | ".join(lines.slice(0, 7)))
+	_check(_chat_has("Objective: Defeat Containment Warden K-7"), "coming in, chat says what to do first")
+	# the shutter: shut, and it says why -- over it, as a tooltip, and when you walk into it
+	var sh := _ud.shutter
+	_put_player(_open_point(sh.global_position, 1.4))
+	await _frames(10)
+	var tip := SealTooltip.instance(self)
+	await _frames(1)
+	tip.point(sh, true)
+	var tip_ok := tip.panel.visible and tip.title.text == "Sealed" and tip.body.text.contains("Defeat Containment Warden K-7")
+	tip.point(sh, false)
+	tip_ok = tip_ok and not tip.panel.visible
+	_check(sh.closed and sh.label.visible and sh.label.text.begins_with("SEALED") and sh.label.text.contains("Defeat Containment Warden K-7")
+		and tip_ok and _chat_has("Sealed. Defeat Containment Warden K-7 to open it."),
+		"the quarantine shutter says why it's shut -- '%s' over it, the same in its tooltip, and in chat when you walk into it" % sh.label.text.replace("\n", ": "))
+	var door_texts := PackedStringArray()
+	for f: BossEncounter in _ud.encounters.values():
+		if f.seals[0].lock_text.contains(f.display_name()):
+			door_texts.append(f.seals[0].lock_text)
+	_check(door_texts.size() == 3, "each arena door says it's sealed while its fight is on: %s" % " / ".join(door_texts))
+	# the corners of K-7's square hall count as in the fight
+	var wf := _ud.encounters["warden"] as WardenK7Fight
+	var half := wf.tile * wf.grid * 0.5 - 0.8
+	var corners := [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
+	_check(corners.all(func(o: Vector3) -> bool: return wf.covers(wf.arena_center + o)) and not wf.covers(wf.arena_center + Vector3(half + 6.0, 0, 0)),
+		"K-7's hall is square: backing into any of its corners keeps you in the fight (it used to reset it)")
+	# the map
+	var nm := load(Underdeep.NAV) as NavigationMesh
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in nm.get_vertices():
+		lo = lo.min(Vector2(v.x, v.z))
+		hi = hi.max(Vector2(v.x, v.z))
+	var rect_ok := Underdeep.MAP_RECT.has_point(lo) and Underdeep.MAP_RECT.has_point(hi) and Underdeep.MAP_RECT.size.x - (hi.x - lo.x) < 24.0
+	var tex := MapMarkers.dungeon_texture()
+	_check(MapMarkers.dungeon(self) == _ud and tex != null and rect_ok
+		and absf(tex.get_width() / float(tex.get_height()) - Underdeep.MAP_RECT.size.x / Underdeep.MAP_RECT.size.y) < 0.02,
+		"the dungeon's map: its image (%s) covers its whole floor plan (MAP_RECT matches the navmesh)" % (str(tex.get_size()) if tex else "missing"))
+	var main: PackedVector3Array = _ud.route.get("main", PackedVector3Array())
+	var near_w := false
+	for q in main:
+		near_w = near_w or q.distance_to(wf.arena_center) < 4.0
+	var mat_r: PackedVector3Array = _ud.route.get("matron", PackedVector3Array())
+	_check(main.size() > 10 and main[0].distance_to(_ud.marker("DungeonEntrance").global_position) < 3.0 and near_w
+		and main[main.size() - 1].distance_to(_ud.boss_spot("maw")) < 3.0 and mat_r.size() > 2
+		and mat_r[mat_r.size() - 1].distance_to(_ud.boss_spot("matron")) < 3.0,
+		"the route through it: entrance -> K-7's hall -> the shutter -> The Nest (%d points), and the branch to the Brood Matron" % main.size())
+	var marks := MapMarkers.dungeon_marks(_ud)
+	var bosses := marks.filter(func(m: Dictionary) -> bool: return m.kind == "boss")
+	var sealed := marks.filter(func(m: Dictionary) -> bool: return m.kind == "seal" and m.closed)
+	var minimap := _scene.get_node("Minimap")
+	await _frames(40)
+	var zm := _scene.get_node("ZoneMap") as ZoneMap
+	zm.toggle()
+	await _frames(3)
+	var title := UIWindow.of(zm.panel).title_label.text
+	zm.close()
+	_check(bosses.size() == 3 and sealed.size() == 1 and (minimap.get("_location") as Label).text == "The Underdeep" and bool(minimap.get("_in_dungeon"))
+		and title.begins_with("THE UNDERDEEP"),
+		"the minimap and the map window (%s) show the dungeon: its three bosses, the one sealed door, the route, you" % title)
+
+
+## Telegraphs lie on the floor under them -- not on whoever stands there (the player's capsule is on the world layer:
+## a ray from above used to land on their head) -- and follow slopes.
+func _telegraphs() -> void:
+	print("[underdeep] ---- telegraphs on the floor")
+	_put_player(_ud.marker("DungeonEntrance").global_position + Vector3.UP * 0.1)
+	await _frames(20)
+	var feet := _player.global_position
+	var t := Telegraph.circle(_ud, feet, 2.0, 1.0)
+	var decals := t.find_children("*", "Decal", false, false)
+	_check(absf(t.global_position.y - feet.y) < 0.3 and decals.size() >= 3 and t.contains(feet),
+		"a circle cast at your feet lies on the floor (%.2f m from your feet, not %.1f m up at your head), drawn as %d ground decals" % [
+			t.global_position.y - feet.y, PLAYER_HEIGHT, decals.size()])
+	t.queue_free()
+	var g := FireGrenade.throw(_ud, feet + Vector3(0, 2.5, 3.0), feet, 3.2, 1.4, 1.0, "Test", null, Color(1.0, 0.45, 0.1))
+	var ring := g.get("_ring") as Telegraph
+	_check(absf(g.global_position.y - feet.y) < 0.3 and ring != null and absf(ring.global_position.y - feet.y) < 0.3,
+		"a Torchman's grenade aimed at you: its ring on the floor under you (%.2f m), not on your head" % (g.global_position.y - feet.y))
+	g.queue_free()
+	if is_instance_valid(ring):
+		ring.queue_free()
+	# a slope: two route points a few metres apart with the most drop between them
+	var main: PackedVector3Array = _ud.route.get("main", PackedVector3Array())
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	for i in main.size():
+		for j in range(i + 1, mini(i + 12, main.size())):
+			var flat := Vector2(main[j].x - main[i].x, main[j].z - main[i].z).length()
+			if flat > 2.0 and flat < 3.6 and absf(main[j].y - main[i].y) > absf(b.y - a.y):
+				a = main[i]
+				b = main[j]
+	var ts := Telegraph.circle(_ud, (a + b) * 0.5, Vector2(b.x - a.x, b.z - a.z).length() * 0.5 + 0.4, 1.0)
+	var d := ts.find_children("*", "Decal", false, false)
+	var tall := (d[0] as Decal).size.y if not d.is_empty() else 0.0
+	var fa := Telegraph.floor_point(ts, a)
+	var fb := Telegraph.floor_point(ts, b)
+	_check(absf(fb.y - fa.y) > 0.4 and tall >= absf(fb.y - fa.y) and ts.contains(fa) and ts.contains(fb),
+		"on a slope (%.1f m of drop across it) the decal's box reaches the floor at both edges (%.1f m tall), and both count as inside" % [absf(fb.y - fa.y), tall])
+	ts.queue_free()
+	await _frames(2)
 
 
 # ------------------------------------------------------------------ mobs
@@ -527,7 +648,9 @@ func _warden() -> void:
 	f.set("_drone_cd", 0.0)
 	await _frames(3)
 	var drones := f.drones.duplicate()
-	await _frames(60 * 8)
+	# each flies to its spot and finishes a 3 s beam (up to 14 s: the nav map syncs on its own thread, so a busy machine
+	# can hand a drone its first path a little late)
+	await _frames_until(func() -> bool: return drones.all(func(d: Variant) -> bool: return is_instance_valid(d) and (d as RepairDrone).beams > 0), 60 * 14)
 	var beams := drones.map(func(d: Variant) -> int: return (d as RepairDrone).beams if is_instance_valid(d) else 0)
 	var healed := boss.health > boss.max_health * 0.6 + 1.0
 	var d0: RepairDrone = drones[0]
@@ -559,6 +682,17 @@ func _warden() -> void:
 	var corpse := _corpse("Boss_ud_warden_k7")
 	_check(f.stage == BossEncounter.Stage.DEFEATED and not f.seals[0].closed and not _ud.shutter.closed and not bar.shown,
 		"K-7 falls: the seal opens, the boss bar goes, the quarantine shutter down the corridor opens")
+	var sound := _ud.shutter.find_child("SealSound_Open", true, false) != null
+	var unlocking := _ud.shutter.opening()
+	_put_player(_ud.shutter.global_position + _ud.shutter.global_basis.z * 4.0)
+	await _frames(5)
+	var flash := _ud.shutter.label.visible and _ud.shutter.label.text == "UNSEALED"
+	await _frames(90)
+	_check(_ud.shutter.unlocks == 1 and sound and unlocking and flash and _ud.shutter.wall_gone() and _chat_has("The quarantine shutter grinds open"),
+		"the shutter visibly unlocks and opens: green, then down into the floor with its sound, UNSEALED over it, the story line in chat")
+	var lines: PackedStringArray = _scene.get_node("QuestHud").call("tracker_lines")
+	_check(lines.has("  Defeat Containment Warden K-7  1/1") and lines.has("  Defeat The Maw  0/1") and lines.has("  " + String(Underdeep.OBJECTIVES[2][3])),
+		"the tracker ticks K-7 off (1/1) and points on to The Maw: %s" % " | ".join(lines.slice(0, 6)))
 	_check_loot(corpse, "ud_warden_k7")
 	_fortify()
 

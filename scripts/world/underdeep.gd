@@ -22,12 +22,20 @@ extends Node3D
 ## DeeperPassage; marker() / markers() find them.
 
 signal prepared
+## A boss fell, a door opened, the party came in or left: the quest tracker and the maps redraw.
+signal progress_changed
 
 const SCENE := "res://scenes/dungeons/underdeep.tscn"
 const NAV := "res://scenes/dungeons/underdeep_nav.res"
+## The dungeon's map image (tools/render_underdeep_map.gd draws it from NAV) and the Underdeep-local X / Z rect it
+## covers (the tool prints it).
+const MAP_TEXTURE := "res://assets/ui/maps/underdeep_map.png"
+const MAP_RECT := Rect2(-6.0, -17.0, 253.0, 158.0)
 const ORIGIN := Vector3(1500.0, -200.0, 1500.0)
 const DISPLAY_NAME := "The Underdeep"
 const LEVELS := [12, 14]
+## Everything of the instance is within this of its origin (loot from a kill this close comes at its levels).
+const EXTENT := 400.0
 const MAX_SHADOWED := 8
 const LIGHT_HIDE := 45.0
 const LIGHT_TICK := 0.4
@@ -56,6 +64,12 @@ const PACKS := {
 	9: [["ud_lurker", 13], ["ud_lurker", 13], ["ud_skitter", 13], ["ud_skitter", 13]],
 	10: [["ud_spitter_mother", 14], ["ud_spitter", 13], ["ud_lurker", 13]],
 }
+## The run's objectives (the quest tracker's dungeon section, the map): encounter id, what to do, optional, where.
+const OBJECTIVES := [
+	["warden", "Defeat Containment Warden K-7", false, "Its containment hall: the side passage off the corridor, before the red quarantine shutter."],
+	["matron", "Defeat the Brood Matron", true, "The side cavern off the second gallery chamber."],
+	["maw", "Defeat The Maw", false, "Through the quarantine shutter, down the resin galleries to the Nest."],
+]
 const TIPS := ["Containment Warden K-7's beam sweeps at ankle height: jump it.",
 	"The Maw's roar reaches everything it can see. Put a pillar between you -- and don't lean on the same one too long.",
 	"Carapace Guards' shells turn your hits aside. Get round to their flanks.",
@@ -77,6 +91,9 @@ var packs: Array[Node3D] = []
 var shutter: ArenaSeal
 var chests: Array[LootChest] = []
 var signal_heard := false
+## The way through, on the navigation mesh (the maps draw it): "main" entrance -> K-7 -> the shutter -> The Maw;
+## "matron" the branch to the Brood Matron's cavern.
+var route := {}
 var _lights: Array[OmniLight3D] = []
 var _tick := 0.0
 var _sun: Node3D
@@ -186,6 +203,7 @@ func prepare() -> void:
 	for k in PACKS:
 		_spawn_pack(int(k), s)
 	_spawn_bosses(s)
+	_build_route()
 	var i := 0
 	for m in markers("Chest_"):
 		i += 1
@@ -314,6 +332,8 @@ func _spawn_bosses(s: Vector2) -> void:
 	add_child(warden)
 	encounters["warden"] = warden
 	shutter = _seal("QuarantineShutter", "energy")
+	shutter.lock_text = "Defeat Containment Warden K-7 to open it"
+	shutter.map_text = "Opens when K-7 falls"
 	shutter.close()
 	warden.defeated.connect(_on_warden_down)
 	a = _arena("BossArena_Matron")
@@ -333,11 +353,62 @@ func _spawn_bosses(s: Vector2) -> void:
 	add_child(maw)
 	encounters["maw"] = maw
 	maw.defeated.connect(_on_maw_down)
+	for f: BossEncounter in encounters.values():
+		for seal in f.seals:
+			seal.lock_text = "Sealed while %s fights -- win, or fall" % f.display_name()
+			seal.map_text = "Sealed: the fight is on"
+		f.defeated.connect(progress_changed.emit)
+		f.engaged.connect(progress_changed.emit)
+		f.wiped.connect(progress_changed.emit)
+
+
+## The objectives now: [{id, text ("Defeat Containment Warden K-7"), done, optional, hint, next (the one to do now)}].
+func objectives() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var next_set := false
+	for o in OBJECTIVES:
+		var f: BossEncounter = encounters.get(o[0])
+		var done := f != null and f.stage == BossEncounter.Stage.DEFEATED
+		var d := {"id": o[0], "text": o[1], "done": done, "optional": o[2], "hint": o[3], "next": false}
+		if not done and not o[2] and not next_set:
+			d.next = true
+			next_set = true
+		out.append(d)
+	return out
+
+
+## The tracker's lines for an objective: "Defeat Containment Warden K-7  0/1", "(optional)" after the optional one.
+static func objective_line(o: Dictionary) -> String:
+	return "%s%s  %d/1" % [o.text, " (optional)" if o.optional else "", 1 if o.done else 0]
+
+
+## Where an encounter's boss waits (the maps' markers).
+func boss_spot(id: String) -> Vector3:
+	var f: BossEncounter = encounters.get(id)
+	return f.arena_center if f else global_position
+
+
+func _build_route() -> void:
+	route.clear()
+	var e := marker("DungeonEntrance")
+	var w := marker("BossArena_Warden")
+	var sh := marker("QuarantineShutter")
+	var mw := marker("BossArena_Maw")
+	var mt := marker("BossArena_Matron")
+	if e == null or w == null or sh == null or mw == null:
+		return
+	var main := PackedVector3Array()
+	for leg in [[e, w], [w, sh], [sh, mw]]:
+		main.append_array(NavigationServer3D.map_get_path(_map, (leg[0] as Node3D).global_position, (leg[1] as Node3D).global_position, true))
+	route["main"] = main
+	if mt:
+		route["matron"] = NavigationServer3D.map_get_path(_map, sh.global_position, mt.global_position, true)
 
 
 func _on_warden_down() -> void:
 	shutter.open()
 	QuestLog.instance().notify.emit("The quarantine shutter grinds open. The corridor runs on, down into the resin.", "story")
+	progress_changed.emit()
 
 
 ## The final beat: from behind the resin seal at the back of the Nest, a signal.
@@ -368,6 +439,20 @@ func _on_maw_down() -> void:
 ## A marker by name (null if there's none).
 func marker(marker_name: String) -> Node3D:
 	return find_child(marker_name, true, false) as Node3D
+
+
+## The instance the player is in now (null outside every dungeon).
+static func current(tree: SceneTree) -> Underdeep:
+	for d in tree.get_nodes_in_group(&"underdeep"):
+		if (d as Underdeep).inside and not d.is_queued_for_deletion():
+			return d as Underdeep
+	return null
+
+
+## Underdeep-local world point -> 0..1 across the map image.
+func map_uv(p: Vector3) -> Vector2:
+	var l := to_local(p)
+	return (Vector2(l.x, l.z) - MAP_RECT.position) / MAP_RECT.size
 
 
 ## Every marker whose name starts with `prefix`, in number order (TrashPack_1, TrashPack_2...).
@@ -404,6 +489,8 @@ func enter(player: Node3D, back_to: Transform3D) -> void:
 	_tick = 0.0
 	_update_lights(player)
 	QuestLog.instance().notify.emit("You squeeze through Hale's seal into the Underdeep.", "story")
+	QuestLog.instance().notify.emit("Objective: %s. %s" % [OBJECTIVES[0][1], OBJECTIVES[0][3]], "system")
+	progress_changed.emit()
 
 
 ## Out again: back at the portal that brought the player in, the sky back on; the instance goes (`close`: a fresh one
@@ -418,6 +505,7 @@ func leave(player: Node3D, close := true) -> void:
 		l.visible = false
 	BossBar.instance(get_tree()).hide_boss()
 	QuestLog.instance().notify.emit("You climb back out into The Breach.", "story")
+	progress_changed.emit()
 	if close:
 		remove_from_group(&"underdeep")
 		queue_free()

@@ -4,6 +4,8 @@ extends CanvasLayer
 ## lines (QuestLog.notify) go to the chat box (Chat, as the 2D build printed them to chat). XP shows on the combat HUD's
 ## XP bar and Credits on the character sheet; readout_text() still reports both. The zone's last quest turned in
 ## (QuestLog.zone_completed) brings up the "Zone complete" banner across the top of the screen for a few seconds.
+## Inside a dungeon (Underdeep.current) the tracker leads with the run's objectives -- "Defeat Containment Warden K-7
+## 0/1", the optional boss marked, the done ones green -- and where to go for the next one.
 
 const MAX_TRACKED := 4
 const TRACKER_WIDTH := 330.0
@@ -23,6 +25,8 @@ var _lines := PackedStringArray()
 var _collapsed := {}
 var _all_collapsed := false
 var _root: Control
+var _dungeon_sig := ""
+var _dungeon_t := 0.0
 ## The "Zone complete" banner (hidden until QuestLog.zone_completed).
 var banner: Control
 const BANNER_TIME := 7.0
@@ -97,6 +101,25 @@ func show_zone_complete(zone_name: String) -> void:
 	tw.tween_callback(banner.hide)
 
 
+func _process(delta: float) -> void:
+	_dungeon_t -= delta
+	if _dungeon_t > 0.0:
+		return
+	_dungeon_t = 0.25
+	var sig := _dungeon_signature()
+	if sig != _dungeon_sig:
+		_dungeon_sig = sig
+		_refresh_tracker()
+
+
+## What the dungeon section shows, as a string (it's redrawn when this changes).
+func _dungeon_signature() -> String:
+	var u := Underdeep.current(get_tree())
+	if u == null:
+		return ""
+	return str(u.get_instance_id()) + JSON.stringify(u.objectives())
+
+
 ## A message in the chat box (its channel by kind: Chat.NOTIFY_CHANNELS).
 func show_message(text: String, kind: String = "system") -> void:
 	Chat.instance().notify(text, kind)
@@ -131,6 +154,7 @@ func _refresh_tracker() -> void:
 	var sep := HSeparator.new()
 	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.add_child(sep)
+	_add_dungeon()
 	if ids.is_empty():
 		_lines.append("No active quests")
 		_list.add_child(_line("No active quests", 17, COL_EMPTY))
@@ -159,6 +183,30 @@ func _refresh_tracker() -> void:
 		_lines.append("  +%d more..." % (ids.size() - MAX_TRACKED))
 		_list.add_child(_line("+%d more..." % (ids.size() - MAX_TRACKED), 16, COL_EMPTY, 18.0))
 	_fit_tracker.call_deferred()
+
+
+## The dungeon's objectives, first in the tracker while the player is inside one.
+func _add_dungeon() -> void:
+	var u := Underdeep.current(get_tree())
+	if u == null:
+		return
+	_lines.append(Underdeep.DISPLAY_NAME.to_upper())
+	_list.add_child(_line(Underdeep.DISPLAY_NAME.to_upper() + "  ·  DUNGEON", 18, UIKit.AMBER))
+	if _all_collapsed:
+		return
+	var hint := ""
+	for o in u.objectives():
+		var text := Underdeep.objective_line(o)
+		_lines.append("  " + text)
+		_list.add_child(_line(text, 17, COL_COMPLETE if o.done else (COL_EMPTY if o.optional else COL_OBJECTIVE), 18.0))
+		if o.next:
+			hint = String(o.hint)
+	if hint != "":
+		_lines.append("  " + hint)
+		_list.add_child(_line(hint, 15, UIKit.TEXT_DIM, 18.0))
+	var sep := HSeparator.new()
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.add_child(sep)
 
 
 func _fit_tracker() -> void:

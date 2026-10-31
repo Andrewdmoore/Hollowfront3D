@@ -40,13 +40,14 @@ func get_bonus(stat: String) -> float:
 	return total
 
 
-## Equips bag item `index`; the slot's previous item takes its place in the bags. False if it isn't gear.
+## Equips bag item `index`; the slot's previous item takes its place in the bags. False if it isn't gear, or the
+## character is below its required level (Item.required_level(): a message in chat).
 func equip_from(bags: Inventory, index: int) -> bool:
 	var item := bags.get_item(index)
 	if not is_equippable(item):
 		return false
-	if item.rarity == Item.Rarity.RELIC and PlayerStats.level_for_xp(QuestLog.instance().xp) < PlayerStats.max_level():
-		QuestLog.instance().notify.emit("Relics require level %d." % PlayerStats.max_level(), "system")
+	if not item.can_equip_at(character_level()):
+		QuestLog.instance().notify.emit("You must be level %d to equip %s." % [item.required_level(), item.item_name], "system")
 		return false
 	var previous: Item = slots[item.slot_type]
 	slots[item.slot_type] = item
@@ -71,13 +72,31 @@ func unequip_to(bags: Inventory, slot_type: String) -> bool:
 	return true
 
 
-## Puts `item` straight into its slot (starter weapon). False if the slot is taken.
+## Puts `item` straight into its slot (starter weapon). False if the slot is taken, or it's above the character's level.
 func equip_new(item: Item) -> bool:
-	if not is_equippable(item) or slots[item.slot_type] != null:
+	if not is_equippable(item) or slots[item.slot_type] != null or not item.can_equip_at(character_level()):
 		return false
 	slots[item.slot_type] = item
 	changed.emit()
 	return true
+
+
+## The level of the character wearing it (QuestLog's XP).
+static func character_level() -> int:
+	return PlayerStats.level_for_xp(QuestLog.instance().xp)
+
+
+## Gear the character is too low a level for (a save from before required levels; a debug level-down) comes off into
+## the bags. Returns the items moved; anything that doesn't fit (full bags) stays on.
+func unequip_over_level(bags: Inventory, level: int) -> Array[Item]:
+	var moved: Array[Item] = []
+	for s in slots:
+		var it: Item = slots[s]
+		if it == null or it.can_equip_at(level):
+			continue
+		if unequip_to(bags, s):
+			moved.append(it)
+	return moved
 
 
 func clear() -> void:

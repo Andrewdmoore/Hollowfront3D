@@ -19,6 +19,13 @@ const COL_ENEMY := Color(0.9, 0.2, 0.2)
 const COL_ALLY := Color(0.3, 0.9, 0.3)
 const COL_PLAYER := Color(1.0, 1.0, 1.0)
 const COL_STATION := Color(0.25, 0.9, 0.95)
+const COL_ROUTE := Color(1.0, 0.82, 0.3)
+const COL_BOSS := Color(1.0, 0.3, 0.22)
+const COL_DONE := Color(0.55, 0.55, 0.55)
+const COL_SEALED := Color(1.0, 0.3, 0.22)
+const COL_OPEN := Color(0.4, 1.0, 0.5)
+
+static var _dungeon_tex: Texture2D
 
 
 static func map_texture() -> Texture2D:
@@ -130,3 +137,43 @@ static func arrow(c: Vector2, angle: float, s: float) -> PackedVector2Array:
 	for i in pts.size():
 		pts[i] = c + pts[i].rotated(angle)
 	return pts
+
+
+# ------------------------------------------------------------------ dungeons
+
+## The dungeon instance the player is in (null outside): the maps draw it instead of the zone.
+static func dungeon(tree: SceneTree) -> Underdeep:
+	return Underdeep.current(tree)
+
+
+static func dungeon_texture() -> Texture2D:
+	if _dungeon_tex == null and ResourceLoader.exists(Underdeep.MAP_TEXTURE):
+		_dungeon_tex = load(Underdeep.MAP_TEXTURE) as Texture2D
+	return _dungeon_tex
+
+
+## What the dungeon map marks: [{kind: "boss" / "seal" / "entrance" / "exit", pos, name, done / closed, optional}].
+static func dungeon_marks(u: Underdeep) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for o in u.objectives():
+		var boss_name := String(o.text).trim_prefix("Defeat ")
+		out.append({"kind": "boss", "pos": u.boss_spot(o.id), "name": boss_name.left(1).to_upper() + boss_name.substr(1), "done": o.done,
+			"optional": o.optional, "next": o.next})
+	for seal in u.find_children("*", "ArenaSeal", true, false):
+		var sl := seal as ArenaSeal
+		out.append({"kind": "seal", "pos": sl.global_position, "name": sl.map_text, "closed": sl.closed,
+			"yaw": sl.global_rotation.y, "width": sl.width})
+	for m in [["DungeonEntrance", "entrance", "Entrance"], ["DungeonExit", "exit", "Exit"]]:
+		var n := u.marker(m[0])
+		if n:
+			out.append({"kind": m[1], "pos": n.global_position, "name": m[2]})
+	return out
+
+
+## The dungeon's route lines (world points), main first.
+static func dungeon_route(u: Underdeep) -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for k in ["main", "matron"]:
+		if u.route.has(k):
+			out.append(u.route[k])
+	return out

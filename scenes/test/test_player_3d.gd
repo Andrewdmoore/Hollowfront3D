@@ -148,6 +148,7 @@ const SEATED_POSTURE := 0.6
 
 func _ready() -> void:
 	add_to_group(&"player")
+	Telegraph.keep_off(self)                          # (ground telegraphs paint the floor under you, not your legs)
 	collision_layer |= PLAYER_LAYER    # layer 1 (world) as before, plus its own for trigger / pickup / interior areas
 	_camera.current = true
 	_arm.add_excluded_object(get_rid())
