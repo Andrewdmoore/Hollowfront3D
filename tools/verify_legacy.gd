@@ -21,7 +21,8 @@ const RETIRED := {
 	"props/held/baton": [],
 	"item.baton": [],
 	"medstaff": ["res://scripts/items/item.gd"],
-	"salvager": ["res://scripts/items/item.gd"],
+	"salvager_helmet": ["res://scripts/items/item.gd"],
+	"salvager helmet": ["res://scripts/items/item.gd"],          # (the retired cone -- not the Salvager gear family)
 }
 const SEARCH := ["res://data", "res://scenes", "res://scripts", "res://assets"]
 const SKIP := ["res://assets/packs"]
@@ -51,8 +52,8 @@ func _run() -> void:
 	for f in files:
 		var lower := f.to_lower()
 		if not f.get_extension() in TEXT:
-			if lower.get_file().contains("medstaff") or lower.get_file().contains("salvager") \
-					or (lower.get_file().contains("baton") and not lower.get_file().contains("scrap_baton")):
+			if lower.get_file().contains("medstaff") or lower.get_file().contains("salvager_helmet") \
+					or lower.get_file().begins_with("baton."):          # (the old prop; family batons are fine)
 				hits.append(f)
 			continue
 		var text := FileAccess.get_file_as_string(f).to_lower()
@@ -103,7 +104,7 @@ func _run() -> void:
 	ql.save_game()
 	var resaved := FileAccess.get_file_as_string(fixture).to_lower()
 	_check(w != null and w.gear_id == "scrap_injector" and hat != null and hat.gear_id == "tactical_helmet" and bag != null and bag.gear_id == "scrap_baton"
-			and not resaved.contains("medstaff") and not resaved.contains("salvager"),
+			and not resaved.contains("medstaff") and not resaved.contains("salvager_helmet") and not resaved.contains("salvager helmet"),
 		"a pre-migration save loads as the current items (%s, %s, %s in the bags) and saves back without the retired ones" % [
 			w.item_name if w else "-", hat.item_name if hat else "-", bag.item_name if bag else "-"])
 	ql.use_save(keep)
@@ -113,7 +114,7 @@ func _run() -> void:
 	for s in saves:
 		if s.get_extension() == "json":
 			var t := FileAccess.get_file_as_string(s).to_lower()
-			if t.contains("medstaff") or t.contains("salvager") or t.contains("props/held/baton"):
+			if t.contains("medstaff") or t.contains("salvager_helmet") or t.contains("salvager helmet") or t.contains("props/held/baton"):
 				dirty.append(s)
 	_check(dirty.is_empty(), "%d test saves under %s, none naming a retired item %s" % [saves.size(), TestEnv.ROOT, dirty])
 

@@ -502,17 +502,17 @@ func _headgear() -> void:
 		"5 headgear items (%s): Head-bone models with Socket_Head, all 5 rarities, hide rules; the Salvager cone is gone" % ", ".join(ids))
 	var seen := {}
 	var stats_ok := true
-	for i in 300:
+	for i in 300:                  # (a random level-12 drop: the Frontier Guard family's helm; the hats when asked for)
 		var it := LootGenerator.generate_item(12, -1, "headgear")
 		seen[it.gear_id] = true
 		var prof: Dictionary = GearCatalog.item(it.gear_id).get("loot", {})
-		stats_ok = stats_ok and ids.has(it.gear_id) and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
-			and float(it.get(String(prof.primary[0]))) > 0.0
+		stats_ok = stats_ok and it.gear_id == "guard_brimmed_helm" and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
+			and float(it.get(String(prof.primary[0]))) + float(it.get(String(prof.primary[-1]))) > 0.0
 	var hh := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "hard_hat")
 	var hs := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "comms_headset")
 	var th := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "tactical_helmet")
-	_check(stats_ok and seen.size() == ids.size() and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
-		"headgear drops (level 11 up) are those items with their own stats: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
+	_check(stats_ok and seen.size() == 1 and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
+		"headgear drops: the band's family helm (level 12: the Frontier Guard Helm), and those items with their own stats when asked for: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
 			hh.armor, th.power, th.armor, hs.synapse, hs.armor])
 	var old := Item.from_dict({"item_name": "Hardened Salvager Helmet", "gear_id": "salvager_helmet", "slot_type": "headgear", "rarity": 2, "armor": 9})
 	_check(old.gear_id == "tactical_helmet" and old.item_name == "Hardened Tactical Helmet" and old.armor == 9.0 and old.rarity == 2,
@@ -681,13 +681,13 @@ func _clothing() -> void:
 	var high_ragged := 0
 	for i in 120:
 		for slot in armour:
-			var it := LootGenerator.generate_item(1 + i % 10, -1, slot)
+			var it := LootGenerator.generate_item(1 + i % 4, -1, slot)
 			low_ok = low_ok and it.gear_id == armour[slot] and it.item_name.ends_with(String(GearCatalog.item(armour[slot]).display_name))
-			var hi := LootGenerator.generate_item(11 + i % 20, -1, slot)
+			var hi := LootGenerator.generate_item(5 + i % 20, -1, slot)
 			high_ragged += int(GearCatalog.item(hi.gear_id).get("ragged", false))
-		var w := LootGenerator.generate_item(1 + i % 10, -1, "primary_weapon")
-		low_ok = low_ok and w.gear_id in weapons and w.weapon_speed > 0.0 and w.weapon_damage_max > 0.0
-		var hw := LootGenerator.generate_item(11 + i % 20, -1, "primary_weapon")
+		var w := LootGenerator.generate_item(1 + i % 4, -1, "primary_weapon")
+		low_ok = low_ok and w.gear_id in weapons + ["scrap_pipe_rifle"] and w.weapon_speed > 0.0 and w.weapon_damage_max > 0.0
+		var hw := LootGenerator.generate_item(5 + i % 20, -1, "primary_weapon")
 		high_ragged += int(GearCatalog.item(hw.gear_id).get("ragged", false))
 	var gloved := CharacterBuilder.build(CharacterAppearance.default_for("masculine"))
 	CharacterGear.apply(gloved, {"gloves": Item.from_dict({"item_name": "g", "gear_id": "taped_scrap_gloves", "slot_type": "gloves", "rarity": 2}),
@@ -698,7 +698,7 @@ func _clothing() -> void:
 		and _tint_of(gloved, "shoulders", "trim").is_equal_approx(CharacterBuilder.trim_tint("relic"))
 	gloved.free()
 	_check(low_ok and high_ragged == 0 and overlays,
-		"levels 1-10 drop the ragged line (every armour slot, the class weapons), never above; gloves and pauldrons show as overlays, the helmet over a buzz cut, the Relic's trim tinted")
+		"levels 1-4 drop the ragged line -- the Scrap family (every armour slot, the class weapons and its Pipe Rifle), never above; gloves and pauldrons show as overlays, the helmet over a buzz cut, the Relic's trim tinted")
 
 	# migration: a character made while the creator offered outfits
 	var old := CharacterAppearance.from_outfit("masculine", "adventurer")

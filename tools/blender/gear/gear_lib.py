@@ -21,7 +21,7 @@ GEAR_DIR = os.path.join(REPO, "assets", "gear")
 CATALOG_JSON = os.path.join(REPO, "data", "gear_catalog.json")
 ATLAS = os.path.join(REPO, "assets", "textures", "T_Outpost_Atlas.png")
 ATLAS_MR = os.path.join(REPO, "assets", "textures", "T_Outpost_Atlas_MR.png")
-CATEGORIES = ["weapons", "headgear", "shoulders", "back", "chest", "legs", "boots", "tools"]
+CATEGORIES = ["weapons", "headgear", "shoulders", "back", "chest", "legs", "boots", "tools", "trinkets"]
 SLOTS = ["GEAR_Body", "GEAR_Trim", "GEAR_Glow"]
 BODY, TRIM, GLOW = range(3)
 ## Optional fixed slots after the three rarity slots (same order): an item's own look that rarity never changes --
@@ -34,7 +34,7 @@ CAT_UUIDS = {
     "weapons": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e01", "headgear": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e02",
     "shoulders": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e03", "back": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e04",
     "chest": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e05", "legs": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e06",
-    "boots": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e07", "tools": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e08",
+    "boots": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e07", "tools": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e08", "trinkets": "5d2f4a10-7c1e-4b8a-9f01-0a1b2c3d4e09",
 }
 
 # The shared palette atlas (same layout as tools/blender/ashfall_lib.py): 22 tones, 2 per row, 8 variants each.

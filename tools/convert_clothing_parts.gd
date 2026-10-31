@@ -31,6 +31,8 @@ extends SceneTree
 
 const MANIFEST := "res://assets/gear/clothing/manifest.json"
 const NPC_MANIFEST := "res://assets/gear/npc/manifest.json"
+## The gear families' pieces (tools/blender/gear/build_families.py): class gear, like the clothing library's.
+const FAMILY_MANIFEST := "res://assets/gear/clothing/families_manifest.json"
 const REF := "res://assets/gear/clothing/%s/body_ref.json"
 const OUT_DIR := "res://assets/characters/clothing"
 const NPC_OUT_DIR := "res://assets/characters/npc"
@@ -54,6 +56,8 @@ func _initialize() -> void:
 		var npc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NPC_MANIFEST))
 		npc_ids = npc.pieces.keys()
 		man.pieces.merge(npc.pieces)
+	if FileAccess.file_exists(FAMILY_MANIFEST):
+		man.pieces.merge((JSON.parse_string(FileAccess.get_file_as_string(FAMILY_MANIFEST)) as Dictionary).pieces)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PARTS_JSON))
 	for id in data.parts.keys():                        # earlier conversions
 		if String(data.parts[id].get("class", "")) in ["base", "gear", "npc_gear"]:

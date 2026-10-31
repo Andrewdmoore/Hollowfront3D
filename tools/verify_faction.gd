@@ -259,9 +259,9 @@ func _run() -> void:
 				n_junk += 1
 			else:
 				n_gear += 1
-				ragged += int(GearCatalog.item(it.gear_id).get("ragged", false))
+				ragged += int(String(GearCatalog.item(it.gear_id).get("family", "")) == "cinder_rat")     # (their own gear family)
 	_check(n_gear > 130 and n_gear < 200 and n_junk > 200 and ragged > n_gear * 0.5 and credits > 900,
-		"Scavenger loot: gear about 55%% of kills (%d/300, %d ragged), junk (%d), credits (%d)" % [n_gear, ragged, n_junk, credits])
+		"Scavenger loot: gear about 55%% of kills (%d/300, %d of it Cinder Rat gear), junk (%d), credits (%d)" % [n_gear, ragged, n_junk, credits])
 
 	print("[faction] ---- kill credit and the quest chain")
 	_ql.grant(PlayerStats.xp_for_level(11), 0)        # (the chain runs levels 9-11)

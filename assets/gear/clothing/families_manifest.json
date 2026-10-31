@@ -1,0 +1,725 @@
+{
+	"_about": "Gear family pieces built by tools/blender/gear/build_families.py (pack character space); tools/convert_clothing_parts.gd skins them with the clothing library's (class gear).",
+	"pieces": {
+		"f_chitin_feet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_feet.glb",
+			"name": "Hatchling-Hide Boots",
+			"pins": "res://assets/gear/clothing/feminine/chitin_feet.pins.json",
+			"set": "brood_chitin",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"f_chitin_hands": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_hands.glb",
+			"name": "Chitin Grips",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"f_chitin_head": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_head.glb",
+			"name": "Chitin Crown",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"f_chitin_legs": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_legs.glb",
+			"name": "Chitin Leg Plates",
+			"pins": "res://assets/gear/clothing/feminine/chitin_legs.pins.json",
+			"set": "brood_chitin",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_chitin_shoulders": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_shoulders.glb",
+			"name": "Chitin Mantle",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"f_chitin_torso": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_torso.glb",
+			"name": "Brood-Chitin Carapace",
+			"pins": "res://assets/gear/clothing/feminine/chitin_torso.pins.json",
+			"set": "brood_chitin",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_chitin_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/chitin_waist.glb",
+			"name": "Resin-Bound Girdle",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"f_cinder_feet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_feet.glb",
+			"name": "Cinder Stomp Boots",
+			"pins": "res://assets/gear/clothing/feminine/cinder_feet.pins.json",
+			"set": "cinder_rat",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"f_cinder_hands": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_hands.glb",
+			"name": "Cinder Knuckle Gloves",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"f_cinder_head": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_head.glb",
+			"name": "Cinder Crest Helm",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"f_cinder_legs": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_legs.glb",
+			"name": "Striped Scrap Leggings",
+			"pins": "res://assets/gear/clothing/feminine/cinder_legs.pins.json",
+			"set": "cinder_rat",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_cinder_shoulders": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_shoulders.glb",
+			"name": "Spiked Cinder Pauldrons",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"f_cinder_torso": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_torso.glb",
+			"name": "War-Striped Scrap Vest",
+			"pins": "res://assets/gear/clothing/feminine/cinder_torso.pins.json",
+			"set": "cinder_rat",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_cinder_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/cinder_waist.glb",
+			"name": "Cinder Rat Trophy Belt",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"f_guard_feet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_feet.glb",
+			"name": "Guard Patrol Boots",
+			"pins": "res://assets/gear/clothing/feminine/guard_feet.pins.json",
+			"set": "frontier_guard",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"f_guard_hands": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_hands.glb",
+			"name": "Guard Gauntlets",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"f_guard_head": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_head.glb",
+			"name": "Frontier Guard Helm",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"f_guard_legs": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_legs.glb",
+			"name": "Padded Guard Leggings",
+			"pins": "res://assets/gear/clothing/feminine/guard_legs.pins.json",
+			"set": "frontier_guard",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_guard_shoulders": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_shoulders.glb",
+			"name": "Guard Shoulder Plates",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"f_guard_torso": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_torso.glb",
+			"name": "Quilted Guard Vest",
+			"pins": "res://assets/gear/clothing/feminine/guard_torso.pins.json",
+			"set": "frontier_guard",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_guard_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/guard_waist.glb",
+			"name": "Guard Duty Belt",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"f_kessler_feet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_feet.glb",
+			"name": "Containment Treads",
+			"pins": "res://assets/gear/clothing/feminine/kessler_feet.pins.json",
+			"set": "kessler_containment",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"f_kessler_hands": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_hands.glb",
+			"name": "Containment Gauntlets",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"f_kessler_head": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_head.glb",
+			"name": "Containment Visor Helm",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"f_kessler_legs": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_legs.glb",
+			"name": "Containment Greaves",
+			"pins": "res://assets/gear/clothing/feminine/kessler_legs.pins.json",
+			"set": "kessler_containment",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_kessler_shoulders": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_shoulders.glb",
+			"name": "Containment Pauldrons",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"f_kessler_torso": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_torso.glb",
+			"name": "Containment Cuirass",
+			"pins": "res://assets/gear/clothing/feminine/kessler_torso.pins.json",
+			"set": "kessler_containment",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_kessler_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/kessler_waist.glb",
+			"name": "Containment Seal Belt",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"f_salvager_feet": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_feet.glb",
+			"name": "Salvager Strap Boots",
+			"pins": "res://assets/gear/clothing/feminine/salvager_feet.pins.json",
+			"set": "salvager",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"f_salvager_hands": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_hands.glb",
+			"name": "Salvager Work Gloves",
+			"pins": "",
+			"set": "salvager",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"f_salvager_head": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_head.glb",
+			"name": "Salvager's Goggled Cap",
+			"pins": "",
+			"set": "salvager",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"f_salvager_legs": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_legs.glb",
+			"name": "Riveted Salvager Breeches",
+			"pins": "res://assets/gear/clothing/feminine/salvager_legs.pins.json",
+			"set": "salvager",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"f_salvager_shoulders": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_shoulders.glb",
+			"name": "Riveted Shoulder Caps",
+			"pins": "",
+			"set": "salvager",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"f_salvager_torso": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_torso.glb",
+			"name": "Salvager's Strapped Jerkin",
+			"pins": "res://assets/gear/clothing/feminine/salvager_torso.pins.json",
+			"set": "salvager",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"f_salvager_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/salvager_waist.glb",
+			"name": "Salvager's Pouch Belt",
+			"pins": "",
+			"set": "salvager",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"f_scrap_waist": {
+			"base": false,
+			"body": "feminine",
+			"glb": "res://assets/gear/clothing/feminine/scrap_waist.glb",
+			"name": "Taped Scrap Belt",
+			"pins": "",
+			"set": "scrap",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_chitin_feet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_feet.glb",
+			"name": "Hatchling-Hide Boots",
+			"pins": "res://assets/gear/clothing/masculine/chitin_feet.pins.json",
+			"set": "brood_chitin",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"m_chitin_hands": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_hands.glb",
+			"name": "Chitin Grips",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"m_chitin_head": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_head.glb",
+			"name": "Chitin Crown",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"m_chitin_legs": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_legs.glb",
+			"name": "Chitin Leg Plates",
+			"pins": "res://assets/gear/clothing/masculine/chitin_legs.pins.json",
+			"set": "brood_chitin",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_chitin_shoulders": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_shoulders.glb",
+			"name": "Chitin Mantle",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"m_chitin_torso": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_torso.glb",
+			"name": "Brood-Chitin Carapace",
+			"pins": "res://assets/gear/clothing/masculine/chitin_torso.pins.json",
+			"set": "brood_chitin",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_chitin_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/chitin_waist.glb",
+			"name": "Resin-Bound Girdle",
+			"pins": "",
+			"set": "brood_chitin",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_cinder_feet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_feet.glb",
+			"name": "Cinder Stomp Boots",
+			"pins": "res://assets/gear/clothing/masculine/cinder_feet.pins.json",
+			"set": "cinder_rat",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"m_cinder_hands": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_hands.glb",
+			"name": "Cinder Knuckle Gloves",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"m_cinder_head": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_head.glb",
+			"name": "Cinder Crest Helm",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"m_cinder_legs": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_legs.glb",
+			"name": "Striped Scrap Leggings",
+			"pins": "res://assets/gear/clothing/masculine/cinder_legs.pins.json",
+			"set": "cinder_rat",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_cinder_shoulders": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_shoulders.glb",
+			"name": "Spiked Cinder Pauldrons",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"m_cinder_torso": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_torso.glb",
+			"name": "War-Striped Scrap Vest",
+			"pins": "res://assets/gear/clothing/masculine/cinder_torso.pins.json",
+			"set": "cinder_rat",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_cinder_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/cinder_waist.glb",
+			"name": "Cinder Rat Trophy Belt",
+			"pins": "",
+			"set": "cinder_rat",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_guard_feet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_feet.glb",
+			"name": "Guard Patrol Boots",
+			"pins": "res://assets/gear/clothing/masculine/guard_feet.pins.json",
+			"set": "frontier_guard",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"m_guard_hands": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_hands.glb",
+			"name": "Guard Gauntlets",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"m_guard_head": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_head.glb",
+			"name": "Frontier Guard Helm",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"m_guard_legs": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_legs.glb",
+			"name": "Padded Guard Leggings",
+			"pins": "res://assets/gear/clothing/masculine/guard_legs.pins.json",
+			"set": "frontier_guard",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_guard_shoulders": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_shoulders.glb",
+			"name": "Guard Shoulder Plates",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"m_guard_torso": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_torso.glb",
+			"name": "Quilted Guard Vest",
+			"pins": "res://assets/gear/clothing/masculine/guard_torso.pins.json",
+			"set": "frontier_guard",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_guard_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/guard_waist.glb",
+			"name": "Guard Duty Belt",
+			"pins": "",
+			"set": "frontier_guard",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_kessler_feet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_feet.glb",
+			"name": "Containment Treads",
+			"pins": "res://assets/gear/clothing/masculine/kessler_feet.pins.json",
+			"set": "kessler_containment",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"m_kessler_hands": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_hands.glb",
+			"name": "Containment Gauntlets",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"m_kessler_head": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_head.glb",
+			"name": "Containment Visor Helm",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"m_kessler_legs": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_legs.glb",
+			"name": "Containment Greaves",
+			"pins": "res://assets/gear/clothing/masculine/kessler_legs.pins.json",
+			"set": "kessler_containment",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_kessler_shoulders": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_shoulders.glb",
+			"name": "Containment Pauldrons",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"m_kessler_torso": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_torso.glb",
+			"name": "Containment Cuirass",
+			"pins": "res://assets/gear/clothing/masculine/kessler_torso.pins.json",
+			"set": "kessler_containment",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_kessler_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/kessler_waist.glb",
+			"name": "Containment Seal Belt",
+			"pins": "",
+			"set": "kessler_containment",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_salvager_feet": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_feet.glb",
+			"name": "Salvager Strap Boots",
+			"pins": "res://assets/gear/clothing/masculine/salvager_feet.pins.json",
+			"set": "salvager",
+			"slot": "feet",
+			"weights_from": "body"
+		},
+		"m_salvager_hands": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_hands.glb",
+			"name": "Salvager Work Gloves",
+			"pins": "",
+			"set": "salvager",
+			"slot": "hands",
+			"weights_from": "body"
+		},
+		"m_salvager_head": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_head.glb",
+			"name": "Salvager's Goggled Cap",
+			"pins": "",
+			"set": "salvager",
+			"slot": "headwear",
+			"weights_from": ""
+		},
+		"m_salvager_legs": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_legs.glb",
+			"name": "Riveted Salvager Breeches",
+			"pins": "res://assets/gear/clothing/masculine/salvager_legs.pins.json",
+			"set": "salvager",
+			"slot": "legs",
+			"weights_from": "body"
+		},
+		"m_salvager_shoulders": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_shoulders.glb",
+			"name": "Riveted Shoulder Caps",
+			"pins": "",
+			"set": "salvager",
+			"slot": "shoulders",
+			"weights_from": "upper_arms"
+		},
+		"m_salvager_torso": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_torso.glb",
+			"name": "Salvager's Strapped Jerkin",
+			"pins": "res://assets/gear/clothing/masculine/salvager_torso.pins.json",
+			"set": "salvager",
+			"slot": "torso",
+			"weights_from": "body"
+		},
+		"m_salvager_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/salvager_waist.glb",
+			"name": "Salvager's Pouch Belt",
+			"pins": "",
+			"set": "salvager",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		},
+		"m_scrap_waist": {
+			"base": false,
+			"body": "masculine",
+			"glb": "res://assets/gear/clothing/masculine/scrap_waist.glb",
+			"name": "Taped Scrap Belt",
+			"pins": "",
+			"set": "scrap",
+			"slot": "waist",
+			"weights_from": "bone:Hips"
+		}
+	}
+}

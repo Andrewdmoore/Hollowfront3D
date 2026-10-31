@@ -44,9 +44,10 @@ const SLIDER_KEYS: Array[String] = ["height", "build", "muscle", "body_fat"]
 @export var feet := ""
 ## Optional (only some outfits have a back part); "" = none.
 @export var back := ""
-## Gear overlays (pauldrons, gloves): always "" in a look; gear fills them (CharacterGear).
+## Gear overlays (pauldrons, gloves, belts): always "" in a look; gear fills them (CharacterGear).
 @export var shoulders := ""
 @export var hands := ""
+@export var waist := ""
 ## NPC looks only: accessory part ids (slot "accessory"), shown as well as every slot's part.
 @export var accessories: Array[String] = []
 ## Alpha 0 keeps the part's own skin / hair / eye colour.
@@ -77,6 +78,7 @@ func dress_base() -> CharacterAppearance:
 	back = ""
 	shoulders = ""
 	hands = ""
+	waist = ""
 	accessories.clear()
 	return self
 

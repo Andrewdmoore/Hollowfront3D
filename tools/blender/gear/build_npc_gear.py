@@ -1121,4 +1121,6 @@ def main():
     print("[npc_gear] %d pieces -> %s" % (len(pieces), NPC_DIR))
 
 
-main()
+# (tools/blender/gear/build_families.py imports this file for its head and belt helpers)
+if __name__ == "__main__":
+    main()

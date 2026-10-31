@@ -707,6 +707,146 @@
 			"scene": "res://assets/characters/parts/feminine/f_casual_torso.scn",
 			"slot": "torso"
 		},
+		"f_chitin_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Hatchling-Hide Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_feet.scn",
+			"set": "brood_chitin",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/chitin_feet.glb"
+		},
+		"f_chitin_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Grips",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_hands.scn",
+			"set": "brood_chitin",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/chitin_hands.glb"
+		},
+		"f_chitin_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Crown",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_head.scn",
+			"set": "brood_chitin",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/chitin_head.glb"
+		},
+		"f_chitin_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Leg Plates",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_legs.scn",
+			"set": "brood_chitin",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/chitin_legs.glb"
+		},
+		"f_chitin_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Mantle",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_shoulders.scn",
+			"set": "brood_chitin",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/chitin_shoulders.glb"
+		},
+		"f_chitin_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Brood-Chitin Carapace",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_torso.scn",
+			"set": "brood_chitin",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/chitin_torso.glb"
+		},
+		"f_chitin_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Resin-Bound Girdle",
+			"scene": "res://assets/characters/clothing/feminine/f_chitin_waist.scn",
+			"set": "brood_chitin",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/chitin_waist.glb"
+		},
+		"f_cinder_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Stomp Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_feet.scn",
+			"set": "cinder_rat",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/cinder_feet.glb"
+		},
+		"f_cinder_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Knuckle Gloves",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_hands.scn",
+			"set": "cinder_rat",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/cinder_hands.glb"
+		},
+		"f_cinder_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Crest Helm",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_head.scn",
+			"set": "cinder_rat",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/cinder_head.glb"
+		},
+		"f_cinder_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Striped Scrap Leggings",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_legs.scn",
+			"set": "cinder_rat",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/cinder_legs.glb"
+		},
+		"f_cinder_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Spiked Cinder Pauldrons",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_shoulders.scn",
+			"set": "cinder_rat",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/cinder_shoulders.glb"
+		},
+		"f_cinder_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "War-Striped Scrap Vest",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_torso.scn",
+			"set": "cinder_rat",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/cinder_torso.glb"
+		},
+		"f_cinder_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Rat Trophy Belt",
+			"scene": "res://assets/characters/clothing/feminine/f_cinder_waist.scn",
+			"set": "cinder_rat",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/cinder_waist.glb"
+		},
 		"f_eyewear_eyepatch_sharp": {
 			"body": "feminine",
 			"class": "player",
@@ -941,6 +1081,76 @@
 			"scene": "res://assets/characters/parts/feminine/f_formal_torso.scn",
 			"slot": "torso"
 		},
+		"f_guard_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Patrol Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_feet.scn",
+			"set": "frontier_guard",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/guard_feet.glb"
+		},
+		"f_guard_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Gauntlets",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_hands.scn",
+			"set": "frontier_guard",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/guard_hands.glb"
+		},
+		"f_guard_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Frontier Guard Helm",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_head.scn",
+			"set": "frontier_guard",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/guard_head.glb"
+		},
+		"f_guard_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Padded Guard Leggings",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_legs.scn",
+			"set": "frontier_guard",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/guard_legs.glb"
+		},
+		"f_guard_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Shoulder Plates",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_shoulders.scn",
+			"set": "frontier_guard",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/guard_shoulders.glb"
+		},
+		"f_guard_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Quilted Guard Vest",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_torso.scn",
+			"set": "frontier_guard",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/guard_torso.glb"
+		},
+		"f_guard_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Duty Belt",
+			"scene": "res://assets/characters/clothing/feminine/f_guard_waist.scn",
+			"set": "frontier_guard",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/guard_waist.glb"
+		},
 		"f_hair_bob": {
 			"body": "feminine",
 			"class": "player",
@@ -1152,6 +1362,76 @@
 			"slot": "headwear",
 			"source": "res://assets/gear/appearance/feminine/f_headwear_worker_hardhat.glb",
 			"style": "worker_hardhat"
+		},
+		"f_kessler_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Treads",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_feet.scn",
+			"set": "kessler_containment",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/kessler_feet.glb"
+		},
+		"f_kessler_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Gauntlets",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_hands.scn",
+			"set": "kessler_containment",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/kessler_hands.glb"
+		},
+		"f_kessler_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Visor Helm",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_head.scn",
+			"set": "kessler_containment",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/kessler_head.glb"
+		},
+		"f_kessler_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Greaves",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_legs.scn",
+			"set": "kessler_containment",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/kessler_legs.glb"
+		},
+		"f_kessler_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Pauldrons",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_shoulders.scn",
+			"set": "kessler_containment",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/kessler_shoulders.glb"
+		},
+		"f_kessler_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Cuirass",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_torso.scn",
+			"set": "kessler_containment",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/kessler_torso.glb"
+		},
+		"f_kessler_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Seal Belt",
+			"scene": "res://assets/characters/clothing/feminine/f_kessler_waist.scn",
+			"set": "kessler_containment",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/kessler_waist.glb"
 		},
 		"f_npc_guard_armor": {
 			"body": "feminine",
@@ -1697,6 +1977,76 @@
 			"slot": "torso",
 			"source": "res://assets/gear/clothing/feminine/recruit_torso.glb"
 		},
+		"f_salvager_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Strap Boots",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_feet.scn",
+			"set": "salvager",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/feminine/salvager_feet.glb"
+		},
+		"f_salvager_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Work Gloves",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_hands.scn",
+			"set": "salvager",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/feminine/salvager_hands.glb"
+		},
+		"f_salvager_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Goggled Cap",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_head.scn",
+			"set": "salvager",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/feminine/salvager_head.glb"
+		},
+		"f_salvager_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Salvager Breeches",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_legs.scn",
+			"set": "salvager",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/feminine/salvager_legs.glb"
+		},
+		"f_salvager_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Shoulder Caps",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_shoulders.scn",
+			"set": "salvager",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/feminine/salvager_shoulders.glb"
+		},
+		"f_salvager_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Strapped Jerkin",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_torso.scn",
+			"set": "salvager",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/feminine/salvager_torso.glb"
+		},
+		"f_salvager_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Pouch Belt",
+			"scene": "res://assets/characters/clothing/feminine/f_salvager_waist.scn",
+			"set": "salvager",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/salvager_waist.glb"
+		},
 		"f_scar_cheek_sharp": {
 			"body": "feminine",
 			"class": "player",
@@ -1810,6 +2160,16 @@
 			"outfit": "scifi",
 			"scene": "res://assets/characters/parts/feminine/f_scifi_torso.scn",
 			"slot": "torso"
+		},
+		"f_scrap_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Belt",
+			"scene": "res://assets/characters/clothing/feminine/f_scrap_waist.scn",
+			"set": "scrap",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/feminine/scrap_waist.glb"
 		},
 		"f_scrubs_feet": {
 			"body": "feminine",
@@ -2226,6 +2586,146 @@
 			"outfit": "casual",
 			"scene": "res://assets/characters/parts/masculine/m_casual_torso.scn",
 			"slot": "torso"
+		},
+		"m_chitin_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Hatchling-Hide Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_feet.scn",
+			"set": "brood_chitin",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/chitin_feet.glb"
+		},
+		"m_chitin_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Grips",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_hands.scn",
+			"set": "brood_chitin",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/chitin_hands.glb"
+		},
+		"m_chitin_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Crown",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_head.scn",
+			"set": "brood_chitin",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/chitin_head.glb"
+		},
+		"m_chitin_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Leg Plates",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_legs.scn",
+			"set": "brood_chitin",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/chitin_legs.glb"
+		},
+		"m_chitin_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Mantle",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_shoulders.scn",
+			"set": "brood_chitin",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/chitin_shoulders.glb"
+		},
+		"m_chitin_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Brood-Chitin Carapace",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_torso.scn",
+			"set": "brood_chitin",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/chitin_torso.glb"
+		},
+		"m_chitin_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Resin-Bound Girdle",
+			"scene": "res://assets/characters/clothing/masculine/m_chitin_waist.scn",
+			"set": "brood_chitin",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/chitin_waist.glb"
+		},
+		"m_cinder_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Stomp Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_feet.scn",
+			"set": "cinder_rat",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/cinder_feet.glb"
+		},
+		"m_cinder_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Knuckle Gloves",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_hands.scn",
+			"set": "cinder_rat",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/cinder_hands.glb"
+		},
+		"m_cinder_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Crest Helm",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_head.scn",
+			"set": "cinder_rat",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/cinder_head.glb"
+		},
+		"m_cinder_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Striped Scrap Leggings",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_legs.scn",
+			"set": "cinder_rat",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/cinder_legs.glb"
+		},
+		"m_cinder_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Spiked Cinder Pauldrons",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_shoulders.scn",
+			"set": "cinder_rat",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/cinder_shoulders.glb"
+		},
+		"m_cinder_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "War-Striped Scrap Vest",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_torso.scn",
+			"set": "cinder_rat",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/cinder_torso.glb"
+		},
+		"m_cinder_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Rat Trophy Belt",
+			"scene": "res://assets/characters/clothing/masculine/m_cinder_waist.scn",
+			"set": "cinder_rat",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/cinder_waist.glb"
 		},
 		"m_eyewear_eyepatch_lean": {
 			"body": "masculine",
@@ -2731,6 +3231,76 @@
 			"scene": "res://assets/characters/parts/masculine/m_farmer_torso.scn",
 			"slot": "torso"
 		},
+		"m_guard_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Patrol Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_feet.scn",
+			"set": "frontier_guard",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/guard_feet.glb"
+		},
+		"m_guard_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Gauntlets",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_hands.scn",
+			"set": "frontier_guard",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/guard_hands.glb"
+		},
+		"m_guard_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Frontier Guard Helm",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_head.scn",
+			"set": "frontier_guard",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/guard_head.glb"
+		},
+		"m_guard_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Padded Guard Leggings",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_legs.scn",
+			"set": "frontier_guard",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/guard_legs.glb"
+		},
+		"m_guard_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Shoulder Plates",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_shoulders.scn",
+			"set": "frontier_guard",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/guard_shoulders.glb"
+		},
+		"m_guard_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Quilted Guard Vest",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_torso.scn",
+			"set": "frontier_guard",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/guard_torso.glb"
+		},
+		"m_guard_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Duty Belt",
+			"scene": "res://assets/characters/clothing/masculine/m_guard_waist.scn",
+			"set": "frontier_guard",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/guard_waist.glb"
+		},
 		"m_hair_bob": {
 			"body": "masculine",
 			"class": "player",
@@ -2964,6 +3534,76 @@
 			"slot": "headwear",
 			"source": "res://assets/gear/appearance/masculine/m_headwear_worker_hardhat.glb",
 			"style": "worker_hardhat"
+		},
+		"m_kessler_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Treads",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_feet.scn",
+			"set": "kessler_containment",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/kessler_feet.glb"
+		},
+		"m_kessler_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Gauntlets",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_hands.scn",
+			"set": "kessler_containment",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/kessler_hands.glb"
+		},
+		"m_kessler_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Visor Helm",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_head.scn",
+			"set": "kessler_containment",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/kessler_head.glb"
+		},
+		"m_kessler_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Greaves",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_legs.scn",
+			"set": "kessler_containment",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/kessler_legs.glb"
+		},
+		"m_kessler_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Pauldrons",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_shoulders.scn",
+			"set": "kessler_containment",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/kessler_shoulders.glb"
+		},
+		"m_kessler_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Cuirass",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_torso.scn",
+			"set": "kessler_containment",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/kessler_torso.glb"
+		},
+		"m_kessler_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Seal Belt",
+			"scene": "res://assets/characters/clothing/masculine/m_kessler_waist.scn",
+			"set": "kessler_containment",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/kessler_waist.glb"
 		},
 		"m_npc_cyrus_rifle": {
 			"body": "masculine",
@@ -3549,6 +4189,76 @@
 			"slot": "torso",
 			"source": "res://assets/gear/clothing/masculine/recruit_torso.glb"
 		},
+		"m_salvager_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Strap Boots",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_feet.scn",
+			"set": "salvager",
+			"slot": "feet",
+			"source": "res://assets/gear/clothing/masculine/salvager_feet.glb"
+		},
+		"m_salvager_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Work Gloves",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_hands.scn",
+			"set": "salvager",
+			"slot": "hands",
+			"source": "res://assets/gear/clothing/masculine/salvager_hands.glb"
+		},
+		"m_salvager_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Goggled Cap",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_head.scn",
+			"set": "salvager",
+			"slot": "headwear",
+			"source": "res://assets/gear/clothing/masculine/salvager_head.glb"
+		},
+		"m_salvager_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Salvager Breeches",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_legs.scn",
+			"set": "salvager",
+			"slot": "legs",
+			"source": "res://assets/gear/clothing/masculine/salvager_legs.glb"
+		},
+		"m_salvager_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Shoulder Caps",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_shoulders.scn",
+			"set": "salvager",
+			"slot": "shoulders",
+			"source": "res://assets/gear/clothing/masculine/salvager_shoulders.glb"
+		},
+		"m_salvager_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Strapped Jerkin",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_torso.scn",
+			"set": "salvager",
+			"slot": "torso",
+			"source": "res://assets/gear/clothing/masculine/salvager_torso.glb"
+		},
+		"m_salvager_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Pouch Belt",
+			"scene": "res://assets/characters/clothing/masculine/m_salvager_waist.scn",
+			"set": "salvager",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/salvager_waist.glb"
+		},
 		"m_scar_cheek_lean": {
 			"body": "masculine",
 			"class": "player",
@@ -3638,6 +4348,16 @@
 			"slot": "scar",
 			"source": "res://assets/gear/appearance/masculine/m_scar_lip_standard.glb",
 			"style": "lip"
+		},
+		"m_scrap_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Belt",
+			"scene": "res://assets/characters/clothing/masculine/m_scrap_waist.scn",
+			"set": "scrap",
+			"slot": "waist",
+			"source": "res://assets/gear/clothing/masculine/scrap_waist.glb"
 		},
 		"m_scrubs_feet": {
 			"body": "masculine",

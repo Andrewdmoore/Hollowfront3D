@@ -90,7 +90,7 @@ const REGION_FRAME := {"torso": [["Hips", "UpperChest", "Neck", "LeftUpperArm", 
 	"feet": [["LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftToes", "RightToes"], 0.09],
 	"hands": [["RightLowerArm", "RightHand", "RightMiddleDistal", "RightThumbDistal"], 0.05],
 	"shoulders": [["LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm", "Neck"], 0.09],
-	"headwear": [["Head"], 0.12, 0.2]}
+	"headwear": [["Head"], 0.12, 0.2], "waist": [["Hips", "Spine", "LeftUpperLeg", "RightUpperLeg"], 0.1]}
 
 
 static func _is_clothing(id: String) -> bool:
