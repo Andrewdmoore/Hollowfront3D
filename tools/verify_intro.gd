@@ -5,9 +5,10 @@ extends SceneTree
 ##   timeline   ten shots in order with their speakers (data/intro.json), ~90-105 s at reading speed; a line with a
 ##              voice (assets/audio/voice/intro_<n>.mp3; here a test tone) takes the voice's length
 ##   played     run to the end (sped up): every shot in turn with its subtitle, the letterbox and the skip prompt up;
-##              then the game -- the player on the landing pad at the shuttle's ramp, facing the Command Post, its own
-##              camera, the HUD back, the clock back to where it was, the parked shuttle there, Mira's "!" (Welcome
-##              to Ashfall available), nothing of the intro left
+##              radio static only as accents (the opening crackle, the surge in shot 6, the crackle under Mira), all
+##              under the music; then the game -- the player on the landing pad at the shuttle's ramp, facing the
+##              Command Post, its own camera, the HUD back, the clock at the cinematic's dusk, the parked shuttle
+##              there, Mira's "!" (Welcome to Ashfall available), nothing of the intro left
 ##   skipped    held Esc in the second shot (before the game had even loaded): the same end state
 ##   replay     Settings > Replay Intro from the title screen plays it and comes back to the title
 ## Run: godot --headless --path . -s res://tools/verify_intro.gd
@@ -18,7 +19,7 @@ const SPEAKERS := ["KASSIUS", "KASSIUS", "KASSIUS", "KASSIUS", "KASSIUS", "KASSI
 
 var _ok := true
 var _checks := 0
-const CHECKS := 7
+const CHECKS := 8
 
 
 func _initialize() -> void:
@@ -89,6 +90,7 @@ func _played() -> void:
 	var seen: Array[String] = []
 	var said := {}
 	var framed := true
+	var crackle := {}
 	var frames := 0
 	while is_instance_valid(intro) and not intro.done and frames < 60000:
 		await process_frame
@@ -101,10 +103,18 @@ func _played() -> void:
 			said[intro.shots[intro.shot].id] = intro.subtitle.speaker
 		if intro.shot >= 0 and not intro.done:
 			framed = framed and intro.bars.all(func(b: ColorRect) -> bool: return b.visible) and intro.skip_label.visible
+			if intro._static.playing and intro._static.volume_db > -45.0:
+				crackle[intro.shots[intro.shot].id] = true
 	Engine.time_scale = 1.0
 	var spoke := IDS.all(func(id: String) -> bool: return said.get(id, "") == SPEAKERS[IDS.find(id)])
 	_check(seen == Array(IDS, TYPE_STRING, &"", null) and spoke and framed,
 		"played through: %s; each with its subtitle (%d of 10), the letterbox and the skip prompt up" % [", ".join(seen), said.size()])
+	var accents := ["black", "optic", "broadcast"]
+	var fading := ["starfield", "cabin"]                        # (the crackle fading out at the cut)
+	var only_accents: bool = crackle.keys().all(func(id: String) -> bool: return id in accents or id in fading)
+	var under_music := maxf(IntroCinematic.CRACKLE_DB, maxf(IntroCinematic.SURGE_DB, IntroCinematic.RADIO_DB)) < -14.0
+	_check(accents.all(func(id: String) -> bool: return crackle.has(id)) and only_accents and under_music,
+		"static only as accents: heard in %s (the opening crackle, the surge, under Mira), all under the music" % [crackle.keys()])
 	await _frames(150)
 	await _arrived("played to the end")
 
@@ -170,11 +180,12 @@ func _arrived(how: String) -> void:
 	var ok := game != null and game.scene_file_path == IntroCinematic.GAME_SCENE and player != null and player.visible \
 		and player.can_process() and player.global_position.distance_to(IntroCinematic.ARRIVAL) < 1.5 and cam != null and player.is_ancestor_of(cam) \
 		and hud != null and hud.visible and marker == "available" and QuestLog.instance().is_available("welcome_to_ashfall") \
-		and sun != null and not is_equal_approx(float(sun.get("hour")), IntroCinematic.NIGHT_HOUR) and shuttle != null and shuttle.visible \
+		and sun != null and float(sun.get("hour")) >= IntroCinematic.DUSK_HOUR - 0.01 and float(sun.get("hour")) < IntroCinematic.DUSK_HOUR + 0.4 \
+		and String(sun.get("phase")) == "dusk" and shuttle != null and shuttle.visible \
 		and leftovers == 0
-	_check(ok, "%s: in the game, the player %.1f m from the ramp's foot (camera theirs: %s), the HUD up (%s), Mira's marker %s, the clock %.1f h, the shuttle parked (%s), the intro gone (%d left)" % [
+	_check(ok, "%s: in the game, the player %.1f m from the ramp's foot (camera theirs: %s), the HUD up (%s), Mira's marker %s, the clock %.2f h (dusk: %.1f), the shuttle parked (%s), the intro gone (%d left)" % [
 		how, player.global_position.distance_to(IntroCinematic.ARRIVAL) if player else -1.0, cam != null and player != null and player.is_ancestor_of(cam),
-		hud.visible if hud else false, marker, float(sun.get("hour")) if sun else -1.0, shuttle.visible if shuttle else false, leftovers])
+		hud.visible if hud else false, marker, float(sun.get("hour")) if sun else -1.0, IntroCinematic.DUSK_HOUR, shuttle.visible if shuttle else false, leftovers])
 
 
 ## The node under `n` (or `n`) that shows a quest marker (Npc3D).

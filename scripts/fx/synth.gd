@@ -78,6 +78,42 @@ static func drone(freqs: Array, seconds := 8.0, level := 0.18) -> AudioStreamWAV
 	return _wav(out, true)
 
 
+## An engine hum (a shuttle's cabin): a low fundamental and its harmonics, slowly throbbing, a little rumble; loops.
+static func hum(seconds := 4.0, level := 0.35) -> AudioStreamWAV:
+	var n := int(RATE * seconds)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	for i in n:
+		var t := float(i) / RATE
+		var f := roundf(48.0 * seconds) / seconds
+		var tone := sin(TAU * f * t) + 0.5 * sin(TAU * f * 2.0 * t) + 0.25 * sin(TAU * f * 3.0 * t)
+		y += (rng.randf_range(-1.0, 1.0) - y) * 0.03
+		var throb := 0.85 + 0.15 * sin(TAU * t * 2.0 / seconds * 2.0)
+		out[i] = (tone * 0.5 + y * 3.0) * throb * level
+	return _wav(_seam(out), true)
+
+
+## A gust of wind (a ramp dropping open on the ash): a swell of low noise, ~2.5 s, once.
+static func gust(seconds := 2.6, level := 0.7) -> AudioStreamWAV:
+	var n := int(RATE * seconds)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	var y2 := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 909
+	for i in n:
+		var t := float(i) / n
+		y += (rng.randf_range(-1.0, 1.0) - y) * 0.09
+		y2 += (y - y2) * 0.2
+		var env := minf(t / 0.18, 1.0) * pow(1.0 - t, 1.6)
+		out[i] = y2 * 5.0 * env * level
+	return _wav(out, false)
+
+
 ## Cross-fades a loop's end into its start (no click at the seam).
 static func _seam(a: PackedFloat32Array) -> PackedFloat32Array:
 	var n := a.size()
