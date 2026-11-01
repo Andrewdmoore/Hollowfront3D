@@ -926,6 +926,8 @@ func pick_ranged_spot(target: Node3D) -> Vector3:
 			p = NavigationServer3D.map_get_closest_point(map, p)
 		if _flat(p, spawn_position) > leash_range * 0.9 or not has_line_of_fire(p, target) or _crowded(p):
 			continue
+		if camp != null and BossEncounter.room_at(get_tree(), p) != null:
+			continue                              # a camp's mob keeps out of a boss's room (it isn't its fight)
 		return p
 	var toward := (tp - global_position) * Vector3(1, 0, 1)
 	return global_position + toward.normalized() * minf(toward.length() * 0.5, 4.0)
@@ -1282,6 +1284,7 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 	FloatingText3D.spawn_damage(self, aim_point() + Vector3.UP * 0.6, amount, is_crit)
 	if source and source.is_in_group(&"player"):                        # the combat log
 		Chat.instance().combat("You %s %s for %.0f." % ["crit" if is_crit else "hit", enemy_name, amount])
+	CombatMeter.add_damage(source, minf(amount, health))
 	health = maxf(health - amount, 0.0)
 	_flash_timer = FLASH_TIME
 	if source:
@@ -1493,6 +1496,23 @@ static func rig_turret(model: Node3D, parts: Dictionary) -> Node3D:
 	return turret
 
 
+## The party-size scaling it carries now (Underdeep.scaling: health, damage multipliers; ONE = unscaled).
+var party_scale := Vector2.ONE
+
+
+## Re-sizes it for a party: from the scaling it carries (party_scale) to `s` -- its health keeps its fraction (a wounded
+## mob stays as wounded), its damage follows. The Underdeep calls it when the party's size changes (out of combat only).
+func rescale_party(s: Vector2) -> void:
+	if s.is_equal_approx(party_scale) or party_scale.x <= 0.0 or party_scale.y <= 0.0:
+		return
+	var frac := health / max_health if max_health > 0.0 else 1.0
+	max_health *= s.x / party_scale.x
+	health = max_health * frac
+	attack_damage *= s.y / party_scale.y
+	party_scale = s
+	_update_bar()
+
+
 ## Party scaling (a dungeon instance): health and damage times these, health refilled.
 func scale_stats(health_mult: float, damage_mult: float) -> void:
 	max_health *= health_mult
@@ -1556,9 +1576,10 @@ func _avoid(desired: Vector3) -> Vector3:
 	return out
 
 
-## Counts STUCK_CHECK windows in which it barely moved while trying to (re-paths each time).
+## Counts STUCK_CHECK windows in which it barely moved while trying to (re-paths each time). Held up by another mob's
+## body (a pack crowding the tank) isn't stuck: it's waiting its turn, not wedged in the rock.
 func _track_stuck(delta: float, dist: float) -> void:
-	if dist < 1.0 or _speed() <= 0.0:
+	if dist < 1.0 or _speed() <= 0.0 or not _contacts.is_empty():
 		_stuck_clock = 0.0
 		_stuck_count = 0
 		return

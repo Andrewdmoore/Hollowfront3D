@@ -213,7 +213,7 @@ func _party(arg: String) -> void:
 				return
 			system("Your party: %s." % ", ".join(PackedStringArray(p.members.map(func(c: Companion) -> String: return "%s (%s)" % [c.display_name, c.spec_name()]))))
 			if Underdeep.current(t):
-				system("This dungeon was sized for the party you came in with: leave and come back in to size it for five.")
+				system("The Underdeep re-sizes for your party: enemies not already fighting you grow to match.")
 		"dismiss":
 			system("Your companions head back to the station." if CompanionParty.dismiss(t) else "You have no companions with you.")
 		"focus":

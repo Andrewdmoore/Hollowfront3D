@@ -59,6 +59,10 @@ var _dest := Vector3.INF
 var _speed := 0.0
 var _path := PackedVector3Array()
 var _path_i := 0
+## The path was cut short at a waiting boss's room (_clip_path): it stops at its end instead of going on to _dest.
+var _clipped := false
+## How long (s) its way has been stopped at a waiting boss's room (CompanionParty: past CLIPPED_CATCH_UP it catches up).
+var clipped_for := 0.0
 var _path_for := Vector3.INF
 var _repath := 0.0
 var _since_hit := 99.0
@@ -126,11 +130,12 @@ func _spend_talents(level: int) -> void:
 		talents.add(spec, String(best.id), level)
 
 
-## Gear for its level: every armour slot and its weapon (Field-Tested; Reclaimed from level 10), the budget's attribute
-## moved onto its class's main one (a tank keeps a share as Vitality); the chest, legs and boots wear its class's starter
-## outfit's look.
+## Gear for its level, what questing to it would have left you wearing: every armour slot Field-Tested (most drops and
+## rewards on the way), the weapon Reclaimed from level 10 (the piece you'd have upgraded); the budget's attribute moved
+## onto its class's main one (a tank keeps a share as Vitality); the chest, legs and boots wear its class's starter
+## outfit's look. (Not dungeon gear: the Underdeep is tuned for a party in this.)
 func _make_gear(level: int) -> void:
-	var rarity := Item.Rarity.RECLAIMED if level >= 10 else Item.Rarity.FIELD_TESTED
+	var rarity := Item.Rarity.FIELD_TESTED
 	var main := String(PlayerStats.class_table()[class_id].get("auto_attack_scaling", "power"))
 	var looks := {}
 	for it in PlayerStats.starter_outfit(class_id):
@@ -141,7 +146,8 @@ func _make_gear(level: int) -> void:
 		if looks.has(slot):
 			it.gear_id = String(looks[slot])
 		gear.slots[slot] = it
-	var w := LootGenerator.generate_item(level, rarity, "primary_weapon", String(WEAPON_BASE.get(class_id, "")), Item.Rarity.RECLAIMED)
+	var w := LootGenerator.generate_item(level, Item.Rarity.RECLAIMED if level >= 10 else rarity, "primary_weapon",
+		String(WEAPON_BASE.get(class_id, "")), Item.Rarity.RECLAIMED)
 	_focus_stats(w, main)
 	gear.slots["primary_weapon"] = w
 	if role == "tank":
@@ -402,6 +408,52 @@ func move_to(point: Vector3, speed_scale := 1.0) -> void:
 	_speed = RUN_SPEED * speed_scale * abilities.speed_multiplier()
 
 
+## `p` (a path), cut short where it would walk into the room of a boss still waiting there that its leader hasn't gone
+## into (the shortest way round a fight can run through a boss's hall: walking in would pull the boss) -- it stops at
+## the edge instead, and the brain picks its next spot.
+func _clip_path(p: PackedVector3Array) -> PackedVector3Array:
+	_clipped = false
+	if p.size() < 2 or leader == null or not is_instance_valid(leader):
+		return p
+	var rooms: Array[BossEncounter] = []
+	for e in get_tree().get_nodes_in_group(&"boss_encounter"):
+		var f := e as BossEncounter
+		if f and f.stage == BossEncounter.Stage.WAITING and not f.inside(leader.global_position) and not f.inside(global_position):
+			rooms.append(f)
+	if rooms.is_empty():
+		return p
+	var out := PackedVector3Array([p[0]])
+	for i in range(1, p.size()):
+		var n := maxi(1, ceili(p[i - 1].distance_to(p[i])))
+		for k in range(1, n + 1):
+			var q := p[i - 1].lerp(p[i], float(k) / n)
+			if rooms.any(func(f: BossEncounter) -> bool: return f.inside(q)):
+				_clipped = true
+				return out
+			if k == n:
+				out.append(q)
+			elif k % 2 == 0:
+				out.append(q)                       # (samples kept: the cut lands near the edge)
+	return out
+
+
+## Is `p` inside the room of a boss still waiting there that its leader hasn't gone into (while it's outside it)?
+## Walking in would pull the boss: a companion never does (its path stops at the edge, its dodges and spots avoid it).
+func off_limits(p: Vector3) -> bool:
+	if leader == null or not is_instance_valid(leader):
+		return false
+	for e in get_tree().get_nodes_in_group(&"boss_encounter"):
+		var f := e as BossEncounter
+		if f and f.stage == BossEncounter.Stage.WAITING and f.inside(p) and not f.inside(leader.global_position) and not f.inside(global_position):
+			return true
+	return false
+
+
+## Its way to where it's going stops at a waiting boss's room (_clip_path).
+func path_clipped() -> bool:
+	return _clipped and moving()
+
+
 func stop() -> void:
 	_dest = Vector3.INF
 
@@ -469,18 +521,23 @@ func _physics_process(delta: float) -> void:
 			_repath = REPATH
 			_path_for = _dest
 			var map := nav_map()
-			_path = NavigationServer3D.map_get_path(map, global_position, _dest, true) if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0 else PackedVector3Array()
+			_path = _clip_path(NavigationServer3D.map_get_path(map, global_position, _dest, true) if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0 else PackedVector3Array())
 			_path_i = 0
 		var wp := _dest
 		while _path_i < _path.size() and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.5:
 			_path_i += 1
 		if _path_i < _path.size():
 			wp = _path[_path_i]
+		elif _clipped:
+			wp = global_position                    # at the room's edge: no further
 		flat = (wp - global_position) * Vector3(1, 0, 1)
-		var left := Vector2(_dest.x - global_position.x, _dest.z - global_position.z).length()
+		if flat.length() > 0.01 and off_limits(global_position + flat.normalized() * 0.6):
+			flat = Vector3.ZERO                     # the next step is into a waiting boss's room: not a step further
+		var left := Vector2(wp.x - global_position.x, wp.z - global_position.z).length() if _clipped else Vector2(_dest.x - global_position.x, _dest.z - global_position.z).length()
 		flat = flat.normalized() * minf(_speed, left * 4.0)
 		if abilities.is_casting() and not abilities.active_cast.ability.channel:
 			abilities.interrupt_cast("Moved")       # moving breaks a cast, as it does the player's
+	clipped_for = clipped_for + delta if path_clipped() else 0.0
 	var hv := Vector3(velocity.x, 0, velocity.z).move_toward(flat, ACCEL * delta)
 	velocity.x = hv.x
 	velocity.z = hv.z

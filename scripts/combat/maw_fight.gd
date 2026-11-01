@@ -11,7 +11,8 @@ extends BossEncounter
 ##   Bite            a cone in front of it, often
 ##   Acid pools      where it erupts and where a charge ends, a pool of acid stays for the rest of the fight
 ##   50%             the ceiling gives: falling rocks, each a shadow on the floor that grows until it lands
-##   25%             enraged: every telegraph faster (ENRAGE_WIND), it swings faster, and the roars come back to back
+##   25%             enraged: every telegraph faster (ENRAGE_WIND; the roar's no shorter than ROAR_WIND_MIN), it swings
+##                   faster, and the roars come back to back
 ## roars_for() / pillar_uses() size the pillars against a fight's length (tools/verify_underdeep.gd).
 
 const ROAR_FIRST := 22.0
@@ -19,7 +20,7 @@ const ROAR_EVERY := 45.0
 const ROAR_EVERY_ENRAGED := 32.0
 const ROAR_PAIR_GAP := 8.0
 const ROAR_WIND := 5.0
-const ROAR_HEALTH := 0.85
+const ROAR_HEALTH := 0.7
 const PILLAR_HITS := 2
 const BURROW_EVERY := 30.0
 const BURROW_WIND := 3.0
@@ -38,6 +39,8 @@ const ROCK_RADIUS := 2.4
 const POOL_RADIUS := 3.4
 const MAX_POOLS := 9
 const ENRAGE_WIND := 0.6
+## The roar's warning never shrinks below this (s), enraged or not: time to cross to a pillar through the rockfall.
+const ROAR_WIND_MIN := 4.2
 const SHADOW := Telegraph.SHADOW
 
 ## [MeshInstance3D, resin MeshInstance3D, StaticBody3D, hits]
@@ -184,7 +187,7 @@ func _in_front(t: Node3D, reach: float) -> bool:
 
 func _devouring_roar() -> void:
 	mark("devouring_roar")
-	var w := wind(ROAR_WIND)
+	var w := maxf(wind(ROAR_WIND), ROAR_WIND_MIN)
 	boss.held = true
 	_busy = w + 0.6
 	emote("The Maw inhales deeply...", "DEVOURING ROAR -- get behind a pillar!", w)
@@ -196,6 +199,7 @@ func _devouring_roar() -> void:
 		var spot := Vector3(c.x, arena_center.y, c.z) + away.normalized() * 3.0
 		var s := own(Telegraph.circle(dungeon, spot, 1.4, 0.0, Telegraph.SAFE)) as Telegraph
 		s.life = w
+		s.set_meta(&"shared", true)                  # the party hides together: one pillar cracks a roar, not five
 
 
 func _roar(_t: Telegraph) -> void:
@@ -301,7 +305,7 @@ func _erupt(t: Telegraph) -> void:
 	mark("erupt")
 	var face := boss.current_target().global_position if boss.current_target() else arena_center
 	surface(t.global_position - Vector3.UP * Telegraph.LIFT, face)
-	for p in hit(t, 2.2, "physical", "Erupt"):
+	for p in hit(t, 1.5, "physical", "Erupt"):
 		knock(p, t.global_position, 5.0, 6.0)
 	_pool(t.global_position)
 
@@ -336,7 +340,7 @@ func _charge_go(t: Telegraph) -> void:
 	if stage != Stage.FIGHTING:
 		return
 	mark("charge_run")
-	for p in hit(t, 2.0, "physical", "Charge"):
+	for p in hit(t, 1.4, "physical", "Charge"):
 		knock(p, boss.global_position, 9.0, 3.0)
 	_busy = 0.0
 	_charging = 0.6
@@ -371,7 +375,7 @@ func _bite(target: Node3D) -> void:
 func _bite_lands(t: Telegraph) -> void:
 	boss.held = false
 	boss.play_clip("Attack", 1.4)
-	for p in hit(t, 2.6, "physical", "Bite"):
+	for p in hit(t, 1.9, "physical", "Bite"):
 		mark("bite_hit")
 
 
@@ -406,7 +410,7 @@ func _rock_lands(t: Telegraph) -> void:
 	var tw := rock.create_tween()
 	tw.tween_property(rock, "global_position:y", t.global_position.y + sm.height * 0.3, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void: CombatFX.smoke(dungeon, t.global_position + Vector3.UP * 0.5, 8, 1.4))
-	for p in hit(t, 1.8, "physical", "Falling Rock"):
+	for p in hit(t, 1.0, "physical", "Falling Rock"):
 		mark("rock_hit")
 
 
