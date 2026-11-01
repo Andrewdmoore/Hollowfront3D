@@ -9,6 +9,7 @@ own pipeline: `gear/README.md`.
 | `assets/models/hollowfront_outpost.blend` | `hollowfront_outpost.glb` (the station, NPC spawns: `outpost_export.py`) and `ashen_reaches_terrain.glb` (the local terrain, ±200 m, outcrops, wastes props: `terrain_export.py`) | **by hand**: the .blend is the source of truth (`station_v2.py` made the layout once); `terrain_desert.py` rebuilds the ground from the wall posts |
 | `assets/models/zones/ashen_reaches.blend` (links the outpost's `Terrain_Ground`) | `zones/ashen_reaches.glb` | `zone_terrain.py`, `cave_underdeep.py`, `zone_pois.py`, `zone_buildings.py`, `zone_export.py` |
 | `assets/models/zones/underdeep.blend` | `zones/underdeep.glb` (the first dungeon: `underdeep_export.py`) | `underdeep_build.py` (rebuilt for Batch 8b, 2026-10-30; no hand edits) |
+| `assets/models/zones/outpost42_exterior.blend` | `zones/outpost42_exterior.glb` (Outpost-42 in orbit: the title screen, later the shuttle and the arrival hub's exterior; `scripts/world/outpost42.gd` spins its RingA / RingB, blinks its Blink_* groups, runs ships to its Dock_* cradles) and `ships/courier.glb`, `ships/hauler.glb`, `ships/ashfall_shuttle.glb` (the outpost .blend's shuttle, read only) | `outpost42_build.py` (no hand edits: re-run it; renders by `tools/title_render.gd`) |
 
 ## Ashfall Station (the outpost .blend): edit it by hand
 

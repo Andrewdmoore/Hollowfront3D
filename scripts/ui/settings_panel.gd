@@ -70,6 +70,19 @@ func _ready() -> void:
 	GameSettings.apply_music_volume()
 
 
+## Keyboard / controller: its controls take focus, the first one has it (the title screen opens it this way; in the
+## game it stays mouse-only so the keys keep playing).
+func focus_first() -> void:
+	var first: Control = null
+	for c in [_boxes.values(), [_music]]:
+		for ctl: Control in c:
+			ctl.focus_mode = Control.FOCUS_ALL
+			if first == null:
+				first = ctl
+	if first:
+		first.grab_focus()
+
+
 func toggle() -> void:
 	panel.visible = not panel.visible
 
