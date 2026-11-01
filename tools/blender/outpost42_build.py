@@ -4,7 +4,8 @@
 ##   assets/models/ships/courier.glb               a small fast ship (nose +X, ~14 m)
 ##   assets/models/ships/hauler.glb                a cargo hauler (nose +X, ~32 m)
 ##   assets/models/ships/ashfall_shuttle.glb       the Ashfall shuttle, taken from the outpost .blend's Shuttle
-##                                                  collection (flying: no legs or ramp; nose +X, ~9 m)
+##                                                  collection (flying: no legs or ramp; nose +X, ~9 m; the root at
+##                                                  its hull's centre)
 ## The station's look keeps the 2D title art's: dark gunmetal and bronze structure, cyan light strips with magenta
 ## accents, a domed tower, antenna masts -- but cleaner and richer than Ashfall (pale hull plating, warm city lights).
 ## Parts Godot animates (scripts/world/outpost42.gd), by node name:
@@ -425,29 +426,44 @@ def hauler_part(name):
 
 
 def shuttle_objects(coll):
-    """The Ashfall shuttle from the outpost .blend (read only): its flying parts, recentred, nose +X."""
+    """The Ashfall shuttle from the outpost .blend (read only): its flying parts, nose +X, the root at the hull's
+    centre (so it turns and flies about its middle) -- every part keeps its place on the hull -- and its engine glows
+    at the engines' sterns."""
     if not os.path.exists(OUTPOST_BLEND):
         print("[outpost42] no outpost .blend: no shuttle")
         return None
     with bpy.data.libraries.load(OUTPOST_BLEND, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n in SHUTTLE_KEEP]
-    root = empty("AshfallShuttle", coll)
-    centre = None
-    for ob in dst.objects:
-        if ob is None:
-            continue
+    parts = [ob for ob in dst.objects if ob is not None]
+    for ob in parts:
         coll.objects.link(ob)
-        if centre is None:
-            centre = ob.location.copy()
         ob.parent = None
+    bpy.context.view_layer.update()
+
+    def bounds(obs):
+        pts = [ob.matrix_world @ Vector(c) for ob in obs for c in ob.bound_box]
+        return (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),
+                Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))))
+    hull = [ob for ob in parts if ob.name == "Shuttle_Hull"]
+    lo, hi = bounds(hull or parts)
+    centre = (lo + hi) * 0.5
+    root = empty("AshfallShuttle", coll)
+    for ob in parts:
         ob.location = ob.location - centre
         ob.parent = root
         ob.name = ob.name.replace("_NoCol", "")
-    # engine glow discs at the stern (the shuttle's own engines are dark on the pad)
+    bpy.context.view_layer.update()
+    engines = [ob for ob in parts if ob.name.startswith("Shuttle_Engines")]
+    elo, ehi = bounds(engines or hull or parts)
+    # engine glow discs on the engines' sterns (the shuttle's own engines are dark on the pad)
     glow = Part("Shuttle_EngineGlow")
-    for y in (0.8, -0.8):
-        glow.box((-4.6, y, 0.6), (0.2, 0.9, 0.6), "Engine_Glow")
+    ey = (elo.y + ehi.y) * 0.5
+    ez = (elo.z + ehi.z) * 0.5
+    half = (ehi.y - elo.y) * 0.25
+    for y in (ey - half, ey + half):
+        glow.box((elo.x - 0.06, y, ez), (0.12, min(0.9, half * 1.6), min(0.6, (ehi.z - elo.z) * 0.7)), "Engine_Glow")
     glow.finish(coll, root)
+    print("[outpost42] shuttle: hull centre", tuple(round(v, 2) for v in centre), "engines' stern x", round(elo.x, 2))
     return root
 
 

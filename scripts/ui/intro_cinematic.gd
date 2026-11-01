@@ -33,8 +33,8 @@ const BAR := 128.0
 ## The arrival: where the player stands (the foot of the shuttle's ramp) and the Command Post they face (Mira).
 const ARRIVAL := Vector3(17.2, 0.3, 17.8)
 const COMMAND_POST := Vector3(-13.8, 4.5, -17.3)
-## The parked shuttle's origin (its meshes in the outpost: Shuttle_*) and its ramp's hinge, top edge.
-const SHUTTLE_ORIGIN := Vector3(3.5, 0.26, 13.5)
+## The parked shuttle's ramp (Shuttle_Ramp in the outpost): its hinge, top edge, and how far it's raised when shut.
+## (The flying shuttle lands where the parked one's hull is: _land_at, from the two hulls' centres.)
 const RAMP_HINGE := Vector3(17.2, 1.42, 14.82)
 const RAMP_CLOSED := -126.0
 ## The ground shots' hour (dusk: the sun just down, the horizon amber); the game goes on from it.
@@ -91,6 +91,8 @@ var _dust: Array[CPUParticles3D] = []
 var _sun_state := {}
 var _hud_state := {}
 var _landed_at := -1.0
+## Where the flying shuttle's root sits once down: its hull exactly on the parked hull.
+var _land_at := Vector3.ZERO
 var _ridge := Vector3.ZERO
 var _ridge_dir := Vector3.FORWARD
 var _optic_mats: Array[StandardMaterial3D] = []
@@ -303,9 +305,12 @@ func _film(i: int, k: float, delta: float) -> void:
 			var optic := _optic_point(d)
 			var side := _ridge_dir.cross(Vector3.UP)
 			camera.look_at_from_position(optic - _ridge_dir * (3.2 - e * 1.0) + side * 0.6 + Vector3(0, 0.2, 0), optic, Vector3.UP)
-			var gun := d.find_child("Gun_Guns", true, false) as Node3D
+			# the whole head swings round to the empty desert (its optic and its gun -- muzzles rigged on -- with it);
+			# the gun dips as it settles on its mark
+			d.rotation.y = lerp_angle(float(d.get_meta(&"yaw0", 0.0)), float(d.get_meta(&"yaw0", 0.0)) + deg_to_rad(70.0), e)
+			var gun := d.get_meta(&"turret", null) as Node3D
 			if gun:
-				gun.rotation.y = lerp_angle(gun.get_meta(&"yaw0", 0.0), gun.get_meta(&"yaw0", 0.0) + deg_to_rad(80.0), e)
+				gun.rotation.x = lerpf(0.0, -0.22, clampf(k * 1.6 - 0.4, 0.0, 1.0))
 			for m in _optic_mats:
 				m.emission_energy_multiplier = 5.0 if randf() > 0.12 else 0.4
 			if shots[i].surge and k > 0.72:                              # the static surges; his voice cuts out
@@ -322,7 +327,7 @@ func _film(i: int, k: float, delta: float) -> void:
 		"window":
 			_fly_cabin(t - float(shots[i - 1].start))
 			var v := cabin.window_view
-			v.origin += Vector3(0, -0.04, -0.5) * e                         # a slow push to the glass
+			v.origin += Vector3(0, -0.02, -0.32) * e                        # a slow push towards the glass (never into the wall)
 			camera.global_transform = cabin.global_transform * v
 		"landing":
 			_land(t - float(shots[i].start), delta)
@@ -408,9 +413,8 @@ func _place_drones() -> void:
 		d.global_position = p
 		d.look_at(p + _ridge_dir * 10.0 + side * along * 0.2, Vector3.UP)
 		d.rotate_object_local(Vector3.UP, PI)                                     # (the model's front is +Z)
-		var gun := d.find_child("Gun_Guns", true, false) as Node3D
-		if gun:
-			gun.set_meta(&"yaw0", gun.rotation.y)
+		d.set_meta(&"yaw0", d.rotation.y)
+		d.set_meta(&"turret", EnemyDrone.rig_turret(d, EnemyTypes.get_enemy_data("gun_drone").get("parts", {})))
 		var optic := d.find_child("Gun_Optic", true, false) as MeshInstance3D
 		if optic:
 			var m := StandardMaterial3D.new()
@@ -485,7 +489,9 @@ func _start_landing() -> void:
 	_flying_shuttle = (load("res://assets/models/ships/ashfall_shuttle.glb") as PackedScene).instantiate() as Node3D
 	_flying_shuttle.name = "LandingShuttle"
 	add_child(_flying_shuttle)
-	_flying_shuttle.global_position = SHUTTLE_ORIGIN + Vector3(0, 40, 0)
+	_flying_shuttle.global_position = Vector3.ZERO
+	_land_at = _hull_centre(game.find_child("Shuttle_Hull", true, false)) - _hull_centre(_flying_shuttle.find_child("Shuttle_Hull", true, false))
+	_flying_shuttle.global_position = _land_at + Vector3(0, 40, 0)
 	_set_ramp(RAMP_CLOSED)
 	for k in 2:
 		var p := CPUParticles3D.new()
@@ -550,7 +556,7 @@ func _land(since: float, _delta: float) -> void:
 	if _flying_shuttle:
 		var k := clampf(since / DOWN, 0.0, 1.0)
 		var h := 40.0 * pow(1.0 - k, 2.2)
-		_flying_shuttle.global_position = SHUTTLE_ORIGIN + Vector3(0, h, 0)
+		_flying_shuttle.global_position = _land_at + Vector3(0, h, 0)
 		_flying_shuttle.rotation.z = sin(since * 1.3) * 0.02 * (1.0 - k)
 		if k >= 1.0:
 			_touch_down()
@@ -568,6 +574,11 @@ func _touch_down() -> void:
 			n.visible = true
 	_dust[0].emitting = true
 	_gust.play()                                                       # the ramp's gust of ash
+
+
+static func _hull_centre(n: Node) -> Vector3:
+	var m := n as MeshInstance3D
+	return (m.global_transform * m.get_aabb().get_center()) if m else Vector3.ZERO
 
 
 ## The ramp turned `deg` about its hinge (0: lowered, at rest).
