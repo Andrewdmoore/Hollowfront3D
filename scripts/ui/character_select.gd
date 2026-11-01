@@ -1,6 +1,7 @@
 extends Control
-## Character select (res://scenes/ui/character_select.tscn, the game's first screen): the saved characters (name,
-## level, class) with a turning preview of the selected one; Create New (the character creator), Delete (asks first),
+## Character select (res://scenes/ui/character_select.tscn, after the title screen: TitleScreen's Play): the saved
+## characters (name, level, class) with a turning preview of the selected one; Create New (the character creator),
+## Delete (asks first),
 ## Play (CharacterStore.play() switches QuestLog to the character's save, then the outpost loads). On first run the
 ## pre-character test save becomes a character (CharacterStore.migrate_legacy()).
 

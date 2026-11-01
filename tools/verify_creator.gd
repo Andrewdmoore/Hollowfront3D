@@ -31,7 +31,7 @@ extends SceneTree
 ##    shades like the neck;
 ##    no light leaks between the head pieces (every face type x every hairstyle and fitted piece, 8 views); the creator
 ##    shows the body types as male / female icon buttons, never "Frame A / B"
-##  - character select: legacy save migration, delete, play
+##  - character select: legacy save migration, delete, play; the title screen before it
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
 const STORE := "user://test_runs/verify_creator/characters"
@@ -297,8 +297,9 @@ func _run() -> void:
 	select.select(String(migrated.id))
 	select.play(false)
 	_check(listed == 2 and asked and gone and CharacterStore.active.get("id", "") == migrated.id and QuestLog.instance().credits == 42
-			and ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/character_select.tscn",
-		"character select lists 2, Delete asks first and removes the character and its save, Play loads the chosen one's progress; it's the first screen")
+			and ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/title/title_screen.tscn"
+			and TitleScreen.CHARACTER_SELECT == "res://scenes/ui/character_select.tscn",
+		"character select lists 2, Delete asks first and removes the character and its save, Play loads the chosen one's progress; it comes after the title screen (the first screen: its Play)")
 	select.queue_free()
 	await process_frame
 
