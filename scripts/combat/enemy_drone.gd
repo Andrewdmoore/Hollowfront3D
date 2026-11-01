@@ -179,7 +179,9 @@ var turn_rate := TURN_RATE
 var _model: Node3D
 var _optic: Node3D
 var _spin: Node3D
+## The turret (data parts "aim") that pitches to the target; its glowing muzzles ("aim_extra") ride on it (rig_turret).
 var _aim: Array[Node3D] = []
+var _muzzle: Node3D
 ## Ground creatures: the skeleton and the bone shots leave from (data muzzle_bone).
 var _skeleton: Skeleton3D
 var _muzzle_bone := -1
@@ -316,10 +318,10 @@ func _ready() -> void:
 	var parts: Dictionary = data.get("parts", {})
 	_optic = _model.find_child(String(parts.get("optic", "-")), true, false) as Node3D
 	_spin = _model.find_child(String(parts.get("spin", "-")), true, false) as Node3D
-	for key in ["aim", "aim_extra"]:
-		var n := _model.find_child(String(parts.get(key, "-")), true, false) as Node3D
-		if n:
-			_aim.append(n)
+	var turret := rig_turret(_model, parts)
+	if turret:
+		_aim.append(turret)
+		_muzzle = _model.find_child(String(parts.get("aim_extra", "-")), true, false) as Node3D
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(mi)
 	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
@@ -1218,7 +1220,7 @@ func interrupt_cast(_source: Node = null, show := true) -> bool:
 ## Where shots leave from: the drone's gun muzzle, the creature's muzzle bone, else the front of the body.
 func muzzle_point() -> Vector3:
 	if not _aim.is_empty():
-		return (_aim.back() as Node3D).global_position + (-global_basis.z) * 0.3
+		return (_muzzle if _muzzle else _aim[0]).global_position + (-global_basis.z) * 0.3
 	if _skeleton and _muzzle_bone >= 0:
 		return _skeleton.global_transform * _skeleton.get_bone_global_pose(_muzzle_bone).origin + (-global_basis.z) * 0.25
 	if _optic:
@@ -1475,6 +1477,20 @@ func face_point(point: Vector3, delta: float) -> void:
 ## Scripts: a normal swing at `target` if it's in reach and the swing timer is ready (true if one started).
 func try_attack(target: Node3D) -> bool:
 	return in_reach(target) and _try_attack(target)
+
+
+## A drone model's turret (data parts "aim"), with every part mounted on it -- its glowing muzzles ("aim_extra") --
+## made its children (keeping where they are), so whatever turns the turret (combat pitching it at a target, the intro
+## cinematic swinging it) turns its glows with it. Returns the turret (null: the model has none). Every drone type
+## (Sentry: no turret; Gun, Heavy, the bounty drones on those models) goes through here.
+static func rig_turret(model: Node3D, parts: Dictionary) -> Node3D:
+	var turret := model.find_child(String(parts.get("aim", "-")), true, false) as Node3D
+	if turret == null:
+		return null
+	var extra := model.find_child(String(parts.get("aim_extra", "-")), true, false) as Node3D
+	if extra and extra.get_parent() != turret:
+		extra.reparent(turret, true)
+	return turret
 
 
 ## Party scaling (a dungeon instance): health and damage times these, health refilled.

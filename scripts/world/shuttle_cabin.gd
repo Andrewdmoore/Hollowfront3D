@@ -5,6 +5,8 @@ extends Node3D
 ## red cabin light and an amber strip, the cockpit door at +X, and a window in the -Z wall showing what's outside
 ## (the cabin flies through the real world: whatever lies off its -Z side). Seated on the benches: a few silent
 ## volunteers in ragged scrap gear and -- among them -- the player's own character in their starter outfit.
+## The window: a clean gap in the wall (nothing overlapping it: no rib or bench pad across it) with one faintly tinted
+## pane set in the gap itself -- no face of it shares a plane with the wall's, so nothing z-fights.
 ## Camera spots for filming: aisle_view (down the cabin), window_view (at the window, looking out).
 
 const LENGTH := 8.0
@@ -15,7 +17,7 @@ const SEAT_HEIGHT := 0.46
 const SEATS := [[-2.8, 1], [-1.9, 1], [-1.0, 1], [0.2, 1], [1.4, 1], [2.4, 1], [-2.4, -1], [-1.3, -1], [-0.3, -1], [3.0, -1]]
 ## Which seat is the player's (the rest: volunteers where VOLUNTEER_SEATS says).
 const PLAYER_SEAT := 3
-const VOLUNTEER_SEATS := [0, 2, 5, 6, 7]
+const VOLUNTEER_SEATS := [0, 2, 5, 6, 9]          # (none on the window's bench under the glass: the view stays clear)
 ## The window in the -Z wall: x range and y range (m).
 const WINDOW_X := Vector2(-0.8, 1.6)
 const WINDOW_Y := Vector2(1.0, 1.7)
@@ -35,7 +37,7 @@ func build(app: CharacterAppearance, class_id: String) -> void:
 	player_model = _seat(SEATS[PLAYER_SEAT], _player_figure(app, class_id))
 	player_model.name = "PlayerFigure"
 	aisle_view = Transform3D(Basis.IDENTITY, Vector3(-3.7, 1.75, 0.15)).looking_at(Vector3(1.0, 0.95, 0.0), Vector3.UP)
-	window_view = Transform3D(Basis.IDENTITY, Vector3(0.4, 1.4, 0.2)).looking_at(Vector3(0.4, 1.15, -6.0), Vector3.UP)
+	window_view = Transform3D(Basis.IDENTITY, Vector3(0.4, 1.38, 0.35)).looking_at(Vector3(0.4, 1.22, -6.0), Vector3.UP)
 	var light := OmniLight3D.new()                           # the one cabin light: dim red
 	light.name = "CabinLight"
 	light.light_color = Color(1.0, 0.42, 0.32)
@@ -69,7 +71,9 @@ func _box(c: Vector3, s: Vector3, m: StandardMaterial3D, name_ := "") -> MeshIns
 	mi.position = c
 	if name_ != "":
 		mi.name = name_
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the hull keeps the sun out (else it shines through the walls and throws the passengers' shadows onto the far
+	# wall); only the window lets it in
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m.emission_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)
 	return mi
 
@@ -95,6 +99,20 @@ func _shell() -> void:
 	_box(Vector3((hx + wx1) * 0.5, HEIGHT * 0.5, -hz - 0.05), Vector3(hx - wx1, HEIGHT, 0.1), hull, "WallStarboardFore")
 	_box(Vector3((wx0 + wx1) * 0.5, WINDOW_Y.x * 0.5, -hz - 0.05), Vector3(wx1 - wx0, WINDOW_Y.x, 0.1), hull, "WallUnderWindow")
 	_box(Vector3((wx0 + wx1) * 0.5, (HEIGHT + WINDOW_Y.y) * 0.5, -hz - 0.05), Vector3(wx1 - wx0, HEIGHT - WINDOW_Y.y, 0.1), hull, "WallOverWindow")
+	var glass := StandardMaterial3D.new()                       # the pane, in the gap itself (the wall's middle plane)
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.albedo_color = Color(0.85, 0.62, 0.45, 0.07)
+	var pane := MeshInstance3D.new()
+	pane.name = "WindowGlass"
+	var q := QuadMesh.new()
+	q.size = Vector2(wx1 - wx0, WINDOW_Y.y - WINDOW_Y.x)
+	pane.mesh = q
+	pane.material_override = glass
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pane.position = Vector3((wx0 + wx1) * 0.5, (WINDOW_Y.x + WINDOW_Y.y) * 0.5, -hz - 0.05)
+	add_child(pane)
 	var frame := _mat(Color(0.42, 0.43, 0.45))
 	for y in [WINDOW_Y.x, WINDOW_Y.y]:
 		_box(Vector3((wx0 + wx1) * 0.5, y, -hz + 0.02), Vector3(wx1 - wx0 + 0.12, 0.06, 0.08), frame)
@@ -105,12 +123,14 @@ func _shell() -> void:
 		var z: float = (hz - 0.28) * side
 		_box(Vector3(0, SEAT_HEIGHT - 0.04, z), Vector3(LENGTH - 0.6, 0.08, 0.5), bench, "Bench")
 		_box(Vector3(0, SEAT_HEIGHT * 0.5, z + 0.12 * side), Vector3(LENGTH - 0.6, SEAT_HEIGHT - 0.08, 0.06), dark)
-		_box(Vector3(0, 1.0, (hz - 0.04) * side), Vector3(LENGTH - 0.6, 0.5, 0.04), bench)            # back pad
+		_box(Vector3(0, 0.8, (hz - 0.04) * side), Vector3(LENGTH - 0.6, 0.36, 0.04), bench)           # back pad (under the sill)
 		_box(Vector3(0, HEIGHT - 0.25, (hz - 0.35) * side), Vector3(LENGTH - 0.4, 0.04, 0.04), frame)  # grab rail
 	_box(Vector3(0, HEIGHT - 0.02, 0), Vector3(LENGTH - 1.0, 0.03, 0.08), _mat(Color(1.0, 0.62, 0.25), 2.2), "StripLight")
 	for i in 7:
 		var x := -hx + 0.6 + i * (LENGTH - 1.2) / 6.0
 		for side in [1, -1]:
+			if side < 0 and x > WINDOW_X.x - 0.2 and x < WINDOW_X.y + 0.2:
+				continue                                                                         # (not across the window)
 			_box(Vector3(x, HEIGHT * 0.5, (hz - 0.06) * side), Vector3(0.12, HEIGHT, 0.06), dark)    # ribs
 	_box(Vector3(-hx + 0.35, 1.1, 0), Vector3(0.5, 1.6, 1.6), _mat(Color(0.24, 0.20, 0.14)), "CargoNet")
 	for i in 3:

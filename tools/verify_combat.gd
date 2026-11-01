@@ -54,6 +54,7 @@ func _run() -> void:
 		"57 drones spawned (3 starter camps, 15 zone camps, the quests' camps; data/zone_content.json): %s" % counts)
 	var map := _scene.get_world_3d().navigation_map
 	_check(NavigationServer3D.map_get_iteration_id(map) > 0, "navigation map active (NavigationRegion3D)")
+	_drone_rigs()
 	_check(_player.get_node("Visual/Model").find_child("Held_scrap_pistol", true, false) != null, "player holds the Scrap Pistol (gear catalog model on a BoneAttachment3D)")
 	var north := _camp("Camp_NorthWreck_Sentries")
 	var start := {}
@@ -405,6 +406,35 @@ func _run() -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+## Every drone type's turret carries its glows (EnemyDrone.rig_turret: the muzzles are the turret's children), so
+## swinging the turret -- pitch or yaw -- swings them with it; a Sentry has no turret (its body turns whole).
+func _drone_rigs() -> void:
+	var rows := PackedStringArray()
+	var ok := true
+	for type: String in ["sentry_drone", "gun_drone", "heavy_drone", "warden_7", "scrapjaw", "the_choir", "ud_warden_k7", "ud_repair_drone"]:
+		var parts: Dictionary = EnemyTypes.get_enemy_data(type).get("parts", {})
+		var e := EnemySpawnPoint.create_enemy(type)
+		_scene.add_child(e)
+		e.global_position = Vector3(0, -200, 0)
+		var model := e.get_node("Model") as Node3D
+		var turret := model.find_child(String(parts.get("aim", "-")), true, false) as Node3D
+		var extra := model.find_child(String(parts.get("aim_extra", "-")), true, false) as Node3D
+		if turret == null:
+			rows.append("%s: no turret" % type)
+			ok = ok and not parts.has("aim")
+		else:
+			var rel := turret.global_transform.affine_inverse() * extra.global_transform
+			var mesh := extra as MeshInstance3D                       # (its glow's middle: the muzzle shares the turret's pivot)
+			var before := mesh.global_transform * mesh.get_aabb().get_center()
+			turret.rotation += Vector3(0.4, 0.7, 0.0)
+			var after := turret.global_transform.affine_inverse() * extra.global_transform
+			var rides := extra.get_parent() == turret and after.is_equal_approx(rel) and (mesh.global_transform * mesh.get_aabb().get_center()).distance_to(before) > 0.01
+			rows.append("%s: %s on %s %s" % [type, extra.name, turret.name, "rides" if rides else "LEFT BEHIND"])
+			ok = ok and rides
+		e.free()
+	_check(ok, "every drone's glows turn with its turret: %s" % ", ".join(rows))
+
 
 func _drones() -> Array:
 	return get_nodes_in_group(&"enemies").filter(func(n: Node) -> bool: return n is EnemyDrone)
