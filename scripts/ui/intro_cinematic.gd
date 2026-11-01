@@ -3,19 +3,22 @@ extends Node
 ## The intro (res://scenes/intro/intro.tscn): an in-engine cinematic of ~100 s that plays once, when a new character
 ## first steps into the game (CharacterSelect.play: the record's intro_seen), and again from Settings > Replay Intro.
 ## Ten shots (data/intro.json: speaker and line each), filmed on our own sets:
-##   1 black, radio static, a lone guitar note          6 close on a drone's optic, its gun swivelling to the dark
+##   1 black, a crackle of radio, a lone guitar note    6 close on a drone's optic, its gun swivelling to the dark
 ##   2 a starfield pan, Outpost-42 glittering             7 the station dark under Mira's broadcast
 ##   3 down past the station towards Ashfall             8 the shuttle's cabin: volunteers, the player among them
 ##   4 the ruined foundries in haze, the town's lights    9 the window: Ashfall rising out of the dust
 ##   5 drones on a ridge, red optics in the dark         10 the shuttle lands in a cloud of ash, the ramp drops
 ## Shots 1-3 are OrbitView (the title's space); from 4 on the set is the game itself (the outpost scene, loaded in the
-## background from the first frame, at night), so the last shot fades straight into play: the player standing at the
+## background from the first frame, at dusk: DUSK_HOUR, the amber glow on the horizon), so the last shot fades straight
+## into play -- the clock left at that dusk -- the player standing at the
 ## foot of the shuttle's ramp on the landing pad, facing the Command Post, Mira's "!" waiting there. Skipping (hold
 ## Esc / Space / the controller's back button) or finishing always ends the same way (arrive()).
 ## Letterbox bars, fades between shots, subtitles (speaker, line) at the bottom, the skip prompt. A line's voice is
-## assets/audio/voice/intro_<n>.mp3 if it's there; otherwise the subtitles run at reading speed. Under it all: radio
-## static, a guitar note now and then and a soft drone building (Synth), wind at the landing, and
-## assets/audio/music/title_theme.mp3 quietly if it's there (the Music bus: Settings' volume).
+## assets/audio/voice/intro_<n>.mp3 if it's there; otherwise the subtitles run at reading speed. Sound (Synth, all of it
+## under the music): quiet atmosphere -- space's low hum, the wind on the ground, the shuttle's hum in the cabin, a gust
+## as the ramp drops -- and radio static only as accents: a soft crackle fading in over the first shot, a surge as
+## Kassius cuts out (shot 6), a light crackle under Mira's broadcast (shot 7). A guitar note now and then and a soft
+## drone building; assets/audio/music/title_theme.mp3 underneath if it's there (the Music bus: Settings' volume).
 
 signal finished
 
@@ -34,8 +37,16 @@ const COMMAND_POST := Vector3(-13.8, 4.5, -17.3)
 const SHUTTLE_ORIGIN := Vector3(3.5, 0.26, 13.5)
 const RAMP_HINGE := Vector3(17.2, 1.42, 14.82)
 const RAMP_CLOSED := -126.0
-const NIGHT_HOUR := 22.5
+## The ground shots' hour (dusk: the sun just down, the horizon amber); the game goes on from it.
+const DUSK_HOUR := 19.1
+## Static accents (dB): the opening crackle, the surge, the crackle under the broadcast -- all under the music's -14.
+const CRACKLE_DB := -27.0
+const SURGE_DB := -17.0
+const RADIO_DB := -29.0
 const FOUNDRY := Vector3(154.0, 7.0, -64.0)
+## The drones on the ridge, and how far below and back from them the camera looks up.
+const DRONES := 4
+const RIDGE_CAMERA := 13.0
 
 ## Where it goes when it's over: "game" (play on, landed) or "title" (a replay from the title screen).
 static var ending := "game"
@@ -66,6 +77,9 @@ var skip_bar: ProgressBar
 var _static: AudioStreamPlayer
 var _drone: AudioStreamPlayer
 var _wind: AudioStreamPlayer
+var _space: AudioStreamPlayer
+var _hum: AudioStreamPlayer
+var _gust: AudioStreamPlayer
 var _voice: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _guitar: Array[AudioStreamPlayer] = []
@@ -221,8 +235,11 @@ func _enter(i: int) -> void:
 	match String(s.id):
 		"black":
 			_pluck(110.0, -10.0)
+			_fade(_static, CRACKLE_DB, 3.0)                              # a soft crackle fading in
 		"starfield":
 			_pluck(164.8, -13.0)
+			_fade(_static, -60.0, 2.0)
+			_fade(_space, -30.0, 3.0)
 			if _music:
 				_music.play()
 				create_tween().tween_property(_music, "volume_db", -14.0, 4.0)
@@ -232,18 +249,24 @@ func _enter(i: int) -> void:
 		"foundries":
 			_to_ground()
 			_pluck(220.0, -14.0)
+			_fade(_space, -60.0, 1.5)
+			_fade(_wind, -27.0, 2.5)
 		"ridge":
 			_place_drones()
 			_hide_tags()
 		"broadcast":
-			_static.volume_db = -14.0
+			_fade(_static, RADIO_DB, 0.8)                                # a light crackle under Mira
 		"cabin":
 			_build_cabin()
-			_static.volume_db = -20.0
+			_fade(_static, -60.0, 1.2)
+			_fade(_wind, -40.0, 1.5)                                     # (muffled by the hull)
+			_fade(_hum, -24.0, 1.5)
 		"window":
 			_pluck(277.2, -14.0)
 			create_tween().tween_property(_drone, "volume_db", -20.0, 6.0)
 		"landing":
+			_fade(_hum, -60.0, 1.5)
+			_fade(_wind, -26.0, 2.0)
 			_start_landing()
 			_pluck(110.0, -12.0)
 			_pluck(164.8, -15.0)
@@ -253,7 +276,7 @@ func _enter(i: int) -> void:
 func _film(i: int, k: float, delta: float) -> void:
 	var e := k * k * (3.0 - 2.0 * k)
 	if game:
-		camera.fov = 38.0 if shots[i].id == "ridge" else 55.0           # (a long lens on the drones' ridge)
+		camera.fov = 50.0 if shots[i].id == "ridge" else 55.0           # (the whole line of drones in frame)
 	match String(shots[i].id):
 		"black":
 			camera.look_at_from_position(Vector3(-2600, 600, 2400), Vector3(0, 0, 0), Vector3.UP)
@@ -272,10 +295,9 @@ func _film(i: int, k: float, delta: float) -> void:
 				var j := (k - 0.5) * 2.0
 				camera.look_at_from_position(Vector3(78, 22, 34).lerp(Vector3(60, 16, 26), j), Vector3(0, 5, 0), Vector3.UP)
 		"ridge":
-			var mid := _ridge + Vector3(0, 2.2, 0)
-			var from := _ridge - _ridge_dir * 15.0
-			from.y = minf(_ground(from) + 0.8, _ridge.y - 1.0)
-			camera.look_at_from_position(from + _ridge_dir.cross(Vector3.UP) * (-3.0 + 6.0 * e), mid + Vector3(0, 1.0, 0), Vector3.UP)
+			var from := _ridge - _ridge_dir * (RIDGE_CAMERA - 1.5 * e)
+			from.y = _ground(from) + 0.5
+			camera.look_at_from_position(from + _ridge_dir.cross(Vector3.UP) * (-1.5 + 3.0 * e), _ridge + Vector3(0, 2.4, 0), Vector3.UP)
 		"optic":
 			var d := drones[1]
 			var optic := _optic_point(d)
@@ -286,8 +308,10 @@ func _film(i: int, k: float, delta: float) -> void:
 				gun.rotation.y = lerp_angle(gun.get_meta(&"yaw0", 0.0), gun.get_meta(&"yaw0", 0.0) + deg_to_rad(80.0), e)
 			for m in _optic_mats:
 				m.emission_energy_multiplier = 5.0 if randf() > 0.12 else 0.4
-			if shots[i].surge and k > 0.7:
-				_static.volume_db = -6.0 if k < 0.93 else -60.0           # the static surges; his voice cuts out
+			if shots[i].surge and k > 0.72:                              # the static surges; his voice cuts out
+				if not _static.playing:
+					_static.play()
+				_static.volume_db = SURGE_DB if k < 0.9 else -60.0
 		"broadcast":
 			camera.look_at_from_position(Vector3(-40, 70, 110).lerp(Vector3(-20, 58, 90), e), Vector3(0, 2, -4), Vector3.UP)
 		"cabin":
@@ -307,7 +331,7 @@ func _film(i: int, k: float, delta: float) -> void:
 
 # ------------------------------------------------------------------ the ground set (the game itself)
 
-## The orbit set goes, the outpost scene comes in (loaded in the background since the first frame) at night: the
+## The orbit set goes, the outpost scene comes in (loaded in the background since the first frame) at dusk: the
 ## player hidden and still, the HUD hidden, the parked shuttle away (it hasn't landed yet).
 func _to_ground() -> void:
 	if game:
@@ -337,7 +361,7 @@ func _to_ground() -> void:
 	if sun and sun.has_method("set_hour"):
 		_sun_state = {"hour": float(sun.get("hour")), "paused": bool(sun.get("paused"))}
 		sun.set("paused", true)
-		sun.call("set_hour", NIGHT_HOUR)
+		sun.call("set_hour", DUSK_HOUR)
 	for n in game.find_child("Outpost", false, false).find_children("*", "Node3D", true, false):
 		var nm := String(n.name)
 		if nm.begins_with("Shuttle_") or nm.begins_with("Light_Shuttle"):
@@ -368,24 +392,21 @@ func _ground(p: Vector3) -> float:
 
 ## Three gun drones on the highest ground east of the town (the gate wastes), facing out into the dark.
 func _place_drones() -> void:
-	var best := Vector3(90, 0, 10)
-	best.y = -INF
-	for x in range(55, 140, 6):
-		for z in range(-50, 60, 6):
-			var h := _ground(Vector3(x, 0, z))
-			if h > best.y and _smooth(Vector3(x, h, z)):
-				best = Vector3(x, h, z)
-	_ridge = best
-	_ridge_dir = (Vector3(best.x, 0, best.z) - Vector3(10, 0, 0)).normalized()      # from the town, outwards
+	var sun := game.get_node_or_null("Sun")
+	var to_sun: Vector3 = sun.get("sun_direction") if sun and sun.get("sun_direction") != null else Vector3(-1, 0.1, 0)
+	_ridge_dir = Vector3(to_sun.x, 0.0, to_sun.z).normalized()           # the camera looks up the slope into the glow
+	_ridge = _find_ridge(_ridge_dir)
+	var best := _ridge
 	var side := _ridge_dir.cross(Vector3.UP)
-	for k in 3:
+	for k in DRONES:
 		var d := (load("res://assets/models/enemies/drone_gun.glb") as PackedScene).instantiate() as Node3D
 		d.name = "IntroDrone_%d" % k
 		add_child(d)
-		var p := best + side * (k - 1) * 6.5 - _ridge_dir * absf(k - 1) * 1.5
-		p.y = _ground(p) + 1.6
+		var along := (k - (DRONES - 1) * 0.5) * 3.6
+		var p := best + side * along - _ridge_dir * absf(along) * 0.12
+		p.y = _ground(p) + 2.1 + 0.25 * sin(k * 2.3)
 		d.global_position = p
-		d.look_at(p + _ridge_dir * 10.0 + side * (k - 1) * 2.0, Vector3.UP)
+		d.look_at(p + _ridge_dir * 10.0 + side * along * 0.2, Vector3.UP)
 		d.rotate_object_local(Vector3.UP, PI)                                     # (the model's front is +Z)
 		var gun := d.find_child("Gun_Guns", true, false) as Node3D
 		if gun:
@@ -396,10 +417,31 @@ func _place_drones() -> void:
 			m.albedo_color = Color(0.3, 0.02, 0.02)
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.08, 0.05)
-			m.emission_energy_multiplier = 5.0
+			m.emission_energy_multiplier = 8.0
 			optic.material_override = m
 			_optic_mats.append(m)
 		drones.append(d)
+
+
+## The ridge to film the drones on: the highest open ground round the town (40-150 m out) where the ground falls away
+## towards the camera's side (-`dir`) and nothing rises behind it (+`dir`): looking up at it, there's only sky.
+func _find_ridge(dir: Vector3) -> Vector3:
+	var best := Vector3(90, 0, 10)
+	var best_h := -INF
+	for x in range(-150, 151, 6):
+		for z in range(-150, 151, 6):
+			var r := Vector2(x, z).length()
+			if r < 40.0 or r > 150.0:
+				continue
+			var h := _ground(Vector3(x, 0, z))
+			if h <= best_h:
+				continue
+			var p := Vector3(x, h, z)
+			if _ground(p - dir * RIDGE_CAMERA) > h - 2.5 or _ground(p + dir * 25.0) > h + 0.5 or not _smooth(p):
+				continue
+			best_h = h
+			best = p
+	return best
 
 
 ## Open ground at `p` (not a mast's or a roof's top): the ground round it within a couple of metres of its height.
@@ -483,8 +525,6 @@ func _start_landing() -> void:
 		add_child(p)
 		p.global_position = Vector3(17.5, 0.8, 14.0) if k == 0 else Vector3(2.0, 1.0, 16.0)
 		_dust.append(p)
-	_wind.play()
-	create_tween().tween_property(_wind, "volume_db", -10.0, 3.0)
 	_dust[1].emitting = true
 
 
@@ -527,6 +567,7 @@ func _touch_down() -> void:
 		if is_instance_valid(n):
 			n.visible = true
 	_dust[0].emitting = true
+	_gust.play()                                                       # the ramp's gust of ash
 
 
 ## The ramp turned `deg` about its hinge (0: lowered, at rest).
@@ -559,7 +600,7 @@ func _end(skipped: bool) -> void:
 	_finishing = true
 	var tw := create_tween()
 	tw.tween_property(overlay, "color:a", 1.0, 0.5 if skipped else 0.01)
-	for p in [_voice, _static, _drone, _wind, _music]:
+	for p in [_voice, _static, _drone, _wind, _space, _hum, _music]:
 		if p:
 			tw.parallel().tween_property(p, "volume_db", -60.0, 0.5)
 	tw.tween_callback(arrive)
@@ -584,9 +625,10 @@ func arrive() -> void:
 		if is_instance_valid(c):
 			(c as CanvasLayer).visible = _hud_state[c]
 	var sun := game.get_node_or_null("Sun")
-	if sun and not _sun_state.is_empty():
-		sun.set("paused", _sun_state.paused)
-		sun.call("set_hour", _sun_state.hour)
+	if sun and sun.has_method("set_hour"):
+		if not _sun_state.is_empty():
+			sun.set("paused", _sun_state.paused)
+		sun.call("set_hour", DUSK_HOUR)                            # the game goes on from the cinematic's dusk
 	for n in _parked:
 		if is_instance_valid(n):
 			n.visible = true
@@ -695,10 +737,12 @@ func _build_ui() -> void:
 
 func _build_sound() -> void:
 	GameSettings.apply_music_volume()
-	_static = _player_for(Synth.static_loop(), -22.0)
-	_static.play()
+	_static = _player_for(Synth.static_loop(3.0, 0.3, 0.3, 0.012), -60.0)       # soft, crackly: accents only
 	_drone = _player_for(Synth.drone([55.0, 82.4, 110.0, 164.8], 8.0), -60.0)
-	_wind = _player_for(Synth.wind_loop(), -40.0)
+	_wind = _player_for(Synth.wind_loop(), -60.0)
+	_space = _player_for(Synth.drone([36.7, 55.0, 73.4], 10.0, 0.22), -60.0)  # space's low hum
+	_hum = _player_for(Synth.hum(), -60.0)
+	_gust = _player_for(Synth.gust(), -18.0)
 	_voice = _player_for(null, 0.0)
 	if ResourceLoader.exists(TitleScreen.MUSIC):
 		var m := load(TitleScreen.MUSIC) as AudioStream
@@ -714,6 +758,16 @@ func _player_for(stream: AudioStream, db: float) -> AudioStreamPlayer:
 	p.volume_db = db
 	add_child(p)
 	return p
+
+
+## `p` to `db` over `secs` (started if it isn't playing; stopped once it's faded out).
+func _fade(p: AudioStreamPlayer, db: float, secs: float) -> void:
+	if not p.playing and db > -59.0:
+		p.play()
+	var tw := create_tween()
+	tw.tween_property(p, "volume_db", db, secs)
+	if db <= -59.0:
+		tw.tween_callback(p.stop)
 
 
 func _pluck(freq: float, db: float) -> void:
