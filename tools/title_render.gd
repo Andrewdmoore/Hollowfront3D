@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots of the title screen (windowed): godot --path . --resolution 1920x1080 -s res://tools/title_render.gd
 ## Writes assets/renders/title/: menu_<n>.png (the menu over the drifting camera at a few moments of its orbit),
-## credits.png, settings.png, and outpost42_<n>.png (the station on its own from several angles, the menu hidden).
+## settings.png, and outpost42_<n>.png (the station on its own from several angles, the menu hidden).
 ## Prints the frame time it saw (the title's cost).
 
 const TestEnv := preload("res://tools/test_env.gd")
@@ -38,10 +38,6 @@ func _run() -> void:
 		title.drift = 20.0 + i * 70.0
 		await _frames(30)
 		await _shot("menu_%d.png" % (i + 1))
-	title.choose("credits")
-	await _frames(10)
-	await _shot("credits.png")
-	title.close_panels()
 	title.choose("settings")
 	await _frames(10)
 	await _shot("settings.png")

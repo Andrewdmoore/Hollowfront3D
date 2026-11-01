@@ -1,25 +1,18 @@
 class_name TitleScreen
 extends Node3D
-## The game's first screen (res://scenes/title/title_screen.tscn): Outpost-42 (Outpost42) in orbit over Ashfall -- the
-## ashen, dusty planet's curve below with its orange-brown haze on the horizon (ashfall_planet / ashfall_atmosphere
-## shaders), the ringed gas giant of the Reaches' sky far off, stars and a faint nebula, the sun's glare (space_sky).
+## The game's first screen (res://scenes/title/title_screen.tscn): Outpost-42 (Outpost42) in orbit over Ashfall
+## (OrbitView: the ashen, dusty planet's curve below with its orange-brown haze on the horizon, the ringed gas giant of
+## the Reaches' sky far off, stars and a faint nebula, the sun's glare).
 ## The camera drifts slowly round the station; its rings turn, its lights blink, ships come and go at its docks, and a
 ## courier and the Ashfall shuttle fly past on loops. Glow, no shadows but the sun's, one light.
 ## The menu (UIKit's frontier look, cleaner): the HOLLOWFRONT logo, Play (-> character select), Settings (the game's
-## SettingsPanel), Credits (data/credits.json), Quit; the version in the corner. Mouse, keyboard (up / down, Enter,
+## SettingsPanel: its Replay Intro too), Quit; the version in the corner. Mouse, keyboard (up / down, Enter,
 ## Esc) and controller (the ui_* actions) all work; a soft blip on hover / focus, a chime on choosing. It fades in on
 ## launch and out to character select. Music: assets/audio/music/title_theme.mp3 if it's there (looped, faded in and
 ## out, on the Music bus: Settings' volume), else silence.
 
 const CHARACTER_SELECT := "res://scenes/ui/character_select.tscn"
 const MUSIC := "res://assets/audio/music/title_theme.mp3"
-const CREDITS := "res://data/credits.json"
-## Towards the sun (world space): the sky's sun, the light, the planet's day side.
-const SUN_DIR := Vector3(0.62, 0.28, -0.73)
-const PLANET_RADIUS := 60000.0
-## Ashfall's top is this far below the station; its air reaches ATMOSPHERE above it.
-const PLANET_BELOW := 7000.0
-const ATMOSPHERE := 900.0
 ## The camera's drift: an orbit round the station (radius, height, angular speed rad/s) with slow swells in both.
 const ORBIT_RADIUS := 820.0
 const ORBIT_HEIGHT := 70.0
@@ -31,6 +24,7 @@ const FADE_OUT := 0.9
 ## Tests: play this instead of MUSIC (the music's path through the bus and the fade without a track in the repo).
 static var music_override: AudioStream
 
+var orbit: OrbitView
 var station: Outpost42
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -43,7 +37,6 @@ var logo: Label
 var version_label: Label
 var overlay: ColorRect
 var settings: SettingsPanel
-var credits: Control
 var music: AudioStreamPlayer
 ## Where the menu is going (tests): "", "play", "quit".
 var leaving := ""
@@ -67,55 +60,14 @@ func _ready() -> void:
 # ------------------------------------------------------------------ the scene
 
 func _build_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sky_mat := ShaderMaterial.new()
-	sky_mat.shader = load("res://assets/shaders/space_sky.gdshader")
-	sky_mat.set_shader_parameter(&"sun_direction", SUN_DIR)
-	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.20, 0.22, 0.30)
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	env.glow_enabled = true                           # the gentle lens glow on lights and the sun
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.light_energy = 1.4
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 1600.0
-	add_child(sun)
-	sun.look_at_from_position(Vector3.ZERO, -SUN_DIR, Vector3.UP)
-	station = Outpost42.new()
-	station.name = "Outpost42"
-	station.rotation = Vector3(deg_to_rad(4.0), deg_to_rad(20.0), deg_to_rad(-3.0))
-	add_child(station)
-	# Ashfall below, its haze round the limb
-	var centre := Vector3(0.0, -PLANET_BELOW - PLANET_RADIUS, 0.0)
-	planet = _sphere("Ashfall", PLANET_RADIUS, "res://assets/shaders/ashfall_planet.gdshader", 256, 128)
-	planet.position = centre
-	atmosphere = _sphere("Ashfall_Atmosphere", PLANET_RADIUS + ATMOSPHERE, "res://assets/shaders/ashfall_atmosphere.gdshader", 192, 96)
-	atmosphere.position = centre
-	var am := atmosphere.mesh.material as ShaderMaterial
-	am.set_shader_parameter(&"planet_radius", PLANET_RADIUS - 12.0)   # (inside the sphere's faceted edge: no gap)
-	am.set_shader_parameter(&"atmosphere_radius", PLANET_RADIUS + ATMOSPHERE)
-	camera = Camera3D.new()
-	camera.name = "Camera"
-	camera.fov = 52.0
-	camera.near = 1.0
-	camera.far = 160000.0
+	orbit = OrbitView.new()
+	orbit.name = "Orbit"
+	add_child(orbit)
+	station = orbit.station
+	sun = orbit.sun
+	planet = orbit.planet
+	atmosphere = orbit.atmosphere
+	camera = OrbitView.make_camera()
 	add_child(camera)
 	camera.current = true
 	# passes laid out from the camera (x right, y up, z ahead, m) when each starts, so they cross the view; the
@@ -124,24 +76,6 @@ func _build_world() -> void:
 	_add_flyby("shuttle", Vector3(-160, -170, 190), Vector3.INF, 44.0, 12.0)
 	_add_flyby("courier", Vector3(700, 160, 1150), Vector3(-760, 90, 520), 34.0, 30.0)
 	_place_camera()
-
-
-func _sphere(node_name: String, r: float, shader: String, radial: int, rings: int) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = radial
-	m.rings = rings
-	var mat := ShaderMaterial.new()
-	mat.shader = load(shader)
-	mat.set_shader_parameter(&"sun_direction", SUN_DIR)
-	m.material = mat
-	mi.mesh = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
 
 
 ## A ship flying a straight pass in `dur` s from `a` to `b` -- both from the camera as the pass starts (b INF: to the
@@ -166,7 +100,6 @@ func _process(delta: float) -> void:
 		_place_camera()
 	if leaving == "" and not panel_open() and get_viewport().gui_get_focus_owner() == null:
 		(buttons[_opened] as Button).grab_focus()          # (a panel closed by its own X / Esc: the menu keeps the keys)
-	(planet.mesh.material as ShaderMaterial).set_shader_parameter(&"spin", drift * 0.0012)
 	for f in flybys:
 		f.t += delta
 		var ship: Node3D = f.ship
@@ -236,10 +169,10 @@ func _build_ui() -> void:
 	var list := VBoxContainer.new()
 	list.name = "Buttons"
 	list.position = Vector2(132, 548)
-	list.size = Vector2(420, 330)
+	list.size = Vector2(420, 260)
 	list.add_theme_constant_override("separation", 6)
 	menu.add_child(list)
-	for spec in [["play", "PLAY"], ["settings", "SETTINGS"], ["credits", "CREDITS"], ["quit", "QUIT"]]:
+	for spec in [["play", "PLAY"], ["settings", "SETTINGS"], ["quit", "QUIT"]]:
 		var b := _menu_button(spec[1])
 		b.name = String(spec[0]).capitalize()
 		list.add_child(b)
@@ -257,7 +190,6 @@ func _build_ui() -> void:
 	menu.add_child(hint)
 	settings = SettingsPanel.new()
 	add_child(settings)
-	credits = _build_credits(root)
 	overlay = ColorRect.new()
 	overlay.name = "Fade"
 	overlay.color = Color(0, 0, 0, 1)
@@ -335,38 +267,9 @@ func _menu_button(text: String) -> Button:
 	return b
 
 
-func _build_credits(root: Control) -> Control:
-	var p := Control.new()
-	p.name = "Credits"
-	p.position = Vector2(640, 470)
-	p.size = Vector2(560, 560)
-	p.visible = false
-	root.add_child(p)
-	var content := UIWindow.frame(p, "credits", "CREDITS", "", UIKit.CYAN, close_panels)
-	var vb := VBoxContainer.new()
-	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 6)
-	content.add_child(vb)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CREDITS)) if FileAccess.file_exists(CREDITS) else {}
-	for s: Dictionary in data.get("sections", []):
-		vb.add_child(UIKit.label(String(s.get("heading", "")), 19, UIKit.AMBER, "head"))
-		for line in s.get("lines", []):
-			vb.add_child(UIKit.label(String(line), 17, UIKit.TEXT, "medium"))
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 4
-		vb.add_child(gap)
-	var close := _menu_button("BACK")
-	close.name = "Back"
-	close.add_theme_font_size_override("font_size", 26)
-	close.custom_minimum_size = Vector2(200, 48)
-	close.pressed.connect(close_panels)
-	vb.add_child(close)
-	return p
-
-
 # ------------------------------------------------------------------ choosing
 
-## The menu's choices: play, settings, credits, quit.
+## The menu's choices: play, settings, quit.
 func choose(what: String) -> void:
 	if leaving != "":
 		return
@@ -378,28 +281,21 @@ func choose(what: String) -> void:
 			_leave("quit")
 		"settings":
 			_opened = what
-			credits.visible = false
 			settings.panel.position = Vector2(640, 520)
 			settings.panel.visible = true
 			settings.focus_first()
-		"credits":
-			_opened = what
-			settings.panel.visible = false
-			credits.visible = true
-			(credits.find_child("Back", true, false) as Button).grab_focus()
 
 
-## Closes Settings / Credits, back to the menu's buttons.
+## Closes Settings, back to the menu's buttons.
 func close_panels() -> void:
-	var was := "settings" if settings.panel.visible else ("credits" if credits.visible else "")
+	var was := settings.panel.visible
 	settings.panel.visible = false
-	credits.visible = false
-	if was != "":
-		(buttons[was] as Button).grab_focus()
+	if was:
+		(buttons["settings"] as Button).grab_focus()
 
 
 func panel_open() -> bool:
-	return settings.panel.visible or credits.visible
+	return settings.panel.visible
 
 
 func _unhandled_input(event: InputEvent) -> void:

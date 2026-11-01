@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends CanvasLayer
 ## Settings window, toggled with O ("toggle_settings"; the micro-menu's Settings button; Esc closes), in the shared
 ## window frame (UIWindow): a checkbox per GameSettings option and the music volume slider, applied and saved as soon
-## as they change. CombatHud adds it.
+## as they change; Replay Intro (the intro cinematic again: IntroCinematic.replay). CombatHud and the title add it.
 
 const W := 520.0
 const LABELS := {"show_swing_timer": "Show swing timer (auto-attack, under the cast bar)"}
@@ -11,6 +11,7 @@ var panel: Control
 var _boxes: Dictionary = {}
 var _music: HSlider
 var _music_value: Label
+var replay: Button
 
 
 func _ready() -> void:
@@ -20,7 +21,7 @@ func _ready() -> void:
 	panel = Control.new()
 	panel.name = "Panel"
 	panel.theme = load("res://assets/ui/ui_theme.tres")
-	var h := UIWindow.HEADER + 150.0 + 40.0 * LABELS.size()
+	var h := UIWindow.HEADER + 214.0 + 40.0 * LABELS.size()
 	panel.position = ((Vector2(1920, 1080) - Vector2(W, h)) * 0.5).floor()
 	panel.size = Vector2(W, h)
 	panel.visible = false
@@ -62,6 +63,15 @@ func _ready() -> void:
 	_music_value = UIKit.label("%d%%" % roundi(_music.value * 100.0), 17, UIKit.AMBER, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
 	_music_value.custom_minimum_size.x = 56
 	row.add_child(_music_value)
+	vb.add_child(UIKit.label("STORY", 17, UIKit.CYAN, "head"))
+	replay = Button.new()
+	replay.name = "ReplayIntro"
+	replay.text = "Replay Intro"
+	replay.focus_mode = Control.FOCUS_NONE
+	replay.custom_minimum_size = Vector2(180, 34)
+	replay.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	replay.pressed.connect(func() -> void: IntroCinematic.replay(get_tree()))
+	vb.add_child(replay)
 	gs.changed.connect(func(key: String, value: Variant) -> void:
 		if _boxes.has(key):
 			_boxes[key].set_pressed_no_signal(bool(value))
@@ -74,7 +84,7 @@ func _ready() -> void:
 ## game it stays mouse-only so the keys keep playing).
 func focus_first() -> void:
 	var first: Control = null
-	for c in [_boxes.values(), [_music]]:
+	for c in [_boxes.values(), [_music, replay]]:
 		for ctl: Control in c:
 			ctl.focus_mode = Control.FOCUS_ALL
 			if first == null:

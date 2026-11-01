@@ -1,0 +1,16 @@
+{
+	"_about": "The intro cinematic (scripts/ui/intro_cinematic.gd): its shots in order, each with its line (speaker, text). A line's voice is assets/audio/voice/intro_<n>.mp3 (n = the shot's number) if it's there; otherwise the subtitles run at reading speed (words_per_second) over the static. radio: the line comes over the radio (more static under it). Edit the text freely; the shots' camera work is in the script.",
+	"words_per_second": 3.5,
+	"shots": [
+		{"id": "black", "speaker": "KASSIUS", "lead": 2.5, "text": "Out past the bright worlds… past the stations and the shipping lanes… there's a line on the star charts where the light runs thin. The old crews called it the Hollowfront."},
+		{"id": "starfield", "speaker": "KASSIUS", "text": "Up here, they build towers of glass and light. Outpost-42. They count their credits, and they sleep well."},
+		{"id": "descent", "speaker": "KASSIUS", "text": "But down there… down in the ash… that's where the work was. Kessler Deepworks dug its foundries into that world for forty years. Then twelve years ago, the deep shafts fell. A 'seismic accident.' And the company packed up and left."},
+		{"id": "foundries", "speaker": "KASSIUS", "text": "The ones who stayed built a town from what was left. Ashfall. They scrape, they salvage, they hold on. And for twelve years, the station's machines kept watch at the perimeter."},
+		{"id": "ridge", "speaker": "KASSIUS", "text": "Six days ago… the machines turned. They fire into the dark now. At something nobody else can see."},
+		{"id": "optic", "speaker": "KASSIUS", "surge": true, "text": "I've been listening, friend. There's a song coming up through the ash. Deep, and patient. And it's getting louder."},
+		{"id": "broadcast", "speaker": "MIRA", "radio": true, "text": "This is Tech-Adept Mira Sennit, Ashfall Station, broadcasting on all frontier channels. Our perimeter defenses are compromised. Command can't spare anyone. Kessler won't answer. If anyone out there can hold a rifle, patch a wound, or stand a line… we need you. Please."},
+		{"id": "cabin", "speaker": "PILOT MILO", "radio": true, "text": "Ashfall in two minutes. Last run before they close the landing pad. Whatever you came out here for, hope it was worth it."},
+		{"id": "window", "speaker": "KASSIUS", "text": "Hold the line down there, and the stars will come calling. The Hollowfront has bigger troubles waiting — for the ones who survive the ash."},
+		{"id": "landing", "speaker": "KASSIUS", "lead": 4.4, "tail": 3.4, "text": "Welcome to the Hollowfront. Mind the ash."}
+	]
+}

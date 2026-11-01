@@ -7,8 +7,8 @@ extends SceneTree
 ##             light group blinks, ships come in to the docks, fly-bys cross, the camera drifts
 ##   scene     Ashfall below (and its atmosphere), the space sky, glow on, one light only (the sun), the station light
 ##             in triangles -- cheap to draw
-##   menu      the logo, Play / Settings / Credits / Quit in order, the version in the corner; it fades in; Play has
-##             the focus; down / up move it (a blip each time); Settings and Credits open over it and Esc closes them
+##   menu      the logo, Play / Settings / Quit in order, the version in the corner; it fades in; Play has the focus;
+##             down / up move it (a blip each time); Settings opens over it and Esc closes it; it has Replay Intro
 ##             (the focus back on their button); the settings take the keys
 ##   music     without assets/audio/music/title_theme.mp3: silence; with a track (a test tone): it plays on the Music
 ##             bus (Settings' volume), fading up from quiet
@@ -119,7 +119,7 @@ func _menu(title: TitleScreen) -> void:
 	for b in (title.menu.find_child("Buttons", true, false) as Control).get_children():
 		names.append((b as Button).text)
 	var version := "v%s" % ProjectSettings.get_setting("application/config/version")
-	_check(title.logo.text == "HOLLOWFRONT" and names == PackedStringArray(["PLAY", "SETTINGS", "CREDITS", "QUIT"]) and title.version_label.text == version,
+	_check(title.logo.text == "HOLLOWFRONT" and names == PackedStringArray(["PLAY", "SETTINGS", "QUIT"]) and title.version_label.text == version,
 		"the logo, %s, %s in the corner" % [", ".join(names), title.version_label.text])
 	_check(title.overlay.color.a < 0.05 and title.menu.modulate.a > 0.95, "it has faded in (black %.2f, the menu %.2f)" % [title.overlay.color.a, title.menu.modulate.a])
 	var vp := root
@@ -142,15 +142,9 @@ func _menu(title: TitleScreen) -> void:
 	await process_frame
 	_check(s_open and in_settings and not title.settings.panel.visible and vp.gui_get_focus_owner() == title.buttons["settings"],
 		"Enter on Settings opens it, its controls take the keys (%s), Esc closes it, the focus back on Settings" % [s_focus.name if s_focus else "-"])
-	title.buttons["credits"].grab_focus()
-	_key("ui_accept")
-	await process_frame
-	var lines := title.credits.find_children("*", "Label", true, false).size()
-	var c_open := title.credits.visible
-	_key("ui_cancel")
-	await process_frame
-	_check(c_open and lines >= 8 and not title.credits.visible and vp.gui_get_focus_owner() == title.buttons["credits"],
-		"Credits opens (%d lines from data/credits.json) and Esc closes it" % lines)
+	var replay := title.settings.replay
+	_check(replay != null and replay.text == "Replay Intro" and not title.buttons.has("credits"),
+		"no Credits on the menu; Settings has Replay Intro (%s)" % [replay.text if replay else "-"])
 
 
 func _music(title: TitleScreen) -> void:

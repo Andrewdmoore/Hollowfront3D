@@ -4,7 +4,9 @@ extends RefCounted
 ## locally now (user://characters/roster.json + one QuestLog save per character); everything goes through this class
 ## with dictionary records, so an online backend (Nakama storage objects) can replace the file I/O later without the
 ## screens changing.
-##   record: {"id", "name", "class", "appearance": {...}, "created": unix time, "level": cached for the list}
+##   record: {"id", "name", "class", "appearance": {...}, "created": unix time, "level": cached for the list,
+##            "intro_seen": false until its first Play has shown the intro (records from before the intro have none:
+##            they've seen it)}
 ## CharacterStore.active is the character being played (set by the character select screen; empty when a scene is run
 ## on its own, e.g. by the verify scripts: the player then uses data/npc_roster.cfg [player]).
 
@@ -83,11 +85,20 @@ static func create(name: String, class_id: String, appearance: CharacterAppearan
 		return {"error": problem}
 	var look := CharacterAppearance.from_dict(appearance.to_dict()).dress_base()     # (clothing is gear: the base layer)
 	var rec := {"id": "c%d%04d" % [int(Time.get_unix_time_from_system()), randi() % 10000], "name": name, "class": class_id,
-		"appearance": look.to_dict(), "created": int(Time.get_unix_time_from_system()), "level": 1}
+		"appearance": look.to_dict(), "created": int(Time.get_unix_time_from_system()), "level": 1, "intro_seen": false}
 	var all := list()
 	all.append(rec)
 	_write(all)
 	return rec
+
+
+## The intro has played for character `id` (CharacterSelect: before its first Play).
+static func mark_intro_seen(id: String) -> void:
+	var rec := get_record(id)
+	if rec.is_empty():
+		return
+	rec["intro_seen"] = true
+	update(rec)
 
 
 static func update(rec: Dictionary) -> void:
