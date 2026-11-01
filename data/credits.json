@@ -1,9 +1,0 @@
-{
-	"_about": "The title screen's Credits (scripts/ui/title_screen.gd): sections in order, each a heading and its lines. Edit freely.",
-	"sections": [
-		{"heading": "HOLLOWFRONT", "lines": ["A frontier sci-fi RPG", "Created by Andrewdmoore"]},
-		{"heading": "BUILT WITH", "lines": ["Godot Engine 4.6 (MIT licence)", "Blender (models, built by script)", "Claude Code (code, models and tools)"]},
-		{"heading": "FONTS", "lines": ["Rajdhani: Indian Type Foundry", "Chakra Petch: Cadson Demak", "Share Tech Mono: Carrois Apostrophe", "All under the SIL Open Font License 1.1"]},
-		{"heading": "THANK YOU", "lines": ["For playing on the frontier."]}
-	]
-}

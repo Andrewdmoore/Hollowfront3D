@@ -2,7 +2,8 @@ extends Control
 ## Character select (res://scenes/ui/character_select.tscn, after the title screen: TitleScreen's Play): the saved
 ## characters (name, level, class) with a turning preview of the selected one; Create New (the character creator),
 ## Delete (asks first),
-## Play (CharacterStore.play() switches QuestLog to the character's save, then the outpost loads). On first run the
+## Play (CharacterStore.play() switches QuestLog to the character's save, then the outpost loads -- a new character's
+## first time, the intro cinematic first: IntroCinematic). On first run the
 ## pre-character test save becomes a character (CharacterStore.migrate_legacy()).
 
 const CREATOR_SCENE := "res://scenes/ui/character_creator_3d.tscn"
@@ -125,12 +126,19 @@ func delete_selected() -> void:
 	refresh()
 
 
-func play(change_scene := true) -> void:
+## Plays the selected character; returns the scene it goes to (the intro the first time, else the game).
+func play(change_scene := true) -> String:
 	if selected == "":
-		return
+		return ""
+	var first := not bool(CharacterStore.get_record(selected).get("intro_seen", true))
 	CharacterStore.play(selected)
+	if first:                                       # a new character: the intro first (once), landing them in the game
+		CharacterStore.mark_intro_seen(selected)
+		IntroCinematic.ending = "game"
+	var next := IntroCinematic.SCENE if first else GAME_SCENE
 	if change_scene:
-		get_tree().change_scene_to_file(GAME_SCENE)
+		get_tree().change_scene_to_file(next)
+	return next
 
 
 ## The equipped gear in the character's save (for the preview), with the class's starter set in the empty slots until
