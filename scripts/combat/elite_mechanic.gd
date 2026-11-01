@@ -14,7 +14,7 @@ extends Node
 ##                 or its pack pulled -- and it erupts under them (a ripple telegraph for `windup` s, then damage_mult
 ##                 x its damage and a toss to whoever is still on it); back home after an evade, it burrows again
 ##   frontal_guard a Carapace Guard's shell: hits from within `arc` degrees of its front lose `block` of their damage
-##                 ("Blocked"); from the sides and back they land in full. It turns slowly (turn_mult), so it can be
+##                 ("Blocked": the threat still counts); from the sides and back they land in full. It turns slowly (turn_mult), so it can be
 ##                 flanked
 ##   line_charge   a Ravager: every `every` s it marks a line to the weakest party member (lowest health; a healer
 ##                 counts as weaker) -- a `width` m strip that fills over `windup` s -- then runs it: damage_mult x its
@@ -71,7 +71,9 @@ func incoming(amount: float, source: Node) -> float:
 		return amount
 	if randf() < 0.35:
 		FloatingText3D.spawn_text(drone, drone.aim_point() + Vector3.UP * 1.0, "Blocked", Color(0.8, 0.85, 0.9))
-	return amount * (1.0 - float(spec.get("block", 0.8)))
+	var kept := amount * (1.0 - float(spec.get("block", 0.8)))
+	drone.add_threat(source, amount - kept)      # the shell turns the blow, not the anger: a tank in front keeps it
+	return kept
 
 
 ## Is it hiding under the floor (a Lurker before its ambush)?

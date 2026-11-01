@@ -59,6 +59,17 @@ var _zones: Array[Telegraph] = []    # standing hazards that hurt while you stan
 var _zone_tick := 0.0
 
 
+## The party's size changed (Underdeep): the boss takes the new scaling now unless it's fighting -- never mid-fight;
+## then on its next tick out of the fight (a wipe, the doors open). Its adds keep what they were made with.
+func rescale(s: Vector2) -> bool:
+	if stage == Stage.FIGHTING or boss == null or not is_instance_valid(boss) or boss.is_dead():
+		return false
+	health_mult = s.x
+	damage_mult = s.y
+	boss.rescale_party(s)
+	return true
+
+
 ## Call before adding to the tree.
 func setup(dungeon_node: Node3D, type: String, boss_level: int, center: Vector3, radius: float, seal_list: Array[ArenaSeal], hp_mult: float, dmg_mult: float) -> void:
 	dungeon = dungeon_node
@@ -86,7 +97,7 @@ func _spawn_boss() -> void:
 	boss.global_position = _spawn_point()
 	boss.spawn_position = boss.global_position
 	boss.rotation.y = _spawn_yaw()
-	boss.scale_stats(health_mult, damage_mult)
+	boss.rescale_party(Vector2(health_mult, damage_mult))
 	boss.leash_range = arena_radius + 30.0
 	boss.no_stuck_evade = true
 	boss.aggro_gate = func(n: Node3D) -> bool: return inside(n.global_position)
@@ -351,6 +362,15 @@ func zone(at: Vector3, r: float, c := Telegraph.ACID, life := -1.0) -> Telegraph
 	return t
 
 
+## The standing hazards on the floor now (acid pools): where nobody should choose to stand (AI companions).
+func standing_zones() -> Array[Telegraph]:
+	var out: Array[Telegraph] = []
+	for z in _zones:
+		if is_instance_valid(z) and not z.is_queued_for_deletion():
+			out.append(z)
+	return out
+
+
 func _tick_zones(delta: float) -> void:
 	_zone_tick -= delta
 	if _zone_tick > 0.0:
@@ -394,7 +414,7 @@ func spawn_add(type: String, at: Vector3, add_level := -1) -> EnemyDrone:
 	dungeon.add_child(e)
 	e.global_position = at
 	e.spawn_position = at
-	e.scale_stats(health_mult, damage_mult)
+	e.rescale_party(Vector2(health_mult, damage_mult))
 	e.leash_range = arena_radius + 30.0
 	own(e)
 	var party := Party.alive(get_tree())

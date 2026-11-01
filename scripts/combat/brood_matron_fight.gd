@@ -3,7 +3,8 @@ extends BossEncounter
 ## Boss 2 of The Underdeep: The Brood Matron, in the side cavern off the second gallery chamber (optional).
 ##   Egg Sacs     her egg sacs stand round the cavern (BroodSac_n markers: "ud_egg_sac", inert, targetable). Every
 ##                SAC_EVERY s she calls sac_call() of them (one for a solo player, two for a party): each pulses, a ring
-##                round it filling for SAC_HATCH s -- destroy it in time or it bursts into HATCH_COUNT Skitter hatchlings
+##                round it filling for SAC_HATCH s -- destroy it in time or it bursts into HATCH_COUNT Skitter hatchlings;
+##                when too few are left for a call she lays fresh ones on the empty spots first (the waves keep coming)
 ##   Acid Spray   every SPRAY_EVERY s: a cone in front of her (telegraphed, SPRAY_WIND s), acid and a burn
 ##   Brood Tunnel every TUNNEL_EVERY s: she burrows, a circle marks where she'll come up (near one of you, TUNNEL_WIND
 ##                s); she bursts out there, spraying acid -- a pool stays at the exit for POOL_LIFE s
@@ -55,18 +56,36 @@ func _spawn_sacs() -> void:
 	sacs.clear()
 	_hatching.clear()
 	for k in sac_spots.size():
-		var e := EnemySpawnPoint.create_enemy("ud_egg_sac")
-		e.name = "EggSac_%d" % (k + 1)
-		e.level = level - 1
-		e.nav_map_rid = boss.nav_map_rid
-		dungeon.add_child(e)
-		e.global_position = sac_spots[k]
-		e.spawn_position = sac_spots[k]
-		e.rotation.y = randf() * TAU
-		e.scale_stats(health_mult, 1.0)
-		e.loot_roll = func() -> Dictionary: return {}
-		e.died.connect(_on_sac_died)
-		sacs.append(e)
+		_make_sac(k)
+
+
+func _make_sac(k: int) -> EnemyDrone:
+	var e := EnemySpawnPoint.create_enemy("ud_egg_sac")
+	e.name = "EggSac_%d" % (k + 1)
+	e.level = level - 1
+	e.nav_map_rid = boss.nav_map_rid
+	dungeon.add_child(e)
+	e.global_position = sac_spots[k]
+	e.spawn_position = sac_spots[k]
+	e.rotation.y = randf() * TAU
+	e.scale_stats(health_mult, 1.0)
+	e.loot_roll = func() -> Dictionary: return {}
+	e.died.connect(_on_sac_died)
+	sacs.append(e)
+	return e
+
+
+## Fresh sacs on `n` of the spots no sac stands on (the call wants more than are left).
+func _lay_sacs(n: int) -> void:
+	var free: Array[int] = []
+	for k in sac_spots.size():
+		if not intact_sacs().any(func(s: EnemyDrone) -> bool: return s.global_position.distance_to(sac_spots[k]) < 1.0):
+			free.append(k)
+	free.shuffle()
+	for k in free.slice(0, n):
+		_make_sac(k)
+		mark("egg_laid")
+		CombatFX.sparks(dungeon, sac_spots[k] + Vector3.UP * 0.6, 16, Color(0.65, 0.95, 0.25), 2.0, 0.5)
 
 
 func _engaged() -> void:
@@ -138,6 +157,9 @@ func _fight(delta: float) -> void:
 
 func _call_sacs() -> void:
 	var idle := intact_sacs().filter(func(s: EnemyDrone) -> bool: return not _hatching.has(s.get_instance_id()))
+	if idle.size() < sac_call():
+		_lay_sacs(sac_call() - idle.size())
+		idle = intact_sacs().filter(func(s: EnemyDrone) -> bool: return not _hatching.has(s.get_instance_id()))
 	if idle.is_empty():
 		return
 	idle.shuffle()

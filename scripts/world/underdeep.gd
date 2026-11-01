@@ -8,8 +8,11 @@ extends Node3D
 ## (interactables go by flat distance, mobs and NPCs sleep past 95 m) reaches it -- builds it (prepare(): its own
 ## navigation map, the packs, the bosses, the chests) and puts the party at DungeonEntrance. Leaving frees it: the next
 ## entry is a fresh instance (every pack and boss back, the chests full). Solo now; the party is Party.members() and
-## the instance is sized for it (PARTY_HEALTH / PARTY_DAMAGE per member past the first, up to MAX_PARTY), so a shared
-## instance later only has to put everyone through the same enter().
+## the instance is sized for it (PARTY_HEALTH / PARTY_DAMAGE per member past the first, up to MAX_PARTY) -- and re-sized
+## whenever that changes (sync_scaling: companions summoned or dismissed inside), so a shared instance later only has
+## to put everyone through the same enter(). Tuned (tools/verify_party.gd times it) for a level-13 party of five in
+## questing gear: trash packs ~25-45 s, elites' packs ~45-75 s, K-7 and the Matron 3-4 min, The Maw 4-6 min -- every
+## mechanic several times over; alone at 13-14 it's a long, careful fight (tools/verify_underdeep.gd sizes both).
 ## While the player is inside: the sun is off (nothing from the sky reaches in), the shell's bounds are underground for
 ## the atmosphere (cave ambience, no ash, the player's own light: Atmosphere.add_cave_box), only the nearest
 ## MAX_SHADOWED lights cast shadows, those past LIGHT_HIDE metres are off, and dying brings you back at the entrance.
@@ -42,9 +45,10 @@ const LIGHT_TICK := 0.4
 const MAX_PARTY := 5
 ## The loading screen stays up at least this long (it shouldn't just flash).
 const LOADING_MIN := 1.6
-## Per party member past the first: mob health +80%, damage +10%.
-const PARTY_HEALTH := 0.8
-const PARTY_DAMAGE := 0.1
+## Per party member past the first: mob health +100%, damage +25% (five: x5 / x2) -- a party out-damages one player
+## about 4.5 times, and its tank and healer take the hits.
+const PARTY_HEALTH := 1.0
+const PARTY_DAMAGE := 0.25
 ## The lore markers' keys (the markers carry them as lore_key too).
 const LORE_KEYS := {"Lore_1": "UD_HaleOrder", "Lore_2": "UD_SampleLog", "Lore_3": "UD_SurveyLog", "Lore_4": "UD_HeadOffice",
 	"Lore_5": "UD_OkonkwoNotes", "Lore_6": "UD_OkonkwoLast"}
@@ -96,6 +100,12 @@ var signal_heard := false
 var route := {}
 var _lights: Array[OmniLight3D] = []
 var _tick := 0.0
+var _scale_tick := 0.0
+## How often (s) the instance checks the party's size against what it's scaled for.
+const SCALE_TICK := 0.5
+## A pack mob's leash at least (m): a party fights spread out (ranged 15-20 m back, the tank turning it), and a
+## crowded cave floor drags a fight about -- a short leash would reset half the pulls.
+const PACK_LEASH := 45.0
 var _sun: Node3D
 var _map := RID()
 var _region := RID()
@@ -290,7 +300,8 @@ func _spawn_pack(k: int, s: Vector2) -> void:
 		e.global_position = at
 		e.spawn_position = at
 		e.rotation.y = randf() * TAU
-		e.scale_stats(s.x, s.y)
+		e.rescale_party(s)
+		e.leash_range = maxf(e.leash_range, PACK_LEASH)
 
 
 func _on_mesh(p: Vector3) -> Vector3:
@@ -532,10 +543,42 @@ func _put(player: Node3D, xf: Transform3D) -> void:
 func _process(delta: float) -> void:
 	if not inside:
 		return
+	_scale_tick -= delta
+	if _scale_tick <= 0.0 and is_prepared:
+		_scale_tick = SCALE_TICK
+		sync_scaling()
 	_tick -= delta
 	if _tick <= 0.0:
 		_tick = LIGHT_TICK
 		_update_lights(Interaction.instance().get_player())
+
+
+## Scaling follows the party: when its size changes (companions summoned or dismissed, someone joining) the instance is
+## re-sized -- every mob not in a fight takes the new scaling at once, those fighting once they're back out (idle), a
+## boss only before its pull (BossEncounter.rescale: never mid-fight). Returns how many enemies changed this tick.
+func sync_scaling() -> int:
+	var n := party_count(get_tree())
+	if n != party_size:
+		party_size = n
+		QuestLog.instance().notify.emit("The Underdeep stirs: it's sized for a party of %d now." % n, "system")
+	var s := scaling(party_size)
+	var changed := 0
+	var bosses := {}
+	for k in encounters:
+		var enc: BossEncounter = encounters[k]
+		if is_instance_valid(enc.boss):
+			bosses[enc.boss] = true
+			if not enc.boss.party_scale.is_equal_approx(s) and enc.rescale(s):
+				changed += 1
+	for pack in packs:
+		if not is_instance_valid(pack):
+			continue
+		for e in pack.get_children():
+			if e is EnemyDrone and not bosses.has(e) and not (e as EnemyDrone).is_dead() \
+					and (e as EnemyDrone).state == EnemyDrone.State.IDLE and not (e as EnemyDrone).party_scale.is_equal_approx(s):
+				(e as EnemyDrone).rescale_party(s)
+				changed += 1
+	return changed
 
 
 ## The nearest MAX_SHADOWED lights shadowed, the rest unshadowed, those past LIGHT_HIDE off.

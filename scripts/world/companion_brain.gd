@@ -41,6 +41,8 @@ const THREAT_CAP := 0.9
 const HEAL_AT := 0.9
 const URGENT := 0.5
 const SHIELD_KINDS := ["poison", "disease"]
+## How much further (m) it'll run to a shared safe spot someone's already making for than to its nearest.
+const SHARE_PULL := 8.0
 
 var me: Companion
 var counts := {}
@@ -133,21 +135,29 @@ func _escape(tree: SceneTree) -> Vector3:
 	var here := _hits(list, p)
 	if here == 0:
 		return Vector3.INF
-	# marked safe spots first: the one fewest blows reach (a roar reaches them all: the pillar's shadow is the point)
+	# marked safe spots first: the one fewest blows reach (a roar reaches them all: the pillar's shadow is the point);
+	# a shared one (The Maw's pillars: every one that hides someone cracks) where someone's already going, if it's near
 	var best := Vector3.INF
 	var best_key := INF
+	var best_t: Telegraph = null
 	var f := BossEncounter.fighting_at(tree, p)
 	for t in tree.get_nodes_in_group(&"telegraph"):
 		var s := t as Telegraph
 		if s == null or s.color != Telegraph.SAFE or s.is_queued_for_deletion() or absf(s.global_position.y - p.y) > 4.0:
 			continue
+		var shared := s.has_meta(&"shared")
 		var key := _hits(list, s.global_position) * 1000.0 + s.global_position.distance_to(p)
 		if f and is_instance_valid(f.boss) and not _shielded(f.boss, s.global_position):
 			key += 500.0                         # the boss can see it: something's moved, it's no cover now
+		if shared and int(s.get_meta(&"claimed", 0)) not in [0, me.get_instance_id()]:
+			key -= SHARE_PULL
 		if key < best_key:
 			best_key = key
 			best = s.global_position
+			best_t = s
 	if best != Vector3.INF and _hits(list, best) <= here:     # (a roar reaches the spot too: the pillar shields it)
+		if best_t.has_meta(&"shared") and int(best_t.get_meta(&"claimed", 0)) == 0:
+			best_t.set_meta(&"claimed", me.get_instance_id())
 		if best.distance_to(p) > 0.6 and not me.moving():
 			mark("safe_spot")
 		return best
@@ -158,7 +168,7 @@ func _escape(tree: SceneTree) -> Vector3:
 		for k in 16:
 			var a := TAU * k / 16.0
 			var c := me.on_mesh(p + Vector3(cos(a), 0.0, sin(a)) * r, 1.5)
-			if c.distance_to(p) < r * 0.6 or _hits(list, c) > 0:
+			if c.distance_to(p) < r * 0.6 or _hits(list, c) > 0 or me.off_limits(c):
 				continue
 			var d := c.distance_to(_anchor) if _anchor != Vector3.INF else 0.0
 			if d < found_d:
@@ -222,7 +232,7 @@ func _tank(tree: SceneTree, fighting: Array[EnemyDrone], focus: Node3D) -> void:
 	for e in fighting:
 		var t := e.current_target()
 		if t and t != me:
-			var d := e.global_position.distance_to(me.global_position) - (8.0 if t is Companion and (t as Companion).role == "healer" else 0.0)
+			var d := e.global_position.distance_to(me.global_position) - (8.0 if t is Companion and (t as Companion).role == "healer" else 0.0) 				- (10.0 if e.elite else 0.0)            # an elite loose on someone first: it's the one that kills
 			if d < loose_d:
 				loose_d = d
 				loose = e
@@ -353,6 +363,11 @@ func _dps(tree: SceneTree, fighting: Array[EnemyDrone], focus: Node3D) -> void:
 	if _interrupt(fighting):
 		return
 	var melee := String(me.stats.class_data.get("attack_animation", "shoot")) == "melee"
+	if melee and me.off_limits(t.global_position):
+		var other := _nearest(fighting.filter(func(e: EnemyDrone) -> bool: return not me.off_limits(e.global_position)))
+		if other:
+			t = other                                 # it's where a blade can't follow (a waiting boss's room): another
+			me.target = t
 	if melee:
 		_place_melee(tree, t)
 	else:
@@ -376,17 +391,45 @@ func _dps(tree: SceneTree, fighting: Array[EnemyDrone], focus: Node3D) -> void:
 
 
 ## `spot`, kept inside the room of the boss fight it's in (never a doorway: the doors wait for everyone to be in,
-## and shut on nobody), pulled towards the arena's middle until it is.
+## and shut on nobody), pulled towards the arena's middle until it is, and off its acid (_off_zones); out of a fight
+## with a boss, never inside the room of one still waiting there (trash fought by its door: standing in the room would
+## pull the boss too) -- pulled towards where it stands, or out past the room's edge.
 func _in_room(tree: SceneTree, spot: Vector3) -> Vector3:
 	var f := BossEncounter.fighting_at(tree, spot)
 	if f == null:
 		f = BossEncounter.fighting_at(tree, me.global_position)
-	if f == null or f.inside(spot):
+	if f == null:
+		var room := BossEncounter.room_at(tree, spot)
+		if room and room.stage == BossEncounter.Stage.WAITING and not room.inside(me.leader.global_position):
+			var from := me.global_position if not room.inside(me.global_position) else room.arena_center
+			var out := spot - room.arena_center
+			out.y = 0.0
+			for k in 12:
+				spot = me.on_mesh(spot.lerp(from, 0.25) if from != room.arena_center else spot + out.normalized() * 2.0)
+				if not room.inside(spot):
+					break
 		return spot
+	if f.inside(spot):
+		return _off_zones(f, spot)
 	for k in 12:
 		spot = me.on_mesh(spot.lerp(f.arena_center, 0.2))
 		if f.inside(spot):
 			break
+	return _off_zones(f, spot)
+
+
+## `spot`, or the nearest floor round it out of the fight's standing hazards (acid pools): a spot it picks to fight
+## from is never in one (else it walks back in as soon as it has dodged out).
+func _off_zones(f: BossEncounter, spot: Vector3) -> Vector3:
+	var zones := f.standing_zones()
+	if not zones.any(func(z: Telegraph) -> bool: return z.contains(spot)):
+		return spot
+	for r in [1.5, 3.0, 4.5, 6.0, 8.0]:
+		for k in 12:
+			var a := TAU * k / 12.0
+			var c := me.on_mesh(spot + Vector3(cos(a), 0.0, sin(a)) * r, 1.5)
+			if not zones.any(func(z: Telegraph) -> bool: return z.contains(c)) and f.inside(c):
+				return c
 	return spot
 
 
@@ -459,6 +502,8 @@ func _place_ranged(tree: SceneTree, t: Node3D, dist: float, side: float) -> void
 		back.y = 0.0
 	var spread := {"dps0": -0.45, "dps1": 0.45, "dps2": 0.0, "healer": 0.0, "tank": 0.0}
 	var dir := back.normalized().rotated(Vector3.UP, float(spread.get(_slot, 0.0)) + side)
+	if me.path_clipped():                         # the way round runs through a waiting boss's room: from its own side
+		dir = Vector3(me.global_position.x - t.global_position.x, 0.0, me.global_position.z - t.global_position.z).normalized()
 	var base := Vector3(t.global_position.x, me.global_position.y, t.global_position.z)      # (a flier: from under it)
 	var spot := _in_room(tree, me.on_mesh(base + dir * dist, 8.0))
 	_anchor = spot
@@ -478,6 +523,8 @@ func _place_melee(tree: SceneTree, t: Node3D) -> void:
 	if back.length() < 0.3:
 		back = me.global_position - t.global_position
 		back.y = 0.0
+	if me.path_clipped():                         # (as _place_ranged: its own side)
+		back = Vector3(me.global_position.x - t.global_position.x, 0.0, me.global_position.z - t.global_position.z)
 	var spot := _in_room(tree, me.on_mesh(t.global_position + back.normalized() * _reach(t)))
 	_anchor = spot
 	var flat := Vector2(me.global_position.x - t.global_position.x, me.global_position.z - t.global_position.z).length()
@@ -496,6 +543,8 @@ func _use(ability_name: String, t: Node3D) -> bool:
 	var a := me.abilities.find_ability(ability_name)
 	if a == null or a.type in SKIP_TYPES or not _ready(a):
 		return false
+	if a.dash_to_target and t and me.off_limits(t.global_position):
+		return false                                  # (a dash onto a mob in a waiting boss's room would pull the boss)
 	if t and a.target_type == "enemy" and not (a.type == "aoe_damage" and a.aoe_around_self):
 		var reach := a.cast_range if a.cast_range > 0.0 else 30.0
 		if me.global_position.distance_to(t.global_position) > reach - 0.3 or not me.abilities.has_line_of_sight(t):
@@ -517,7 +566,7 @@ func _cast_on(a: Ability, m: Node3D) -> bool:
 	if not _ready(a):
 		return false
 	if m != me and a.cast_range > 0.0 and me.global_position.distance_to(m.global_position) > a.cast_range - 1.0:
-		me.move_to(me.on_mesh(m.global_position + (me.global_position - m.global_position).normalized() * (a.cast_range * 0.6)))
+		me.move_to(_in_room(me.get_tree(), me.on_mesh(m.global_position + (me.global_position - m.global_position).normalized() * (a.cast_range * 0.6))))
 		return false
 	me.target = m
 	if me.abilities.use(a):

@@ -17,6 +17,11 @@ extends SceneTree
 ## party members stand where a check needs someone):
 ##   instance  the seal at the back of The Breach shows the loading screen (name, levels) and puts the player in a
 ##             fresh instance (at the entrance, sun off, underground); its own navigation map; party scaling
+##   sizing    each boss's (and a trash and an elite's pack's) health for five, over what a level-13 party of five in questing
+##             gear does to it (PARTY_DPS: tools/verify_party.gd's meters), lands in its KILL_TIME window; alone, over
+##             SOLO_DPS, in SOLO_TIME (very hard, not hopeless)
+##   rescale   the party's size changing inside (four TestDummies join, then leave): everything not fighting re-sized
+##             within a tick (a wounded mob stays as wounded), a mob in a fight once it's out, a boss never mid-fight
 ##   the way   the quest tracker's dungeon objectives ("Defeat Containment Warden K-7  0/1", the Matron optional, The
 ##             Maw) and where the next one is; the shut quarantine shutter says why (over it, its tooltip, in chat when
 ##             you walk into it), the arena doors too; K-7's square hall's corners count as in the fight; the dungeon
@@ -49,6 +54,15 @@ const ELITES := ["ud_carapace_guard", "ud_ravager", "ud_spitter_mother"]
 const BOSSES := ["ud_warden_k7", "ud_brood_matron", "ud_the_maw"]
 ## A slow solo kill of The Maw (seconds): the pillars must outlast its roars.
 const SLOW_MAW_FIGHT := 480.0
+## What a level-13 party of five in questing gear does to each (damage per second; tools/verify_party.gd's meters,
+## kill to kill: the mechanics' downtime counted) and how long its kill may take (s): the dungeon's tuning.
+const PARTY_DPS := {"ud_warden_k7": 245.0, "ud_brood_matron": 209.0, "ud_the_maw": 122.0, "pack": 270.0, "elite_pack": 208.0}
+const KILL_TIME := {"ud_warden_k7": Vector2(180.0, 240.0), "ud_brood_matron": Vector2(180.0, 240.0), "ud_the_maw": Vector2(240.0, 360.0),
+	"pack": Vector2(25.0, 45.0), "elite_pack": Vector2(45.0, 75.0)}
+## One level-13 damage dealer in questing gear on a boss alone (dps: a party damage dealer's, less the moving a solo
+## fight takes), and how long a solo kill may take (s): very hard -- a long, careful fight -- never hopeless.
+const SOLO_DPS := 55.0
+const SOLO_TIME := Vector2(100.0, 300.0)
 
 
 ## A party member standing still where a check needs someone (group "player": Party counts it).
@@ -388,8 +402,10 @@ func _in_game() -> void:
 		"the instance's own navigation map: every one of its %d mobs paths on it, and it reaches The Nest" % mobs.size())
 	var s1 := Underdeep.scaling(1)
 	var s5 := Underdeep.scaling(5)
-	_check(s1 == Vector2.ONE and _ud.party_size == 1 and is_equal_approx(s5.x, 4.2) and is_equal_approx(s5.y, 1.4),
+	_check(s1 == Vector2.ONE and _ud.party_size == 1 and is_equal_approx(s5.x, 5.0) and is_equal_approx(s5.y, 2.0),
 		"party scaling: solo x%.1f health / x%.1f damage (this instance: a party of %d), five x%.1f / x%.1f" % [s1.x, s1.y, _ud.party_size, s5.x, s5.y])
+	_sizing()
+	await _rescale()
 	var lore := _ud.find_children("Inspect_Lore_*", "Node3D", true, false)
 	_check(lore.size() == 6, "its six lore pickups are there to read (%d)" % lore.size())
 	_fortify()
@@ -404,6 +420,85 @@ func _in_game() -> void:
 
 
 ## Waits for the instance to be built and the player in it.
+## The tuning: each boss's (and two packs': a trash pack's, an elite's) health sized for five, over what a party of five does to it
+## (PARTY_DPS), lands in its KILL_TIME window -- and alone (this instance is solo), over SOLO_DPS, in SOLO_TIME.
+func _sizing() -> void:
+	var s5 := Underdeep.scaling(5)
+	var rows := PackedStringArray()
+	var bad := PackedStringArray()
+	var health := {}
+	for b: String in BOSSES:
+		health[b] = _first(b).max_health
+	for pk in [["pack", 6], ["elite_pack", 4]]:                  # (verify_party's timed pulls: five Skitters; a Spitter Mother's)
+		health[pk[0]] = 0.0
+		for e in (_ud.find_child("Pack_%d" % pk[1], true, false) as Node3D).get_children():
+			if e is EnemyDrone:
+				health[pk[0]] += (e as EnemyDrone).max_health
+	for k: String in health:
+		var party_t: float = health[k] * s5.x / float(PARTY_DPS[k])
+		var w: Vector2 = KILL_TIME[k]
+		var ok := party_t >= w.x and party_t <= w.y
+		var line := "%s %.0f health for five: %.0f s (%.0f-%.0f)" % [k, health[k] * s5.x, party_t, w.x, w.y]
+		if BOSSES.has(k):
+			var solo_t: float = health[k] / SOLO_DPS
+			ok = ok and solo_t >= SOLO_TIME.x and solo_t <= SOLO_TIME.y
+			var b := _first(k)
+			line += ", alone %.0f s (its blows %.0f every %.1f s)" % [solo_t, b.attack_damage, b.attack_interval]
+		rows.append(line)
+		if not ok:
+			bad.append(k)
+	_check(bad.is_empty(), "sized for a party of five in questing gear and for one alone: %s%s" % ["; ".join(rows), "" if bad.is_empty() else " OUT OF RANGE: " + ", ".join(bad)])
+
+
+## Scaling follows the party: four more join this solo instance (TestDummies: Party counts them) -- within a tick
+## everything not in a fight is sized for five (a wounded mob stays as wounded; its damage too) and the waiting bosses
+## with them, a mob already fighting keeps its size until it's out of the fight, then takes it; they leave while a
+## boss is in its fight -- the rest go back to solo, the boss keeps its size until its fight is over.
+func _rescale() -> void:
+	print("[underdeep] ---- the party's size changes inside")
+	var s5 := Underdeep.scaling(5)
+	var idle := (_ud.find_child("Pack_6", true, false) as Node3D).get_child(0) as EnemyDrone      # (five Skitters, far in)
+	var pack1: Array = (_ud.find_child("Pack_1", true, false) as Node3D).get_children().filter(func(n: Node) -> bool: return n is EnemyDrone)
+	var fighter := pack1[0] as EnemyDrone
+	var f := _ud.encounters["warden"] as BossEncounter
+	var boss := f.boss
+	idle.health = idle.max_health * 0.5
+	var base := [idle.max_health, idle.attack_damage, fighter.max_health, boss.max_health, boss.attack_damage]
+	var was := _player.global_position
+	_put_player(_ud.marker("TrashPack_1").global_position + Vector3(0.0, 0.0, 4.0))         # (the Skitter fights you at its pack)
+	fighter._enter_aggro(_player)
+	await _frames(5)
+	var at := _ud.marker("DungeonEntrance").global_position
+	for i in 4:
+		_dummy(at + Vector3(i * 0.8 - 1.2, 0.0, -2.0))
+	await _frames(int(Underdeep.SCALE_TICK * 60) + 10)
+	var a_ok := _ud.party_size == 5 and is_equal_approx(idle.max_health, base[0] * s5.x) and is_equal_approx(idle.health / idle.max_health, 0.5) 		and is_equal_approx(idle.attack_damage, base[1] * s5.y) and is_equal_approx(fighter.max_health, base[2]) and fighter.state == EnemyDrone.State.AGGRO 		and is_equal_approx(boss.max_health, base[3] * s5.x) and is_equal_approx(boss.attack_damage, base[4] * s5.y)
+	if not a_ok:
+		print("[underdeep]     the fighter: state %d, %.0f health; K-7 %.0f / %.1f" % [fighter.state, fighter.max_health, boss.max_health, boss.attack_damage])
+	_check(a_ok and _chat_has("sized for a party of 5"), "four join: sized for a party of %d -- an idle Skitter %.0f -> %.0f health (still half: %.0f), its blows %.1f -> %.1f; K-7 waiting %.0f -> %.0f; the Skitter fighting you keeps %.0f" % [
+		_ud.party_size, base[0], idle.max_health, idle.health, base[1], idle.attack_damage, base[3], boss.max_health, fighter.max_health])
+	_put_player(was)
+	for e in pack1:
+		(e as EnemyDrone)._enter_returning()
+	var home := await _frames_until(func() -> bool: return fighter.state == EnemyDrone.State.IDLE, 60 * 30)
+	await _frames(int(Underdeep.SCALE_TICK * 60) + 10)
+	_check(home and is_equal_approx(fighter.max_health, base[2] * s5.x), "out of its fight (home, %s), the Skitter takes the new size: %.0f -> %.0f health" % [home, base[2], fighter.max_health])
+	# they leave while K-7 is in its fight (its own logic held still: nobody's really fighting it)
+	f.process_mode = Node.PROCESS_MODE_DISABLED
+	f.stage = BossEncounter.Stage.FIGHTING
+	_free_dummies()
+	await _frames(int(Underdeep.SCALE_TICK * 60) + 10)
+	var b_ok := _ud.party_size == 1 and is_equal_approx(idle.max_health, base[0]) and is_equal_approx(fighter.max_health, base[2]) 		and is_equal_approx(boss.max_health, base[3] * s5.x)
+	var mid := boss.max_health
+	f.stage = BossEncounter.Stage.WAITING
+	f.process_mode = Node.PROCESS_MODE_INHERIT
+	await _frames(int(Underdeep.SCALE_TICK * 60) + 10)
+	_check(b_ok and is_equal_approx(boss.max_health, base[3]) and _chat_has("sized for a party of 1"),
+		"they leave mid-fight: back to solo (the Skitters %.0f, %.0f health) but K-7 keeps its size in its fight (%.0f), and takes solo once it's over (%.0f)" % [
+		idle.max_health, fighter.max_health, mid, boss.max_health])
+	idle.health = idle.max_health
+
+
 func _wait_inside() -> Underdeep:
 	for i in 900:
 		await physics_frame

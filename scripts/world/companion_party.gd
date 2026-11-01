@@ -16,6 +16,9 @@ extends Node
 const DPS_ORDER := ["marksman", "starblade", "suppressor", "plaguebringer"]
 const FAR := 45.0
 const REVIVE_AFTER := 5.0
+## Seconds a companion's way may stay stopped at a waiting boss's room (Companion.off_limits) before it catches up
+## beside its leader instead (the only way round runs through the room).
+const CLIPPED_CATCH_UP := 3.0
 const ENGAGE_RANGE := 55.0
 const REFRESH := 0.25
 
@@ -185,7 +188,10 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(c):
 			continue
 		var far := c.global_position.distance_to(leader.global_position)
-		if not leader_dead and far > FAR and (_engaged.is_empty() or far > Underdeep.EXTENT * 0.5):
+		if not leader_dead and not c.is_dead() and c.clipped_for > CLIPPED_CATCH_UP:
+			c.teleport(_beside(i))                      # the only way round is through a boss's room: it catches up
+			c.clipped_for = 0.0
+		elif not leader_dead and far > FAR and (_engaged.is_empty() or far > Underdeep.EXTENT * 0.5):
 			c.teleport(_beside(i))                      # a portal, a respawn: they come with you
 			if c.is_dead() and _calm > 0.5:
 				c.revive(1.0)

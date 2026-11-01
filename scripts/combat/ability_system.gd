@@ -1864,6 +1864,7 @@ func _heal(target: Node, amount: float, is_crit: bool) -> float:
 	var before: float = target.health
 	target.heal(amount)
 	var healed: float = float(target.health) - before
+	CombatMeter.add_heal(caster, healed)
 	if healed > 0.0:
 		var at: Vector3 = target.call("aim_point") if target.has_method("aim_point") else (target as Node3D).global_position + Vector3.UP * 1.3
 		FloatingText3D.spawn_heal(target, at + Vector3.UP * 0.8, healed, is_crit)
