@@ -167,8 +167,16 @@ func _draw_view() -> void:
 		if e is Node3D and not e.is_queued_for_deletion():
 			_blip(centre, _to_view(MapMarkers.flat(e.global_position) - pp), MapMarkers.COL_ENEMY)
 	for n in get_tree().get_nodes_in_group(&"interactable"):
+		if n is ResourceNode:                     # (resource nodes: below, only when you can see them)
+			continue
 		if n is Node3D:
 			_blip(centre, _to_view(MapMarkers.flat(n.global_position) - pp), MapMarkers.COL_ALLY)
+	# resource nodes: to a character with their profession (gathering skill), or marked by a Survey Scanner
+	for n in get_tree().get_nodes_in_group(&"resource_nodes"):
+		var rn := n as ResourceNode
+		if rn and (rn.highlighted() or rn.scanned()):
+			_blip(centre, _to_view(MapMarkers.flat(rn.global_position) - pp),
+				Color(0.45, 1.0, 0.5) if rn.profession() == "botany" else Color(0.45, 0.8, 1.0))
 	# quest areas: the objective's circle, where it reaches the view
 	var drawn := {}
 	for o in _objectives:

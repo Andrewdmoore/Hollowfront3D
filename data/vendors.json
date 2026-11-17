@@ -13,6 +13,7 @@
 			{"id": "adrenal_stim", "category": "Consumables"},
 			{"id": "field_medkit", "category": "Consumables"},
 			{"id": "ration_pack", "category": "Consumables"},
+			{"id": "station_spice", "category": "Trade Goods"},
 			{"id": "dried_ashfish", "category": "Consumables"},
 			{"id": "patched_satchel", "category": "Bags"},
 			{"id": "haulers_pack", "category": "Bags"},

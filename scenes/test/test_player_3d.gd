@@ -1167,7 +1167,7 @@ func gather(g: Gatherable) -> bool:
 	if _dead or g == null or not is_instance_valid(g):
 		return false
 	if not g.can_interact():
-		QuestLog.instance().notify.emit("You don't need that right now.", "system")
+		QuestLog.instance().notify.emit(g.refusal(), "system")
 		return false
 	if FishingSpot.active() or (abilities and abilities.is_casting()):
 		return false
@@ -1204,7 +1204,7 @@ func _gather_now(g: Gatherable) -> bool:
 	_gathering = g
 	emote = "gather"
 	_play_emote_clip(GATHER_CLIP)
-	_gather_cast = abilities.start_action(g.verb(), QuestItems.cast_time())
+	_gather_cast = abilities.start_action(g.verb(), g.cast_seconds())
 	return true
 
 

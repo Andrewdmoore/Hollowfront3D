@@ -245,6 +245,8 @@ const CONSUMABLES: Dictionary = {
 @export var rolled_stats: bool = false
 ## A Relic's special effect (data/gear_catalog.json relic_effects id); "" otherwise.
 @export var relic_effect: String = ""
+## Armour a Field Engineering plating kit added for good (already counted in `armor`; 0 = not upgraded: one per piece).
+@export var upgrade_armor: int = 0
 
 ## Consumable effect: "" means not usable.
 @export var effect_type: String = ""
@@ -344,6 +346,8 @@ func to_dict() -> Dictionary:
 		data["rolled_stats"] = true
 	if relic_effect != "":
 		data["relic_effect"] = relic_effect
+	if upgrade_armor > 0:
+		data["upgrade_armor"] = upgrade_armor
 	if weapon_kind != "":
 		data["weapon_kind"] = weapon_kind
 	if stack_count > 1:
@@ -391,6 +395,7 @@ static func from_dict(data: Dictionary) -> Item:
 	item.item_level = int(data.get("item_level", 0))
 	item.rolled_stats = bool(data.get("rolled_stats", false))
 	item.relic_effect = String(data.get("relic_effect", ""))
+	item.upgrade_armor = int(data.get("upgrade_armor", 0))
 	item.weapon_kind = String(data.get("weapon_kind", ""))
 	item.effect_type = data.get("effect_type", "")
 	item.effect_amount = float(data.get("effect_amount", 0.0))

@@ -354,7 +354,15 @@
 			"rewards": {
 				"xp": 495.0,
 				"credits": 34,
-				"item": {}
+				"item": {
+					"item_name": "Recipe: Glowcap Skillet",
+					"slot_type": "consumable",
+					"rarity": "field_tested",
+					"effect_type": "recipe",
+					"effect_amount": 1.0,
+					"sell_value": 6,
+					"description": "Teaches you to cook Glowcap Skillet (Cooking 100)."
+				}
 			},
 			"dialogue": {
 				"available": [
@@ -1396,7 +1404,15 @@
 			"rewards": {
 				"xp": 800.0,
 				"credits": 94,
-				"item": {}
+				"item": {
+					"item_name": "Schematic: Field-Made Guard Chestplate",
+					"slot_type": "consumable",
+					"rarity": "reclaimed",
+					"effect_type": "recipe",
+					"effect_amount": 1.0,
+					"sell_value": 12,
+					"description": "Teaches Field Engineering: Field-Made Guard Chestplate (Field Engineering 130)."
+				}
 			},
 			"dialogue": {
 				"available": [
@@ -1900,7 +1916,15 @@
 			"rewards": {
 				"xp": 1140.0,
 				"credits": 130,
-				"item": {}
+				"item": {
+					"item_name": "Formula: Reaches Panacea",
+					"slot_type": "consumable",
+					"rarity": "reclaimed",
+					"effect_type": "recipe",
+					"effect_amount": 1.0,
+					"sell_value": 10,
+					"description": "Teaches Chemistry: Reaches Panacea (Chemistry 130)."
+				}
 			},
 			"dialogue": {
 				"available": [

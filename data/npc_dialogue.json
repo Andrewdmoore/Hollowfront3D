@@ -19,6 +19,30 @@
 		"cook": true,
 		"cook_line": "Fish? From Pip's pool? ...Fine. Hand them over. Nothing that glows goes in my pot without a proper boil."
 	},
+	"NPC_ScrapBoss": {
+		"type": "flavor",
+		"portrait": "",
+		"lines": [
+			"Everything out there used to be something. A hauler, a drone, a pump. Now it's parts, if you know where to cut.",
+			"Salvaging's a trade, not a scavenge. Learn it from me and you'll strip a wreck in the time it takes a rookie to find the bolts."
+		]
+	},
+	"NPC_Botanist": {
+		"type": "flavor",
+		"portrait": "",
+		"lines": [
+			"The Reaches look dead. They aren't. Sporeleaf in the low ground, thistle on the dunes, Ashblossom where the old fires burned.",
+			"Harvest them right and I'll teach you to make something useful of them: tonics, draughts, a stim or two. Botany and Chemistry, both mine to teach."
+		]
+	},
+	"NPC_Engineer": {
+		"type": "flavor",
+		"portrait": "",
+		"lines": [
+			"Scrap's only scrap until somebody puts it back together. That's Field Engineering.",
+			"Plating kits, a scanner, a turret if you're good -- and armour, if you're better. Bring me salvage and I'll show you how."
+		]
+	},
 	"NPC_Pip": {
 		"type": "fishing",
 		"portrait": "res://assets/portraits/Pip.png",

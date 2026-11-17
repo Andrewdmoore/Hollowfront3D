@@ -58,6 +58,8 @@ func _build(npc_id: String, data: Dictionary) -> void:
 	seed(resume)
 	for g: Dictionary in data.get("goods", []):
 		var it := Item.create_consumable(String(g.get("id", "")))
+		if it == null:                           # (profession reagents: data/professions.json items)
+			it = Professions.item(String(g.get("id", "")))
 		if it == null:
 			push_warning("Vendor %s: no stock item %s" % [npc_id, g.get("id")])
 			continue

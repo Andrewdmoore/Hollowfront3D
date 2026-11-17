@@ -13,6 +13,8 @@ extends CanvasLayer
 ## over when gift_line shows (Angling.teach(); bags full: nothing learned, talk to him again); later he hands over a
 ## spare when you've lost yours, and from hint_level Angling hints at the Tank Wraith until Pip's quest is offered.
 ## An NPC with "cook" (Tamsin) has a Cook button on the last line while you carry raw fish (Angling.cook_all()).
+## A profession trainer (data/professions.json "trainer": Tamsin, Grit Malloy, Sage Okafor, Tess Varga) has a
+## Professions button on the last line: their ProfessionTrainerWindow.
 ## Both are in the shared window frame (UIWindow: the NPC's name / WANTED BOARD in the header, drag it, the position
 ## is kept). Space = Continue / Accept / Turn In, Esc = Decline / Close (the newest window first). The mouse is freed while a panel is open so buttons can be
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
@@ -51,6 +53,9 @@ var _vendor := false
 ## Opens the trainer's window (shown on the last line when the NPC is a class trainer: Talents.trainer_class()).
 var _train_button: Button
 var _trainer := false
+## A profession trainer (Professions.taught_by): the Professions button opens their window (ProfessionTrainerWindow).
+var _prof_button: Button
+var _prof_trainer := false
 ## Cooks the raw fish in the bags (shown on the last line when the NPC cooks: Tamsin).
 var _cook_button: Button
 var _cook := false
@@ -73,6 +78,12 @@ func _ready() -> void:
 	_close_button.get_parent().add_child(_train_button)
 	_close_button.get_parent().move_child(_train_button, _close_button.get_index())
 	_train_button.pressed.connect(_open_training)
+	_prof_button = _close_button.duplicate() as Button
+	_prof_button.name = "ProfessionsButton"
+	_prof_button.text = "Professions"
+	_close_button.get_parent().add_child(_prof_button)
+	_close_button.get_parent().move_child(_prof_button, _close_button.get_index())
+	_prof_button.pressed.connect(_open_professions)
 	_cook_button = _close_button.duplicate() as Button
 	_cook_button.name = "CookButton"
 	_cook_button.text = "Cook"
@@ -127,7 +138,7 @@ func _apply_style() -> void:
 	_body_label.add_theme_font_override("font", UIKit.font("medium"))
 	_body_label.add_theme_font_size_override("font_size", 17)
 	_body_label.add_theme_color_override("font_color", UIKit.TEXT)
-	for b in [_accept_button, _turn_in_button, _trade_button, _cook_button]:
+	for b in [_accept_button, _turn_in_button, _trade_button, _cook_button, _prof_button]:
 		b.add_theme_color_override("font_color", UIKit.AMBER)
 	var box := _board.get_node("Box")
 	(box.get_node("Title") as Label).add_theme_font_override("font", UIKit.font("head_bold"))
@@ -170,6 +181,7 @@ func _on_npc_interacted(npc: Node) -> void:
 	_npc = npc
 	_vendor = Vendor.is_vendor(id)
 	_trainer = Talents.trainer_class(id) != ""
+	_prof_trainer = not Professions.taught_by(id).is_empty()
 	_name_label.text = String(npc.display_name)
 	UIWindow.of(_panel).set_title(String(npc.display_name).to_upper())
 	_show_portrait(String(entry.get("portrait", "")))
@@ -430,6 +442,7 @@ func _refresh_buttons() -> void:
 	_trade_button.visible = is_last and _vendor and _end_action != "turn_in"
 	_train_button.visible = is_last and _trainer and _end_action != "turn_in"
 	_cook_button.visible = is_last and _cook and _end_action != "turn_in"      # (beside a quest offer too)
+	_prof_button.visible = is_last and _prof_trainer and _end_action != "turn_in"
 
 
 ## The Trade button: the dialogue gives way to the vendor's shop (the conversation stays open).
@@ -443,6 +456,14 @@ func _open_shop() -> void:
 ## The Train button: the dialogue gives way to the trainer's window (the conversation stays open).
 func _open_training() -> void:
 	var w := get_tree().get_first_node_in_group(&"trainer_window")
+	if w and _npc and is_instance_valid(_npc):
+		_hide_all()
+		w.open(_npc, String(_lines[0]) if not _lines.is_empty() else "")
+
+
+## The Professions button: the dialogue gives way to the profession trainer's window (the conversation stays open).
+func _open_professions() -> void:
+	var w := get_tree().get_first_node_in_group(&"profession_trainer")
 	if w and _npc and is_instance_valid(_npc):
 		_hide_all()
 		w.open(_npc, String(_lines[0]) if not _lines.is_empty() else "")

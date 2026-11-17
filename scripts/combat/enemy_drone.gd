@@ -1330,6 +1330,13 @@ func _die() -> void:
 				loot["items"] = []
 			(loot["items"] as Array).append(QuestItems.loot_item(QuestItems.id_named(qn)) if QuestItems.id_named(qn) != "" \
 				else Item.from_dict({"item_name": qn, "slot_type": "quest"}))
+		var drops := Professions.corpse_drops(enemy_type, EnemyTypes.get_enemy_data(enemy_type), level)   # meat, recipes
+		if not drops.is_empty():
+			if not loot.has("items"):
+				loot["items"] = []
+			(loot["items"] as Array).append_array(drops)
+		if String(EnemyTypes.get_enemy_data(enemy_type).get("category", "")) == "drone":
+			corpse.salvage_skill = Professions.drone_skill(level)        # (a Salvaging character strips the wreck)
 	if ground:
 		CombatFX.sparks(scene, centre, 24, ichor_color, 3.5, 0.7)      # ichor
 		corpse.setup(_model, loot, enemy_name, body_height, maxf(_body_radius() + 0.3, 0.8))

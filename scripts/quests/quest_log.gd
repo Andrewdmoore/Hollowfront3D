@@ -74,6 +74,8 @@ var talents: Dictionary = {}
 var trained: Dictionary = {}
 ## Angling, the fishing proficiency (Angling: {"known", "level", "xp", "log": {catch id: count}}).
 var angling: Dictionary = {}
+## Professions (Professions: {"known": {id: {"skill", "rank"}}, "recipes": [recipe ids]}).
+var professions: Dictionary = {}
 var _save_queued := false
 ## wants_collect()'s answers (cleared whenever a quest's state or progress changes).
 var _want_cache := {}
@@ -573,7 +575,8 @@ func record_talk(npc_name: String) -> Array[String]:
 func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
 		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate(),
-		"talents": _talents_dict(), "trained": trained.duplicate(true), "angling": angling.duplicate(true)}
+		"talents": _talents_dict(), "trained": trained.duplicate(true), "angling": angling.duplicate(true),
+		"professions": professions.duplicate(true)}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -620,6 +623,7 @@ func apply_save_dict(data: Dictionary) -> void:
 	credits = int(data.get("credits", 0))
 	flags = data.get("flags", {}).duplicate()
 	angling = (data.get("angling", {}) as Dictionary).duplicate(true)
+	professions = (data.get("professions", {}) as Dictionary).duplicate(true)
 	# version 8: every piece of gear has an item level and a required level (Item.from_dict gave the old ones theirs);
 	# anything worn above the character's level comes off into the bags
 	var moved := gear.unequip_over_level(bags, PlayerStats.level_for_xp(xp))
@@ -663,6 +667,7 @@ func use_save(path: String) -> void:
 	talents.clear()
 	trained.clear()
 	angling.clear()
+	professions.clear()
 	xp = 0.0
 	credits = 0
 	load_game()
@@ -686,6 +691,7 @@ func reset() -> void:
 	talents.clear()
 	trained.clear()
 	angling.clear()
+	professions.clear()
 	xp = 0.0
 	credits = 0
 	talents_changed.emit()
