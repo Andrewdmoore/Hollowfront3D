@@ -20,8 +20,9 @@ extends SceneTree
 ##  - weights: cloth lying on the body (within FIT_NEAR of the skin) takes the v6 skin's weights under it, so it bends
 ##    exactly as the body does; cloth standing off it (FIT_FAR and more: coat tails, packs, spikes) keeps v4's
 ##    weights by bone name; solids that rode one bone rigidly still do. v4's ring and little fingers have no bones
-##    here (the Synty hand is a thumb, an index finger and a mitten): their glove fingers are dropped and the middle
-##    finger's wraps the mitten.
+##    here (the Synty hand is a thumb, an index finger and a mitten): their glove fingers ride the mitten's bones and
+##    wrap it, as the middle finger's does (three shells of one glove over one mitten: dropping two left holes at
+##    the knuckles).
 
 const V4_JSON := "res://data/character_parts.json"
 const V6_JSON := "res://data/character_parts_v6.json"
@@ -32,12 +33,12 @@ const REGIONS := ["torso", "legs", "feet"]
 ## A part's mesh space is the rest pose / 100, as v4's (tools/v6_convert_parts.gd MESH_SCALE).
 const MESH_SCALE := 0.01
 const MESH_TO_REST := Transform3D(Basis(Vector3(100, 0, 0), Vector3(0, 0, -100), Vector3(0, 100, 0)), Vector3.ZERO)
-const FIT_NEAR := 0.02
+const FIT_NEAR := 0.04
 const MIN_RADIUS := 0.004
 ## Cloth on the body lies at least this far off the v6 skin, and clears the highest skin within FAN of its direction.
 const MIN_LIFT := 0.008
 const FAN := 0.14
-const FIT_FAR := 0.05
+const FIT_FAR := 0.09
 ## A v6 skin face is covered when cloth lies within this far outside every one of its sample points.
 const COVER_REACH := 0.08
 ## v4 ids the v6 library does not have -> the nearest style (old looks: CharacterAppearance.from_dict).
@@ -60,6 +61,10 @@ const NEXT := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "N
 ## One body in its rest pose: joints, a ray-castable mesh per region and, for v6, the weights of every face.
 class Rig:
 	const JOIN_REACH := 0.3
+	## how far apart the body's own layers can lie along a ray: the trunk's (v4's chest has surfaces well inside it),
+	## a limb's (more than this and the ray has left the limb and met another part of it: the heel, then the toes)
+	const LAYERS := 0.08
+	const LIMB_LAYERS := 0.015
 	var sk: Skeleton3D
 	var body := ""
 	var meshes := {}            # group -> TriangleMesh
@@ -68,12 +73,23 @@ class Rig:
 	var frames := {}            # bone -> [A, u, L, e1, e2] (null: none)
 	var foot_front := {"Left": 0.0, "Right": 0.0}
 	var _trunk: Array[Vector3] = []
+	var all_faces := PackedVector3Array()
 
 	func joint(bone: String) -> Vector3:
 		return sk.get_bone_global_rest(sk.find_bone(bone)).origin
 
 	func has(bone: String) -> bool:
 		return sk.find_bone(bone) >= 0
+
+	## How far apart the body's own layers can lie along a ray from `bone` (see LAYERS; a finger has none: the next
+	## skin along is the finger beside it or the palm).
+	static func layers_of(bone: String) -> float:
+		if group_of(bone) == "torso":
+			return LAYERS
+		for k in ["Thumb", "Index", "Middle", "Ring", "Little", "Finger"]:
+			if bone.contains(k):
+				return 0.0
+		return LIMB_LAYERS
 
 	static func group_of(bone: String) -> String:
 		if bone in ["Head", "Jaw", "Eyes", "Eyebrows", "Head_end"]:
@@ -107,8 +123,12 @@ class Rig:
 
 	func finish() -> void:
 		var all := PackedVector3Array()
+		var all_w := []
 		for g: String in faces:
 			all.append_array(faces[g])
+			all_w.append_array(weights[g])
+		weights["all"] = all_w
+		all_faces = all
 		meshes["all"] = TriangleMesh.new()
 		(meshes["all"] as TriangleMesh).create_from_faces(all)
 		for g: String in faces:
@@ -168,6 +188,14 @@ class Rig:
 			return []
 		var hit := tm.intersect_ray(origin, d)
 		if not hit.is_empty():
+			# (the OUTERMOST skin that way: v4's body has surfaces inside it -- the neck column, the underwear's inner
+			# faces, pieces tucked into one another -- and cloth measured from the first of them stood centimetres
+			# too far off v6)
+			for i in 6:
+				var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
+				if more.is_empty() or origin.distance_to(more.position) > origin.distance_to(hit.position) + layers_of(bone):
+					break
+				hit = more
 			return [origin.distance_to(hit.position), int(hit.face_index), hit.position]
 		# out through where another region joins this one (the hips' side, where the thigh begins): the whole body's
 		# skin there, unless that is a limb's far end (a ray down the inside of an arm)
@@ -184,6 +212,7 @@ var _skin6: Skin
 var _base6 := {}                # body -> slot -> surfaces of the v6 base part
 var _head4 := {}
 var _head6 := {}                # body -> TriangleMesh of the Synty head in generator space
+var _slot := ""                 # the slot of the part being refitted
 var _stats := {"moved": 0, "rays": 0, "miss": 0}
 
 
@@ -404,6 +433,19 @@ func _move_bone(body: String, bone: String, to: String, p: Vector3) -> Array:
 		return [_move_head(body, p), INF, {}]
 	if Rig.group_of(bone) == "torso" and bone != "Root":
 		return _move_trunk(body, p)
+	if bone.ends_with("Foot") and _slot == "feet":
+		# A boot's upper is the shin's: the two rigs' foot bones lie quite differently (v4's joint is 2 cm off the
+		# ground and forward, the Synty one 6 cm up at the heel), and a shaft turned round them folded at the back.
+		# Only what is down by the sole goes round the foot bone. (Boots only: a trouser cuff the foot carries a
+		# little folded when the shin took it over.)
+		var side := bone.trim_suffix("Foot")
+		var up: float = (p.y - (_rig4[body] as Rig).joint(bone).y - 0.02) / 0.03
+		if up >= 1.0:
+			return _move_limb(body, side + "LowerLeg", side + "LowerLeg", p)
+		if up > 0.0:
+			var a := _move_limb(body, bone, to, p)
+			var b := _move_limb(body, side + "LowerLeg", side + "LowerLeg", p)
+			return [(a[0] as Vector3).lerp(b[0], up), b[1], b[2]]
 	return _move_limb(body, bone, to, p)
 
 
@@ -438,6 +480,17 @@ func _move_limb(body: String, bone: String, to: String, p: Vector3) -> Array:
 	# measured against it flew off as a spike)
 	if h4.is_empty() or h6.is_empty() or h4[0] < MIN_RADIUS or h6[0] < MIN_RADIUS:
 		_stats.miss += 1
+		# Past a hand or finger bone's end (a glove's fingertip cap) there is no skin round the axis: the vertex keeps
+		# the girth of the finger just inside the end -- left at v4's own it shrank against the Synty mitten beside
+		# it and folded inwards. (Arms and legs keep the plain rule: their cuffs folded with this one.)
+		if (t < 0.05 or t > 0.95) and Rig.group_of(bone).begins_with("arm") and not bone.ends_with("Arm"):
+			var tc := clampf(t, 0.08, 0.92)
+			var e4 := r4.radius(bone, f4[0] + f4[1] * (tc * f4[2]), q / rho)
+			var e6 := r6.radius(to, f6[0] + f6[1] * (tc * f6[2]), d6)
+			_stats.rays += 2
+			if not e4.is_empty() and not e6.is_empty() and e4[0] >= MIN_RADIUS and e6[0] >= MIN_RADIUS:
+				var eo: float = rho - e4[0]
+				return [on6 + d6 * (e6[0] + eo if eo >= 0.0 else rho * clampf(e6[0] / e4[0], 0.5, 2.0)), INF, {}]
 		return [on6 + d6 * rho, INF, {}]
 	var off: float = rho - h4[0]
 	var rho6: float = h6[0] + maxf(off, MIN_LIFT) if off >= -0.002 else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
@@ -544,8 +597,9 @@ func _refit(id: String, part: Dictionary) -> MeshInstance3D:
 	var body := String(part.body)
 	var slot := String(part.slot)
 	var r4: Rig = _rig4[body]
+	_slot = slot
 	var src := _read(String(part.scene), r4.sk)
-	# ---- the cloth's triangles (v4 skin and the fingers the Synty hand has no bones for dropped)
+	# ---- the cloth's triangles (v4's skin dropped)
 	var cloth := []
 	for s: Dictionary in src:
 		if String(s.name).begins_with("Skin") and slot in REGIONS:
@@ -560,8 +614,7 @@ func _refit(id: String, part: Dictionary) -> MeshInstance3D:
 			for b: String in tot:
 				if best == "" or tot[b] > tot[best]:
 					best = b
-			if not (best.contains("Ring") or best.contains("Little")):
-				keep.append(t)
+			keep.append(t)
 		cloth.append({"src": s, "tris": keep})
 	# ---- solids: a connected piece whose every vertex rides the same single bone stays rigid on it
 	var key_of := {}
@@ -687,26 +740,30 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 	# kept as the least height over v6's)
 	# (seen from every bone that carries a good share of it: one bone's view of a vertex by another bone's joint -- a
 	# boot's front seen from the foot -- can be blind to the skin right under it)
-	var outside := false                            # (outside v4's skin from any of those bones' views...)
+	var outside := true                             # (outside v4's skin from every one of those bones' views...)
+	var seen := false
 	var near := INF                                 # (...and how close it comes to it)
 	for bone: String in w:
 		if float(w[bone]) >= 0.1 * total:
 			var up4 := _probe(_rig4[body], bone, p)
 			if not up4.is_empty():
-				outside = outside or up4[0] - up4[1] >= -0.002
+				outside = outside and up4[0] - up4[1] >= -0.002
+				seen = true
 				near = minf(near, absf(up4[0] - up4[1]))
-	if outside and near < FIT_FAR:
+	if seen and outside and near < FIT_FAR:
 		for pass_i in 2:
 			for bone: String in w:
 				if float(w[bone]) >= 0.1 * total:
 					pos = _clear(body, _bone6(body, bone), pos, MIN_LIFT)
 	if rigid != "":
 		return [pos, {_bone6(body, rigid): 1.0}]
-	var off: float = top_res[1]
-	var sw: Dictionary = top_res[2]
-	if sw.is_empty() or off == INF or off >= FIT_FAR:
+	# weights: the v6 skin's under it where it lies on the body, v4's own (by bone name) where it stands off it
+	if near >= FIT_FAR:
 		return [pos, named]
-	var k := smoothstep(FIT_NEAR, FIT_FAR, off)
+	var sw := _skin_under(body, w, pos)
+	if sw.is_empty():
+		return [pos, named]
+	var k := smoothstep(FIT_NEAR, FIT_FAR, near)
 	var out := {}
 	var s_tot := 0.0
 	for nm: String in sw:
@@ -740,10 +797,17 @@ func _probe(rig: Rig, bone: String, pos: Vector3, spread := false) -> Array:
 	var dist := v.length()
 	if dist < 1e-4:
 		return []
-	var hit := (rig.meshes["all"] as TriangleMesh).intersect_ray(origin, v / dist)
+	var all: TriangleMesh = rig.meshes["all"]
+	var hit := all.intersect_ray(origin, v / dist)
 	_stats.rays += 1
 	if hit.is_empty():
 		return []
+	var layers := Rig.layers_of(bone)
+	for i in 6:                                     # (the outermost of the body's own layers, as Rig.radius)
+		var more := all.intersect_ray((hit.position as Vector3) + v / dist * 0.0005, v / dist)
+		if more.is_empty() or origin.distance_to(more.position) > origin.distance_to(hit.position) + layers:
+			break
+		hit = more
 	var skin := origin.distance_to(hit.position)
 	if skin > Rig.JOIN_REACH or skin < MIN_RADIUS:
 		return []
@@ -759,7 +823,33 @@ func _probe(rig: Rig, bone: String, pos: Vector3, spread := false) -> Array:
 				var r := origin.distance_to(side.position)
 				if r > skin and r < skin + 0.02:
 					skin = r
-	return [dist, skin, origin, v / dist]
+	return [dist, skin, origin, v / dist, int(hit.face_index), hit.position]
+
+
+## The v6 skin's weights under `pos` ({}: no skin found): seen from the bones that carry it, strongest first, then
+## (cloth over an arm's root that only the trunk carries) from that side's upper arm.
+func _skin_under(body: String, w: Dictionary, pos: Vector3) -> Dictionary:
+	var r6: Rig = _rig6[body]
+	var bones := w.keys()
+	bones.sort_custom(func(x: String, y: String) -> bool: return float(w[x]) > float(w[y]))
+	var tried := {}
+	for bone: String in bones + [("Left" if pos.x > 0.0 else "Right") + "UpperArm"]:
+		var to := _bone6(body, bone)
+		if tried.has(to):
+			continue
+		tried[to] = true
+		var up := _probe(r6, to, pos)
+		if up.is_empty() or absf(up[0] - up[1]) > FIT_FAR:
+			continue
+		var fi: int = up[4]
+		var bc := Geometry3D.get_triangle_barycentric_coords(up[5], r6.all_faces[fi * 3], r6.all_faces[fi * 3 + 1], r6.all_faces[fi * 3 + 2])
+		var sw := {}
+		for k in 3:
+			var wk: Dictionary = r6.weights["all"][fi * 3 + k]
+			for nm: String in wk:
+				sw[nm] = float(sw.get(nm, 0.0)) + float(wk[nm]) * clampf(bc[k], 0.0, 1.0)
+		return sw
+	return {}
 
 
 ## `pos` at least `lift` outside the v6 skin, seen from the nearest point of the bone that carries it.
