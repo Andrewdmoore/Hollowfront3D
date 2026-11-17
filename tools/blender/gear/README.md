@@ -321,9 +321,10 @@ The bodies are shaped in three places; all of them are needed for the look:
   gear, held items). The pack's own rest pose is untouched, so the Blender side still builds on the original joints.
 - **Posture** (`scripts/characters/posture_modifier.gd`, a SkeletonModifier3D after RelaxedHands): straightens the upper
   spine, draws the shoulders back and lifts the chin on top of every clip; `set_target()` eases it down in combat
-  (`COMBAT`), in emotes (`POSED`) and while sitting (0.6). The v4 square stance (arms a little off the body, feet
-  apart) is baked into the Idle clip itself (`tools/import_mixamo_clips.gd` `STANCE`), so every model and every tool
-  that plays Idle -- the gear fit audit included -- sees it.
+  (`COMBAT`), in emotes (`POSED`) and while sitting (0.6). The standing stance (arms beside the torso, feet under the
+  hips) is built into the Idle / Idle_Neutral clips themselves (`tools/build_stance.gd` `STANCE`, solved through this
+  modifier's constants), so every model and every tool that plays Idle -- the gear fit audit included -- sees it.
+  `docs/POSTURE.md` has the diagnosis, the rebuild chain and `tools/verify_posture.gd`'s bands.
 
 ### The pelvis, the waist and the hems (v5)
 

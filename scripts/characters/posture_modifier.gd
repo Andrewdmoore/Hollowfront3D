@@ -5,8 +5,9 @@ extends SkeletonModifier3D
 ## Subtle on purpose. CharacterBuilder adds one under %GeneralSkeleton (named "Posture", after RelaxedHands and before
 ## anything added later: a held item's HandGrip, the sitting / emote poses, an NPC's stance), so the player, the NPCs
 ## and the Cinder Rats all stand up straight in Idle / Walk / Run.
-## (The v4 square stance -- arms a little off the body, feet apart -- is baked into the Idle clip itself:
-## tools/import_mixamo_clips.gd STANCE.)
+## (The standing stance itself -- arms beside the torso, feet under the hips -- is built into the Idle / Idle_Neutral
+## clips by tools/build_stance.gd, which solves its pose through the constants below: change PITCH or SHOULDER_BACK
+## and that tool must be re-run. docs/POSTURE.md.)
 ## Strength: set_target(0..1) eases SkeletonModifier3D.influence there -- the player drops it in combat (attacks keep
 ## their lean) and while an emote or sitting pose plays; a Cinder Rat in a fight does the same.
 

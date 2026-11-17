@@ -16,6 +16,8 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/import_mixamo_clips.gd     (writes the Mixamo BoneMap into each .import)
 ##   godot --headless --path . --import
 ##   godot --headless --path . -s res://tools/import_mixamo_clips.gd     (bakes every retargeted clip into the library)
+##   godot --headless --path . -s res://tools/build_stance.gd            (Idle / Idle_Neutral: the standing stance)
+##   godot --headless --path . -s res://tools/build_melee_stance.gd      (Idle_Sword's guard, from Idle)
 ##   godot --headless --path . -s res://tools/build_player_anim.gd       (the player's channel / cast nodes pick them up)
 ## (the Dance_* clips need no rebuild: the player's emote layer plays them by name)
 ## Like the character packs (tools/setup_character_import.gd), the import retargets with a SkeletonProfileHumanoid
@@ -25,6 +27,27 @@ extends SceneTree
 ## Dance_StepHipHop); byte-identical copies ("... - Copy.fbx") are baked once. Every clip is made in place: the Hips'
 ## horizontal drift over the clip (a run that travels, a dance that wanders) is taken out, the height bob kept; a clip
 ## that travelled records its speed (m/s, in the clip's own scale) as metadata "travel_speed" for stride matching.
+##
+## The retarget, and the two corrections it needs (docs/POSTURE.md has the measurements):
+## Godot's humanoid retarget gives every skeleton the profile's rest axes, so a clip's keys are rotations FROM THE REST
+## POSE and play on any body as the same turns from that body's own rest. That is right for the spine, neck, head and
+## clavicles (a mesh modelled upright stays upright) and wrong wherever two rigs' rests point a bone differently:
+##  - fix_silhouette (the importer's own answer) re-aims a bone that is more than 15 deg off the profile's T-pose, and
+##    moves the difference into the clip. On the spine that is a mistake: the rig Mixamo's "Running" and "Jump" come on
+##    has its head joint 27 deg forward of its neck joint, the fixer "straightened" that neck, and both clips played
+##    with the head hung 27 deg down on every body. KEEP_REST leaves the whole spine, the clavicles and the feet out.
+##  - under 15 deg it does nothing, and our bodies' rest is not the T-pose Mixamo's clips are keyed from: the elbows
+##    and knees are modelled a little bent (forearm ~7.5 deg forward, thigh ~5.5 deg forward, shin ~3 deg back). Every
+##    Mixamo clip got those angles added on top: forearms forward, thighs forward, knees bent ("sitting back").
+##    _limbs() takes them out: each arm / leg bone's keys are re-aimed so the bone POINTS as it does on the Mixamo rig
+##    (hands and feet keep their own orientation), measured between the two rests, whatever the angle.
+##  - the clavicles: Mixamo's lie level, ours rise 34 deg to the shoulder joint, so a clavicle rolling about its own
+##    length (which only rolls the shoulder on the Mixamo rig: up to 7 deg in the stand, 13 in the jump) swings our
+##    shoulder joint forward or back (the stand's sat 3 deg further forward than on its own rig). _clavicles() hands
+##    that roll to the upper arm (which ends up oriented exactly as before) and leaves the clavicle its swing.
+##  - the shoulders' width: ours are narrower than the Mixamo rig's, so a forearm swung in front of the body ends
+##    nearer the midline: the run's leading fist, 8 cm clear of the midline on its own rig, crossed the sternum on
+##    Frame B. OPEN_ARMS turns the upper arms outward about their own length until it is clear again.
 
 const DIR := "res://assets/packs/mixamo"
 const LIBRARY := "res://assets/animations/humanoid_base.res"
@@ -34,16 +57,19 @@ const SOCIAL := "res://assets/animations/social.res"
 const LOOPING := ["Cast_Channel", "Run_Mixamo", "Walk_Mixamo"]
 ## Shared clips the game plays by name that a Mixamo clip replaces (judged on tools/anim_compare.gd's before / after
 ## sheets): name -> the Mixamo clip copied over it; the pack's original is kept as <name>_Pack.
-## Idle: an upright, level-headed stand (the pack's idle slouched); Run: weight and arm drive (the pack's run floated).
-const ASSIGN := {"Idle": "Idle_Mixamo", "Run": "Run_Mixamo"}
-## The stance baked into the assigned Idle (the Mixamo stand holds its arms tight to the body, a little forward, and its
-## feet together): degrees each upper arm is held out from the body (clear of the hips and thighs, a little away in
-## front view) and swung back, each elbow bent forward, and each thigh opened (the feet follow: turning them back flat
-## twisted the boot cuffs open at the ankle). The arms match the pack's Idle_Neutral (Barkeep Hollis Crane's: the
-## reference for a natural stand): the upper arm ~14 deg back down the torso's side, the elbow by the ribs, a ~25 deg
-## bend bringing the hands beside the thighs -- the Mixamo stand hung the upper arm ~6 deg forward and the hands in
-## front of the thighs.
-const STANCE := {"Idle": {"arms_out": 9.0, "arms_back": 17.8, "elbow_bend": 17.3, "legs_apart": 3.5}}
+## Run: weight and arm drive (the pack's run floated). (Idle is Idle_Mixamo's motion too, on the designed standing
+## stance: tools/build_stance.gd makes it, and Idle_Neutral, from this library.)
+const ASSIGN := {"Run": "Run_Mixamo"}
+## Bones the importer's silhouette fixer must leave alone (see the class doc): the spine and clavicles carry a mesh
+## modelled upright, so their keys stay turns from the rest; the feet stood on tiptoe when it turned them.
+const KEEP_REST := ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "RightShoulder",
+	"LeftFoot", "RightFoot", "LeftToes", "RightToes"]
+## Clips whose upper arms are turned outward about their own length (see the class doc): clip -> degrees, set so the
+## nearer hand stays as clear of the body's midline as on the clip's own rig (tools/posture_probe.gd, "handX").
+const OPEN_ARMS := {"Run_Mixamo": 16.0}
+## Arm / leg bones whose keys are re-aimed onto our bodies' rest (bone -> the next joint down), per side.
+const LIMBS := {"UpperArm": "LowerArm", "LowerArm": "Hand", "UpperLeg": "LowerLeg", "LowerLeg": "Foot"}
+const BODIES := ["masculine", "feminine"]
 ## Mixamo download title -> clip name (anything else keeps its file name; Dance_* goes to the social library)
 const TITLES := {"Step Hip Hop Dance": "Dance_StepHipHop", "Running": "Run_Mixamo", "Idle": "Idle_Mixamo", "Jump": "Jump_Mixamo"}
 
@@ -109,6 +135,11 @@ func _initialize() -> void:
 			continue
 		var clip_name := String(TITLES.get(src.get_file().get_basename(), src.get_file().get_basename()))
 		_in_place(clip)
+		var rolled := _clavicles(clip, src)
+		print("[mixamo] %s: clavicle roll handed to the upper arms (up to %.1f deg), limbs re-aimed onto our rest by %s" % [
+			clip_name, rolled, _limbs(clip, src)])
+		if OPEN_ARMS.has(clip_name):
+			_open_arms(clip, float(OPEN_ARMS[clip_name]))
 		if clip_name.to_lower().begins_with("dance"):
 			clip.loop_mode = Animation.LOOP_LINEAR
 			if social.has_animation(clip_name):
@@ -131,8 +162,6 @@ func _initialize() -> void:
 			lib.remove_animation(target)
 		var copy := lib.get_animation(from).duplicate(true) as Animation
 		copy.loop_mode = Animation.LOOP_LINEAR
-		if STANCE.has(target):
-			_stance(copy, STANCE[target])
 		lib.add_animation(target, copy)
 		baked.append("%s <- %s" % [target, from])
 	if configured > 0:
@@ -161,15 +190,14 @@ func _configure(cfg: ConfigFile, src: String, bm: BoneMap) -> bool:
 	var nodes: Dictionary = subs.get("nodes", {})
 	var key := "PATH:" + SKELETON_PATH
 	var opts: Dictionary = nodes.get(key, {})
-	if opts.get("retarget/bone_map") is BoneMap:
+	if opts.get("retarget/bone_map") is BoneMap and Array(opts.get("retarget/rest_fixer/fix_silhouette/filter", [])) == Array(KEEP_REST):
 		return false
 	opts["retarget/bone_map"] = bm
 	opts["retarget/bone_renamer/rename_bones"] = true
 	opts["retarget/bone_renamer/unique_node/make_unique"] = true
 	opts["retarget/bone_renamer/unique_node/skeleton_name"] = "GeneralSkeleton"
 	opts["retarget/rest_fixer/fix_silhouette/enable"] = true
-	# (Mixamo's feet: the silhouette fix turns them toes-down -- every clip stood on tiptoe; leave the feet out of it)
-	opts["retarget/rest_fixer/fix_silhouette/filter"] = ["LeftFoot", "RightFoot", "LeftToes", "RightToes"]
+	opts["retarget/rest_fixer/fix_silhouette/filter"] = Array(KEEP_REST)
 	nodes[key] = opts
 	subs["nodes"] = nodes
 	cfg.set_value("params", "_subresources", subs)
@@ -181,50 +209,105 @@ func _configure(cfg: ConfigFile, src: String, bm: BoneMap) -> bool:
 	return true
 
 
-## Bakes a stance into `clip`: each listed bone turned about the character's forward axis (skeleton space: humanoid
-## rigs face +Z, +X is the left) on every rotation key -- arms held out, thighs apart -- and the upper arms about the
-## left-right axis (swung back). The turn
-## is expressed in the bone's local frame through its parent's rest orientation (the profile's reference skeleton:
-## every body plays the same retargeted tracks), close enough for bones whose parents barely move in a stand.
-func _stance(clip: Animation, s: Dictionary) -> void:
-	var ref := (load(CharacterParts.body_scene("masculine")) as PackedScene).instantiate()
-	var sk := ref.get_node("%GeneralSkeleton") as Skeleton3D
-	var arms := deg_to_rad(float(s.get("arms_out", 0.0)))
-	var legs := deg_to_rad(float(s.get("legs_apart", 0.0)))
-	var back := deg_to_rad(float(s.get("arms_back", 0.0)))
-	var turns := {"LeftUpperArm": arms, "RightUpperArm": -arms, "LeftUpperLeg": legs, "RightUpperLeg": -legs}
-	for bone: String in turns:
-		var i := sk.find_bone(bone)
-		var t := clip.find_track(NodePath("%GeneralSkeleton:" + bone), Animation.TYPE_ROTATION_3D)
-		var swing := back if bone.ends_with("UpperArm") else 0.0
-		if i < 0 or t < 0 or (is_zero_approx(float(turns[bone])) and is_zero_approx(swing)):
-			continue
-		var parent := sk.get_bone_parent(i)
-		var p := sk.get_bone_global_rest(parent).basis.orthonormalized().get_rotation_quaternion() if parent >= 0 else Quaternion()
-		# (+X: the character's left; a turn about it takes a hanging arm's elbow back, -Z being behind)
-		var world := Quaternion(Vector3(1, 0, 0), swing) * Quaternion(Vector3(0, 0, 1), float(turns[bone]))
-		var local := p.inverse() * world * p
-		for k in clip.track_get_key_count(t):
-			clip.track_set_key_value(t, k, (local * (clip.track_get_key_value(t, k) as Quaternion)).normalized())
-	# the elbows bent forward about the character's left-right axis: through the upper arm's own orientation at each
-	# key (shoulder and upper arm as posed, the chest at rest) -- far from its T-pose rest, the parent's rest won't do
-	var bend := deg_to_rad(float(s.get("elbow_bend", 0.0)))
-	for side in ["Left", "Right"]:
-		var tl := clip.find_track(NodePath("%GeneralSkeleton:" + side + "LowerArm"), Animation.TYPE_ROTATION_3D)
-		var tu := clip.find_track(NodePath("%GeneralSkeleton:" + side + "UpperArm"), Animation.TYPE_ROTATION_3D)
+## Re-aims `clip`'s arm and leg keys from the rig it was keyed on (the imported FBX `src`) onto our bodies' rest (see
+## the class doc): for each LIMBS bone, R is the turn, in the bone's own rest axes (the same on every retargeted
+## skeleton), from where our bodies' rest points it to where the source rig's rest does; a key q becomes
+## inverse(R of its parent) * q * R, so the bone points as it does on the source and whatever follows the limb (hand,
+## foot) keeps the orientation it had. Returns the angles for the log.
+func _limbs(clip: Animation, src: String) -> String:
+	var rig := (load(src) as PackedScene).instantiate()
+	var from := rig.get_node("%GeneralSkeleton") as Skeleton3D
+	var bodies: Array[Skeleton3D] = []
+	var scenes := [rig]
+	for body: String in BODIES:
+		var sc := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
+		scenes.append(sc)
+		bodies.append(sc.get_node("%GeneralSkeleton") as Skeleton3D)
+	var turn := {}                                   # bone -> Quaternion
+	var said := PackedStringArray()
+	for side: String in ["Left", "Right"]:
+		for bone: String in LIMBS:
+			var child := side + String(LIMBS[bone])
+			var want := from.get_bone_rest(from.find_bone(child)).origin.normalized()
+			var ours := Vector3.ZERO
+			for sk in bodies:
+				assert(sk.get_bone_name(sk.get_bone_parent(sk.find_bone(child))) == side + bone)
+				ours += sk.get_bone_rest(sk.find_bone(child)).origin.normalized()
+			turn[side + bone] = Quaternion(ours.normalized(), want)
+			if side == "Left":
+				said.append("%s %.1f" % [bone, rad_to_deg(ours.normalized().angle_to(want))])
+	for side: String in ["Left", "Right"]:
+		for bone: String in LIMBS:
+			_turn_keys(clip, side + bone, turn.get(side + _limb_parent(bone), Quaternion.IDENTITY), turn[side + bone])
+		for end: String in ["Hand", "Foot"]:
+			_turn_keys(clip, side + end, turn[side + _limb_parent(end)], Quaternion.IDENTITY)
+	for sc: Node in scenes:
+		sc.free()
+	return ", ".join(said) + " deg"
+
+
+## Takes each clavicle's roll about its own length (the source rig's shoulder -> upper arm direction) out of its keys
+## and gives it to the upper arm, whose orientation in the body's frame is unchanged (see the class doc). Returns the
+## largest roll moved (degrees).
+func _clavicles(clip: Animation, src: String) -> float:
+	var rig := (load(src) as PackedScene).instantiate()
+	var from := rig.get_node("%GeneralSkeleton") as Skeleton3D
+	var most := 0.0
+	for side: String in ["Left", "Right"]:
 		var ts := clip.find_track(NodePath("%GeneralSkeleton:" + side + "Shoulder"), Animation.TYPE_ROTATION_3D)
-		var shoulder := sk.find_bone(side + "Shoulder")
-		if is_zero_approx(bend) or tl < 0 or tu < 0 or shoulder < 0:
+		var ta := clip.find_track(NodePath("%GeneralSkeleton:" + side + "UpperArm"), Animation.TYPE_ROTATION_3D)
+		var shoulder := from.find_bone(side + "Shoulder")
+		if ts < 0 or ta < 0 or shoulder < 0:
 			continue
-		var chest := sk.get_bone_global_rest(sk.get_bone_parent(shoulder)).basis.orthonormalized().get_rotation_quaternion()
-		var shoulder_rest := sk.get_bone_rest(shoulder).basis.orthonormalized().get_rotation_quaternion()
-		for k in clip.track_get_key_count(tl):
-			var time := clip.track_get_key_time(tl, k)
-			var qs := clip.rotation_track_interpolate(ts, time) if ts >= 0 else shoulder_rest
-			var g := chest * qs * clip.rotation_track_interpolate(tu, time)
-			var local := g.inverse() * Quaternion(Vector3(1, 0, 0), -bend) * g      # (-: the forearm comes forward)
-			clip.track_set_key_value(tl, k, (local * (clip.track_get_key_value(tl, k) as Quaternion)).normalized())
-	ref.free()
+		var rest := from.get_bone_rest(shoulder).basis.get_rotation_quaternion()
+		var along := from.get_bone_rest(from.find_bone(side + "UpperArm")).origin.normalized()
+		# the upper arm first (it reads the clavicle's keys as they were)
+		for k in clip.track_get_key_count(ta):
+			var roll := _roll(rest.inverse() * clip.rotation_track_interpolate(ts, clip.track_get_key_time(ta, k)), along)
+			clip.track_set_key_value(ta, k, (roll * (clip.track_get_key_value(ta, k) as Quaternion)).normalized())
+		for k in clip.track_get_key_count(ts):
+			var turn := rest.inverse() * (clip.track_get_key_value(ts, k) as Quaternion)
+			var roll := _roll(turn, along)
+			most = maxf(most, rad_to_deg(roll.get_angle()) if roll.get_angle() < PI else 360.0 - rad_to_deg(roll.get_angle()))
+			clip.track_set_key_value(ts, k, (rest * turn * roll.inverse()).normalized())
+	rig.free()
+	return most
+
+
+## The part of the turn `q` that is a roll about `axis` (swing-twist: q = swing * roll).
+func _roll(q: Quaternion, axis: Vector3) -> Quaternion:
+	var along := Vector3(q.x, q.y, q.z).dot(axis)
+	var roll := Quaternion(axis.x * along, axis.y * along, axis.z * along, q.w)
+	return roll.normalized() if roll.length_squared() > 1e-10 else Quaternion.IDENTITY
+
+
+## Turns `clip`'s upper arms outward about their own length by `deg` (the forearm, and the hand with it, swing away
+## from the chest; where the elbow points along the arm nothing moves).
+func _open_arms(clip: Animation, deg: float) -> void:
+	var sc := (load(CharacterParts.body_scene(BODIES[0])) as PackedScene).instantiate()
+	var sk := sc.get_node("%GeneralSkeleton") as Skeleton3D
+	for side: Array in [["Left", 1.0], ["Right", -1.0]]:
+		var along := sk.get_bone_rest(sk.find_bone(String(side[0]) + "LowerArm")).origin.normalized()
+		_turn_keys(clip, String(side[0]) + "UpperArm", Quaternion.IDENTITY, Quaternion(along, -float(side[1]) * deg_to_rad(deg)))
+	sc.free()
+
+
+## The LIMBS bone a bone hangs from ("" when it hangs from the body: the upper arm, the upper leg).
+func _limb_parent(bone: String) -> String:
+	for parent: String in LIMBS:
+		if LIMBS[parent] == bone:
+			return parent
+	return ""
+
+
+## Every rotation key q of `bone` becomes inverse(parent_turn) * q * own_turn.
+func _turn_keys(clip: Animation, bone: String, parent_turn: Quaternion, own_turn: Quaternion) -> void:
+	var t := clip.find_track(NodePath("%GeneralSkeleton:" + bone), Animation.TYPE_ROTATION_3D)
+	if t < 0:
+		return
+	for k in clip.track_get_key_count(t):
+		var q: Quaternion = clip.track_get_key_value(t, k)
+		clip.track_set_key_value(t, k, (parent_turn.inverse() * q * own_turn).normalized())
 
 
 ## Takes the Hips' horizontal drift out of `clip` (start to end, linearly: the loop closes and the clip plays in place);
