@@ -132,12 +132,12 @@ static func attach_held_item(model: Node3D, item_id: String) -> BoneAttachment3D
 
 ## The clip library that goes with the bodies in use (CharacterParts.version()).
 static func animation_library() -> AnimationLibrary:
-	return load(ANIMATIONS_V6 if CharacterParts.version() == "v6" and ResourceLoader.exists(ANIMATIONS_V6) else ANIMATIONS)
+	return load(ANIMATIONS_V6 if CharacterParts.synty_rig() and ResourceLoader.exists(ANIMATIONS_V6) else ANIMATIONS)
 
 
 ## The emote (dance) library that goes with the bodies in use; "" if there is none.
 static func social_library_path() -> String:
-	var path := SOCIAL_V6 if CharacterParts.version() == "v6" and ResourceLoader.exists(SOCIAL_V6) else SOCIAL
+	var path := SOCIAL_V6 if CharacterParts.synty_rig() and ResourceLoader.exists(SOCIAL_V6) else SOCIAL
 	return path if ResourceLoader.exists(path) else ""
 
 

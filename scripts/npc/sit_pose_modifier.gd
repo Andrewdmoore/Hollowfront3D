@@ -48,7 +48,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	var to_skel := sk.global_transform.affine_inverse()
 	var facing := -anchor.global_basis.z.normalized()
-	var v6 := CharacterParts.version() == "v6"
+	var v6 := CharacterParts.synty_rig()
 	# hips onto the seat
 	var seat := anchor.global_position + anchor.global_basis.y.normalized() * (V6_HIP_HEIGHT if v6 else hip_height) 		- facing * (V6_HIP_BACK if v6 else hip_back)
 	var hp := sk.get_bone_global_pose(hips)

@@ -14,12 +14,13 @@ extends RefCounted
 ## legacy_heads maps the packs' old whole outfit heads (m_casual_head ...) onto pieces, for old saves and roster entries.
 
 ## THE BODY SWITCH. Which bodies every character is built on: project setting hollowfront/characters/body_version
-## (project.godot), "v6" (the Synty-based bodies; the default) or "v4" (the earlier procedural bodies, kept as the
-## fallback). Each version is a whole part library with the same ids -- bodies, faces, hair, worn gear, NPC pieces --
+## (project.godot), "v6" (the Synty POLYGON Starter bodies; the default), "v7" (the POLYGON Sci-Fi Worlds characters:
+## stage 1, docs/V7_CREATOR.md) or "v4" (the earlier procedural bodies, kept as the fallback). Each version is a whole part library with the same ids -- bodies, faces, hair, worn gear, NPC pieces --
 ## so nothing else in the game knows which is in use: flip the setting and every player, NPC and companion is built
 ## on the other. (v6's library: tools/blender/build_v6_bodies.py -> tools/v6_convert_parts.gd -> tools/v6_refit_gear.gd.)
 const VERSION_SETTING := "hollowfront/characters/body_version"
-const PATHS := {"v4": "res://data/character_parts.json", "v6": "res://data/character_parts_v6.json"}
+const PATHS := {"v4": "res://data/character_parts.json", "v6": "res://data/character_parts_v6.json",
+	"v7": "res://data/character_parts_v7.json"}
 const DEFAULT_VERSION := "v6"
 const VERSION_ENV := "HOLLOWFRONT_BODY_VERSION"
 const SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear",
@@ -59,6 +60,15 @@ static func use_version(v: String) -> void:
 	_version = v if PATHS.has(v) else DEFAULT_VERSION
 	_data = {}
 	CharacterBuilder._body_height.clear()
+
+
+## The versions built on the Synty POLYGON rig (v6 and v7 share its skeleton bone for bone): they play the Synty clip
+## library (CharacterCatalog.animation_library) and its sitting offsets.
+const SYNTY_RIG := ["v6", "v7"]
+
+
+static func synty_rig() -> bool:
+	return version() in SYNTY_RIG
 
 
 static func path() -> String:

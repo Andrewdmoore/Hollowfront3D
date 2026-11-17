@@ -1,0 +1,229 @@
+extends SceneTree
+## v7 review renders (windowed): tools/v7_sheet.py lays them out as assets/renders/characters/v7/V7_CREATOR.png.
+## Run: godot --path . --resolution 600x900 -s res://tools/v7_shots.gd -- <set> [<tile_dir>]
+##   pack     every pack character as the pack ships it (its atlas, its prefab's attachments on their bones), playing
+##            the v7 Idle; the big-rig aliens in their rest pose (their rig is wider: our clips don't fit it)
+##   attach   every hairstyle and beard the creator offers, on the Civilian of its frame
+##   faces    every face type of both frames (head close-ups, the frame's default hair)
+##   bodies   both body types as the creator builds them (default look), front / side / back, Idle
+##   random   eight random creator characters (the creator's Randomize, fixed seeds)
+##   creator  the character creator scene (1920x1080)
+## Tiles: <tile_dir>/<set>/<name>.png (default assets/packs/synty/v7_work/tiles, ignored).
+
+const V7 := preload("res://tools/v7_lib.gd")
+const TestEnv := preload("res://tools/test_env.gd")
+const SEEDS := [5, 12, 23, 31, 47, 58, 64, 89]
+
+var _stage: Node3D
+var _cam: Camera3D
+var _lib: AnimationLibrary
+var _dir := ""
+
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args()
+	var which := String(a[0]) if a.size() > 0 else "pack"
+	if not TestEnv.start(self, "v7_shots", "operator" if which == "creator" else ""):
+		return
+	CharacterParts.use_version("v7")
+	_dir = (String(a[1]) if a.size() > 1 else "res://assets/packs/synty/v7_work/tiles").path_join(which)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
+	_lib = load(CharacterCatalog.ANIMATIONS_V6)
+	if which == "creator":
+		_creator()
+		return
+	_stage = _studio()
+	_cam = _stage.get_node("Camera")
+	match which:
+		"pack":
+			var pf: Dictionary = V7.prefabs().characters
+			for id: String in V7.CHARACTERS:
+				await _shot(id.trim_prefix("SM_Chr_ScifiWorlds_"), _pack_model(id, pf[id], "Characters.fbx"), 20.0, true)
+			for id: String in V7.BIG:
+				await _shot(id.trim_prefix("SM_Chr_ScifiWorlds_"), _pack_model(id, pf[id], "BR_Characters.fbx"), 20.0, false)
+		"bodies":
+			for body: String in ["masculine", "feminine"]:
+				for v: Array in [["front", 0.0], ["side", 90.0], ["back", 180.0]]:
+					await _shot("%s_%s" % [body, v[0]], CharacterBuilder.build(CharacterAppearance.default_for(body)), v[1], true)
+		"faces":
+			for body: String in ["masculine", "feminine"]:
+				for id: String in CharacterParts.parts_for(body, "head"):
+					var look := CharacterAppearance.default_for(body)
+					look.set_face(id)
+					await _shot(id, CharacterBuilder.build(look), 25.0, true, "head")
+		"random":
+			for i in SEEDS.size():
+				var rng := RandomNumberGenerator.new()
+				rng.seed = SEEDS[i]
+				var look := CharacterAppearance.random(rng, ["player"])
+				print("[v7] look %d: %s" % [i, _describe(look)])
+				await _shot("look%d" % i, CharacterBuilder.build(look), 20.0, true)
+		"attach":
+			for body: String in ["masculine", "feminine"]:
+				for slot in ["hair", "facial_hair"]:
+					for id: String in CharacterParts.parts_for(body, slot, ["player"]):
+						var look := CharacterAppearance.default_for(body)
+						look.set(slot, id)
+						await _shot(id, CharacterBuilder.build(look), 30.0, true, "head")
+	quit()
+
+
+func _describe(a: CharacterAppearance) -> String:
+	var bits := [a.body_type]
+	for slot in CharacterParts.SLOTS:
+		if String(a.get(slot)) != "":
+			bits.append(String(a.get(slot)))
+	return ", ".join(bits)
+
+
+## A pack character as its prefab shows it.
+func _pack_model(id: String, nodes: Array, fbx: String) -> Node3D:
+	var root := (load(V7.WORK + "/" + fbx) as PackedScene).instantiate() as Node3D
+	var sk := root.get_node("%GeneralSkeleton") as Skeleton3D
+	var want := String(V7.CHARACTERS[id][0]) if V7.CHARACTERS.has(id) else id
+	var atlas := "01_A"
+	for n: Dictionary in nodes:
+		if n.skinned:
+			atlas = V7.atlas_of(n.materials)
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name) != want and not (id.contains("Spikes") and String(mi.name).contains("Tail")):
+			mi.get_parent().remove_child(mi)
+			mi.free()
+			continue
+		for s in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(s, _atlas_mat(atlas))
+	for n: Dictionary in nodes:
+		if n.skinned:
+			continue
+		var at := V7.placement(n)
+		var m := V7.attachment_mesh(String(n.mesh))
+		if at.is_empty() or m.is_empty():
+			print("[v7]   %s: %s not placed (bone %s)" % [id, n.mesh, n.bone])
+			continue
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = at[0]
+		sk.add_child(ba)
+		var mi := MeshInstance3D.new()
+		mi.mesh = m[0]
+		var b := sk.find_bone(at[0])
+		mi.transform = sk.get_bone_global_rest(b).affine_inverse() * (at[1] as Transform3D) * (m[1] as Transform3D)
+		var glass := (n.materials as Array).has("Glass_01.mat")
+		for s in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(s, _glass() if glass else _atlas_mat(V7.atlas_of(n.materials)))
+		ba.add_child(mi)
+	for ap in root.find_children("*", "AnimationPlayer", true, false):
+		ap.get_parent().remove_child(ap)
+		ap.free()
+	return root
+
+
+func _atlas_mat(variant: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(V7.WORK + "/tex/PolygonScifiWorlds_Texture_%s.png" % variant)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.roughness = 0.8
+	return m
+
+
+func _glass() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.55, 0.8, 0.9, 0.3)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	return m
+
+
+func _shot(name: String, m: Node3D, turn: float, animate: bool, view := "body") -> void:
+	var pivot := Node3D.new()
+	_stage.add_child(pivot)
+	pivot.add_child(m)
+	# (the camera looks from +Z: the pack's own models face +Z, CharacterBuilder's are turned to face -Z)
+	pivot.rotation.y = deg_to_rad(turn) + (PI if m.get_node_or_null("%GeneralSkeleton") and CharacterBuilder.appearance_of(m) else 0.0)
+	if animate:
+		var ap := AnimationPlayer.new()
+		m.add_child(ap)
+		ap.root_node = ap.get_path_to(m)
+		ap.add_animation_library(&"", _lib)
+		ap.play(&"Idle")
+		ap.seek(ap.current_animation_length * 0.3, true)
+		ap.pause()
+		await process_frame
+		ap.seek(ap.current_animation_length * 0.3, true)
+	await process_frame
+	if view == "head":
+		var sk := m.get_node("%GeneralSkeleton") as Skeleton3D
+		var head := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin + Vector3(0, 0.1, 0)
+		_cam.fov = 16.0
+		_cam.look_at_from_position(head + Vector3(0, 0.02, 2.4), head)
+	else:
+		_cam.fov = 30.0
+		_cam.look_at_from_position(Vector3(0, 1.05, 4.6), Vector3(0, 0.95, 0))
+	for i in 8:
+		await process_frame
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_dir.path_join(name + ".png"))
+	print("[v7] %s" % name)
+	pivot.queue_free()
+	await process_frame
+
+
+func _creator() -> void:
+	var scene: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	for i in 30:
+		await process_frame
+	scene.set_char_name("Vesna")
+	scene.set_class("soldier")
+	for i in 200:
+		await process_frame
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_dir.path_join("creator_body.png"))
+	scene.show_tab("head")
+	for i in 90:
+		await process_frame
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(_dir.path_join("creator_head.png"))
+	print("[v7] creator shots")
+	quit()
+
+
+func _studio() -> Node3D:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.40, 0.42, 0.45)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.64, 0.68)
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage.add_child(we)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-42, -32, 0)
+	key.light_energy = 1.25
+	key.shadow_enabled = true
+	stage.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-15, 140, 0)
+	fill.light_energy = 0.35
+	stage.add_child(fill)
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(30, 30)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.33, 0.35, 0.38)
+	fm.roughness = 1.0
+	plane.material = fm
+	floor_mesh.mesh = plane
+	stage.add_child(floor_mesh)
+	var cam := Camera3D.new()
+	cam.name = "Camera"
+	stage.add_child(cam)
+	cam.current = true
+	return stage

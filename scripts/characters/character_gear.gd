@@ -35,7 +35,10 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 		match String(att.get("type", "")):
 			"region":
 				var region := String(att.get("region", ""))
-				overrides[region] = String(att.get("parts", {}).get(app.body_type, ""))
+				var pid := String(att.get("parts", {}).get(app.body_type, ""))
+				if pid != "" and not CharacterParts.has_part(pid):
+					continue                         # (a library without this gear refitted (v7 stage 1): the body's own part stays)
+				overrides[region] = pid
 				tiers[region] = GearCatalog.tier_for_rarity(it.rarity)
 			"bone":
 				var m := GearCatalog.instantiate(it.gear_id, GearCatalog.tier_for_rarity(it.rarity))

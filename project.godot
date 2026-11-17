@@ -31,7 +31,7 @@ import/blender/enabled=false
 [hollowfront]
 
 ; the bodies every character is built on: "v6" (Synty-based) or "v4" (the earlier bodies, kept as the fallback)
-characters/body_version="v6"
+characters/body_version="v7"
 
 [input]
 
