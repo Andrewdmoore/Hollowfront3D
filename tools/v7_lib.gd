@@ -99,6 +99,25 @@ static func placement(node: Dictionary) -> Array:
 	return [BONES[bone], sk.get_bone_global_rest(b) * local]
 
 
+## Every mesh of an attachment FBX: [[mesh, transform in the FBX's scene, node name]] (a space helmet's glass is
+## its second mesh).
+static func attachment_meshes(fbx_name: String) -> Array:
+	var path := WORK + "/attach/" + fbx_name
+	if not ResourceLoader.exists(path):
+		return []
+	var root := (load(path) as PackedScene).instantiate() as Node3D
+	var out := []
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		out.append([mi.mesh, xf, String(mi.name)])
+	root.free()
+	return out
+
+
 ## An attachment FBX's mesh and its transform in the FBX's scene.
 static func attachment_mesh(fbx_name: String) -> Array:
 	var path := WORK + "/attach/" + fbx_name

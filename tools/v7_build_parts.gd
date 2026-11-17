@@ -1,31 +1,34 @@
 extends SceneTree
-## "v7" stage 1: the character creator's part library built from the POLYGON Sci-Fi Worlds characters
-## (docs/V7_CREATOR.md). Reads the copies tools/v7_import.gd made (assets/packs/synty/v7_work, ignored) and
-## tools/v7_prefabs.py's prefabs.json; writes
+## "v7": the part library built from the POLYGON Sci-Fi Worlds characters (docs/V7_CREATOR.md). Reads the copies
+## tools/v7_import.gd made (assets/packs/synty/v7_work, ignored) and tools/v7_prefabs.py's prefabs.json; writes
 ##   assets/characters/v7/skeleton.scn            the Synty skeleton alone (bone for bone v6's: plays the v6 clips)
 ##   assets/characters/v7/<body>/<id>.scn         one skinned MeshInstance3D per part, in v6's part convention
 ##                                                (mesh space = rest space / 100, +Z up; MESH_TO_REST)
 ##   data/character_parts_v7.json                 the library (CharacterParts reads it when body_version = "v7")
-## Run: godot --headless --path . -s res://tools/v7_build_parts.gd
+## Run: godot --headless --path . -s res://tools/v7_build_parts.gd      then tools/v7_refit_gear.gd (our gear, the
+## face details, the pack outfits on the other frame) -- it completes the library and its migrate map.
 ##
-## A BASIC creator library (the creator offers body type, face, hair, facial hair, brows and colours only): the pack's
-## extra pieces -- hats, helmets, masks, packs, pauldrons, pouches, the other characters' outfits -- are gear
-## candidates (docs/V7_GEAR_FROM_PACK.md), not creator options.
-## The pack's characters are WHOLE meshes (one per character, one atlas). The Civilians are cut into the creator's
-## regions by the bone each triangle follows most: head (Head / Jaw / Eyes: the face), brows (the Eyebrows bone: their
-## own part, so the Brows row and colour work), torso (spine, neck, arms, hands), legs (hips, thighs, shins), feet;
-## their torso / legs / feet are the base layer (class "base"). The pack's humans share one head per frame (only
-## swatches differ, skin is the creator's), so the face types are that head ("Human") and the suited aliens'
-## ("Alien": only their head is used).
-## Colours: every triangle takes its atlas swatch (the texel under its UV middle) as vertex colour; its role comes
-## from the pack's own masks:
-##   skin   the swatches the pack's skin-tone alternates change (Textures/Alts/Skin_Alt: same atlas, other skin)
-##   hair   the pack's Hair_Mask;  brows: the Eyebrows bone;  eye: the dark triangles of the Eyes bone (the iris)
-##   primary / secondary   the outfit's two most-used other swatches (by area): the starter-outfit colour choice
-## and the rest keeps its swatch ("Atlas": fixed). A role surface's base colour is its brightest swatch and the vertex
-## colours its swatches relative to it, so untinted it looks exactly as the pack made it.
-## Hair and beards: the pack's attachment meshes, rigid on the Head bone as the prefabs hang them (tools/v7_lib.gd
-## placement()); every hairstyle on both frames (the head bones sit alike), beards on Frame A.
+## What it builds:
+##  - the BASE LAYER (class "base", ids <p>_base_torso / legs / feet: v4's and v6's ids, so every look and gear refit
+##    finds it): the Civilian (Male_01 / Female_01) re-coloured as a plain worn undersuit -- a dull grey-brown top,
+##    olive-brown trousers (the jeans' rips closed), dark brown boots; no pattern, no tint (fixed colours, a few
+##    percent of per-face wear). Cut by LEVEL as v6's bodies are (JOIN: waist, ankle, with OVERLAP strips the
+##    regions share), so the gear refitted from v4 meets it where it met v6.
+##  - the FACES: the pack's human head per frame (the players' only face, "Human") and the suited aliens' head
+##    (class "npc_only": kept for NPCs from other worlds); brows split out as their own part.
+##  - HAIR and BEARDS: the pack's attachments, rigid on the Head bone (every hairstyle on both frames, beards on A).
+##  - the PACK OUTFITS (class "npc_only" region parts, outfit records): Scavenger, Soldier, Spacesuit, Strider, the
+##    alien Envoy -- torso / legs / feet cut the same way, plus their hands as a glove overlay (slot "hands", lifted
+##    off the skin). NPC looks wear them; the gear catalog's pack families (Scavenger, Trooper, Spacer) use them as
+##    gear. Each exists on the frame the pack made it for; tools/v7_refit_gear.gd carries it to the other frame.
+##  - the PACK'S WORN ATTACHMENTS as gear parts (rigid on their bone, as the prefabs hang them): hats, helmets,
+##    masks, goggles, visors (slot "headwear"), the light pauldrons ("shoulders"), pouch sets ("waist").
+## Colours: every triangle takes its atlas swatch (the texel under its UV middle) as vertex colour. Roles from the
+## pack's own masks: skin (the swatches the pack's skin-tone alternates change), hair (Hair_Mask), brows (the
+## Eyebrows bone), eye (the dark triangles of the Eyes bone). Pack pieces (outfits, attachments) are muted for the
+## Ashfall palette (DESAT) and one accent swatch becomes "Trim" (the rarity colour when worn as gear: a swatch
+## covering 2-25% of the piece, the most saturated); the rest keeps its swatch as made ("Pack": fixed). Vertex colours
+## are stored linear (relative to the surface's sRGB base colour), as the part shader reads them.
 
 const V7 := preload("res://tools/v7_lib.gd")
 const OUT_DIR := "res://assets/characters/v7"
@@ -33,13 +36,41 @@ const SKELETON := OUT_DIR + "/skeleton.scn"
 const PARTS_JSON := "res://data/character_parts_v7.json"
 const MESH_TO_REST := Transform3D(Basis(Vector3(100, 0, 0), Vector3(0, 0, -100), Vector3(0, 100, 0)), Vector3.ZERO)
 const HEAD_BONES := ["Head", "Jaw", "Eyes", "Eyebrows"]
-const FEET_BONES := ["LeftFoot", "RightFoot", "LeftToes", "RightToes", "Toes_L", "Toes_R"]
-const LEG_BONES := ["Hips", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"]
 const PREFIX := {"masculine": "m", "feminine": "f"}
 const BODY_NAMES := {"masculine": "Frame A", "feminine": "Frame B"}
-## The characters the creator uses: prefab -> [outfit (its torso / legs / feet as the base layer), face type]
-const BASIC := {"SM_Chr_ScifiWorlds_Male_01": [true, "human"], "SM_Chr_ScifiWorlds_Female_01": [true, "human"],
-	"SM_Chr_ScifiWorlds_SpaceSuit_Alien_Male_01": [false, "alien"], "SM_Chr_ScifiWorlds_SpaceSuit_Alien_Female_01": [false, "alien"]}
+## The level cuts between the regions (v6's: tools/blender/build_v6_bodies.py V6 -- the skeletons are the same, so
+## gear refitted from v4 ends where it ended on v6), skeleton space, and the strip two neighbours share.
+const JOIN := {"masculine": {"waist": 0.955, "ankle": 0.095}, "feminine": {"waist": 0.965, "ankle": 0.095}}
+const OVERLAP := 0.008
+## The base layer's colours (fixed: the starter outfit colours tint the class starter sets, not this).
+const BASE_COLORS := {"Base_Top": Color(0.34, 0.325, 0.29), "Base_Trousers": Color(0.29, 0.27, 0.205),
+	"Base_Boots": Color(0.23, 0.18, 0.135), "Base_Sole": Color(0.12, 0.11, 0.10)}
+## Pack pieces: how far each swatch is pulled toward its own grey, and darkened (Ashfall: dust, rust, worn kit).
+const DESAT := 0.4
+const DARKEN := 0.9
+## Glove overlays stand this far off the hand they were cut from.
+const GLOVE_LIFT := 0.0035
+## The faces: prefab -> [face style, class]
+const FACES := {"SM_Chr_ScifiWorlds_Male_01": ["human", "player"], "SM_Chr_ScifiWorlds_Female_01": ["human", "player"],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Alien_Male_01": ["alien", "npc_only"], "SM_Chr_ScifiWorlds_SpaceSuit_Alien_Female_01": ["alien", "npc_only"]}
+## The base layer's source per frame.
+const BASE_SOURCE := {"SM_Chr_ScifiWorlds_Male_01": "masculine", "SM_Chr_ScifiWorlds_Female_01": "feminine"}
+## The pack outfits: prefab -> [outfit id, display name, gloves?]
+const OUTFITS := {
+	"SM_Chr_ScifiWorlds_Scavenger_01": ["scav_jacket", "Scav Jacket", true],
+	"SM_Chr_ScifiWorlds_Scavenger_02": ["scav_wrap", "Scav Wrap", false],
+	"SM_Chr_ScifiWorlds_Scavenger_03": ["scav_vest", "Scav Vest", false],
+	"SM_Chr_ScifiWorlds_Soldier_Male_01": ["trooper", "Trooper", true],
+	"SM_Chr_ScifiWorlds_Soldier_Male_02": ["rifleman", "Rifleman", true],
+	"SM_Chr_ScifiWorlds_Soldier_Female_01": ["rifleman", "Rifleman", true],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Male_01": ["vacsuit", "Vac-Suit", true],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Female_01": ["vacsuit", "Vac-Suit", true],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Male_02": ["vacsuit2", "Vac-Suit Mk II", true],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Female_02": ["vacsuit2", "Vac-Suit Mk II", true],
+	"SM_Chr_ScifiWorlds_Strider_Male_01": ["strider", "Strider", false],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Alien_Male_01": ["envoy", "Envoy", true],
+	"SM_Chr_ScifiWorlds_SpaceSuit_Alien_Female_01": ["envoy", "Envoy", true],
+}
 ## Head attachments the creator offers: pack mesh -> [slot, name, frames ("" both)]
 const HEAD_ATTACH := {
 	"Hair_Male_01": ["hair", "Short Swept", ""], "Hair_Male_02": ["hair", "Crew Cut", ""], "Hair_Male_03": ["hair", "Quiff", ""],
@@ -47,6 +78,39 @@ const HEAD_ATTACH := {
 	"Hair_Female_03": ["hair", "Bun", ""], "Hair_Female_04": ["hair", "Long Loose", ""],
 	"Beard_01": ["facial_hair", "Full Beard", "masculine"], "Beard_02": ["facial_hair", "Short Beard", "masculine"],
 	"Beard_03": ["facial_hair", "Goatee", "masculine"], "Beard_04": ["facial_hair", "Chin Strap", "masculine"],
+}
+## Worn attachments as gear parts: our id -> [slot, display name, [pack meshes], prefab whose placement they take ("": on
+## the Head, no offset)]. Ids are <p>_<id>.
+const GEAR_ATTACH := {
+	"knit_beanie": ["headwear", "Knit Beanie", ["Hat_01"], ""],
+	"trooper_beret": ["headwear", "Trooper Beret", ["Hat_02"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
+	"peaked_cap": ["headwear", "Peaked Cap", ["Hat_03"], ""],
+	"scav_wide_hat": ["headwear", "Scav Wide Hat", ["Hat_04"], "SM_Chr_ScifiWorlds_Scavenger_01"],
+	"combat_helmet": ["headwear", "Combat Helmet", ["Helmet_01"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
+	"pilot_helmet": ["headwear", "Pilot Helmet", ["Helmet_02"], ""],
+	"headset_helmet": ["headwear", "Headset Helmet", ["Helmet_03"], "SM_Chr_ScifiWorlds_Scavenger_03"],
+	"visor_helmet": ["headwear", "Visor Helmet", ["Helmet_04"], ""],
+	"heavy_helmet": ["headwear", "Heavy Helmet", ["Helmet_05"], ""],
+	"vac_helm": ["headwear", "Vac-Helm", ["Helmet_Space_01"], "SM_Chr_ScifiWorlds_SpaceSuit_Male_01"],
+	"vac_helm_3": ["headwear", "Vac-Helm III", ["Helmet_Space_03"], ""],
+	"vac_helm_4": ["headwear", "Vac-Helm IV", ["Helmet_Space_04"], ""],
+	"vac_helm_5": ["headwear", "Vac-Helm V", ["Helmet_Space_05"], ""],
+	"vac_helm_6": ["headwear", "Vac-Helm VI", ["Helmet_Space_06"], ""],
+	"balaclava": ["headwear", "Balaclava", ["Head_Mask_01"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
+	"filter_mask": ["headwear", "Filter Face Mask", ["Head_Mask_02"], "SM_Chr_ScifiWorlds_SpaceSuit_Male_02"],
+	"gas_mask": ["headwear", "Thin Gas Mask", ["GasMask_Thin_01"], "SM_Chr_ScifiWorlds_Strider_Male_01"],
+	"strap_goggles": ["headwear", "Strap Goggles", ["Goggles_Strap_01"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
+	"visor_1": ["headwear", "Tactical Visor VR-01", ["VR_01"], ""],
+	"visor_2": ["headwear", "Tactical Visor VR-02", ["VR_02"], ""],
+	"visor_3": ["headwear", "Tactical Visor VR-03", ["VR_03"], ""],
+	"visor_4": ["headwear", "Tactical Visor VR-04", ["VR_04"], ""],
+	"visor_5": ["headwear", "Tactical Visor VR-05", ["VR_05"], ""],
+	"galley_toque": ["headwear", "Galley Toque", ["Chef_Hat_01"], "SM_Chr_ScifiWorlds_AlienChef_01"],
+	"light_pauldrons": ["shoulders", "Light Pauldrons", ["Shoulder_Small_L_01", "Shoulder_Small_R_01"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
+	"rifleman_pouches": ["waist", "Rifleman Pouches", ["Pouch_03", "Pouch_04"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
+	"trooper_kit": ["waist", "Trooper Kit Belt", ["Pouch_02", "Pouch_01", "Grenade_Smoke_01"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
+	"repair_pouch": ["waist", "Repair Pouch", ["Pouch_Repair_01"], "SM_Chr_ScifiWorlds_Scavenger_01"],
+	"hip_pouch": ["waist", "Hip Pouch", ["Pouch_06"], "SM_Chr_ScifiWorlds_Soldier_Female_01"],
 }
 
 var _sk: Skeleton3D
@@ -67,20 +131,21 @@ func _initialize() -> void:
 		_skin.add_named_bind(_sk.get_bone_name(b), _sk.get_bone_global_rest(b).affine_inverse() * MESH_TO_REST)
 	_save_skeleton()
 	_hair_mask = V7.image(V7.RAW + "/Textures/Misc/Hair_Mask.png")
-	_data = {"_about": "The v7 (POLYGON Sci-Fi Worlds) part library, written by tools/v7_build_parts.gd. Stage 1: the game reads it when hollowfront/characters/body_version = \"v7\" (or HOLLOWFRONT_BODY_VERSION). Gear is not refitted yet (docs/V7_CREATOR.md).",
+	_data = {"_about": "The v7 (POLYGON Sci-Fi Worlds) part library: tools/v7_build_parts.gd (base layer, faces, hair, the pack's outfits and worn attachments), then tools/v7_refit_gear.gd (our gear, starter sets, NPC garments and face details carried over from v4; pack outfits on the other frame; migrate). The game reads it when hollowfront/characters/body_version = \"v7\" (docs/V7_CREATOR.md).",
 		"body_types": {}, "extras": {}, "legacy_heads": {}, "outfits": [], "parts": {}, "migrate": {}}
 	for body: String in PREFIX:
-		_data.body_types[body] = {"display_name": BODY_NAMES[body], "scene": SKELETON, "template": "civilian"}
+		_data.body_types[body] = {"display_name": BODY_NAMES[body], "scene": SKELETON, "template": "base"}
 	var prefabs: Dictionary = V7.prefabs()
-	for id: String in BASIC:
+	for id: String in V7.CHARACTERS:
 		_character(src, id, prefabs.characters[id])
 	for name: String in HEAD_ATTACH:
 		_head_attachment(name, prefabs)
+	for gid: String in GEAR_ATTACH:
+		_gear_attachment(gid, prefabs)
 	for body: String in PREFIX:
 		var p: String = PREFIX[body]
-		_data.legacy_heads["%s_civilian_head" % p] = {"head": "%s_head_human" % p, "hair": "%s_hair_%s" % [p, "short_swept" if p == "m" else "bob"],
+		_data.legacy_heads["%s_base_head" % p] = {"head": "%s_head_human" % p, "hair": "%s_hair_%s" % [p, "short_swept" if p == "m" else "bob"],
 			"brows": "%s_brows_natural_human" % p, "facial_hair": "", "headwear": ""}
-	_data.migrate = _migrate_map()
 	src.free()
 	var f := FileAccess.open(PARTS_JSON, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_data, "\t"))
@@ -94,7 +159,7 @@ func _initialize() -> void:
 	keys.sort()
 	for k: String in keys:
 		print("[v7] %-34s %d" % [k, counts[k]])
-	print("[v7] %d parts -> %s, migrate %d, %d failed" % [_data.parts.size(), PARTS_JSON, _data.migrate.size(), _failed])
+	print("[v7] %d parts -> %s, %d outfits, %d failed" % [_data.parts.size(), PARTS_JSON, _data.outfits.size(), _failed])
 	quit(1 if _failed > 0 else 0)
 
 
@@ -115,7 +180,7 @@ func _save_skeleton() -> void:
 
 # ------------------------------------------------------------------ the characters
 
-## One triangle soup: rest-space corners, bone names + weights per corner, uv middle.
+## One triangle soup: rest-space corners, bone names + weights per corner, uv middle, the bone it follows most.
 func _triangles(mi: MeshInstance3D) -> Array:
 	var out := []
 	for s in mi.mesh.get_surface_count():
@@ -128,7 +193,6 @@ func _triangles(mi: MeshInstance3D) -> Array:
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
 		for t in idx.size() / 3:
 			var tri := {"p": [], "w": [], "uv": Vector2.ZERO}
-			var tot := {}
 			for k in 3:
 				var i := idx[t * 3 + k]
 				tri.p.append(vs[i])
@@ -138,27 +202,97 @@ func _triangles(mi: MeshInstance3D) -> Array:
 					if wt > 0.0005:
 						var nm := mi.skin.get_bind_name(bones[i * per + j])
 						w[nm] = float(w.get(nm, 0.0)) + wt
-						tot[nm] = float(tot.get(nm, 0.0)) + wt
 				tri.w.append(w)
 				tri.uv += uv[i] / 3.0
-			var best := ""
-			for nm: String in tot:
-				if best == "" or tot[nm] > tot[best]:
-					best = nm
-			tri.bone = best
-			tri.area = (tri.p[1] - tri.p[0]).cross(tri.p[2] - tri.p[0]).length() * 0.5
+			_finish_tri(tri)
 			out.append(tri)
 	return out
 
 
-func _region(bone: String) -> String:
-	if bone in HEAD_BONES:
-		return "head"
-	if bone in FEET_BONES:
-		return "feet"
-	if bone in LEG_BONES:
-		return "legs"
-	return "torso"
+## The triangle's bone (the one its corners follow most), area and centre.
+func _finish_tri(tri: Dictionary) -> void:
+	var tot := {}
+	for w: Dictionary in tri.w:
+		for nm: String in w:
+			tot[nm] = float(tot.get(nm, 0.0)) + float(w[nm])
+	var best := ""
+	for nm: String in tot:
+		if best == "" or tot[nm] > tot[best]:
+			best = nm
+	tri.bone = best
+	tri.area = ((tri.p[1] as Vector3) - tri.p[0]).cross((tri.p[2] as Vector3) - tri.p[0]).length() * 0.5
+	tri.mid = ((tri.p[0] as Vector3) + tri.p[1] + tri.p[2]) / 3.0
+
+
+## `tris` with every triangle that crosses the level y = `level` split there (the pieces keep the triangle's swatch).
+func _split(tris: Array, level: float) -> Array:
+	var out := []
+	for t: Dictionary in tris:
+		var ps: Array = t.p
+		var above := 0
+		for p: Vector3 in ps:
+			if p.y > level:
+				above += 1
+		if above == 0 or above == 3 or t.bone in HEAD_BONES:
+			out.append(t)
+			continue
+		var up := []                                 # polygon corners: [position, weights]
+		var down := []
+		for k in 3:
+			var a: Vector3 = ps[k]
+			var b: Vector3 = ps[(k + 1) % 3]
+			var wa: Dictionary = t.w[k]
+			var wb: Dictionary = t.w[(k + 1) % 3]
+			(up if a.y > level else down).append([a, wa])
+			if (a.y > level) != (b.y > level):
+				var f := (level - a.y) / (b.y - a.y)
+				var c := [a.lerp(b, f), _lerp_w(wa, wb, f)]
+				up.append(c)
+				down.append(c)
+		for poly: Array in [up, down]:
+			for k in range(1, poly.size() - 1):
+				var n := {"p": [poly[0][0], poly[k][0], poly[k + 1][0]], "w": [poly[0][1], poly[k][1], poly[k + 1][1]], "uv": t.uv}
+				for key in ["color", "role", "skin"]:
+					if t.has(key):
+						n[key] = t[key]
+				_finish_tri(n)
+				if n.area > 1e-9:
+					out.append(n)
+	return out
+
+
+func _lerp_w(a: Dictionary, b: Dictionary, f: float) -> Dictionary:
+	var out := {}
+	for k: String in a:
+		out[k] = float(a[k]) * (1.0 - f)
+	for k: String in b:
+		out[k] = float(out.get(k, 0.0)) + float(b[k]) * f
+	return out
+
+
+## The regions a triangle belongs to (by level, as v6's bodies: the head by bone; the strips just over the waist and
+## the ankle belong to both neighbours).
+func _regions(t: Dictionary, body: String) -> Array:
+	if t.bone in HEAD_BONES:
+		return ["brows"] if t.bone == "Eyebrows" else ["head"]
+	var y: float = (t.mid as Vector3).y
+	var j: Dictionary = JOIN[body]
+	if y < float(j.ankle):
+		return ["feet"]
+	if y < float(j.ankle) + OVERLAP:
+		return ["legs", "feet"]
+	if y < float(j.waist):
+		return ["legs"]
+	if y < float(j.waist) + OVERLAP:
+		return ["torso", "legs"]
+	return ["torso"]
+
+
+func _is_hand(bone: String) -> bool:
+	for k in ["Hand", "Thumb", "Index", "Middle", "Ring", "Little"]:
+		if bone.contains(k):
+			return true
+	return false
 
 
 func _character(src: Node, id: String, nodes: Array) -> void:
@@ -180,47 +314,169 @@ func _character(src: Node, id: String, nodes: Array) -> void:
 	var img := V7.atlas_image(atlas)
 	var alt := V7.atlas_image(atlas, true)
 	var tris := _triangles(mi)
-	var cloth_area := {}
 	for t: Dictionary in tris:
 		var c := V7.sample(img, t.uv)
 		t.color = c
-		var region := _region(t.bone)
-		t.region = region
+		t.skin = _diff(c, V7.sample(alt, t.uv)) > 0.03
 		var role := ""
 		if t.bone == "Eyes":
 			role = "Eye" if c.get_luminance() < 0.35 else ""
 		elif t.bone == "Eyebrows":
 			role = "Brow"
-			t.region = "brows"
-		elif _diff(c, V7.sample(alt, t.uv)) > 0.03:
+		elif t.skin:
 			role = "Skin"
 		elif V7.sample(_hair_mask, t.uv).r > 0.5:
 			role = "Hair"
 		t.role = role
-		if role == "" and region != "head":
-			var k := c.to_html(false)
-			cloth_area[k] = float(cloth_area.get(k, 0.0)) + float(t.area)
-	var ranked := cloth_area.keys()
-	ranked.sort_custom(func(x: String, y: String) -> bool: return cloth_area[x] > cloth_area[y])
+	var j: Dictionary = JOIN[body]
+	for level: float in [float(j.ankle), float(j.ankle) + OVERLAP, float(j.waist), float(j.waist) + OVERLAP]:
+		tris = _split(tris, level)
+	var by_region := {"head": [], "brows": [], "torso": [], "legs": [], "feet": []}
 	for t: Dictionary in tris:
-		if t.role == "" and t.region != "head":
-			var k: String = (t.color as Color).to_html(false)
-			t.role = "Cloth_Primary" if ranked.size() > 0 and k == ranked[0] else "Cloth_Secondary" if ranked.size() > 1 and k == ranked[1] else ""
-	var outfit: bool = BASIC[id][0]
-	var face: String = BASIC[id][1]
-	if outfit:                          # the base layer: the Civilian's own clothes
-		for slot in ["torso", "legs", "feet"]:
-			_write("%s_civilian_%s" % [p, slot], body, tris.filter(func(t: Dictionary) -> bool: return t.region == slot),
-				{"slot": slot, "class": "base", "outfit": "civilian", "set": "base", "name": "Civilian", "colors": "named", "source": id})
-	var head_id := "%s_head_%s" % [p, face]
-	_write(head_id, body, tris.filter(func(t: Dictionary) -> bool: return t.region == "head"),
-		{"slot": "head", "class": "player", "style": face, "name": face.capitalize(), "source": id})
-	_write("%s_brows_natural_%s" % [p, face], body, tris.filter(func(t: Dictionary) -> bool: return t.region == "brows"),
-		{"slot": "brows", "class": "player", "style": "natural", "name": "Natural", "face": head_id, "source": id})
+		for r: String in _regions(t, body):
+			by_region[r].append(t)
+	if FACES.has(id):
+		var face: String = FACES[id][0]
+		var cls: String = FACES[id][1]
+		var head_id := "%s_head_%s" % [p, face]
+		_write(head_id, body, by_region.head, {"slot": "head", "class": cls, "style": face, "name": face.capitalize(), "source": id})
+		_write("%s_brows_natural_%s" % [p, face], body, by_region.brows,
+			{"slot": "brows", "class": cls, "style": "natural", "name": "Natural", "face": head_id, "source": id})
+	if BASE_SOURCE.has(id):
+		_base_layer(body, by_region)
+	if OUTFITS.has(id):
+		_outfit(id, body, by_region)
 
 
 func _diff(a: Color, b: Color) -> float:
 	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+
+
+## A small, steady per-face wear (the same face always gets the same shade).
+func _wear(t: Dictionary) -> float:
+	var m: Vector3 = t.mid
+	var h := hash(Vector3i(roundi(m.x * 400.0), roundi(m.y * 400.0), roundi(m.z * 400.0)))
+	return 0.93 + 0.1 * float(h % 1000) / 1000.0
+
+
+## The base layer: the Civilian's torso / legs / feet in the undersuit's fixed colours (skin stays skin, except the
+## jeans' rips: closed).
+func _base_layer(body: String, by_region: Dictionary) -> void:
+	var p: String = PREFIX[body]
+	for slot: String in ["torso", "legs", "feet"]:
+		var out := []
+		for t0: Dictionary in by_region[slot]:
+			var t := t0.duplicate()
+			var origin: String = _regions(t, body)[0]          # (a shared strip keeps the colour of the region it is from)
+			if t.skin and slot == "torso" and origin == "torso":
+				t.role = "Skin"
+				out.append(t)
+				continue
+			var name := "Base_Top" if origin == "torso" else "Base_Trousers" if origin == "legs" else \
+				("Base_Sole" if (t.color as Color).get_luminance() < 0.2 or (t.mid as Vector3).y < 0.02 else "Base_Boots")
+			t.role = name
+			t.color = (BASE_COLORS[name] as Color) * _wear(t)
+			t.color.a = 1.0
+			out.append(t)
+		_write("%s_base_%s" % [p, slot], body, out, {"slot": slot, "class": "base", "outfit": "base", "set": "base",
+			"name": "Undersuit" if slot != "feet" else "Worn Boots", "colors": "named", "source": "SM_Chr_ScifiWorlds_" + ("Male_01" if p == "m" else "Female_01")})
+
+
+## A swatch muted for the Ashfall palette.
+func _mute(c: Color) -> Color:
+	var g := c.get_luminance()
+	var m := Color(lerpf(c.r, g, DESAT), lerpf(c.g, g, DESAT), lerpf(c.b, g, DESAT)) * DARKEN
+	m.a = 1.0
+	return m
+
+
+## Pack-piece roles: skin stays Skin; one accent swatch (2-25% of the piece's cloth, the most saturated) becomes Trim;
+## the rest is "Pack" (fixed). Every non-skin swatch is muted.
+func _pack_roles(tris: Array) -> void:
+	var area := {}
+	var total := 0.0
+	var col := {}
+	for t: Dictionary in tris:
+		if t.get("role", "") == "Skin":
+			continue
+		var k := (t.color as Color).to_html(false)
+		area[k] = float(area.get(k, 0.0)) + float(t.area)
+		total += float(t.area)
+		col[k] = t.color
+	var trim := ""
+	var best := -1.0
+	for k: String in area:
+		var share := float(area[k]) / maxf(total, 1e-9)
+		var c: Color = col[k]
+		if share >= 0.02 and share <= 0.25 and c.s > best and c.get_luminance() > 0.12:
+			best = c.s
+			trim = k
+	for t: Dictionary in tris:
+		if t.get("role", "") == "Skin":
+			continue
+		var k := (t.color as Color).to_html(false)
+		t.role = "Trim" if k == trim else "Pack"
+		t.color = _mute(t.color)
+
+
+## A pack outfit: its torso / legs / feet (class "npc_only", an outfit record) and its hands as a glove overlay.
+func _outfit(id: String, body: String, by_region: Dictionary) -> void:
+	var spec: Array = OUTFITS[id]
+	var oid: String = spec[0]
+	var p: String = PREFIX[body]
+	var ids := []
+	for slot: String in ["torso", "legs", "feet"]:
+		var list := []
+		for t0: Dictionary in by_region[slot]:
+			var t := t0.duplicate()
+			if t.role != "Skin":
+				t.role = ""
+			list.append(t)
+		_pack_roles(list)
+		var pid := "%s_%s_%s" % [p, oid, slot]
+		_write(pid, body, list, {"slot": slot, "class": "npc_only", "outfit": oid, "name": "%s %s" % [spec[1], slot.capitalize()],
+			"colors": "named", "source": id, "pack_outfit": true})
+		if _data.parts.has(pid):
+			ids.append(pid)
+	if spec[2]:
+		var hands := []
+		for t0: Dictionary in by_region.torso:
+			if _is_hand(String(t0.bone)) and t0.role != "Skin":
+				hands.append(t0.duplicate())
+		if not hands.is_empty():
+			_pack_roles(hands)
+			_lift(hands, GLOVE_LIFT)
+			var hid := "%s_%s_hands" % [p, oid]
+			_write(hid, body, hands, {"slot": "hands", "class": "gear", "outfit": oid, "name": "%s Gloves" % spec[1],
+				"colors": "named", "source": id, "pack_outfit": true})
+	_data.outfits.append({"body": body, "class": "npc_only", "outfit": oid, "parts": ids, "source": id,
+		"reason": "POLYGON Sci-Fi Worlds outfit: NPC looks, and the pack gear families' pieces"})
+
+
+## Moves every corner `d` out along the mean normal of the faces round its position (a shell over what it was cut
+## from). Outward is away from the bones the faces follow (the pack's winding is not relied on).
+func _lift(tris: Array, d: float) -> void:
+	var normals := {}
+	var sign := 0.0
+	for t: Dictionary in tris:
+		var n: Vector3 = ((t.p[2] as Vector3) - t.p[0]).cross((t.p[1] as Vector3) - t.p[0])
+		var b := _sk.find_bone(String(t.bone))
+		if b >= 0:
+			sign += n.dot((t.mid as Vector3) - _sk.get_bone_global_rest(b).origin)
+		for p: Vector3 in t.p:
+			var k := _key(p)
+			normals[k] = (normals.get(k, Vector3.ZERO) as Vector3) + n
+	var s := 1.0 if sign >= 0.0 else -1.0
+	for t: Dictionary in tris:
+		var moved := []
+		for p: Vector3 in t.p:
+			moved.append(p + (normals[_key(p)] as Vector3).normalized() * d * s)
+		t.p = moved
+		_finish_tri(t)
+
+
+func _key(p: Vector3) -> Vector3i:
+	return Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
 
 
 # ------------------------------------------------------------------ attachments
@@ -245,8 +501,29 @@ func _attach_tris(mesh: Mesh, xf: Transform3D, bone: String, atlas: String, role
 			var c := V7.sample(img, tri.uv)
 			tri.color = c
 			tri.role = role_all if role_all != "" else ("Hair" if V7.sample(_hair_mask, tri.uv).r > 0.5 else "")
+			_finish_tri(tri)
+			tri.bone = bone
 			out.append(tri)
 	return out
+
+
+## The prefab node that hangs `mesh` (a pack attachment's fbx name) in `prefab`, or {} (on the Head, no offset).
+func _prefab_node(prefabs: Dictionary, prefab: String, mesh: String) -> Dictionary:
+	for n: Dictionary in prefabs.characters.get(prefab, []):
+		if String(n.mesh) == mesh and not n.skinned and V7.BONES.has(String(n.get("bone", ""))):
+			return n
+	return {}
+
+
+func _atlas_for(prefabs: Dictionary, mesh: String) -> String:
+	for c: String in prefabs.characters:
+		for n: Dictionary in prefabs.characters[c]:
+			if String(n.mesh) == mesh and not n.skinned and not (n.materials as Array).has("Glass_01.mat"):
+				return V7.atlas_of(n.materials)
+	return "01_A"
+
+
+const ON_HEAD := {"bone": "Head", "pos": {"x": 0, "y": 0, "z": 0}, "rot": {"x": 0, "y": 0, "z": 0, "w": 1}, "scale": {"x": 1, "y": 1, "z": 1}}
 
 
 func _head_attachment(name: String, prefabs: Dictionary) -> void:
@@ -256,13 +533,8 @@ func _head_attachment(name: String, prefabs: Dictionary) -> void:
 		push_error("[v7] FAIL no attachment %s" % name)
 		_failed += 1
 		return
-	# on the Head bone as the prefabs hang them (no offset); its atlas: the prefabs' choice, else 01_A
-	var at := V7.placement({"bone": "Head", "pos": {"x": 0, "y": 0, "z": 0}, "rot": {"x": 0, "y": 0, "z": 0, "w": 1}, "scale": {"x": 1, "y": 1, "z": 1}})
-	var atlas := "01_A"
-	for c: String in prefabs.characters:
-		for n: Dictionary in prefabs.characters[c]:
-			if String(n.mesh) == "SM_Chr_Attach_%s.fbx" % name and not n.skinned:
-				atlas = V7.atlas_of(n.materials)
+	var at := V7.placement(ON_HEAD)
+	var atlas := _atlas_for(prefabs, "SM_Chr_Attach_%s.fbx" % name)
 	var slot: String = spec[0]
 	var role := "FacialHair" if slot == "facial_hair" else "Hair"
 	var tris := _attach_tris(m[0], (at[1] as Transform3D) * (m[1] as Transform3D), at[0], atlas, role)
@@ -274,7 +546,48 @@ func _head_attachment(name: String, prefabs: Dictionary) -> void:
 		_write("%s_%s_%s" % [PREFIX[body], slot, style], body, tris, meta)
 
 
+## A worn attachment set as a gear part on both frames (class "npc_only": NPC looks may wear them; gear items name
+## them). Space helmets' glass (a second mesh in the fbx) comes along as "Glass".
+func _gear_attachment(gid: String, prefabs: Dictionary) -> void:
+	var spec: Array = GEAR_ATTACH[gid]
+	var tris := []
+	for name: String in spec[2]:
+		var fbx := "SM_Chr_Attach_%s.fbx" % name
+		var meshes := V7.attachment_meshes(fbx)
+		if meshes.is_empty():
+			push_error("[v7] FAIL no attachment %s" % name)
+			_failed += 1
+			return
+		var node := _prefab_node(prefabs, String(spec[3]), fbx) if String(spec[3]) != "" else {}
+		var at := V7.placement(node if not node.is_empty() else ON_HEAD)
+		var atlas := _atlas_for(prefabs, fbx)
+		var piece := []
+		var glass := []
+		for mm: Array in meshes:
+			var list := _attach_tris(mm[0], (at[1] as Transform3D) * (mm[1] as Transform3D), at[0], atlas, "-")
+			if String(mm[2]).to_lower().contains("glass"):
+				glass.append_array(list)
+			else:
+				piece.append_array(list)
+		for t: Dictionary in piece:
+			t.role = ""
+		for t: Dictionary in glass:
+			t.role = "Glass"
+			t.color = Color(0.16, 0.22, 0.25)
+		tris.append_array(piece)
+		tris.append_array(glass)
+	var cloth := tris.filter(func(t: Dictionary) -> bool: return t.role != "Glass")
+	_pack_roles(cloth)
+	for body: String in PREFIX:
+		_write("%s_%s" % [PREFIX[body], gid], body, tris, {"slot": spec[0], "class": "npc_only", "style": gid, "name": spec[1],
+			"colors": "named", "source": ", ".join(spec[2]), "pack_gear": true})
+
+
 # ------------------------------------------------------------------ writing a part
+
+## Surfaces that keep their vertex colours as made (base colour white).
+const FIXED := ["Atlas", "Pack", "Glass", "Base_Top", "Base_Trousers", "Base_Boots", "Base_Sole"]
+
 
 func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 	if tris.is_empty():
@@ -291,7 +604,7 @@ func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 	for mat: String in groups:
 		var list: Array = groups[mat]
 		var base := Color.WHITE
-		if mat != "Atlas":
+		if not mat in FIXED:
 			base = Color(0, 0, 0)
 			for t: Dictionary in list:
 				var c: Color = t.color
@@ -312,8 +625,13 @@ func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 		index.resize(n)
 		for ti in list.size():
 			var t: Dictionary = list[ti]
-			var c: Color = t.color
-			var vc := Color(minf(c.r / maxf(base.r, 0.004), 1.0), minf(c.g / maxf(base.g, 0.004), 1.0), minf(c.b / maxf(base.b, 0.004), 1.0))
+			# (the part shader multiplies COLOR in as linear; the swatches are sRGB like the material's albedo. Fixed
+			# surfaces convert; tinted ones -- skin, hair, brows, trim -- keep the sRGB ratio, the softer shading the
+			# stage 1 faces were approved with: in linear the pack's stubble swatch stood out as a pale mask)
+			var lin := mat in FIXED
+			var c: Color = (t.color as Color).srgb_to_linear() if lin else t.color
+			var bl := base.srgb_to_linear() if lin else base
+			var vc := Color(minf(c.r / maxf(bl.r, 0.0003), 1.0), minf(c.g / maxf(bl.g, 0.0003), 1.0), minf(c.b / maxf(bl.b, 0.0003), 1.0))
 			for k in 3:
 				var i := ti * 3 + k
 				verts[i] = rest_to_mesh * (t.p[k] as Vector3)
@@ -348,7 +666,7 @@ func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 		var m := StandardMaterial3D.new()
 		m.resource_name = mat
 		m.albedo_color = base
-		m.roughness = 0.8
+		m.roughness = 0.35 if mat == "Glass" else 0.8
 		m.vertex_color_use_as_albedo = true
 		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
 	var mi := MeshInstance3D.new()
@@ -379,55 +697,6 @@ func _save(node: Node, path: String) -> bool:
 	return true
 
 
+## (The refit adds its parts afterwards; stale files are cleaned there, against the finished library.)
 func _clean_stale() -> void:
-	for body: String in PREFIX:
-		var dir := "%s/%s" % [OUT_DIR, body]
-		for file in DirAccess.get_files_at(dir):
-			if file.ends_with(".scn") and not _data.parts.has(file.get_basename()):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path("%s/%s" % [dir, file]))
-				print("[v7] removed %s (not in the library)" % file)
-
-
-# ------------------------------------------------------------------ old looks
-
-## Every v4 / v6 part id -> the closest v7 option of its slot ("" where v7 has nothing like it: scars, eyewear, paint,
-## piercings, headwear; every brow style -> the pack's Natural brows; every outfit -> the Civilian base layer). Saved characters and the NPC roster keep
-## working: CharacterAppearance.from_dict runs every id through CharacterParts.migrated().
-func _migrate_map() -> Dictionary:
-	var out := {}
-	var hair := {"buzz": "crew_cut", "short_crop": "short_swept", "slicked_back": "side_part", "mohawk": "crew_cut",
-		"top_knot": "bun", "ponytail": "long_ponytail", "long_tied": "long_ponytail", "braids": "long_loose",
-		"dreadlocks": "long_loose", "bob": "bob", "messy": "quiff", "pack_adventurer": "quiff", "pack_beach": "short_swept",
-		"pack_casual": "short_swept", "pack_casual2": "short_swept", "pack_punk": "crew_cut", "pack_suit": "side_part",
-		"pack_formal": "bun", "pack_scifi": "bob", "pack_soldier": "crew_cut", "pack_worker": "long_ponytail"}
-	var beard := {"stubble": "short_beard", "full": "full_beard", "boxed": "short_beard", "goatee": "goatee",
-		"mustache": "chin_strap", "mutton_chops": "chin_strap", "braided": "full_beard", "pack_adventurer": "full_beard",
-		"pack_punk": "goatee"}
-	for f: String in ["res://data/character_parts.json", "res://data/character_parts_v6.json"]:
-		if not FileAccess.file_exists(f):
-			continue
-		var parts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f)).parts
-		for id: String in parts:
-			if _data.parts.has(id) or out.has(id):
-				continue
-			var p: Dictionary = parts[id]
-			var pre: String = PREFIX.get(String(p.body), "m")
-			var style := String(p.get("style", ""))
-			var to := ""
-			match String(p.slot):
-				"head":
-					to = "%s_head_human" % pre
-				"hair":
-					to = "%s_hair_%s" % [pre, hair.get(style, "short_swept" if pre == "m" else "bob")]
-				"facial_hair":
-					to = "%s_facial_hair_%s" % [pre, beard.get(style, "short_beard")]
-				"brows":
-					to = "%s_brows_natural_human" % pre
-				"torso", "legs", "feet":
-					to = "%s_civilian_%s" % [pre, p.slot]
-				_:
-					to = ""
-			if to != "" and not _data.parts.has(to):
-				to = ""
-			out[id] = to
-	return out
+	pass

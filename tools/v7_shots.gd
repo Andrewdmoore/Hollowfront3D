@@ -8,6 +8,11 @@ extends SceneTree
 ##   bodies   both body types as the creator builds them (default look), front / side / back, Idle
 ##   random   eight random creator characters (the creator's Randomize, fixed seeds)
 ##   creator  the character creator scene (1920x1080)
+##   base     stage 2: the base look (the undersuit) of both frames, front / back
+##   starters stage 2: each class's starter set over it, both frames
+##   families stage 2: each gear family's armour (Field-Tested), both frames
+##   details  stage 2: the creator's face details (scars, eyewear, paint, piercings) on both frames' human face
+##   npcs     stage 2: the roster's named NPCs, guards and Cinder Rats as the game builds them
 ## Tiles: <tile_dir>/<set>/<name>.png (default assets/packs/synty/v7_work/tiles, ignored).
 
 const V7 := preload("res://tools/v7_lib.gd")
@@ -58,6 +63,49 @@ func _initialize() -> void:
 				var look := CharacterAppearance.random(rng, ["player"])
 				print("[v7] look %d: %s" % [i, _describe(look)])
 				await _shot("look%d" % i, CharacterBuilder.build(look), 20.0, true)
+		"base":
+			for body: String in ["masculine", "feminine"]:
+				for v: Array in [["front", 0.0], ["back", 180.0]]:
+					await _shot("base_%s_%s" % [body.left(1), v[0]], CharacterBuilder.build(CharacterAppearance.default_for(body)), v[1], true)
+		"starters":
+			for cls: String in ["soldier", "operator", "corpsman"]:
+				for body: String in ["masculine", "feminine"]:
+					var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
+					var eq := {}
+					for it: Item in PlayerStats.starter_outfit(cls):
+						eq[it.slot_type] = it
+					CharacterGear.apply(m, eq)
+					await _shot("starter_%s_%s" % [cls, body.left(1)], m, 20.0, true)
+		"families":
+			var fams := LootGenerator.families()
+			for fam: String in fams:
+				for body: String in ["masculine", "feminine"]:
+					var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
+					var eq := {}
+					for slot: String in fams[fam].get("armor", {}):
+						var it := Item.new()
+						it.gear_id = String(fams[fam].armor[slot])
+						it.slot_type = slot
+						it.rarity = Item.Rarity.FIELD_TESTED
+						eq[slot] = it
+					CharacterGear.apply(m, eq)
+					await _shot("family_%s_%s" % [fam, body.left(1)], m, 20.0, true)
+		"details":
+			for body: String in ["masculine", "feminine"]:
+				var base := CharacterAppearance.default_for(body)
+				for slot: String in ["scar", "eyewear", "face_paint", "piercing"]:
+					for id: String in CharacterParts.parts_for(body, slot, ["player"], base.head):
+						var look := CharacterAppearance.default_for(body)
+						look.set(slot, id)
+						look.hair = ""
+						await _shot(id, CharacterBuilder.build(look), 25.0, true, "head")
+		"npcs":
+			for id: String in CharacterCatalog.config().get_sections():
+				if not id.begins_with("NPC_") or not CharacterCatalog.appearance_for(id) is Dictionary or id.ends_with("_Night"):
+					continue
+				var m := CharacterCatalog.instantiate_for(id)
+				if m:
+					await _shot(id.trim_prefix("NPC_"), m, 20.0, true)
 		"attach":
 			for body: String in ["masculine", "feminine"]:
 				for slot in ["hair", "facial_hair"]:
