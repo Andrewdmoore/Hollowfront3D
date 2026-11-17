@@ -8,7 +8,10 @@ extends SceneTree
 ## garment and the body, back faces culled as the part shader culls them. Per piece it counts:
 ##  - holes: pixels (in blobs or cracks) showing body skin behind where the garment's surface is (HOLE_DEPTH ..
 ##    HOLE_MAX_DEPTH behind it), with garment on both sides of it (left and right, or above and below, within
-##    HOLE_REACH) -- an open hole, a gap over the chest, a missing or flipped face the body shows through
+##    HOLE_REACH) -- an open hole, a gap over the chest, a missing or flipped face the body shows through. The
+##    garment on each side has to be on the same part of the body as the skin: a forearm or hand hanging beside a
+##    jacket's hem is skin next to garment, not skin showing through it (LIMB: faces skinned to the forearm, the
+##    hand or the fingers; a hole in a sleeve or a glove is still skin with limb garment round it)
 ##  - inverted faces: the garment's back faces seen from outside with the body, nothing or the far side of the garment
 ##    behind them -- see-through (clusters, not the odd grazing ray at a cuff)
 ##  - spikes: garment standing more than SPIKE proud of three quarters of the garment round it, all round it garment
@@ -37,6 +40,9 @@ const SEE_THROUGH := 0.02
 const FLOAT := 0.07
 ## Limits per piece (summed over the views): px = cm^2
 const MAX_HOLES := 6
+## A face is on the limb when most of it is skinned to a bone whose name has one of these in it
+const LIMB_BONES := ["LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
+const LIMB := "|limb"
 const MAX_INVERTED := 6
 const MAX_SPIKES := 4
 const MAX_FLOATING := 4
@@ -151,6 +157,18 @@ func _posed(app: CharacterAppearance, idle: bool) -> Dictionary:
 			else:
 				bind = sk.get_bone_global_rest(bi).affine_inverse()
 			binds.append(sk.global_transform * sk.get_bone_global_pose(bone) * bind if bone >= 0 else mi.global_transform)
+		var limb_bind := PackedByteArray()
+		limb_bind.resize(bind_count)
+		for bi in bind_count:
+			var bone := bi
+			if skin:
+				bone = skin.get_bind_bone(bi)
+				if bone < 0:
+					bone = sk.find_bone(skin.get_bind_name(bi))
+			var bone_name := sk.get_bone_name(bone) if bone >= 0 else ""
+			for part: String in LIMB_BONES:
+				if bone_name.contains(part):
+					limb_bind[bi] = 1
 		var mats := {}
 		var m := mi.mesh as ArrayMesh
 		for si in m.get_surface_count():
@@ -162,23 +180,33 @@ func _posed(app: CharacterAppearance, idle: bool) -> Dictionary:
 			var per := bones.size() / maxi(v.size(), 1)
 			var posed := PackedVector3Array()
 			posed.resize(v.size())
+			var on_limb := PackedByteArray()
+			on_limb.resize(v.size())
 			for k in v.size():
 				if per == 0:
 					posed[k] = mi.global_transform * v[k]
 					continue
 				var p := Vector3.ZERO
+				var limb_weight := 0.0
 				for j in per:
 					var wt := weights[k * per + j]
 					if wt > 0.0:
 						p += (binds[bones[k * per + j]] * v[k]) * wt
+						limb_weight += wt * limb_bind[bones[k * per + j]]
 				posed[k] = p
+				on_limb[k] = 1 if limb_weight > 0.5 else 0
 			var src := m.surface_get_material(si)
 			var mat := String(src.resource_name) if src else "?"
-			var faces: PackedVector3Array = mats.get(mat, PackedVector3Array())
-			for k in idx.size():
-				var p := posed[idx[k]]
-				faces.append(Vector3(-p.x, p.z, p.y))           # (y up, facing -z) -> (z up, facing -y)
-			mats[mat] = faces
+			# (the faces on the forearm and hand apart from the rest: `mat` and `mat + LIMB`)
+			var split := [mats.get(mat, PackedVector3Array()), mats.get(mat + LIMB, PackedVector3Array())]
+			for f in idx.size() / 3:
+				var limb := 1 if on_limb[idx[f * 3]] + on_limb[idx[f * 3 + 1]] + on_limb[idx[f * 3 + 2]] >= 2 else 0
+				for c in 3:
+					var p := posed[idx[f * 3 + c]]
+					split[limb].append(Vector3(-p.x, p.z, p.y))           # (y up, facing -z) -> (z up, facing -y)
+			for limb in 2:
+				if not (split[limb] as PackedVector3Array).is_empty():
+					mats[mat + (LIMB if limb == 1 else "")] = split[limb]
 		out[String(mi.get_meta(&"part_id"))] = mats
 	model.free()
 	return out
@@ -221,7 +249,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 				hi = hi.max(v)
 	for o: String in others:
 		for mat: String in others[o]:
-			stage.add_child(_shape(others[o][mat], BODY, o))
+			stage.add_child(_shape(others[o][mat], BODY, o + (LIMB if mat.ends_with(LIMB) else "")))
 	for mat: String in under:
 		stage.add_child(_shape(under[mat], REF, "under"))
 	await physics_frame
@@ -247,6 +275,8 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 		var any_g := PackedFloat32Array()
 		var body_d := PackedFloat32Array()
 		var names := []
+		var limb := PackedByteArray()           # what's seen is on the forearm / hand
+		limb.resize(w * h)
 		var facing := PackedFloat32Array()      # how squarely the nearest garment face meets the ray (1 = head on)
 		vis.resize(w * h)
 		vis_d.resize(w * h)
@@ -264,6 +294,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 				vis[i] = 0 if r.is_empty() else (r.collider as CollisionObject3D).collision_layer
 				vis_d[i] = INF if r.is_empty() else from.distance_to(r.position)
 				names[i] = "" if r.is_empty() else String(r.collider.get_meta(&"what"))
+				limb[i] = 1 if String(names[i]).ends_with(LIMB) else 0
 				var g := _ray(ss, from, to, GARMENT, true)
 				any_g[i] = INF if g.is_empty() else from.distance_to(g.position)
 				facing[i] = 0.0 if g.is_empty() else absf((g.normal as Vector3).dot(outward))
@@ -284,7 +315,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 				var i := y * w + x
 				if vis[i] != GARMENT:
 					# skin, or nothing where the body should be, in an opening of the garment
-					if holes_count and (vis[i] == BODY or body_d[i] < INF) and _hole(vis, vis_d, w, h, x, y, minf(vis_d[i], body_d[i])):
+					if holes_count and (vis[i] == BODY or body_d[i] < INF) and _hole(vis, vis_d, limb, w, h, x, y, minf(vis_d[i], body_d[i])):
 						flags[i] = 1
 					elif inv[i] == 1 and _neighbours(inv, w, h, x, y) >= 3:
 						flags[i] = 2
@@ -362,8 +393,10 @@ func _ray(ss: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mask: int, 
 	return ss.intersect_ray(q)
 
 
-## A pixel at depth `me` with garment in front of it on both sides (left and right, or above and below).
-func _hole(vis: PackedByteArray, d: PackedFloat32Array, w: int, h: int, x: int, y: int, me: float) -> bool:
+## A pixel at depth `me` with garment in front of it on both sides (left and right, or above and below), the garment
+## on the same part of the body as the pixel (limb or not).
+func _hole(vis: PackedByteArray, d: PackedFloat32Array, limb: PackedByteArray, w: int, h: int, x: int, y: int, me: float) -> bool:
+	var mine := limb[y * w + x]
 	var side := func(dx: int, dy: int) -> bool:
 		for k in range(1, HOLE_REACH + 1):
 			var xx := x + dx * k
@@ -372,7 +405,7 @@ func _hole(vis: PackedByteArray, d: PackedFloat32Array, w: int, h: int, x: int, 
 				return false
 			var j := yy * w + xx
 			if vis[j] == GARMENT:
-				return d[j] < me - HOLE_DEPTH and d[j] > me - HOLE_MAX_DEPTH
+				return limb[j] == mine and d[j] < me - HOLE_DEPTH and d[j] > me - HOLE_MAX_DEPTH
 		return false
 	return (side.call(-1, 0) and side.call(1, 0)) or (side.call(0, -1) and side.call(0, 1))
 
