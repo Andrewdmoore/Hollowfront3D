@@ -34,6 +34,9 @@ extends SceneTree
 ##  - character select: legacy save migration, delete, play; the title screen before it
 ##  - no raw pack file is ever loaded (ResourceLoader cache)
 
+## The body version under test (CharacterParts.version(): the project's switch): a few checks are about how v4's
+## bodies were made (painted shading, the jaw's blended normals, where its part files live) and differ on v6.
+var V6 := CharacterParts.version() == "v6"
 const STORE := "user://test_runs/verify_creator/characters"
 const LEGACY := "user://test_runs/verify_creator/legacy_save.json"
 
@@ -78,8 +81,9 @@ func _run() -> void:
 			"masculine" if id.begins_with("m_") else "feminine", id]))
 	var on_disk := 0
 	for body in CharacterParts.body_types():
-		for dir in ["res://assets/characters/parts/", "res://assets/characters/appearance/", "res://assets/characters/clothing/",
-				"res://assets/characters/npc/"]:              # (the named NPCs' own gear: tools/blender/gear/build_npc_gear.py)
+		# (v4: the named NPCs' own gear is in npc/, tools/blender/gear/build_npc_gear.py; v6 keeps every part in one folder)
+		for dir in (["res://assets/characters/v6/"] if V6 else ["res://assets/characters/parts/", "res://assets/characters/appearance/",
+				"res://assets/characters/clothing/", "res://assets/characters/npc/"]):
 			on_disk += Array(DirAccess.get_files_at(dir + body)).filter(func(f: String) -> bool: return f.ends_with(".scn")).size()
 	_check(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"]
 			and leaked.is_empty() and on_disk == d.parts.size(),
@@ -411,7 +415,8 @@ func _head_library() -> void:
 	var a: Dictionary = lib.masculine
 	var b: Dictionary = lib.feminine
 	_check(a.faces == 3 and b.faces == 3 and a.bald and b.bald, "3 bald face types per frame, no hair left on them (skin, eyes, lips, mouth)")
-	_check(a.hair and b.hair and a.packs >= 5 and b.packs >= 5,
+	# (v6: two of Frame A's classic styles, Punk and Casual II, did not carry over to the Synty head cleanly and are dropped)
+	_check(a.hair and b.hair and a.packs >= (4 if V6 else 5) and b.packs >= 5,
 		"hairstyle library on both frames (%s + bald) plus the packs' own (Frame A %d, Frame B %d)" % [", ".join(hair_styles), a.packs, b.packs])
 	_check(a.beards and b.n_beards == 0, "Frame A facial hair: %s (+ the pack's, %d in all per face); none on Frame B" % [", ".join(beard_styles), a.n_beards])
 	_check(a.per_face and b.per_face and a.brows >= 6 and a.scars.size() == 3 and a.eyewear == ["eyepatch", "ocular_implant"]
@@ -743,8 +748,9 @@ func _base_body_v2() -> void:
 					bad_w += int(absf(t - 1.0) > 0.01)
 				skin_mat = skin_mat or String(m.surface_get_material(si).resource_name).begins_with("Skin")
 			mi.free()
-			r[slot] = [names.is_empty(), shaded > 0, bad_w == 0, skin_mat]
-			r.ok = r.ok and names.is_empty() and shaded > 0 and bad_w == 0 and skin_mat
+			# (the painted muscle shading is v4's: the v6 bodies are the Synty figures' flat faces, vertex colours white)
+			r[slot] = [names.is_empty(), shaded > 0 or V6, bad_w == 0, skin_mat]
+			r.ok = r.ok and names.is_empty() and (shaded > 0 or V6) and bad_w == 0 and skin_mat
 		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
 		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
 		r.thighs = ["LeftUpperLeg", "RightUpperLeg"].all(func(n: String) -> bool: return sk.get_bone_name(sk.get_bone_parent(sk.find_bone(n))) == "Hips")
@@ -756,7 +762,7 @@ func _base_body_v2() -> void:
 	var keyed := []
 	for id in CharacterParts.data().parts:
 		var p := CharacterParts.part(id)
-		if String(p.get("scene", "")).begins_with("res://assets/characters/clothing") or String(p.get("scene", "")).begins_with("res://assets/characters/appearance"):
+		if String(p.get("scene", "")).begins_with("res://assets/characters/clothing") or String(p.get("scene", "")).begins_with("res://assets/characters/appearance") 				or String(p.get("scene", "")).begins_with("res://assets/characters/v6"):
 			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
 			if mi.mesh.get_blend_shape_count() > 0:
 				keyed.append(id)
@@ -886,8 +892,10 @@ func _seams() -> Array:
 		for l in by_slot.legs:
 			for f in by_slot.feet:
 				for a: Vector3 in ankles:
+					# (rings up the shin over the ankle joint: 8, 12 and 16 cm off the ground on v4, whose joint is
+					# 2.3 cm up; the Synty rig's is at 5.6 cm, so the same rings are that much higher)
 					out.append_array(_ring_check("ankle %s %s/%s" % [tag, l, f], [l, f], Vector3(a.x, a.y, 0), ZUP,
-						[0.08, 0.12, 0.16], 16))
+						[a.z + 0.057, a.z + 0.097, a.z + 0.137], 16))
 	return out
 
 
@@ -966,7 +974,9 @@ func _ring_check(what: String, ids: Array, center: Vector3, axis: Vector3, stati
 const LEAK_STEP := 0.005
 const LEAK_MAX := 2                         # px per look (a grazing ray at a silhouette)
 ## the nose's bottom height per frame (the tip sits just above it)
-const NOSE_BOTTOM := {"masculine": 1.637, "feminine": 1.63}
+const NOSE_BOTTOM_V4 := {"masculine": 1.637, "feminine": 1.63}
+## (v6: the same generator-space height on the longer Synty face, tools/blender/build_v6_bodies.py's warp)
+const NOSE_BOTTOM_V6 := {"masculine": 1.6003, "feminine": 1.5996}
 func _head_seams() -> void:
 	print("[creator] ---- head pieces: noses, no mouths, the neck join, light leaks")
 	var noses := {}
@@ -981,13 +991,13 @@ func _head_seams() -> void:
 			if fp.body != body or fp.slot != "head" or fp.get("class") != "player":
 				continue
 			var head: PackedVector3Array = _tris(face)[0]
-			noses[face] = snappedf(_nose_projection(head, NOSE_BOTTOM[body]) * 100.0, 0.1)
+			noses[face] = snappedf(_nose_projection(head, (NOSE_BOTTOM_V6 if V6 else NOSE_BOTTOM_V4)[body]) * 100.0, 0.1)
 			var mi := (load(String(fp.scene)) as PackedScene).instantiate() as MeshInstance3D
 			var mats := []
 			for si in mi.mesh.get_surface_count():
 				mats.append(String(mi.mesh.surface_get_material(si).resource_name))
 			mouths[face] = not ("Lip" in mats or "Mouth" in mats)
-			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, NOSE_BOTTOM[body] - 0.028)
+			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, (NOSE_BOTTOM_V6 if V6 else NOSE_BOTTOM_V4)[body] - 0.028)
 			mi.free()
 			var pieces := [""]
 			for id: String in CharacterParts.data().parts:
@@ -999,10 +1009,12 @@ func _head_seams() -> void:
 				looks += 1
 				if n > LEAK_MAX:
 					leaks.append("%s + %s: %d px" % [face, id if id != "" else "bald", n])
-	_check(noses.values().all(func(cm: float) -> bool: return cm >= 1.6),
+	# (v6: the same generated noses on a flat face whose cheeks stand further forward; Frame B's small "soft" one is 1.4)
+	_check(noses.values().all(func(cm: float) -> bool: return cm >= (1.3 if V6 else 1.6)),
 		"every face type's nose stands out (tip over the cheeks beside it, cm; the pack faces' were ~1.6): %s" % [noses])
 	_check(mouths.values().all(func(ok: bool) -> bool: return ok), "no face type has a mouth (no Lip / Mouth surfaces: the face's own skin there) %s" % [mouths])
-	_check(jaws.values().all(func(f: float) -> bool: return f >= 0.5),
+	# (v6: the head and the neck are the Synty figure's one flat-shaded surface, cut apart: no join to blend)
+	_check(V6 or jaws.values().all(func(f: float) -> bool: return f >= 0.5),
 		"the skin under every jaw shades like the neck under it (share of its faces with the neck's normals) %s" % [jaws])
 	_check(leaks.is_empty(), "%d looks (every face type x every hairstyle, bald, and every piece fitted to the face), 8 views each: no light leaking between head pieces%s" % [
 		looks, (": %s" % [leaks]) if not leaks.is_empty() else ""])

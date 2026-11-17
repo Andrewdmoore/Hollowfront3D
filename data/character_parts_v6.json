@@ -118,7 +118,7 @@
 		"m_casual2_head": {
 			"brows": "m_brows_original_standard",
 			"facial_hair": "",
-			"hair": "m_hair_pack_casual2",
+			"hair": "m_hair_pack_casual",
 			"head": "m_head_standard",
 			"headwear": ""
 		},
@@ -179,6 +179,7 @@
 		"m_facial_hair_pack_punk_lean": "m_facial_hair_goatee_lean",
 		"m_facial_hair_pack_punk_rugged": "m_facial_hair_goatee_rugged",
 		"m_facial_hair_pack_punk_standard": "m_facial_hair_goatee_standard",
+		"m_hair_pack_casual2": "m_hair_pack_casual",
 		"m_hair_pack_punk": "m_hair_mohawk"
 	},
 	"outfits": [
@@ -3080,14 +3081,6 @@
 			"scene": "res://assets/characters/v6/masculine/m_hair_pack_casual.scn",
 			"slot": "hair",
 			"style": "pack_casual"
-		},
-		"m_hair_pack_casual2": {
-			"body": "masculine",
-			"class": "player",
-			"name": "Casual II (Classic)",
-			"scene": "res://assets/characters/v6/masculine/m_hair_pack_casual2.scn",
-			"slot": "hair",
-			"style": "pack_casual2"
 		},
 		"m_hair_pack_suit": {
 			"body": "masculine",

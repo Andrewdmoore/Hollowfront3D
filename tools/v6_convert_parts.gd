@@ -10,7 +10,7 @@ extends SceneTree
 ##                                              body parts keep the pack's weights, head pieces are all on the Head
 ##   data/character_parts_v6.json               the v6 part library: the same ids, slots and classes as v4's where a
 ##                                              piece exists in both (one face type per frame: <p>_head_standard)
-## Mesh space is the skeleton's (metres, +Y up, the face down +Z): a piece's Blender (x, y, z) is (x, z, -y) here.
+## Mesh space is the piece's Blender space / 100, like v4's parts (MESH_SCALE, MESH_TO_REST).
 ## Run (the raw pack on disk, imported by tools/v6_synty_import.gd; then tools/blender/build_v6_bodies.py):
 ##   godot --headless --path . -s res://tools/v6_convert_parts.gd
 ## Preview tools switch CharacterParts to this library with tools/v6_env.gd.
@@ -22,6 +22,11 @@ const OUT_DIR := "res://assets/characters/v6"
 const SKELETON := OUT_DIR + "/skeleton.scn"
 const PARTS_JSON := "res://data/character_parts_v6.json"
 const BODIES := {"masculine": "Frame A", "feminine": "Frame B"}
+## v4's parts are in the packs' own space (+Z up, the face down -Y, centimetres x 0.01) with the skin's binds turning
+## and scaling them into the skeleton's; v6's keep that convention (tools and checks that read part meshes rely on
+## it): a part's mesh space is the piece's Blender position / 100, and MESH_TO_REST takes it to the rest pose.
+const MESH_SCALE := 0.01
+const MESH_TO_REST := Transform3D(Basis(Vector3(100, 0, 0), Vector3(0, 0, -100), Vector3(0, 100, 0)), Vector3.ZERO)
 ## The default look's hair and brows per frame (Frame A's own brow is one heavy bar across the face, kept as the
 ## "Natural" style but not as the default: beside short hair it reads as a visor).
 const DEFAULT_HAIR := {"masculine": "m_hair_short_crop", "feminine": "f_hair_bob"}
@@ -50,7 +55,7 @@ func _initialize() -> void:
 			bones[String(sb)] = String(pb)
 	var skin := Skin.new()
 	for b in sk.get_bone_count():
-		skin.add_named_bind(sk.get_bone_name(b), sk.get_bone_global_rest(b).affine_inverse())
+		skin.add_named_bind(sk.get_bone_name(b), sk.get_bone_global_rest(b).affine_inverse() * MESH_TO_REST)
 	var body := Node3D.new()
 	body.name = "V6Body"
 	var out_sk := sk.duplicate() as Skeleton3D
@@ -142,7 +147,7 @@ func _convert(piece: Dictionary, sk: Skeleton3D, skin: Skin, bones: Dictionary) 
 			for k in 3:
 				var src: int = t * 3 + int([0, 2, 1][k])
 				var dst: int = t * 3 + k
-				verts[dst] = Vector3(raw[src * 3], raw[src * 3 + 2], -float(raw[src * 3 + 1]))
+				verts[dst] = Vector3(raw[src * 3], raw[src * 3 + 1], raw[src * 3 + 2]) * MESH_SCALE
 				if s.has("weights"):
 					var total := 0.0
 					for w: Array in s.weights[src]:
@@ -165,6 +170,15 @@ func _convert(piece: Dictionary, sk: Skeleton3D, skin: Skin, bones: Dictionary) 
 		arr[Mesh.ARRAY_NORMAL] = norms
 		arr[Mesh.ARRAY_BONES] = bidx
 		arr[Mesh.ARRAY_WEIGHTS] = bw
+		var colors := PackedColorArray()                  # (white: the part shader multiplies the vertex colour in)
+		colors.resize(n)
+		colors.fill(Color.WHITE)
+		arr[Mesh.ARRAY_COLOR] = colors
+		var index := PackedInt32Array()
+		index.resize(n)
+		for i in n:
+			index[i] = i
+		arr[Mesh.ARRAY_INDEX] = index
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mat := StandardMaterial3D.new()
 		mat.resource_name = String(s.material)

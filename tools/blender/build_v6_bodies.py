@@ -47,10 +47,12 @@ OUT = os.path.join(G.REPO, "assets", "packs", "synty", "v6_work", "pieces")
 V4_PARTS = os.path.join(G.REPO, "data", "character_parts.json")
 
 UNDERWEAR_LIFT = 0.006
+OVERLAP = 0.008                                     # the strip two neighbouring body regions share
 MIN_CLEAR = 0.004                                   # a carried-over hairstyle's least height above the Synty scalp
 ## v4 pieces that do not carry over to the Synty head cleanly (stage 1 review): not in the v6 library. Looks that
 ## use them move to the nearest style (tools/v6_convert_parts.gd MIGRATE).
-DROPPED = ("m_hair_pack_punk",)                     # (and every classic beard: built on v4 mouths, far too open here)
+## Casual II (Classic) leaves gaps at the Synty hairline that light leaks through (verify_creator's leak check).
+DROPPED = ("m_hair_pack_punk", "m_hair_pack_casual2")   # (and every classic beard: built on v4 mouths, far too open here)
 ## Small details grown so they read at game distance on the bigger head: scars, and the piercings that were specks.
 SCAR_GROW = 1.8
 PIERCING_GROW = {"ear_studs": 2.0, "brow_bar": 2.0, "nose_ring": 1.5, "full_set": 1.6}
@@ -80,7 +82,7 @@ V6 = {
 # ================================================================ the pack figure
 
 class Figure:
-    """One mannequin in world space: a bmesh with its weights, a per-face role (0 skin, 1 eye, 2 mouth, 3 underwear)
+    """One mannequin in world space: a bmesh with its weights, a per-face role (0 skin, 1 eye, 2 mouth, 3 / 4 underwear: bottoms / top)
     and the islands the pack welded on (hair: dropped; brows: kept apart as polygons)."""
 
     def __init__(self, ob, pixels):
@@ -162,7 +164,7 @@ class Figure:
             geom.update(f.verts)
         bmesh.ops.bisect_plane(self.bm, geom=list(geom), dist=1e-5, plane_co=(0, 0, z), plane_no=(0, 0, 1))
 
-    def shell(self, pick, lift):
+    def shell(self, pick, lift, role=3):
         """The skin faces `pick` chooses become underwear: a copy `lift` off the body in their place, a rim down to
         the skin along its edge (wound to face out, like the faces it joins)."""
         region = {f for f in self.bm.faces if f[self.role] == 0 and pick(f)}
@@ -179,12 +181,12 @@ class Figure:
             up[v] = nv
         for f in list(region):
             nf = self.bm.faces.new([up[v] for v in f.verts])
-            nf[self.role] = 3
+            nf[self.role] = role
             for l in f.loops:
                 if sum(1 for g in l.edge.link_faces if g in region) == 1:
                     a, b = l.vert, l.link_loop_next.vert
                     rim = self.bm.faces.new([up[b], up[a], a, b])
-                    rim[self.role] = 3
+                    rim[self.role] = role
         bmesh.ops.delete(self.bm, geom=list(region), context="FACES_ONLY")
         return len(region)
 
@@ -404,7 +406,7 @@ def build_frame(body, pixels, v4_parts, report):
     bm, role = fig.bm, fig.role
     # ---- the underwear: level hems, then a shell between them
     lo, hi = cfg6["bottoms"]
-    for z in sorted({lo, hi, cfg6["waist"], cfg6["ankle"]}):
+    for z in sorted({lo, hi, cfg6["waist"], cfg6["ankle"], cfg6["waist"] + OVERLAP, cfg6["ankle"] + OVERLAP}):
         fig.cut(z)
     n = fig.shell(lambda f: lo < f.calc_center_median().z < hi, UNDERWEAR_LIFT)
     if cfg6["top"]:
@@ -412,21 +414,31 @@ def build_frame(body, pixels, v4_parts, report):
         chest = lambda f: abs(f.calc_center_median().x) < 0.26 and 1.0 < f.calc_center_median().z < 1.5
         for z in (t0, t1):
             fig.cut(z, chest)
-        n += fig.shell(lambda f: t0 < f.calc_center_median().z < t1 and fig.bone_of(f).startswith("Spine"), UNDERWEAR_LIFT)
+        n += fig.shell(lambda f: t0 < f.calc_center_median().z < t1 and fig.bone_of(f).startswith("Spine"), UNDERWEAR_LIFT, 4)
     print("[v6]   underwear: %d faces lifted" % n)
     fig.triangles()
     # ---- parts
-    names = {0: "Skin", 1: "Eye", 2: "Skin_Dark_Lips", 3: "Cloth_Secondary_Underwear"}
+    names = {0: "Skin", 1: "Eye", 2: "Skin_Dark_Lips", 3: "Cloth_Secondary_Underwear", 4: "Cloth_Secondary_Underwear"}
     parts = {"head": {}, "torso": {}, "legs": {}, "feet": {}}
     surf_polys = {"Skin": [], "Eye": []}
     for f in bm.faces:
         cz = f.calc_center_median().z
         bone = fig.bone_of(f)
         slot = "head" if bone in HEAD_BONES else "feet" if cz < cfg6["ankle"] else "legs" if cz < cfg6["waist"] else "torso"
+        if f[role] >= 3:                                # (the bottoms are the legs' all the way up their waistband, the top the torso's)
+            slot = "legs" if f[role] == 3 else "torso"
         g = parts[slot].setdefault(names[f[role]], ([], []))
         for v in f.verts:
             g[0].append(v.co.copy())
             g[1].append(fig.weights(v))
+        # the regions overlap, as v4's do: the legs also carry the torso's first strip over the waist, the feet the
+        # legs' first strip over the ankle (the same faces twice, so whatever is worn in one region meets the other)
+        over = "legs" if slot == "torso" and f[role] == 0 and cz < cfg6["waist"] + OVERLAP else             "feet" if slot == "legs" and f[role] == 0 and cz < cfg6["ankle"] + OVERLAP else None
+        if over:
+            g2 = parts[over].setdefault(names[f[role]], ([], []))
+            for v in f.verts:
+                g2[0].append(v.co.copy())
+                g2[1].append(fig.weights(v))
         if bone in SURF_BONES:
             surf_polys["Eye" if f[role] == 1 else "Skin"].append([v.co.copy() for v in f.verts])
     # ---- generator space
