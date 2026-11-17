@@ -1,0 +1,846 @@
+{
+	"_about": "The v6 (Synty POLYGON Starter) part library, written by tools/v6_convert_parts.gd from tools/blender/build_v6_bodies.py's pieces. PREVIEW ONLY: the game reads data/character_parts.json (v4); tools switch to this file with tools/v6_env.gd. Same shape as character_parts.json.",
+	"body_types": {
+		"feminine": {
+			"display_name": "Frame B",
+			"scene": "res://assets/characters/v6/skeleton.scn",
+			"template": "V6"
+		},
+		"masculine": {
+			"display_name": "Frame A",
+			"scene": "res://assets/characters/v6/skeleton.scn",
+			"template": "V6"
+		}
+	},
+	"extras": {
+
+	},
+	"legacy_heads": {
+		"f_v6_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_bob",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"m_v6_head": {
+			"brows": "m_brows_thick_standard",
+			"facial_hair": "",
+			"hair": "m_hair_short_crop",
+			"head": "m_head_standard",
+			"headwear": ""
+		}
+	},
+	"outfits": [],
+	"parts": {
+		"f_base_feet": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Feet",
+			"scene": "res://assets/characters/v6/feminine/f_base_feet.scn",
+			"set": "base",
+			"slot": "feet"
+		},
+		"f_base_legs": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Legs",
+			"scene": "res://assets/characters/v6/feminine/f_base_legs.scn",
+			"set": "base",
+			"slot": "legs"
+		},
+		"f_base_torso": {
+			"body": "feminine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Torso",
+			"scene": "res://assets/characters/v6/feminine/f_base_torso.scn",
+			"set": "base",
+			"slot": "torso"
+		},
+		"f_brows_arched_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/feminine/f_brows_arched_standard.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
+		"f_brows_original_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/feminine/f_brows_original_standard.scn",
+			"slot": "brows",
+			"style": "original"
+		},
+		"f_brows_split_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/feminine/f_brows_split_standard.scn",
+			"slot": "brows",
+			"style": "split"
+		},
+		"f_brows_stern_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/feminine/f_brows_stern_standard.scn",
+			"slot": "brows",
+			"style": "stern"
+		},
+		"f_brows_thick_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thick_standard.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
+		"f_brows_thin_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thin_standard.scn",
+			"slot": "brows",
+			"style": "thin"
+		},
+		"f_eyewear_eyepatch_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_eyepatch_standard.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
+		"f_eyewear_ocular_implant_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_ocular_implant_standard.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
+		},
+		"f_face_paint_brow_sigil_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_brow_sigil_standard.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
+		"f_face_paint_cheek_marks_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_cheek_marks_standard.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
+		},
+		"f_face_paint_chin_lines_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_chin_lines_standard.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
+		"f_face_paint_half_mask_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_half_mask_standard.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
+		},
+		"f_face_paint_war_stripe_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_war_stripe_standard.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
+		"f_hair_bob": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Bob",
+			"scene": "res://assets/characters/v6/feminine/f_hair_bob.scn",
+			"slot": "hair",
+			"style": "bob"
+		},
+		"f_hair_braids": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Braids",
+			"scene": "res://assets/characters/v6/feminine/f_hair_braids.scn",
+			"slot": "hair",
+			"style": "braids"
+		},
+		"f_hair_buzz": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Buzz Cut",
+			"scene": "res://assets/characters/v6/feminine/f_hair_buzz.scn",
+			"slot": "hair",
+			"style": "buzz"
+		},
+		"f_hair_dreadlocks": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Dreadlocks",
+			"scene": "res://assets/characters/v6/feminine/f_hair_dreadlocks.scn",
+			"slot": "hair",
+			"style": "dreadlocks"
+		},
+		"f_hair_long_tied": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Long, Tied Back",
+			"scene": "res://assets/characters/v6/feminine/f_hair_long_tied.scn",
+			"slot": "hair",
+			"style": "long_tied"
+		},
+		"f_hair_messy": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Messy",
+			"scene": "res://assets/characters/v6/feminine/f_hair_messy.scn",
+			"slot": "hair",
+			"style": "messy"
+		},
+		"f_hair_mohawk": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Mohawk",
+			"scene": "res://assets/characters/v6/feminine/f_hair_mohawk.scn",
+			"slot": "hair",
+			"style": "mohawk"
+		},
+		"f_hair_pack_adventurer": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Adventurer (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_adventurer.scn",
+			"slot": "hair",
+			"style": "pack_adventurer"
+		},
+		"f_hair_pack_casual": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Casual (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_casual.scn",
+			"slot": "hair",
+			"style": "pack_casual"
+		},
+		"f_hair_pack_formal": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Formal (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_formal.scn",
+			"slot": "hair",
+			"style": "pack_formal"
+		},
+		"f_hair_pack_punk": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Punk (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_punk.scn",
+			"slot": "hair",
+			"style": "pack_punk"
+		},
+		"f_hair_pack_scifi": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Scifi (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_scifi.scn",
+			"slot": "hair",
+			"style": "pack_scifi"
+		},
+		"f_hair_pack_soldier": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Soldier (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_soldier.scn",
+			"slot": "hair",
+			"style": "pack_soldier"
+		},
+		"f_hair_pack_worker": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Worker (Classic)",
+			"scene": "res://assets/characters/v6/feminine/f_hair_pack_worker.scn",
+			"slot": "hair",
+			"style": "pack_worker"
+		},
+		"f_hair_ponytail": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Ponytail",
+			"scene": "res://assets/characters/v6/feminine/f_hair_ponytail.scn",
+			"slot": "hair",
+			"style": "ponytail"
+		},
+		"f_hair_short_crop": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Short Crop",
+			"scene": "res://assets/characters/v6/feminine/f_hair_short_crop.scn",
+			"slot": "hair",
+			"style": "short_crop"
+		},
+		"f_hair_slicked_back": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Slicked Back",
+			"scene": "res://assets/characters/v6/feminine/f_hair_slicked_back.scn",
+			"slot": "hair",
+			"style": "slicked_back"
+		},
+		"f_hair_top_knot": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Shaved Sides, Top Knot",
+			"scene": "res://assets/characters/v6/feminine/f_hair_top_knot.scn",
+			"slot": "hair",
+			"style": "top_knot"
+		},
+		"f_head_standard": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Standard",
+			"scene": "res://assets/characters/v6/feminine/f_head_standard.scn",
+			"slot": "head",
+			"style": "standard"
+		},
+		"f_piercing_brow_bar_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_brow_bar_standard.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
+		},
+		"f_piercing_ear_hoops_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_hoops_standard.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
+		"f_piercing_ear_studs_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_studs_standard.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
+		},
+		"f_piercing_full_set_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_full_set_standard.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
+		"f_piercing_nose_ring_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_nose_ring_standard.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
+		},
+		"f_scar_cheek_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_cheek_standard.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
+		"f_scar_eye_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_eye_standard.scn",
+			"slot": "scar",
+			"style": "eye"
+		},
+		"f_scar_lip_standard": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_standard",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_lip_standard.scn",
+			"slot": "scar",
+			"style": "lip"
+		},
+		"m_base_feet": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Feet",
+			"scene": "res://assets/characters/v6/masculine/m_base_feet.scn",
+			"set": "base",
+			"slot": "feet"
+		},
+		"m_base_legs": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Legs",
+			"scene": "res://assets/characters/v6/masculine/m_base_legs.scn",
+			"set": "base",
+			"slot": "legs"
+		},
+		"m_base_torso": {
+			"body": "masculine",
+			"class": "base",
+			"colors": "named",
+			"name": "Bare Torso",
+			"scene": "res://assets/characters/v6/masculine/m_base_torso.scn",
+			"set": "base",
+			"slot": "torso"
+		},
+		"m_brows_arched_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/masculine/m_brows_arched_standard.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
+		"m_brows_original_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/masculine/m_brows_original_standard.scn",
+			"slot": "brows",
+			"style": "original"
+		},
+		"m_brows_split_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/masculine/m_brows_split_standard.scn",
+			"slot": "brows",
+			"style": "split"
+		},
+		"m_brows_stern_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/masculine/m_brows_stern_standard.scn",
+			"slot": "brows",
+			"style": "stern"
+		},
+		"m_brows_thick_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thick_standard.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
+		"m_brows_thin_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thin_standard.scn",
+			"slot": "brows",
+			"style": "thin"
+		},
+		"m_eyewear_eyepatch_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_eyepatch_standard.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
+		"m_eyewear_ocular_implant_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_ocular_implant_standard.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
+		},
+		"m_face_paint_brow_sigil_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_brow_sigil_standard.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
+		"m_face_paint_cheek_marks_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_cheek_marks_standard.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
+		},
+		"m_face_paint_chin_lines_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_chin_lines_standard.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
+		"m_face_paint_half_mask_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_half_mask_standard.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
+		},
+		"m_face_paint_war_stripe_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_war_stripe_standard.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
+		"m_facial_hair_boxed_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Short Boxed Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_boxed_standard.scn",
+			"slot": "facial_hair",
+			"style": "boxed"
+		},
+		"m_facial_hair_braided_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Braided Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_braided_standard.scn",
+			"slot": "facial_hair",
+			"style": "braided"
+		},
+		"m_facial_hair_full_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Full Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_full_standard.scn",
+			"slot": "facial_hair",
+			"style": "full"
+		},
+		"m_facial_hair_goatee_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Goatee",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_goatee_standard.scn",
+			"slot": "facial_hair",
+			"style": "goatee"
+		},
+		"m_facial_hair_mustache_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Mustache",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mustache_standard.scn",
+			"slot": "facial_hair",
+			"style": "mustache"
+		},
+		"m_facial_hair_mutton_chops_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Mutton Chops",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mutton_chops_standard.scn",
+			"slot": "facial_hair",
+			"style": "mutton_chops"
+		},
+		"m_facial_hair_pack_adventurer_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Adventurer (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_pack_adventurer_standard.scn",
+			"slot": "facial_hair",
+			"style": "pack_adventurer"
+		},
+		"m_facial_hair_pack_punk_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Punk (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_pack_punk_standard.scn",
+			"slot": "facial_hair",
+			"style": "pack_punk"
+		},
+		"m_facial_hair_stubble_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Stubble",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_stubble_standard.scn",
+			"slot": "facial_hair",
+			"style": "stubble"
+		},
+		"m_hair_bob": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Bob",
+			"scene": "res://assets/characters/v6/masculine/m_hair_bob.scn",
+			"slot": "hair",
+			"style": "bob"
+		},
+		"m_hair_braids": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Braids",
+			"scene": "res://assets/characters/v6/masculine/m_hair_braids.scn",
+			"slot": "hair",
+			"style": "braids"
+		},
+		"m_hair_buzz": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Buzz Cut",
+			"scene": "res://assets/characters/v6/masculine/m_hair_buzz.scn",
+			"slot": "hair",
+			"style": "buzz"
+		},
+		"m_hair_dreadlocks": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Dreadlocks",
+			"scene": "res://assets/characters/v6/masculine/m_hair_dreadlocks.scn",
+			"slot": "hair",
+			"style": "dreadlocks"
+		},
+		"m_hair_long_tied": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Long, Tied Back",
+			"scene": "res://assets/characters/v6/masculine/m_hair_long_tied.scn",
+			"slot": "hair",
+			"style": "long_tied"
+		},
+		"m_hair_messy": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Messy",
+			"scene": "res://assets/characters/v6/masculine/m_hair_messy.scn",
+			"slot": "hair",
+			"style": "messy"
+		},
+		"m_hair_mohawk": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Mohawk",
+			"scene": "res://assets/characters/v6/masculine/m_hair_mohawk.scn",
+			"slot": "hair",
+			"style": "mohawk"
+		},
+		"m_hair_pack_adventurer": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Adventurer (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_adventurer.scn",
+			"slot": "hair",
+			"style": "pack_adventurer"
+		},
+		"m_hair_pack_beach": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Beach (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_beach.scn",
+			"slot": "hair",
+			"style": "pack_beach"
+		},
+		"m_hair_pack_casual": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Casual (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_casual.scn",
+			"slot": "hair",
+			"style": "pack_casual"
+		},
+		"m_hair_pack_casual2": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Casual II (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_casual2.scn",
+			"slot": "hair",
+			"style": "pack_casual2"
+		},
+		"m_hair_pack_punk": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Punk (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_punk.scn",
+			"slot": "hair",
+			"style": "pack_punk"
+		},
+		"m_hair_pack_suit": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Suit (Classic)",
+			"scene": "res://assets/characters/v6/masculine/m_hair_pack_suit.scn",
+			"slot": "hair",
+			"style": "pack_suit"
+		},
+		"m_hair_ponytail": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Ponytail",
+			"scene": "res://assets/characters/v6/masculine/m_hair_ponytail.scn",
+			"slot": "hair",
+			"style": "ponytail"
+		},
+		"m_hair_short_crop": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Short Crop",
+			"scene": "res://assets/characters/v6/masculine/m_hair_short_crop.scn",
+			"slot": "hair",
+			"style": "short_crop"
+		},
+		"m_hair_slicked_back": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Slicked Back",
+			"scene": "res://assets/characters/v6/masculine/m_hair_slicked_back.scn",
+			"slot": "hair",
+			"style": "slicked_back"
+		},
+		"m_hair_top_knot": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Shaved Sides, Top Knot",
+			"scene": "res://assets/characters/v6/masculine/m_hair_top_knot.scn",
+			"slot": "hair",
+			"style": "top_knot"
+		},
+		"m_head_standard": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Standard",
+			"scene": "res://assets/characters/v6/masculine/m_head_standard.scn",
+			"slot": "head",
+			"style": "standard"
+		},
+		"m_piercing_brow_bar_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_brow_bar_standard.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
+		},
+		"m_piercing_ear_hoops_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_hoops_standard.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
+		"m_piercing_ear_studs_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_studs_standard.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
+		},
+		"m_piercing_full_set_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_full_set_standard.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
+		"m_piercing_nose_ring_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_nose_ring_standard.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
+		},
+		"m_scar_cheek_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_cheek_standard.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
+		"m_scar_eye_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_eye_standard.scn",
+			"slot": "scar",
+			"style": "eye"
+		},
+		"m_scar_lip_standard": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_standard",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_lip_standard.scn",
+			"slot": "scar",
+			"style": "lip"
+		}
+	}
+}

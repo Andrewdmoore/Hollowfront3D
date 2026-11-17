@@ -1245,4 +1245,5 @@ def main():
     print("[appearance] %d pieces %s -> %s" % (len(manifest["pieces"]), counts, manifest_path))
 
 
-main()
+if __name__ == "__main__":       # (tools/blender/build_v6_bodies.py imports the generators)
+    main()
