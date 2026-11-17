@@ -13,7 +13,15 @@ extends RefCounted
 ##                 Pieces with a "face" are fitted to that face type: they follow the face when it changes (fit()).
 ## legacy_heads maps the packs' old whole outfit heads (m_casual_head ...) onto pieces, for old saves and roster entries.
 
-const PATH := "res://data/character_parts.json"
+## THE BODY SWITCH. Which bodies every character is built on: project setting hollowfront/characters/body_version
+## (project.godot), "v6" (the Synty-based bodies; the default) or "v4" (the earlier procedural bodies, kept as the
+## fallback). Each version is a whole part library with the same ids -- bodies, faces, hair, worn gear, NPC pieces --
+## so nothing else in the game knows which is in use: flip the setting and every player, NPC and companion is built
+## on the other. (v6's library: tools/blender/build_v6_bodies.py -> tools/v6_convert_parts.gd -> tools/v6_refit_gear.gd.)
+const VERSION_SETTING := "hollowfront/characters/body_version"
+const PATHS := {"v4": "res://data/character_parts.json", "v6": "res://data/character_parts_v6.json"}
+const DEFAULT_VERSION := "v6"
+const VERSION_ENV := "HOLLOWFRONT_BODY_VERSION"
 const SLOTS: Array[String] = ["head", "hair", "facial_hair", "brows", "scar", "eyewear", "face_paint", "piercing", "headwear",
 	"torso", "legs", "feet", "back", "shoulders", "hands", "waist"]
 ## Slots every character has a part in (the rest are optional: "" = none / bald).
@@ -30,13 +38,44 @@ const FACE_SLOTS: Array[String] = ["facial_hair", "brows", "scar", "eyewear", "f
 const NONE_LABELS := {"hair": "Bald", "brows": "None", "facial_hair": "Clean-Shaven"}
 
 static var _data: Dictionary = {}
+static var _version := ""
+
+
+## "v6" or "v4": the body version in use (the project setting; use_version() overrides it for a run).
+static func version() -> String:
+	if _version == "":
+		_version = String(ProjectSettings.get_setting(VERSION_SETTING, DEFAULT_VERSION))
+		if OS.get_environment(VERSION_ENV) != "":           # (a run on the other bodies without editing the project)
+			_version = OS.get_environment(VERSION_ENV)
+		if not PATHS.has(_version):
+			push_error("CharacterParts: unknown body version '%s' (using %s)" % [_version, DEFAULT_VERSION])
+			_version = DEFAULT_VERSION
+	return _version
+
+
+## Builds from another version's library from here on (tools and tests: the game reads the project setting). Models
+## already built keep their parts.
+static func use_version(v: String) -> void:
+	_version = v if PATHS.has(v) else DEFAULT_VERSION
+	_data = {}
+	CharacterBuilder._body_height.clear()
+
+
+static func path() -> String:
+	return String(PATHS[version()])
 
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path()))
 		_data = parsed if parsed is Dictionary else {}
 	return _data
+
+
+## A part id as this library knows it: ids it dropped ("migrate": a style that could not be carried over) become their
+## nearest style; anything else is returned as it is. Old looks pass through this (CharacterAppearance.from_dict).
+static func migrated(id: String) -> String:
+	return String(data().get("migrate", {}).get(id, id))
 
 
 ## Body type ids, in display-name order (Frame A, Frame B).

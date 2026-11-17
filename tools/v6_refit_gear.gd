@@ -30,6 +30,7 @@ const SLOTS := ["torso", "legs", "feet", "back", "shoulders", "hands", "waist", 
 ## Slots whose part replaces a body region: the v6 skin of that region is added where the cloth leaves it bare.
 const REGIONS := ["torso", "legs", "feet"]
 const FIT_NEAR := 0.02
+const MIN_RADIUS := 0.012
 const FIT_FAR := 0.05
 ## A v6 skin face is covered when cloth lies within this far outside every one of its sample points.
 const COVER_REACH := 0.08
@@ -50,6 +51,7 @@ const NEXT := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "N
 
 ## One body in its rest pose: joints, a ray-castable mesh per region and, for v6, the weights of every face.
 class Rig:
+	const JOIN_REACH := 0.3
 	var sk: Skeleton3D
 	var body := ""
 	var meshes := {}            # group -> TriangleMesh
@@ -57,6 +59,7 @@ class Rig:
 	var weights := {}           # group -> Array of Dictionary (one per corner)
 	var frames := {}            # bone -> [A, u, L, e1, e2] (null: none)
 	var foot_front := {"Left": 0.0, "Right": 0.0}
+	var _trunk: Array[Vector3] = []
 
 	func joint(bone: String) -> Vector3:
 		return sk.get_bone_global_rest(sk.find_bone(bone)).origin
@@ -95,6 +98,11 @@ class Rig:
 				weights[g].append(w[t * 3 + k])
 
 	func finish() -> void:
+		var all := PackedVector3Array()
+		for g: String in faces:
+			all.append_array(faces[g])
+		meshes["all"] = TriangleMesh.new()
+		(meshes["all"] as TriangleMesh).create_from_faces(all)
 		for g: String in faces:
 			var tm := TriangleMesh.new()
 			tm.create_from_faces(faces[g])
@@ -107,6 +115,14 @@ class Rig:
 				if p.y < a.y:
 					front = maxf(front, p.z)
 			foot_front[side] = front
+
+	## The trunk's column, bottom to top: between the hip joints (a little under them), then the spine's joints up to the head's.
+	func trunk() -> Array[Vector3]:
+		if _trunk.is_empty():
+			_trunk.append((joint("LeftUpperLeg") + joint("RightUpperLeg")) * 0.5 - Vector3(0, 0.04, 0))
+			for b in ["Spine", "Chest", "UpperChest", "Neck", "Head"]:
+				_trunk.append(joint(b))
+		return _trunk
 
 	## The bone as a cylinder: [A (start), u (unit axis), L (length), e1, e2 (the angle's zero and quarter turn)].
 	func frame(bone: String) -> Variant:
@@ -143,9 +159,14 @@ class Rig:
 		if tm == null:
 			return []
 		var hit := tm.intersect_ray(origin, d)
-		if hit.is_empty():
+		if not hit.is_empty():
+			return [origin.distance_to(hit.position), int(hit.face_index), hit.position]
+		# out through where another region joins this one (the hips' side, where the thigh begins): the whole body's
+		# skin there, unless that is a limb's far end (a ray down the inside of an arm)
+		hit = (meshes["all"] as TriangleMesh).intersect_ray(origin, d)
+		if hit.is_empty() or origin.distance_to(hit.position) > JOIN_REACH:
 			return []
-		return [origin.distance_to(hit.position), int(hit.face_index), hit.position]
+		return [origin.distance_to(hit.position), -1, hit.position]
 
 
 var _v4: Dictionary
@@ -368,6 +389,14 @@ func _move_bone(body: String, bone: String, to: String, p: Vector3) -> Array:
 	var r6: Rig = _rig6[body]
 	if Rig.group_of(bone) == "head":
 		return [_move_head(body, p), INF, {}]
+	if Rig.group_of(bone) == "torso" and bone != "Root":
+		return _move_trunk(body, p)
+	return _move_limb(body, bone, to, p)
+
+
+func _move_limb(body: String, bone: String, to: String, p: Vector3) -> Array:
+	var r4: Rig = _rig4[body]
+	var r6: Rig = _rig6[body]
 	var f4: Variant = r4.frame(bone)
 	var f6: Variant = r6.frame(to)
 	if f4 == null or f6 == null:
@@ -384,14 +413,18 @@ func _move_bone(body: String, bone: String, to: String, p: Vector3) -> Array:
 	var h4 := r4.radius(bone, f4[0] + f4[1] * (t * f4[2]), q / rho)
 	var h6 := r6.radius(to, on6, d6)
 	_stats.rays += 2
-	if h4.is_empty() or h6.is_empty():
+	# (a hit a finger's width from the axis is the axis leaving the body there, not the skin round the bone: a vertex
+	# measured against it flew off as a spike)
+	if h4.is_empty() or h6.is_empty() or h4[0] < MIN_RADIUS or h6[0] < MIN_RADIUS:
 		_stats.miss += 1
 		return [on6 + d6 * rho, INF, {}]
 	var off: float = rho - h4[0]
-	var rho6: float = h6[0] + off if off >= 0.0 else rho * h6[0] / h4[0]
+	var rho6: float = h6[0] + off if off >= 0.0 else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
 	# the v6 skin's weights at the point under the vertex
 	var g := Rig.group_of(to)
 	var fi: int = h6[1]
+	if fi < 0:
+		return [on6 + d6 * rho6, off, {}]
 	var tri: PackedVector3Array = r6.faces[g]
 	var a := tri[fi * 3]
 	var b := tri[fi * 3 + 1]
@@ -403,6 +436,64 @@ func _move_bone(body: String, bone: String, to: String, p: Vector3) -> Array:
 		for nm: String in wk:
 			sw[nm] = float(sw.get(nm, 0.0)) + float(wk[nm]) * clampf(bc[k], 0.0, 1.0)
 	return [on6 + d6 * rho6, off, sw]
+
+
+## `p` as the trunk carries it (the hips, the spine's bones, the neck and the collar bones all move it the same way:
+## each bone's own short cylinder disagreed with its neighbours' and the shoulders came out lumpy). The trunk is one
+## bent column through its joints; the vertex keeps its share of the way between the two joints it lies between, its
+## compass direction from the column and its height above the skin that way.
+func _move_trunk(body: String, p: Vector3) -> Array:
+	var r4: Rig = _rig4[body]
+	var r6: Rig = _rig6[body]
+	var j4 := r4.trunk()
+	var j6 := r6.trunk()
+	var i := 0
+	while i < j4.size() - 2 and p.y > j4[i + 1].y:
+		i += 1
+	var f := (p.y - j4[i].y) / (j4[i + 1].y - j4[i].y)
+	var a4: Vector3 = j4[i].lerp(j4[i + 1], clampf(f, 0.0, 1.0))
+	var a6: Vector3 = j6[i].lerp(j6[i + 1], clampf(f, 0.0, 1.0))
+	a4.y = p.y
+	a6.y = j6[i].y + f * (j6[i + 1].y - j6[i].y) if f >= 0.0 and f <= 1.0 else 		(j6[i].y + (p.y - j4[i].y) if f < 0.0 else j6[i + 1].y + (p.y - j4[i + 1].y))
+	var q := Vector3(p.x - a4.x, 0.0, p.z - a4.z)
+	var rho := q.length()
+	if rho < 1e-5:
+		return [a6, INF, {}]
+	var d := q / rho
+	var h4 := r4.radius("Hips", a4, d)
+	var h6 := r6.radius("Hips", a6, d)
+	_stats.rays += 2
+	if i >= 2 and absf(d.x) > 0.05:
+		# From the chest up the trunk ends at the shoulder joints: a level ray that way runs on inside the arm (both
+		# bodies stand with their arms straight out), and the "skin" it finds is wherever the arm's top happens to
+		# end -- shoulder cloth measured against that stood out as wings.
+		var c4 := (absf(r4.joint("LeftUpperArm").x) * signf(d.x) - a4.x) / d.x
+		var c6 := (absf(r6.joint("LeftUpperArm").x) * signf(d.x) - a6.x) / d.x
+		if h4.is_empty() or h4[0] > c4:
+			h4 = [c4, -1, a4 + d * c4]
+		if h6.is_empty() or h6[0] > c6:
+			h6 = [c6, -1, a6 + d * c6]
+	if h4.is_empty() or h6.is_empty() or h4[0] < MIN_RADIUS or h6[0] < MIN_RADIUS:
+		_stats.miss += 1
+		# (out through an arm's root: no trunk skin that way. Up at the shoulders the vertex sits on the arm's root,
+		# so the upper arm carries it: v6's shoulder joints are far wider apart than v4's)
+		if i >= 3 and absf(p.x) > 0.5 * absf(r4.joint("LeftUpperArm").x):
+			var arm := ("Left" if p.x > 0.0 else "Right") + "UpperArm"
+			return _move_limb(body, arm, arm, p)
+		return [a6 + d * rho, INF, {}]
+	var off: float = rho - h4[0]
+	var rho6: float = h6[0] + off if off >= 0.0 else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
+	var fi: int = h6[1]
+	if fi < 0:
+		return [a6 + d * rho6, off, {}]
+	var tri: PackedVector3Array = r6.faces["torso"]
+	var bc := Geometry3D.get_triangle_barycentric_coords(h6[2], tri[fi * 3], tri[fi * 3 + 1], tri[fi * 3 + 2])
+	var sw := {}
+	for k in 3:
+		var wk: Dictionary = r6.weights["torso"][fi * 3 + k]
+		for nm: String in wk:
+			sw[nm] = float(sw.get(nm, 0.0)) + float(wk[nm]) * clampf(bc[k], 0.0, 1.0)
+	return [a6 + d * rho6, off, sw]
 
 
 ## v4 bone -> the v6 bone that stands in for it.

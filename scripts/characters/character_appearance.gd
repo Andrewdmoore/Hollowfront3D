@@ -191,7 +191,7 @@ static func from_dict(d: Dictionary) -> CharacterAppearance:
 	var a := CharacterAppearance.new()
 	a.body_type = String(d.get("body_type", "masculine"))
 	for slot in CharacterParts.SLOTS:
-		a.set(slot, String(d.get(slot, "")))
+		a.set(slot, CharacterParts.migrated(String(d.get(slot, ""))))
 	if not CharacterParts.has_part(a.head) and not CharacterParts.legacy_head(a.head).is_empty():
 		var m := CharacterParts.legacy_head(a.head)          # saved before heads were split into pieces
 		for k in m:
@@ -201,7 +201,7 @@ static func from_dict(d: Dictionary) -> CharacterAppearance:
 		var c: Array = d.get(k, [1, 1, 1, 0])
 		a.set(k, Color(c[0], c[1], c[2], c[3] if c.size() > 3 else 1.0))
 	for id: Variant in d.get("accessories", []):
-		a.accessories.append(String(id))
+		a.accessories.append(CharacterParts.migrated(String(id)))
 	return a                                   # (any saved SLIDER_KEYS are dropped: the neutral body)
 
 

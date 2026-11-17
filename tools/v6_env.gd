@@ -1,17 +1,13 @@
 extends RefCounted
-## Switches the character part library a TOOL builds from, between the game's (v4, data/character_parts.json) and the
-## v6 preview (data/character_parts_v6.json, tools/v6_convert_parts.gd). The game never calls this: v6 is preview only.
+## Switches the character part library a TOOL builds from for the rest of its run (CharacterParts.use_version): v6
+## (data/character_parts_v6.json, the game's default) or v4 (data/character_parts.json, the fallback). The game itself
+## reads the project setting hollowfront/characters/body_version.
 ##   const V6 := preload("res://tools/v6_env.gd")
 ##   V6.use("v6")   ...CharacterBuilder.build(...) builds Synty-bodied characters...   V6.use("v4")
 ## Both libraries use the same body type ids, so everything cached per body type is dropped on a switch.
 
-const PATHS := {"v4": "res://data/character_parts.json", "v6": "res://data/character_parts_v6.json"}
-
-
 static func use(version: String) -> void:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(PATHS[version])))
-	CharacterParts._data = parsed if parsed is Dictionary else {}
-	CharacterBuilder._body_height.clear()
+	CharacterParts.use_version(version)
 
 
 ## A player look in the library in use, from a seed: the creator's Randomize.
