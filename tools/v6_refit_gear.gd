@@ -21,8 +21,7 @@ extends SceneTree
 ##    exactly as the body does; cloth standing off it (FIT_FAR and more: coat tails, packs, spikes) keeps v4's
 ##    weights by bone name; solids that rode one bone rigidly still do. v4's ring and little fingers have no bones
 ##    here (the Synty hand is a thumb, an index finger and a mitten): their glove fingers ride the mitten's bones and
-##    wrap it, as the middle finger's does (three shells of one glove over one mitten: dropping two left holes at
-##    the knuckles).
+##    wrap it with the middle finger's (dropped, the gear fit audit found twice the holes at the knuckles).
 
 const V4_JSON := "res://data/character_parts.json"
 const V6_JSON := "res://data/character_parts_v6.json"
@@ -86,7 +85,7 @@ class Rig:
 	static func layers_of(bone: String) -> float:
 		if group_of(bone) == "torso":
 			return LAYERS
-		for k in ["Thumb", "Index", "Middle", "Ring", "Little", "Finger"]:
+		for k in ["Intermediate", "Distal"]:            # (the finger joints past the knuckle; the palm's are layered)
 			if bone.contains(k):
 				return 0.0
 		return LIMB_LAYERS
@@ -483,8 +482,9 @@ func _move_limb(body: String, bone: String, to: String, p: Vector3) -> Array:
 		# Past a hand or finger bone's end (a glove's fingertip cap) there is no skin round the axis: the vertex keeps
 		# the girth of the finger just inside the end -- left at v4's own it shrank against the Synty mitten beside
 		# it and folded inwards. (Arms and legs keep the plain rule: their cuffs folded with this one.)
-		if (t < 0.05 or t > 0.95) and Rig.group_of(bone).begins_with("arm") and not bone.ends_with("Arm"):
-			var tc := clampf(t, 0.08, 0.92)
+		if t > 0.95 and Rig.group_of(bone).begins_with("arm") and not bone.ends_with("Arm"):   # (tips only: a glove's
+			# cuff at the wrist end of the Hand bone took the slimmer hand's girth and sank under the forearm's skin)
+			var tc := 0.92
 			var e4 := r4.radius(bone, f4[0] + f4[1] * (tc * f4[2]), q / rho)
 			var e6 := r6.radius(to, f6[0] + f6[1] * (tc * f6[2]), d6)
 			_stats.rays += 2
@@ -757,6 +757,8 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 					pos = _clear(body, _bone6(body, bone), pos, MIN_LIFT)
 	if rigid != "":
 		return [pos, {_bone6(body, rigid): 1.0}]
+	if _slot == "accessory":                        # (an NPC accessory keeps the weights it was built with: a skirt
+		return [pos, named]                          # rides the Hips at its waist by design, build_npc_gear.py)
 	# weights: the v6 skin's under it where it lies on the body, v4's own (by bone name) where it stands off it
 	if near >= FIT_FAR:
 		return [pos, named]

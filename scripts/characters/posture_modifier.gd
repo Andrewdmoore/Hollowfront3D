@@ -40,8 +40,8 @@ func _process(delta: float) -> void:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null:
-		return
+	if sk == null or CharacterParts.version() != "v4":
+		return          # (a correction for v4's bodies in the shared clips: the v6 bodies' own clips stand upright)
 	var side := Vector3(1, 0, 0)            # (humanoid rigs face +Z in skeleton space: +X is the character's left)
 	for bone: String in PITCH:
 		_turn(sk, bone, side, deg_to_rad(float(PITCH[bone])))

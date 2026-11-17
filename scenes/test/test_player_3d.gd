@@ -190,6 +190,7 @@ func _ready() -> void:
 	elif character_section != "":                                                    # (the current default look)
 		set_appearance(CharacterAppearance.default_for(String(CharacterCatalog.get_value(character_section, "body", "masculine"))))
 		_fit_capsule()
+	_setup_body_clips()
 	_setup_air_clips()
 	_setup_social_clips()
 	_anim.active = true
@@ -1312,10 +1313,20 @@ func _skeleton() -> Skeleton3D:
 	return model.get_node_or_null(^"%GeneralSkeleton") as Skeleton3D if model else null
 
 
+## The scene's AnimationTree is saved with the shared clip library; the body version in use may have its own (the v6
+## bodies: CharacterCatalog.animation_library()), with the same clip names, so the tree plays it as it is.
+func _setup_body_clips() -> void:
+	var lib := CharacterCatalog.animation_library()
+	if _anim.has_animation_library(&"") and _anim.get_animation_library(&"") != lib:
+		_anim.remove_animation_library(&"")
+		_anim.add_animation_library(&"", lib)
+
+
 ## Adds the "social" library (Mixamo dances baked by tools/import_mixamo_clips.gd) when there is one.
 func _setup_social_clips() -> void:
-	if not _anim.has_animation_library(&"social") and ResourceLoader.exists(SOCIAL_LIBRARY):
-		_anim.add_animation_library(&"social", load(SOCIAL_LIBRARY))
+	var path := CharacterCatalog.social_library_path()
+	if not _anim.has_animation_library(&"social") and path != "":
+		_anim.add_animation_library(&"social", load(path))
 
 
 ## Adds the "air" library the Jump / Fall / Land states play from.

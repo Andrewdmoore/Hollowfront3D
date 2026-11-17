@@ -8,6 +8,11 @@ extends RefCounted
 
 const CONFIG := "res://data/npc_roster.cfg"
 const ANIMATIONS := "res://assets/animations/humanoid_base.res"
+## The v6 bodies' own libraries (tools/build_v6_anim.gd makes them from the shared ones): the same clips, without the
+## corrections that are about v4's bodies (its bent rest pose, its designed standing stance).
+const ANIMATIONS_V6 := "res://assets/animations/humanoid_base_v6.res"
+const SOCIAL := "res://assets/animations/social.res"
+const SOCIAL_V6 := "res://assets/animations/social_v6.res"
 
 static var _cfg: ConfigFile
 static var _rest_height := {}       # scene path -> rest-pose height in the model's own space
@@ -125,8 +130,15 @@ static func attach_held_item(model: Node3D, item_id: String) -> BoneAttachment3D
 	return att
 
 
+## The clip library that goes with the bodies in use (CharacterParts.version()).
 static func animation_library() -> AnimationLibrary:
-	return load(ANIMATIONS)
+	return load(ANIMATIONS_V6 if CharacterParts.version() == "v6" and ResourceLoader.exists(ANIMATIONS_V6) else ANIMATIONS)
+
+
+## The emote (dance) library that goes with the bodies in use; "" if there is none.
+static func social_library_path() -> String:
+	var path := SOCIAL_V6 if CharacterParts.version() == "v6" and ResourceLoader.exists(SOCIAL_V6) else SOCIAL
+	return path if ResourceLoader.exists(path) else ""
 
 
 ## Rest-pose height of a model's skinned meshes (CharacterBuilder's body scale).

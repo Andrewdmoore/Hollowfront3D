@@ -12,6 +12,8 @@ extends SceneTree
 ##   npc      Barkeep Hollis Crane as the roster builds him, in his roster idle: the same stance
 ##   clips    Idle / Idle_Neutral are stance clips (tools/build_stance.gd) with their sources kept beside them
 ## A band failing means the pose drifted: see docs/POSTURE.md ("When it drifts") before widening anything.
+## The bodies in use (CharacterParts.version()) are measured with their own clip library
+## (CharacterCatalog.animation_library()); the v6 bodies' stance has its own bands where it is built differently (V6_*).
 
 const Probe := preload("res://tools/posture_probe.gd")
 const TestEnv := preload("res://tools/test_env.gd")
@@ -71,7 +73,26 @@ const RUN := {
 	"clavF": [-8.0, 4.0],
 }
 
+## The v6 (Synty) bodies stand in their own stance (tools/build_v6_anim.gd STANCE), on a rig built differently: where a
+## band above is about v4's build, v6 has its own. Everything not listed here is held to the same band as v4.
+const V6_STANCE_CLIPS := {"Idle": "Idle_Mixamo", "Idle_Neutral": "Idle_Mixamo"}
+const V6_STAND_ARMS := {
+	"uaOut": [3.0, 12.0],          # the shoulders are wide: the arms hang beside the body with less of an angle out
+	"handZ": [-3.0, 8.0],          # the longer forearm's slight bend carries the wrist a little further forward
+	"handGap": [9.0, 20.0],        # shoulder joints 19 cm from the midline, hip joints 10: an arm straight down is 9 out
+}
+const V6_STAND_SPINE := {
+	"chest": [-6.0, 1.0],          # upright as modelled (0 +- the breathing)
+	"clavF": [10.0, 20.0],         # the Synty collar bones lie 15 deg forward and 14 deg down AT REST: the stance
+	"clavUp": [-18.0, -8.0],       # leaves them there (v4's rig reads 0 for the same relaxed shoulders)
+	"level": [0.0, 1.0],
+}
+const V6_STAND_LEGS := {
+	"stride": [0.5, 1.0],          # the feet under the hip joints: 26 cm apart under shoulders 40 cm apart
+}
+
 var _ok := true
+var _v6 := CharacterParts.version() == "v6"
 
 
 func _initialize() -> void:
@@ -82,24 +103,31 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var lib := load(LIBRARY) as AnimationLibrary
+	# (the library that goes with the bodies in use: the v6 bodies have their own, tools/build_v6_anim.gd)
+	var lib := CharacterCatalog.animation_library()
+	print("[posture] bodies %s, %d clips" % [CharacterParts.version(), lib.get_animation_list().size()])
 
 	print("[posture] ---- clips")
-	for clip: String in STANCE_CLIPS:
+	var stance_clips: Dictionary = V6_STANCE_CLIPS if _v6 else STANCE_CLIPS
+	var arms := _bands(STAND_ARMS, V6_STAND_ARMS)
+	var spine := _bands(STAND_SPINE, V6_STAND_SPINE)
+	var legs := _bands(STAND_LEGS, V6_STAND_LEGS)
+	for clip: String in stance_clips:
 		var a := lib.get_animation(clip) if lib.has_animation(clip) else null
-		_check(a != null and String(a.get_meta(&"stance_of", "")) == String(STANCE_CLIPS[clip]) and lib.has_animation(STANCE_CLIPS[clip])
+		_check(a != null and String(a.get_meta(&"stance_of", "")) == String(stance_clips[clip]) and lib.has_animation(stance_clips[clip])
 				and a.loop_mode == Animation.LOOP_LINEAR,
-			"%s is a stance clip (tools/build_stance.gd) of %s, which is kept beside it" % [clip, STANCE_CLIPS[clip]])
+			"%s is a stance clip (%s) of %s, which is kept beside it" % [clip,
+				"tools/build_v6_anim.gd" if _v6 else "tools/build_stance.gd", stance_clips[clip]])
 	_check(lib.has_animation("Run") and lib.has_animation("Run_Mixamo") and lib.has_animation("Walk"), "Walk, Run and Run_Mixamo are in the library")
 
 	for body: String in BODIES:
 		var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
-		for clip: String in STANCE_CLIPS:
+		for clip: String in stance_clips:
 			print("[posture] ---- stance: %s, %s" % [clip, body])
 			var got := await _measure(m, clip, lib)
-			_band(got, STAND_ARMS, "arms")
-			_band(got, STAND_SPINE, "spine, shoulders and head")
-			_band(got, STAND_LEGS, "legs")
+			_band(got, arms, "arms")
+			_band(got, spine, "spine, shoulders and head")
+			_band(got, legs, "legs")
 		print("[posture] ---- walk and run: %s" % body)
 		_band(await _measure(m, "Walk", lib), WALK, "Walk")
 		_band(await _measure(m, "Run", lib), RUN, "Run")
@@ -109,11 +137,11 @@ func _run() -> void:
 	print("[posture] ---- npc: Barkeep Hollis Crane")
 	var hollis := CharacterCatalog.instantiate_for("NPC_Bartender")
 	var idle := String(CharacterCatalog.get_value("NPC_Bartender", "idle_animation", "Idle"))
-	_check(STANCE_CLIPS.has(idle), "his roster idle (%s) is a stance clip" % idle)
+	_check(stance_clips.has(idle), "his roster idle (%s) is a stance clip" % idle)
 	var seen := await _measure(hollis, idle, lib)
-	_band(seen, STAND_ARMS, "arms")
-	_band(seen, STAND_SPINE, "spine, shoulders and head")
-	_band(seen, STAND_LEGS, "legs")
+	_band(seen, arms, "arms")
+	_band(seen, spine, "spine, shoulders and head")
+	_band(seen, legs, "legs")
 	hollis.queue_free()
 	var idles := {}
 	for id: String in CharacterCatalog.config().get_sections():
@@ -122,7 +150,7 @@ func _run() -> void:
 			idles[clip] = int(idles.get(clip, 0)) + 1
 	var calm := 0
 	for clip: String in idles:
-		if STANCE_CLIPS.has(clip):
+		if stance_clips.has(clip):
 			calm += int(idles[clip])
 	_check(calm > 0 and idles.keys().all(func(c: String) -> bool: return lib.has_animation(c)),
 		"the roster's idles are all in the library, %d NPCs on a stance clip (%s)" % [calm, idles])
@@ -200,6 +228,14 @@ static func _bones(sk: Skeleton3D, rest: bool) -> Dictionary:
 		var b := sk.find_bone(n)
 		if b >= 0:
 			out[n] = sk.get_bone_global_rest(b) if rest else sk.get_bone_global_pose(b)
+	return out
+
+
+## v4's bands, with v6's own where the bodies in use are v6.
+func _bands(v4: Dictionary, v6: Dictionary) -> Dictionary:
+	var out := v4.duplicate()
+	if _v6:
+		out.merge(v6, true)
 	return out
 
 

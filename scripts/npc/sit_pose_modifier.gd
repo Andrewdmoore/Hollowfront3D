@@ -26,6 +26,12 @@ const FLOOR_BELOW_SEAT := 0.2
 ## where the feet go: this far in front of the seat (m), the floor found by a ray down there
 const FEET_AHEAD := 0.42
 
+## The v6 (Synty) bodies sit differently built: thicker thighs and glutes under the hip joint, shorter thighs (the
+## knees must still clear the seat's front edge, so the hips sit further forward), and an ankle joint 5.6 cm above
+## the sole where v4's foot bone pivots at the sole itself.
+const V6_HIP_HEIGHT := 0.098
+const V6_HIP_BACK := 0.0
+
 ## The node whose origin is the seat (the NPC, or the Sittable the player sits on).
 var anchor: Node3D
 
@@ -42,8 +48,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	var to_skel := sk.global_transform.affine_inverse()
 	var facing := -anchor.global_basis.z.normalized()
+	var v6 := CharacterParts.version() == "v6"
 	# hips onto the seat
-	var seat := anchor.global_position + anchor.global_basis.y.normalized() * hip_height - facing * hip_back
+	var seat := anchor.global_position + anchor.global_basis.y.normalized() * (V6_HIP_HEIGHT if v6 else hip_height) 		- facing * (V6_HIP_BACK if v6 else hip_back)
 	var hp := sk.get_bone_global_pose(hips)
 	hp.origin = to_skel * seat
 	sk.set_bone_global_pose(hips, hp)
@@ -67,6 +74,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 			var l_shin := sk.get_bone_global_pose(shin).origin.distance_to(sk.get_bone_global_pose(foot).origin)
 			var floor_skel := to_skel * Vector3(anchor.global_position.x, floor_y, anchor.global_position.z)
 			var drop := (floor_skel - p_hip).dot(down)
+			if v6:                                   # (down to the ankle joint, not the sole)
+				drop -= sk.get_bone_global_rest(foot).origin.y
 			if l_thigh > 1e-4 and l_shin > 1e-4:
 				angle = clampf(rad_to_deg(acos(clampf((drop - l_shin) / l_thigh, -1.0, 1.0))), THIGH_LIMITS.x, THIGH_LIMITS.y)
 				var knee_h := drop - l_thigh * cos(deg_to_rad(angle))
