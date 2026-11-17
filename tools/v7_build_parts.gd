@@ -27,7 +27,8 @@ extends SceneTree
 ## pack's own masks: skin (the swatches the pack's skin-tone alternates change), hair (Hair_Mask), brows (the
 ## Eyebrows bone), eye (the dark triangles of the Eyes bone). Pack pieces (outfits, attachments) are muted for the
 ## Ashfall palette (DESAT) and one accent swatch becomes "Trim" (the rarity colour when worn as gear: a swatch
-## covering 2-25% of the piece, the most saturated); the rest keeps its swatch as made ("Pack": fixed). Vertex colours
+## covering 2-25% of the piece, the most saturated); the rest keeps its swatch as made ("Pack_<outfit / piece>": fixed,
+## named for the piece, so each gear family keeps a palette of its own). Vertex colours
 ## are stored linear (relative to the surface's sRGB base colour), as the part shader reads them.
 
 const V7 := preload("res://tools/v7_lib.gd")
@@ -112,6 +113,15 @@ const GEAR_ATTACH := {
 	"repair_pouch": ["waist", "Repair Pouch", ["Pouch_Repair_01"], "SM_Chr_ScifiWorlds_Scavenger_01"],
 	"hip_pouch": ["waist", "Hip Pouch", ["Pouch_06"], "SM_Chr_ScifiWorlds_Soldier_Female_01"],
 }
+
+## What a pack headwear piece hides when an NPC look wears it (CharacterBuilder: "hair" shows the crew cut under it
+## when HAIR_UNDER; gear items say their own hides in the catalog).
+const HEAD_HIDES := {"knit_beanie": ["hair"], "trooper_beret": [], "peaked_cap": ["hair"], "scav_wide_hat": ["hair"],
+	"combat_helmet": ["hair"], "pilot_helmet": ["hair"], "headset_helmet": ["hair"], "visor_helmet": ["hair", "facial_hair"],
+	"heavy_helmet": ["hair", "facial_hair"], "vac_helm": ["hair", "facial_hair"], "vac_helm_3": ["hair", "facial_hair"],
+	"vac_helm_4": ["hair", "facial_hair"], "vac_helm_5": ["hair", "facial_hair"], "vac_helm_6": ["hair", "facial_hair"],
+	"balaclava": ["hair", "facial_hair"], "filter_mask": ["facial_hair"], "gas_mask": ["facial_hair"], "galley_toque": ["hair"]}
+const HAIR_UNDER := ["knit_beanie", "peaked_cap", "scav_wide_hat", "combat_helmet", "pilot_helmet", "headset_helmet", "galley_toque"]
 
 var _sk: Skeleton3D
 var _skin := Skin.new()
@@ -392,7 +402,7 @@ func _mute(c: Color) -> Color:
 
 ## Pack-piece roles: skin stays Skin; one accent swatch (2-25% of the piece's cloth, the most saturated) becomes Trim;
 ## the rest is "Pack" (fixed). Every non-skin swatch is muted.
-func _pack_roles(tris: Array) -> void:
+func _pack_roles(tris: Array, tag: String) -> void:
 	var area := {}
 	var total := 0.0
 	var col := {}
@@ -415,7 +425,7 @@ func _pack_roles(tris: Array) -> void:
 		if t.get("role", "") == "Skin":
 			continue
 		var k := (t.color as Color).to_html(false)
-		t.role = "Trim" if k == trim else "Pack"
+		t.role = "Trim" if k == trim else "Pack_" + tag
 		t.color = _mute(t.color)
 
 
@@ -432,7 +442,7 @@ func _outfit(id: String, body: String, by_region: Dictionary) -> void:
 			if t.role != "Skin":
 				t.role = ""
 			list.append(t)
-		_pack_roles(list)
+		_pack_roles(list, oid)
 		var pid := "%s_%s_%s" % [p, oid, slot]
 		_write(pid, body, list, {"slot": slot, "class": "npc_only", "outfit": oid, "name": "%s %s" % [spec[1], slot.capitalize()],
 			"colors": "named", "source": id, "pack_outfit": true})
@@ -444,7 +454,7 @@ func _outfit(id: String, body: String, by_region: Dictionary) -> void:
 			if _is_hand(String(t0.bone)) and t0.role != "Skin":
 				hands.append(t0.duplicate())
 		if not hands.is_empty():
-			_pack_roles(hands)
+			_pack_roles(hands, oid)
 			_lift(hands, GLOVE_LIFT)
 			var hid := "%s_%s_hands" % [p, oid]
 			_write(hid, body, hands, {"slot": "hands", "class": "gear", "outfit": oid, "name": "%s Gloves" % spec[1],
@@ -543,6 +553,8 @@ func _head_attachment(name: String, prefabs: Dictionary) -> void:
 			continue
 		var style := String(spec[1]).to_lower().replace(",", "").replace(" ", "_")
 		var meta := {"slot": slot, "class": "player", "style": style, "name": spec[1], "source": "SM_Chr_Attach_" + name}
+		if style == "crew_cut":
+			meta["under_style"] = "buzz"           # (the hair a hat with hair_under "buzz" shows: CharacterGear)
 		_write("%s_%s_%s" % [PREFIX[body], slot, style], body, tris, meta)
 
 
@@ -577,10 +589,15 @@ func _gear_attachment(gid: String, prefabs: Dictionary) -> void:
 		tris.append_array(piece)
 		tris.append_array(glass)
 	var cloth := tris.filter(func(t: Dictionary) -> bool: return t.role != "Glass")
-	_pack_roles(cloth)
+	_pack_roles(cloth, gid)
 	for body: String in PREFIX:
-		_write("%s_%s" % [PREFIX[body], gid], body, tris, {"slot": spec[0], "class": "npc_only", "style": gid, "name": spec[1],
-			"colors": "named", "source": ", ".join(spec[2]), "pack_gear": true})
+		var meta := {"slot": spec[0], "class": "npc_only", "style": gid, "name": spec[1], "colors": "named",
+			"source": ", ".join(spec[2]), "pack_gear": true}
+		if HEAD_HIDES.has(gid) and not (HEAD_HIDES[gid] as Array).is_empty():
+			meta["hides"] = HEAD_HIDES[gid]
+		if gid in HAIR_UNDER:
+			meta["hair_under"] = "%s_hair_crew_cut" % PREFIX[body]
+		_write("%s_%s" % [PREFIX[body], gid], body, tris, meta)
 
 
 # ------------------------------------------------------------------ writing a part
@@ -604,7 +621,7 @@ func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 	for mat: String in groups:
 		var list: Array = groups[mat]
 		var base := Color.WHITE
-		if not mat in FIXED:
+		if not mat in FIXED and not mat.begins_with("Pack_"):
 			base = Color(0, 0, 0)
 			for t: Dictionary in list:
 				var c: Color = t.color
@@ -628,7 +645,7 @@ func _write(pid: String, body: String, tris: Array, meta: Dictionary) -> void:
 			# (the part shader multiplies COLOR in as linear; the swatches are sRGB like the material's albedo. Fixed
 			# surfaces convert; tinted ones -- skin, hair, brows, trim -- keep the sRGB ratio, the softer shading the
 			# stage 1 faces were approved with: in linear the pack's stubble swatch stood out as a pale mask)
-			var lin := mat in FIXED
+			var lin := mat in FIXED or mat.begins_with("Pack_")
 			var c: Color = (t.color as Color).srgb_to_linear() if lin else t.color
 			var bl := base.srgb_to_linear() if lin else base
 			var vc := Color(minf(c.r / maxf(bl.r, 0.0003), 1.0), minf(c.g / maxf(bl.g, 0.0003), 1.0), minf(c.b / maxf(bl.b, 0.0003), 1.0))

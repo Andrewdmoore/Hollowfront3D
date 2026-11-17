@@ -4,7 +4,8 @@ extends EnemyDrone
 ## cinder_rat, locomotion "humanoid"). The EnemyDrone AI on a character-system body:
 ##   model     CharacterBuilder human, seeded by the node name (the same slot looks the same after a respawn): a
 ##             random face, hair and skin unless the type's look fixes them, a war stripe, the ragged line worn (wear
-##             and a random pick of wear_extra, at gear_tier), the type's weapon in the hand (GearCatalog.attach);
+##             and a random pick of wear_extra, at gear_tier; on a library with the type's pack_outfits -- v7 -- one of
+##             them is the body and only wear's helmet / gloves / pauldrons / belt go over it), the type's weapon in the hand (GearCatalog.attach);
 ##             the shared humanoid clips under the names the AI plays (Idle = idle_clip, Attack = attack_clip, Hit,
 ##             Death, Walk, Run); scale for the Bruiser
 ##   patrol    patrol_points (set by the spawn point): idle Rats walk the route instead of milling about
@@ -89,21 +90,33 @@ func _build_model(data: Dictionary) -> Node3D:
 	var body := String(data.get("body_type", "masculine" if rng.randf() < 0.7 else "feminine"))
 	var app := CharacterAppearance.default_for(body)
 	var look: Dictionary = data.get("look", {})
-	app.head = String(look.get("head", _pick(rng, CharacterParts.parts_for(body, "head"))))
-	app.hair = String(look.get("hair", "" if rng.randf() < 0.25 else _pick(rng, CharacterParts.parts_for(body, "hair"))))
+	app.head = CharacterParts.migrated(String(look.get("head", _pick(rng, CharacterParts.parts_for(body, "head")))))
+	app.hair = CharacterParts.migrated(String(look.get("hair", "" if rng.randf() < 0.25 else _pick(rng, CharacterParts.parts_for(body, "hair")))))
 	app.brows = _pick(rng, CharacterParts.parts_for(body, "brows", ["player"], app.head))
-	app.facial_hair = String(look.get("facial_hair", _pick(rng, CharacterParts.parts_for(body, "facial_hair", ["player"], app.head))
-		if body == "masculine" and rng.randf() < 0.55 else ""))
-	app.scar = String(look.get("scar", _pick(rng, CharacterParts.parts_for(body, "scar", ["player"], app.head)) if rng.randf() < 0.4 else ""))
-	app.face_paint = CharacterParts.fit("%s_face_paint_war_stripe_standard" % body.left(1), app.head)
+	app.facial_hair = CharacterParts.migrated(String(look.get("facial_hair", _pick(rng, CharacterParts.parts_for(body, "facial_hair", ["player"], app.head))
+		if body == "masculine" and rng.randf() < 0.55 else "")))
+	app.scar = CharacterParts.migrated(String(look.get("scar", _pick(rng, CharacterParts.parts_for(body, "scar", ["player"], app.head)) if rng.randf() < 0.4 else "")))
+	app.face_paint = CharacterParts.fit(CharacterParts.migrated("%s_face_paint_war_stripe_standard" % body.left(1)), app.head)
 	app.eyewear = ""
 	app.piercing = ""
 	app.skin_tone = CharacterAppearance.SKIN_TONES[rng.randi() % CharacterAppearance.SKIN_TONES.size()]
 	app.hair_color = CharacterAppearance.HAIR_COLORS[rng.randi() % 6]
+	# the body under the gear: one of the type's pack outfits, where the library has it (v7)
+	var outfits: Array = (data.get("pack_outfits", []) as Array).filter(func(o: String) -> bool:
+		return CharacterParts.outfit_part(body, o, "torso") != "")
+	var outfit := _pick(rng, outfits)
+	if outfit != "":
+		for slot in ["torso", "legs", "feet"]:
+			var pid := CharacterParts.outfit_part(body, outfit, slot)
+			if pid != "":
+				app.set(slot, pid)
 	var model := CharacterBuilder.build(app)
 	var tier := String(data.get("gear_tier", "standard_issue"))
 	var worn := {}
 	var pieces: Array = data.get("wear", []).duplicate()
+	if outfit != "":                              # (the outfit is the chest, legs and boots)
+		pieces = pieces.filter(func(g: String) -> bool:
+			return not String(GearCatalog.item(g).get("slot", "")) in ["chestplate", "legs", "boots"])
 	for extra in data.get("wear_extra", []):
 		if rng.randf() < 0.5:
 			pieces.append(extra)

@@ -101,7 +101,7 @@ func _initialize() -> void:
 						await _shot(id, CharacterBuilder.build(look), 25.0, true, "head")
 		"npcs":
 			for id: String in CharacterCatalog.config().get_sections():
-				if not id.begins_with("NPC_") or not CharacterCatalog.appearance_for(id) is Dictionary or id.ends_with("_Night"):
+				if not (id.begins_with("NPC_") or id.begins_with("Guard_")) or not CharacterCatalog.appearance_for(id) is Dictionary or id.ends_with("_Night"):
 					continue
 				var m := CharacterCatalog.instantiate_for(id)
 				if m:

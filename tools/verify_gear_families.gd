@@ -10,6 +10,9 @@ extends SceneTree
 ## family's cleaver, rolled as an axe), The Maw's Last Tooth carries its model; family weapons roll damage for their
 ## level and kind (an injector: Synapse); a drop asked for by base name keeps its old model; and each family is
 ## coloured from its own palette (its chest piece's colours, none shared with another family's).
+## The pack families (POLYGON Sci-Fi Worlds pieces on the v7 bodies: Scavenger 5-8, Trooper 9-13, Spacer 12-14;
+## tools/v7_pack_families.py) are armour only: every slot they list, worn on both frames; their weapon drops are their
+## band partner's (weapons_from); random drops in a shared band come from either family.
 
 const TestEnv := preload("res://tools/test_env.gd")
 const ARMOR := ["headgear", "shoulders", "chestplate", "gloves", "legs", "boots", "belt"]
@@ -29,14 +32,18 @@ func _initialize() -> void:
 func _run() -> void:
 	var fams := LootGenerator.families()
 	print("[families] ---- the families")
-	_check(fams.size() == 6 and fams.has("scrap") and fams.has("salvager") and fams.has("frontier_guard") and fams.has("cinder_rat")
-		and fams.has("kessler_containment") and fams.has("brood_chitin"), "six families (%s)" % [fams.keys()])
+	var ours := ["scrap", "salvager", "frontier_guard", "cinder_rat", "kessler_containment", "brood_chitin"]
+	var pack := ["scavenger", "trooper", "spacer"]
+	_check(fams.size() == 9 and (ours + pack).all(func(f: String) -> bool: return fams.has(f)),
+		"six families of ours and three pack families (%s)" % [fams.keys()])
+	_check(pack.all(func(f: String) -> bool: return fams[f].get("band", false) and (fams[f].armor as Dictionary).size() >= 6
+		and fams.has(String(fams[f].get("weapons_from", "")))), "each pack family is a band family with six or more armour pieces and a weapons_from")
 	var missing: Array[String] = []
 	var no_part: Array[String] = []
 	var no_icon: Array[String] = []
 	for fid: String in fams:
 		var f: Dictionary = fams[fid]
-		for slot in ARMOR:
+		for slot in (ARMOR if not f.get("pack", false) else f.armor.keys()):
 			var id := String(f.armor.get(slot, ""))
 			if id == "" or not GearCatalog.has(id):
 				missing.append("%s %s" % [fid, slot])
@@ -46,7 +53,7 @@ func _run() -> void:
 				var pid := String(att.get("parts", {}).get(body, ""))
 				if att.get("region") != REGION[slot] or not CharacterParts.has_part(pid):
 					no_part.append("%s (%s)" % [id, body])
-		for kind in KINDS:
+		for kind in (KINDS if not f.get("pack", false) else []):
 			var id := String(f.weapons.get(kind, ""))
 			if id == "" or not GearCatalog.has_model(id):
 				missing.append("%s %s" % [fid, kind])
@@ -67,15 +74,16 @@ func _run() -> void:
 			var model := CharacterBuilder.build(CharacterAppearance.default_for(body))
 			root.add_child(model)
 			var gear := {}
-			for slot in ARMOR:
+			var slots: Array = (fams[fid].armor as Dictionary).keys()
+			for slot: String in slots:
 				var id := String(fams[fid].armor[slot])
 				gear[slot] = Item.from_dict({"item_name": id, "gear_id": id, "slot_type": slot, "rarity": "reclaimed"})
 			CharacterGear.apply(model, gear)
-			for slot in ARMOR:
+			for slot: String in slots:
 				var want := String(GearCatalog.attach_settings(String(fams[fid].armor[slot])).parts[body])
 				if CharacterBuilder.shown_part(model, REGION[slot]) != want:
 					bad_look.append("%s %s %s: %s" % [fid, body, slot, CharacterBuilder.shown_part(model, REGION[slot])])
-			for kind in KINDS:
+			for kind in (KINDS if not fams[fid].get("pack", false) else []):
 				var held := GearCatalog.attach(model, String(fams[fid].weapons[kind]), "reclaimed")
 				if held == null:
 					bad_look.append("%s %s: %s not held" % [fid, body, kind])
@@ -83,7 +91,7 @@ func _run() -> void:
 					held.queue_free()
 			model.queue_free()
 	await process_frame
-	_check(bad_look.is_empty(), "worn whole, every family shows on both frames (all seven regions) and holds its weapons (%s)" % [bad_look.slice(0, 6)])
+	_check(bad_look.is_empty(), "worn whole, every family shows on both frames (every region it covers) and holds its weapons (%s)" % [bad_look.slice(0, 6)])
 
 	print("[families] ---- loot")
 	seed(7)
@@ -93,10 +101,12 @@ func _run() -> void:
 		for i in 60:
 			var it := LootGenerator.generate_item(level, -1, ["chestplate", "headgear", "boots", "belt", "primary_weapon"][i % 5])
 			got[_family_of(it.gear_id)] = true
-		by_band[level] = got.keys()
-	_check(by_band[2] == ["scrap"] and by_band[4] == ["scrap"] and by_band[6] == ["salvager"] and by_band[8] == ["salvager"]
-		and by_band[10] == ["frontier_guard"] and by_band[13] == ["frontier_guard"],
-		"Ashen Reaches drops by level band: 1-4 Scrap, 5-8 Salvager, 9+ Frontier Guard (%s)" % [by_band])
+		var keys := got.keys()
+		keys.sort()
+		by_band[level] = keys
+	_check(by_band[2] == ["scrap"] and by_band[4] == ["scrap"] and by_band[6] == ["salvager", "scavenger"] and by_band[8] == ["salvager", "scavenger"]
+		and by_band[10] == ["frontier_guard", "trooper"] and by_band[13] == ["frontier_guard", "spacer", "trooper"],
+		"Ashen Reaches drops by level band: 1-4 Scrap, 5-8 Salvager / Scavenger, 9-13 Frontier Guard / Trooper (Spacer from 12) (%s)" % [by_band])
 	var rat := {}
 	for t in ["cinder_scavenger", "cinder_gunner", "cinder_bruiser", "cinder_vex"]:
 		for i in 40:

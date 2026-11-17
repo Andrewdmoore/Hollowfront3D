@@ -635,6 +635,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Balaclava",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_balaclava.scn",
@@ -815,6 +819,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Combat Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_combat_helmet.scn",
@@ -933,6 +941,9 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"facial_hair"
+			],
 			"name": "Filter Face Mask",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_filter_mask.scn",
@@ -944,6 +955,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Galley Toque",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_galley_toque.scn",
@@ -955,6 +970,9 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"facial_hair"
+			],
 			"name": "Thin Gas Mask",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_gas_mask.scn",
@@ -1050,7 +1068,8 @@
 			"scene": "res://assets/characters/v7/feminine/f_hair_crew_cut.scn",
 			"slot": "hair",
 			"source": "SM_Chr_Attach_Hair_Male_02",
-			"style": "crew_cut"
+			"style": "crew_cut",
+			"under_style": "buzz"
 		},
 		"f_hair_long_loose": {
 			"body": "feminine",
@@ -1119,6 +1138,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Headset Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_headset_helmet.scn",
@@ -1130,6 +1153,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Heavy Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_heavy_helmet.scn",
@@ -1215,6 +1242,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Knit Beanie",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_knit_beanie.scn",
@@ -1462,6 +1493,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Peaked Cap",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_peaked_cap.scn",
@@ -1518,6 +1553,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Pilot Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_pilot_helmet.scn",
@@ -1862,6 +1901,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Scav Wide Hat",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_scav_wide_hat.scn",
@@ -2059,6 +2102,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_vac_helm.scn",
@@ -2070,6 +2117,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm III",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_vac_helm_3.scn",
@@ -2081,6 +2132,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm IV",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_vac_helm_4.scn",
@@ -2092,6 +2147,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm V",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_vac_helm_5.scn",
@@ -2103,6 +2162,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm VI",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_vac_helm_6.scn",
@@ -2257,6 +2320,10 @@
 			"body": "feminine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Visor Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/feminine/f_visor_helmet.scn",
@@ -2268,6 +2335,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Balaclava",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_balaclava.scn",
@@ -2448,6 +2519,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Combat Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_combat_helmet.scn",
@@ -2602,6 +2677,9 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"facial_hair"
+			],
 			"name": "Filter Face Mask",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_filter_mask.scn",
@@ -2613,6 +2691,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Galley Toque",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_galley_toque.scn",
@@ -2624,6 +2706,9 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"facial_hair"
+			],
 			"name": "Thin Gas Mask",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_gas_mask.scn",
@@ -2719,7 +2804,8 @@
 			"scene": "res://assets/characters/v7/masculine/m_hair_crew_cut.scn",
 			"slot": "hair",
 			"source": "SM_Chr_Attach_Hair_Male_02",
-			"style": "crew_cut"
+			"style": "crew_cut",
+			"under_style": "buzz"
 		},
 		"m_hair_long_loose": {
 			"body": "masculine",
@@ -2788,6 +2874,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Headset Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_headset_helmet.scn",
@@ -2799,6 +2889,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Heavy Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_heavy_helmet.scn",
@@ -2884,6 +2978,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Knit Beanie",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_knit_beanie.scn",
@@ -3167,6 +3265,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Peaked Cap",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_peaked_cap.scn",
@@ -3223,6 +3325,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Pilot Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_pilot_helmet.scn",
@@ -3567,6 +3673,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
 			"name": "Scav Wide Hat",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_scav_wide_hat.scn",
@@ -3760,6 +3870,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_vac_helm.scn",
@@ -3771,6 +3885,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm III",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_vac_helm_3.scn",
@@ -3782,6 +3900,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm IV",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_vac_helm_4.scn",
@@ -3793,6 +3915,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm V",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_vac_helm_5.scn",
@@ -3804,6 +3930,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Vac-Helm VI",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_vac_helm_6.scn",
@@ -3958,6 +4088,10 @@
 			"body": "masculine",
 			"class": "npc_only",
 			"colors": "named",
+			"hides": [
+				"hair",
+				"facial_hair"
+			],
 			"name": "Visor Helmet",
 			"pack_gear": true,
 			"scene": "res://assets/characters/v7/masculine/m_visor_helmet.scn",

@@ -212,12 +212,15 @@ static func families() -> Dictionary:
 
 
 ## The family a drop comes from: a Cinder Rat's kill (`enemy_type` of category cinder_rat: the Rats, Vex) is Cinder Rat
-## gear, otherwise the Ashen Reaches band (families with "band") its level falls in -- past the last band, the last.
+## gear, otherwise one of the Ashen Reaches band families (families with "band") whose levels it falls in -- two share
+## a band (Salvager / Scavenger 5-8, Frontier Guard / Trooper 9-13, Frontier Guard / Spacer 12-13): either, at random
+## -- past the last band, the one that starts highest.
 static func family_for(level: int, enemy_type := "") -> String:
 	if enemy_type != "" and String(EnemyTypes.get_enemy_data(enemy_type).get("category", "")) == "cinder_rat":
 		return "cinder_rat"
 	var best := ""
 	var best_lo := -1
+	var hits := []
 	var fams := families()
 	for id: String in fams:
 		var f: Dictionary = fams[id]
@@ -225,11 +228,11 @@ static func family_for(level: int, enemy_type := "") -> String:
 			continue
 		var lv: Array = f.get("levels", [1, 1])
 		if level >= int(lv[0]) and level <= int(lv[1]):
-			return id
+			hits.append(id)
 		if level > int(lv[1]) and int(lv[0]) > best_lo:
 			best = id
 			best_lo = int(lv[0])
-	return best
+	return String(hits.pick_random()) if not hits.is_empty() else best
 
 
 ## A base name -> the family weapon kind that stands in for it (a Cannon is the family's rifle, an axe its blade).
@@ -237,13 +240,15 @@ const KIND_FOR_BASE := {"Rifle": "Rifle", "Cannon": "Rifle", "Pulse Pistol": "Pu
 	"Blade": "Blade", "Battle Axe": "Blade", "Scrap Injector": "Injector", "Injector": "Injector"}
 
 
-## The family's piece (a catalog id) for `slot` -- a weapon: for `base`'s kind, else any of its weapons; "" if the
-## family doesn't cover the slot.
+## The family's piece (a catalog id) for `slot` -- a weapon: for `base`'s kind, else any of its weapons (a pack family
+## without weapons: its "weapons_from" family's); "" if the family doesn't cover the slot.
 static func family_piece(family: String, slot: String, base := "") -> String:
 	var f: Dictionary = families().get(family, {})
 	if f.is_empty():
 		return ""
 	if slot == "primary_weapon":
+		if (f.get("weapons", {}) as Dictionary).is_empty() and f.has("weapons_from"):   # (a pack family: its band partner's)
+			f = families().get(String(f.weapons_from), f)
 		var w: Dictionary = f.get("weapons", {})
 		if base != "":
 			return String(w.get(KIND_FOR_BASE.get(base, ""), ""))

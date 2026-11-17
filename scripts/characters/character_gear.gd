@@ -50,7 +50,8 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 		var under := String(att.get("hair_under", ""))
 		if under != "" and app.hair != "" and att.get("hides", []).has("hair"):
 			var buzz := CharacterParts.parts_for(app.body_type, "hair", ["player", "npc_only"]).filter(func(id: String) -> bool:
-				return String(CharacterParts.part(id).get("style", "")) == under)
+				var hp := CharacterParts.part(id)       # (a library names its buzz cut its own way: "under_style")
+				return String(hp.get("style", "")) == under or String(hp.get("under_style", "")) == under)
 			if not buzz.is_empty():
 				overrides["hair"] = buzz[0]          # (shown, not hidden: the hat covers the rest)
 				hides.erase("hair")

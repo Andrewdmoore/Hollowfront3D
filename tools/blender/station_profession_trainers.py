@@ -11,7 +11,7 @@ import bpy, math
 
 TRAINERS = {
     "NPC_ScrapBoss": ((-24.2, -5.2, 0.12), -90.0),
-    "NPC_Botanist": ((-24.0, 16.5, 0.12), 0.0),
+    "NPC_Botanist": ((-25.3, 16.5, 0.12), 0.0),          # (1.3 m off the wall at her right: it stood 0.8 m away)
     "NPC_Engineer": ((12.4, -15.6, 0.10), 90.0),
 }
 coll = bpy.data.collections["NPC_Spawns"]

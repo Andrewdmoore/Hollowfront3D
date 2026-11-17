@@ -77,13 +77,24 @@ static func instantiate_for(section: String, height: float = -1.0) -> Node3D:
 ## A roster section's look (a CharacterAppearance dictionary), or null: its `appearance`, laid over its `uniform`'s
 ## (a [uniform.<id>] section: one appearance per body type -- the shared kit, e.g. Ashfall Security's armour) when it
 ## names one; the section's own keys win, accessories add up.
+## A body version can dress a section its own way: `appearance_<version>` (e.g. appearance_v7: the POLYGON Sci-Fi Worlds
+## outfits) is laid over `appearance` key by key, and a uniform's `<body>_<version>` look replaces its `<body>` look, when
+## that version's library is in use (CharacterParts.version()) -- the other versions keep the plain keys.
 static func appearance_for(section: String) -> Variant:
 	var own: Variant = get_value(section, "appearance", null)
+	var v := CharacterParts.version()
+	var own_v: Variant = get_value(section, "appearance_" + v, null)
+	if own is Dictionary and own_v is Dictionary:
+		own = (own as Dictionary).duplicate(true)
+		for k in own_v:
+			own[k] = own_v[k]
 	var uniform := String(get_value(section, "uniform", ""))
 	if uniform == "" or not own is Dictionary:
 		return own
 	var body := String((own as Dictionary).get("body_type", "masculine"))
-	var base: Variant = config().get_value("uniform." + uniform, body, null)
+	var base: Variant = config().get_value("uniform." + uniform, body + "_" + v, null)
+	if not base is Dictionary:
+		base = config().get_value("uniform." + uniform, body, null)
 	if not base is Dictionary:
 		push_warning("CharacterCatalog: %s: no %s look in [uniform.%s]" % [section, body, uniform])
 		return own
