@@ -17,8 +17,10 @@
 ##   the nose     the pack face is a flat plane: it gets the library's generated nose (the "standard" one), so a face
 ##                reads from the side and the nose ring has somewhere to hang
 ##   head pieces  the appearance library (tools/blender/gear/build_appearance.py), generated again on the Synty head
-##                instead of warped onto it: hair, facial hair (Frame A), brows (the pack's own bar as "Natural"), scars,
-##                eyewear, face paint, piercings. One face type per frame ("standard": the Synty head).
+##                instead of warped onto it: hair, facial hair (Frame A), brows (Frame B's own as "Natural"; Frame A's
+##                own is a bar across the whole face and is not used: natural_brows), scars, eyewear, face paint,
+##                piercings. Three face types per frame, as v4: the Synty head ("standard") and v4's two variants
+##                shaped from it by the library's own displacement fields.
 ##                The library's generators are written around v4's face heights (beard lines, the hairline), and the
 ##                Synty face is much longer below the eyes (eye to chin 17 cm against 10), so they run in a "generator
 ##                space": the Synty head with its heights below the eyes squeezed onto v4's (to_gen / from_gen: the
@@ -46,6 +48,12 @@ V4_PARTS = os.path.join(G.REPO, "data", "character_parts.json")
 
 UNDERWEAR_LIFT = 0.006
 MIN_CLEAR = 0.004                                   # a carried-over hairstyle's least height above the Synty scalp
+## v4 pieces that do not carry over to the Synty head cleanly (stage 1 review): not in the v6 library. Looks that
+## use them move to the nearest style (tools/v6_convert_parts.gd MIGRATE).
+DROPPED = ("m_hair_pack_punk",)                     # (and every classic beard: built on v4 mouths, far too open here)
+## Small details grown so they read at game distance on the bigger head: scars, and the piercings that were specks.
+SCAR_GROW = 1.8
+PIERCING_GROW = {"ear_studs": 2.0, "brow_bar": 2.0, "nose_ring": 1.5, "full_set": 1.6}
 HEAD_BONES = ("Head", "Jaw", "Eyes", "Eyebrows")
 SURF_BONES = HEAD_BONES + ("Neck",)                 # what the head generators see (the nape needs the neck)
 SKIN = (0.808, 0.678, 0.525)                        # (v4's Skin, sRGB)
@@ -59,12 +67,12 @@ V6 = {
         "waist": 0.955, "ankle": 0.095, "bottoms": (0.70, 0.955), "top": None,
         # the head's centre in generator space, v4's hairline lowered to the Synty skull (shorter above the eyes), and
         # the skull's half-width (the ears stand out beyond it)
-        "center": (0.0, -0.02, 1.700), "hairline_shift": -0.012, "ear_x": 0.119,
+        "center": (0.0, -0.02, 1.700), "hairline_shift": -0.012, "ear_x": 0.119, "own_brows": False,
     },
     "feminine": {
         "mesh": "SM_Character_Female_01",
         "waist": 0.965, "ankle": 0.095, "bottoms": (0.745, 0.965), "top": (1.185, 1.315),
-        "center": (0.0, -0.02, 1.692), "hairline_shift": -0.012, "ear_x": 0.119,
+        "center": (0.0, -0.02, 1.692), "hairline_shift": -0.012, "ear_x": 0.119, "own_brows": True,
     },
 }
 
@@ -312,6 +320,42 @@ def write_object(body, ob, meta, back):
     return pid, n
 
 
+def natural_brows(ctx, name):
+    """Frame A's "Natural" brows. The pack's own is one heavy bar across the whole face, which read as a visor beside
+    short hair (stage 1 review), and "Natural" is what the default look and most roster looks wear: a plain pair
+    instead, a little slimmer than "Thick"."""
+    pts, w = BA.brow_curves("thick", ctx.lm["eye_x"], ctx.lm["eye_z"])
+    polys = []
+    for s in (1, -1):
+        polys += A.decal_strip(ctx.surf, [(s * x, z - 0.002) for x, z in pts], [x * 0.78 for x in w], lift=0.0008, height=0.0035)
+    return A.mesh_object(name, {"Brow": polys})
+
+
+def enlarge(ob, k):
+    """Every separate solid of a piece grown k times about its own middle (a stud stays where it is, just bigger)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen = set()
+    for v in bm.verts:
+        if v in seen:
+            continue
+        stack, vs = [v], []
+        seen.add(v)
+        while stack:
+            x = stack.pop()
+            vs.append(x)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y not in seen:
+                    seen.add(y)
+                    stack.append(y)
+        mid = sum((x.co for x in vs), Vector()) / len(vs)
+        for x in vs:
+            x.co = mid + (x.co - mid) * k
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 # ================================================================ the classic (pack) styles
 
 def import_glb_polys(path):
@@ -402,42 +446,16 @@ def build_frame(body, pixels, v4_parts, report):
     cfg["hairline"] = [(a, z + cfg6["hairline_shift"]) for a, z in v4cfg["hairline"]]
     c = Vector(cfg["center"])
     lm = BA.landmarks(cfg, gen["Eye"], gen["Skin"])
-    bare = A.mesh_object("_bare", {"Skin": gen["Skin"]}, recalc=False)
-    npolys, tip = BA.nose(A.HeadSurface([bare], c), cfg, "standard", body, lm)
-    A.remove(bare)
-    lm["nose"] = tip
-    nose_tris = tri_corners([[warp.from_gen(v) for v in pp] for pp in npolys])
-    g = parts["head"].setdefault("Skin", ([], []))
-    g[0].extend(nose_tris)
-    g[1].extend([{"Head": 1.0}] * len(nose_tris))
-    head_ob = A.mesh_object("_v6_head", {"Skin": gen["Skin"] + npolys, "Eye": gen["Eye"]}, recalc=False)
-    surf = Head([head_ob], c)
-    ctx = BA.Ctx(body, cfg, surf, lm)
-    # hair lies on the skull, not over the ears (the pack's ears are big boxes that reach above v4's hairline: a shell
-    # over them climbed each ear and left a slit behind it): the hair's surface has them pressed flat, so they
-    # stand out through the hair
     ex = cfg6["ear_x"]
     flat = lambda v: Vector((max(-ex, min(ex, v.x)), v.y, v.z))
-    skull_ob = A.mesh_object("_v6_skull", {"Skin": [[flat(v) for v in pp] for pp in gen["Skin"]]}, merge=0, recalc=False)
-    hair_surf = Skull([skull_ob], c)
-    hctx = BA.Ctx(body, cfg, hair_surf, lm)
-    # ---- the body parts
     made = []
-    for slot, label in (("head", "Standard"), ("torso", "Bare Torso"), ("legs", "Bare Legs"), ("feet", "Bare Feet")):
-        pid = "%s_head_standard" % p if slot == "head" else "%s_base_%s" % (p, slot)
-        meta = {"slot": slot, "name": label, "class": "player" if slot == "head" else "base"}
-        if slot == "head":
-            meta["style"] = "standard"
-        else:
-            meta.update({"colors": "named", "set": "base"})
-        tris = write_piece(body, pid, meta, [(name, co, w) for name, (co, w) in parts[slot].items()])
-        made.append((pid, tris))
-    face = "%s_head_standard" % p
 
-    def piece(ob, slot, style, name, fitted=True):
+    def piece(ob, slot, style, name, face=None, grow=1.0):
         meta = {"slot": slot, "style": style, "name": name, "class": "player"}
-        if fitted:
+        if face:
             meta["face"] = face
+        if grow != 1.0:
+            enlarge(ob, grow)
         made.append(write_object(body, ob, meta, warp.from_gen))
 
     def attempt(label, fn):
@@ -446,43 +464,88 @@ def build_frame(body, pixels, v4_parts, report):
         except Exception as e:                            # (a style the Synty head can't take: reported, not fatal)
             report.append("%s %s: %s: %s" % (body, label, type(e).__name__, e))
             print("[v6]   FAILED %s: %s" % (label, e))
-    # ---- hair
+    # ---- the body parts (the head: one per face type, below)
+    for slot, label in (("torso", "Bare Torso"), ("legs", "Bare Legs"), ("feet", "Bare Feet")):
+        pid = "%s_base_%s" % (p, slot)
+        meta = {"slot": slot, "name": label, "class": "base", "colors": "named", "set": "base"}
+        made.append((pid, write_piece(body, pid, meta, [(name, co, w) for name, (co, w) in parts[slot].items()])))
+    # ---- the face types: the Synty head, and v4's two variants per frame shaped from it the same way (the library's
+    # displacement fields: jaw, cheekbones, brow, chin), each with its own generated nose
+    kinds = {"standard": "Standard"}
+    kinds.update(v4cfg["variants"])
+    faces = {}
+    skulls = []
+    for fid, label in kinds.items():
+        F = BA.variant_field(body, fid, lm) if fid != "standard" else (lambda v: Vector())
+        shaped = polys_map(gen, lambda v: v + F(v))
+        bare = A.mesh_object("_bare_%s" % fid, {"Skin": shaped["Skin"]}, recalc=False)
+        npolys, tip = BA.nose(Head([bare], c), cfg, fid, body, lm)
+        A.remove(bare)
+        head = {}
+        for name, (co, w) in parts["head"].items():
+            moved = []
+            for v in co:
+                g = warp.to_gen(v)
+                moved.append(warp.from_gen(g + F(g)))
+            head[name] = (moved, list(w))
+        nose_tris = tri_corners([[warp.from_gen(v) for v in pp] for pp in npolys])
+        head["Skin"][0].extend(nose_tris)
+        head["Skin"][1].extend([{"Head": 1.0}] * len(nose_tris))
+        pid = "%s_head_%s" % (p, fid)
+        meta = {"slot": "head", "style": fid, "name": label, "class": "player"}
+        made.append((pid, write_piece(body, pid, meta, [(name, co, w) for name, (co, w) in head.items()])))
+        ob = A.mesh_object("_v6_head_%s" % fid, {"Skin": shaped["Skin"] + npolys, "Eye": shaped["Eye"]}, recalc=False)
+        flm = dict(lm)
+        flm["nose"] = tip
+        faces[fid] = (BA.Ctx(body, cfg, Head([ob], c), flm), F)
+        # hair lies on the skull, not over the ears (the pack's ears are big boxes that reach above v4's hairline: a
+        # shell over them climbed each ear and left a slit behind it): the hair's surface has them pressed flat, so
+        # they stand out through the hair
+        skulls.append(A.mesh_object("_v6_skull_%s" % fid, {"Skin": [[flat(v) for v in pp] for pp in shaped["Skin"]]},
+                                    merge=0, recalc=False))
+    # ---- hair (one set per frame, over every face type)
+    hair_surf = Skull(skulls, c)
+    hctx = BA.Ctx(body, cfg, hair_surf, lm)
     for style, label in BA.HAIR_NAMES.items():
-        attempt("hair " + style, lambda: piece(BA.hair_style(hctx, style), "hair", style, label, False))
+        attempt("hair " + style, lambda: piece(BA.hair_style(hctx, style), "hair", style, label))
     # ---- the classic styles, carried over from v4's skull
     v4c = Vector(v4cfg["center"])
-    v4_head = import_glb_polys(os.path.join(G.GEAR_DIR, "appearance", body, face + ".glb"))
+    v4_head = import_glb_polys(os.path.join(G.GEAR_DIR, "appearance", body, "%s_head_standard.glb" % p))
     v4_ob = A.mesh_object("_v4_head", v4_head, recalc=False)
     v4_surf = A.HeadSurface([v4_ob], v4c)
     for pid, part in sorted(v4_parts.items()):
-        if part["body"] != body or part.get("class") != "player" or not str(part.get("style", "")).startswith("pack_"):
+        if part["body"] != body or part.get("class") != "player" or part["slot"] != "hair":
             continue
-        if part["slot"] not in ("hair", "facial_hair") or part.get("face", face) != face:
+        if not str(part.get("style", "")).startswith("pack_") or pid in DROPPED:
             continue
 
         def classic(pid=pid, part=part):
             groups = import_glb_polys(os.path.join(G.REPO, part["source"].replace("res://", "").replace("/", os.sep)))
-            moved = carry_over(groups, v4_surf, hair_surf if part["slot"] == "hair" else surf)
-            ob = A.mesh_object(pid, moved, merge=0, recalc=False)
-            piece(ob, part["slot"], part["style"], part["name"], part["slot"] == "facial_hair")
+            ob = A.mesh_object(pid, carry_over(groups, v4_surf, hair_surf), merge=0, recalc=False)
+            piece(ob, "hair", part["style"], part["name"])
         attempt("classic " + pid, classic)
     A.remove(v4_ob)
-    # ---- the face-fitted pieces
-    none = lambda v: Vector()
-    if cfg["beards"]:
-        for style, label in BA.BEARD_NAMES.items():
-            attempt("beard " + style, lambda: piece(BA.beard(ctx, style, "standard"), "facial_hair", style, label))
+    # ---- the face-fitted pieces, per face type
     orig = [[warp.to_gen(v) for v in pp] for pp in fig.brows]
-    for style, label in BA.BROW_NAMES.items():
-        attempt("brows " + style, lambda: piece(BA.brows(ctx, style, "standard", none, orig), "brows", style, label))
-    for style, label in BA.SCAR_NAMES.items():
-        attempt("scar " + style, lambda: piece(BA.scar(ctx, style, "standard"), "scar", style, label))
-    for style, label in BA.EYEWEAR_NAMES.items():
-        attempt("eyewear " + style, lambda: piece(BA.eyewear(ctx, style, "standard"), "eyewear", style, label))
-    for style, label in BA.PAINT_NAMES.items():
-        attempt("paint " + style, lambda: piece(BA.face_paint(ctx, style, "standard"), "face_paint", style, label))
-    for style, label in BA.PIERCING_NAMES.items():
-        attempt("piercing " + style, lambda: piece(BA.piercing(ctx, style, "standard"), "piercing", style, label))
+    for fid, (ctx, F) in faces.items():
+        face = "%s_head_%s" % (p, fid)
+        if cfg["beards"]:
+            for style, label in BA.BEARD_NAMES.items():
+                attempt("beard " + style, lambda: piece(BA.beard(ctx, style, fid), "facial_hair", style, label, face))
+        for style, label in BA.BROW_NAMES.items():
+            if style == "original" and not cfg6["own_brows"]:
+                attempt("brows " + style, lambda: piece(natural_brows(ctx, "%s_brows_original_%s" % (p, fid)), "brows", style, label, face))
+                continue
+            attempt("brows " + style, lambda: piece(BA.brows(ctx, style, fid, F, orig), "brows", style, label, face))
+        for style, label in BA.SCAR_NAMES.items():
+            attempt("scar " + style, lambda: piece(BA.scar(ctx, style, fid), "scar", style, label, face, SCAR_GROW))
+        for style, label in BA.EYEWEAR_NAMES.items():
+            attempt("eyewear " + style, lambda: piece(BA.eyewear(ctx, style, fid), "eyewear", style, label, face))
+        for style, label in BA.PAINT_NAMES.items():
+            attempt("paint " + style, lambda: piece(BA.face_paint(ctx, style, fid), "face_paint", style, label, face))
+        for style, label in BA.PIERCING_NAMES.items():
+            attempt("piercing " + style, lambda: piece(BA.piercing(ctx, style, fid), "piercing", style, label, face,
+                                                       PIERCING_GROW.get(style, 1.0)))
     bm.free()
     empty = [pid for pid, n in made if n == 0]
     for pid in empty:

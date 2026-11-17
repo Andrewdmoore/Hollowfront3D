@@ -4,35 +4,484 @@
 		"feminine": {
 			"display_name": "Frame B",
 			"scene": "res://assets/characters/v6/skeleton.scn",
-			"template": "V6"
+			"template": "Casual"
 		},
 		"masculine": {
 			"display_name": "Frame A",
 			"scene": "res://assets/characters/v6/skeleton.scn",
-			"template": "V6"
+			"template": "Casual"
 		}
 	},
-	"extras": {
-
-	},
+	"extras": [
+		{
+			"class": "excluded",
+			"file": "Men / Separate Skeletal Meshes / Horse/Horse_Head.fbx",
+			"reason": "a horse-head mask"
+		},
+		{
+			"class": "excluded",
+			"file": "Men / Separate Skeletal Meshes / Weapons/Sword.fbx",
+			"reason": "fantasy sword"
+		},
+		{
+			"class": "excluded",
+			"file": "Women / Separate Skeletal Meshes / Sword.fbx",
+			"reason": "fantasy sword"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Men / Separate Skeletal Meshes / Weapons/Pistol.fbx",
+			"reason": "a weapon: weapons come from the gear library"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Women / Separate Skeletal Meshes / Gun.fbx",
+			"reason": "a weapon: weapons come from the gear library"
+		},
+		{
+			"class": "not_a_part",
+			"file": "Men + Women / Separate Skeletal Meshes / <outfit>/*",
+			"reason": "the same parts on the non-humanoid IK rig: the Humanoid Rig versions are used"
+		}
+	],
 	"legacy_heads": {
-		"f_v6_head": {
+		"f_adventurer_head": {
 			"brows": "f_brows_original_standard",
 			"facial_hair": "",
-			"hair": "f_hair_bob",
+			"hair": "f_hair_pack_adventurer",
 			"head": "f_head_standard",
 			"headwear": ""
 		},
-		"m_v6_head": {
-			"brows": "m_brows_thick_standard",
+		"f_casual_head": {
+			"brows": "f_brows_original_standard",
 			"facial_hair": "",
-			"hair": "m_hair_short_crop",
+			"hair": "f_hair_pack_casual",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"f_formal_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_formal",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"f_punk_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_punk",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"f_scifi_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_scifi",
+			"head": "f_head_standard",
+			"headwear": "f_headwear_scifi_headset"
+		},
+		"f_soldier_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_soldier",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"f_suit_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_casual",
+			"head": "f_head_standard",
+			"headwear": ""
+		},
+		"f_worker_head": {
+			"brows": "f_brows_original_standard",
+			"facial_hair": "",
+			"hair": "f_hair_pack_worker",
+			"head": "f_head_standard",
+			"headwear": "f_headwear_worker_hardhat"
+		},
+		"m_adventurer_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "m_facial_hair_full_standard",
+			"hair": "m_hair_pack_adventurer",
 			"head": "m_head_standard",
 			"headwear": ""
+		},
+		"m_beach_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "m_hair_pack_beach",
+			"head": "m_head_standard",
+			"headwear": ""
+		},
+		"m_casual2_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "m_hair_pack_casual2",
+			"head": "m_head_standard",
+			"headwear": ""
+		},
+		"m_casual_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "m_hair_pack_casual",
+			"head": "m_head_standard",
+			"headwear": ""
+		},
+		"m_farmer_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "m_hair_buzz",
+			"head": "m_head_standard",
+			"headwear": "m_headwear_farmer_hat"
+		},
+		"m_punk_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "m_facial_hair_goatee_standard",
+			"hair": "m_hair_mohawk",
+			"head": "m_head_standard",
+			"headwear": ""
+		},
+		"m_spacesuit_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "",
+			"head": "m_head_standard",
+			"headwear": "m_headwear_spacesuit_helmet"
+		},
+		"m_suit_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "m_hair_pack_suit",
+			"head": "m_head_standard",
+			"headwear": ""
+		},
+		"m_swat_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "",
+			"hair": "",
+			"head": "m_head_standard",
+			"headwear": "m_headwear_swat_helmet"
+		},
+		"m_worker_head": {
+			"brows": "m_brows_original_standard",
+			"facial_hair": "m_facial_hair_mustache_standard",
+			"hair": "m_hair_buzz",
+			"head": "m_head_standard",
+			"headwear": "m_headwear_worker_hardhat"
 		}
 	},
-	"outfits": [],
+	"migrate": {
+		"m_facial_hair_pack_adventurer_lean": "m_facial_hair_full_lean",
+		"m_facial_hair_pack_adventurer_rugged": "m_facial_hair_full_rugged",
+		"m_facial_hair_pack_adventurer_standard": "m_facial_hair_full_standard",
+		"m_facial_hair_pack_punk_lean": "m_facial_hair_goatee_lean",
+		"m_facial_hair_pack_punk_rugged": "m_facial_hair_goatee_rugged",
+		"m_facial_hair_pack_punk_standard": "m_facial_hair_goatee_standard",
+		"m_hair_pack_punk": "m_hair_mohawk"
+	},
+	"outfits": [
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "adventurer",
+			"parts": [
+				"m_adventurer_torso",
+				"m_adventurer_feet",
+				"m_adventurer_head",
+				"m_adventurer_legs",
+				"m_adventurer_back"
+			],
+			"reason": "field gear: rugged shirt, cargo trousers, boots, backpack",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Adventurer.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "npc_only",
+			"outfit": "beach",
+			"parts": [
+				"m_beach_torso",
+				"m_beach_feet",
+				"m_beach_head",
+				"m_beach_legs"
+			],
+			"reason": "modern, but beachwear isn't a frontier look",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Beach.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "casual",
+			"parts": [
+				"m_casual_torso",
+				"m_casual_feet",
+				"m_casual_head",
+				"m_casual_legs"
+			],
+			"reason": "casual hoodie, jeans, sneakers",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Casual.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "casual2",
+			"parts": [
+				"m_casual2_torso",
+				"m_casual2_feet",
+				"m_casual2_head",
+				"m_casual2_legs"
+			],
+			"reason": "casual shirt and jeans",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Casual2.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "npc_only",
+			"outfit": "farmer",
+			"parts": [
+				"m_farmer_torso",
+				"m_farmer_feet",
+				"m_farmer_head",
+				"m_farmer_legs"
+			],
+			"reason": "modern farmhand with straw hat: an NPC look",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Farmer.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "excluded",
+			"outfit": "king",
+			"parts": [
+				"m_king_torso",
+				"m_king_feet",
+				"m_king_head",
+				"m_king_legs"
+			],
+			"reason": "fantasy: crown, plate armour, metal boots",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/King.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "punk",
+			"parts": [
+				"m_punk_torso",
+				"m_punk_feet",
+				"m_punk_head",
+				"m_punk_legs"
+			],
+			"reason": "punk: jacket, mohawk",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Punk.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "spacesuit",
+			"parts": [
+				"m_spacesuit_torso",
+				"m_spacesuit_feet",
+				"m_spacesuit_head",
+				"m_spacesuit_legs"
+			],
+			"reason": "sci-fi spacesuit and helmet",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Spacesuit.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "suit",
+			"parts": [
+				"m_suit_torso",
+				"m_suit_feet",
+				"m_suit_head",
+				"m_suit_legs"
+			],
+			"reason": "business suit",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Suit.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "swat",
+			"parts": [
+				"m_swat_torso",
+				"m_swat_feet",
+				"m_swat_head",
+				"m_swat_legs"
+			],
+			"reason": "tactical armour and visored helmet",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Swat.fbx"
+		},
+		{
+			"body": "masculine",
+			"class": "player",
+			"outfit": "worker",
+			"parts": [
+				"m_worker_torso",
+				"m_worker_feet",
+				"m_worker_head",
+				"m_worker_legs"
+			],
+			"reason": "workwear: hi-vis vest, hard hat",
+			"source": "assets/packs/Characters/Ultimate Modular Men- Feb 2022/Humanoid Rig/Individual Characters/FBX/Worker.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "adventurer",
+			"parts": [
+				"f_adventurer_torso",
+				"f_adventurer_feet",
+				"f_adventurer_head",
+				"f_adventurer_legs"
+			],
+			"reason": "field gear: shirt, shorts over leggings, boots",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Adventurer.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "casual",
+			"parts": [
+				"f_casual_torso",
+				"f_casual_feet",
+				"f_casual_head",
+				"f_casual_legs"
+			],
+			"reason": "casual top, trousers, sneakers",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Casual.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "npc_only",
+			"outfit": "formal",
+			"parts": [
+				"f_formal_torso",
+				"f_formal_feet",
+				"f_formal_head",
+				"f_formal_legs"
+			],
+			"reason": "modern evening dress: not a frontier look",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Formal.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "excluded",
+			"outfit": "medieval",
+			"parts": [
+				"f_medieval_torso",
+				"f_medieval_feet",
+				"f_medieval_head",
+				"f_medieval_legs"
+			],
+			"reason": "fantasy: medieval dress and corset",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Medieval.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "punk",
+			"parts": [
+				"f_punk_torso",
+				"f_punk_feet",
+				"f_punk_head",
+				"f_punk_legs"
+			],
+			"reason": "punk: jacket, dyed hair",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Punk.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "scifi",
+			"parts": [
+				"f_scifi_torso",
+				"f_scifi_feet",
+				"f_scifi_head",
+				"f_scifi_legs"
+			],
+			"reason": "sci-fi bodysuit with armour plates",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/SciFi.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "soldier",
+			"parts": [
+				"f_soldier_torso",
+				"f_soldier_feet",
+				"f_soldier_head",
+				"f_soldier_legs"
+			],
+			"reason": "tactical vest, combat trousers, boots",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Soldier.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "suit",
+			"parts": [
+				"f_suit_torso",
+				"f_suit_feet",
+				"f_suit_head",
+				"f_suit_legs"
+			],
+			"reason": "business suit",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Suit.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "excluded",
+			"outfit": "witch",
+			"parts": [
+				"f_witch_torso",
+				"f_witch_feet",
+				"f_witch_head",
+				"f_witch_legs"
+			],
+			"reason": "fantasy: witch robe and pointed hat",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Witch.fbx"
+		},
+		{
+			"body": "feminine",
+			"class": "player",
+			"outfit": "worker",
+			"parts": [
+				"f_worker_torso",
+				"f_worker_feet",
+				"f_worker_head",
+				"f_worker_legs"
+			],
+			"reason": "workwear: hi-vis vest, hard hat",
+			"source": "assets/packs/Characters/Ultimate Modular Women - April 2022/Humanoid Rigs/Individual Characters/FBX/Worker.fbx"
+		}
+	],
 	"parts": {
+		"f_adventurer_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Feet",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/feminine/f_adventurer_feet.scn",
+			"slot": "feet"
+		},
+		"f_adventurer_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Legs",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/feminine/f_adventurer_legs.scn",
+			"slot": "legs"
+		},
+		"f_adventurer_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Adventurer_Body",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/feminine/f_adventurer_torso.scn",
+			"slot": "torso"
+		},
 		"f_base_feet": {
 			"body": "feminine",
 			"class": "base",
@@ -60,6 +509,24 @@
 			"set": "base",
 			"slot": "torso"
 		},
+		"f_brows_arched_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/feminine/f_brows_arched_sharp.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
+		"f_brows_arched_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/feminine/f_brows_arched_soft.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
 		"f_brows_arched_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -68,6 +535,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_brows_arched_standard.scn",
 			"slot": "brows",
 			"style": "arched"
+		},
+		"f_brows_original_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/feminine/f_brows_original_sharp.scn",
+			"slot": "brows",
+			"style": "original"
+		},
+		"f_brows_original_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/feminine/f_brows_original_soft.scn",
+			"slot": "brows",
+			"style": "original"
 		},
 		"f_brows_original_standard": {
 			"body": "feminine",
@@ -78,6 +563,24 @@
 			"slot": "brows",
 			"style": "original"
 		},
+		"f_brows_split_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/feminine/f_brows_split_sharp.scn",
+			"slot": "brows",
+			"style": "split"
+		},
+		"f_brows_split_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/feminine/f_brows_split_soft.scn",
+			"slot": "brows",
+			"style": "split"
+		},
 		"f_brows_split_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -86,6 +589,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_brows_split_standard.scn",
 			"slot": "brows",
 			"style": "split"
+		},
+		"f_brows_stern_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/feminine/f_brows_stern_sharp.scn",
+			"slot": "brows",
+			"style": "stern"
+		},
+		"f_brows_stern_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/feminine/f_brows_stern_soft.scn",
+			"slot": "brows",
+			"style": "stern"
 		},
 		"f_brows_stern_standard": {
 			"body": "feminine",
@@ -96,6 +617,24 @@
 			"slot": "brows",
 			"style": "stern"
 		},
+		"f_brows_thick_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thick_sharp.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
+		"f_brows_thick_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thick_soft.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
 		"f_brows_thick_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -104,6 +643,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_brows_thick_standard.scn",
 			"slot": "brows",
 			"style": "thick"
+		},
+		"f_brows_thin_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thin_sharp.scn",
+			"slot": "brows",
+			"style": "thin"
+		},
+		"f_brows_thin_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/feminine/f_brows_thin_soft.scn",
+			"slot": "brows",
+			"style": "thin"
 		},
 		"f_brows_thin_standard": {
 			"body": "feminine",
@@ -114,6 +671,174 @@
 			"slot": "brows",
 			"style": "thin"
 		},
+		"f_casual_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Feet",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/feminine/f_casual_feet.scn",
+			"slot": "feet"
+		},
+		"f_casual_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Legs",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/feminine/f_casual_legs.scn",
+			"slot": "legs"
+		},
+		"f_casual_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Casual_Body",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/feminine/f_casual_torso.scn",
+			"slot": "torso"
+		},
+		"f_chitin_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Hatchling-Hide Boots",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_feet.scn",
+			"set": "brood_chitin",
+			"slot": "feet"
+		},
+		"f_chitin_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Grips",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_hands.scn",
+			"set": "brood_chitin",
+			"slot": "hands"
+		},
+		"f_chitin_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Crown",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_head.scn",
+			"set": "brood_chitin",
+			"slot": "headwear"
+		},
+		"f_chitin_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Leg Plates",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_legs.scn",
+			"set": "brood_chitin",
+			"slot": "legs"
+		},
+		"f_chitin_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Mantle",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_shoulders.scn",
+			"set": "brood_chitin",
+			"slot": "shoulders"
+		},
+		"f_chitin_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Brood-Chitin Carapace",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_torso.scn",
+			"set": "brood_chitin",
+			"slot": "torso"
+		},
+		"f_chitin_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Resin-Bound Girdle",
+			"scene": "res://assets/characters/v6/feminine/f_chitin_waist.scn",
+			"set": "brood_chitin",
+			"slot": "waist"
+		},
+		"f_cinder_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Stomp Boots",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_feet.scn",
+			"set": "cinder_rat",
+			"slot": "feet"
+		},
+		"f_cinder_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Knuckle Gloves",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_hands.scn",
+			"set": "cinder_rat",
+			"slot": "hands"
+		},
+		"f_cinder_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Crest Helm",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_head.scn",
+			"set": "cinder_rat",
+			"slot": "headwear"
+		},
+		"f_cinder_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Striped Scrap Leggings",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_legs.scn",
+			"set": "cinder_rat",
+			"slot": "legs"
+		},
+		"f_cinder_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Spiked Cinder Pauldrons",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_shoulders.scn",
+			"set": "cinder_rat",
+			"slot": "shoulders"
+		},
+		"f_cinder_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "War-Striped Scrap Vest",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_torso.scn",
+			"set": "cinder_rat",
+			"slot": "torso"
+		},
+		"f_cinder_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Rat Trophy Belt",
+			"scene": "res://assets/characters/v6/feminine/f_cinder_waist.scn",
+			"set": "cinder_rat",
+			"slot": "waist"
+		},
+		"f_eyewear_eyepatch_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_eyepatch_sharp.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
+		"f_eyewear_eyepatch_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_eyepatch_soft.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
 		"f_eyewear_eyepatch_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -122,6 +847,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_eyewear_eyepatch_standard.scn",
 			"slot": "eyewear",
 			"style": "eyepatch"
+		},
+		"f_eyewear_ocular_implant_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_ocular_implant_sharp.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
+		},
+		"f_eyewear_ocular_implant_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/feminine/f_eyewear_ocular_implant_soft.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
 		},
 		"f_eyewear_ocular_implant_standard": {
 			"body": "feminine",
@@ -132,6 +875,24 @@
 			"slot": "eyewear",
 			"style": "ocular_implant"
 		},
+		"f_face_paint_brow_sigil_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_brow_sigil_sharp.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
+		"f_face_paint_brow_sigil_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_brow_sigil_soft.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
 		"f_face_paint_brow_sigil_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -140,6 +901,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_face_paint_brow_sigil_standard.scn",
 			"slot": "face_paint",
 			"style": "brow_sigil"
+		},
+		"f_face_paint_cheek_marks_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_cheek_marks_sharp.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
+		},
+		"f_face_paint_cheek_marks_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_cheek_marks_soft.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
 		},
 		"f_face_paint_cheek_marks_standard": {
 			"body": "feminine",
@@ -150,6 +929,24 @@
 			"slot": "face_paint",
 			"style": "cheek_marks"
 		},
+		"f_face_paint_chin_lines_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_chin_lines_sharp.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
+		"f_face_paint_chin_lines_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_chin_lines_soft.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
 		"f_face_paint_chin_lines_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -158,6 +955,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_face_paint_chin_lines_standard.scn",
 			"slot": "face_paint",
 			"style": "chin_lines"
+		},
+		"f_face_paint_half_mask_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_half_mask_sharp.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
+		},
+		"f_face_paint_half_mask_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_half_mask_soft.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
 		},
 		"f_face_paint_half_mask_standard": {
 			"body": "feminine",
@@ -168,6 +983,24 @@
 			"slot": "face_paint",
 			"style": "half_mask"
 		},
+		"f_face_paint_war_stripe_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_war_stripe_sharp.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
+		"f_face_paint_war_stripe_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/feminine/f_face_paint_war_stripe_soft.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
 		"f_face_paint_war_stripe_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -176,6 +1009,93 @@
 			"scene": "res://assets/characters/v6/feminine/f_face_paint_war_stripe_standard.scn",
 			"slot": "face_paint",
 			"style": "war_stripe"
+		},
+		"f_formal_feet": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Feet",
+			"outfit": "formal",
+			"scene": "res://assets/characters/v6/feminine/f_formal_feet.scn",
+			"slot": "feet"
+		},
+		"f_formal_legs": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Legs",
+			"outfit": "formal",
+			"scene": "res://assets/characters/v6/feminine/f_formal_legs.scn",
+			"slot": "legs"
+		},
+		"f_formal_torso": {
+			"body": "feminine",
+			"class": "npc_only",
+			"mesh": "Formal_Body",
+			"outfit": "formal",
+			"scene": "res://assets/characters/v6/feminine/f_formal_torso.scn",
+			"slot": "torso"
+		},
+		"f_guard_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Patrol Boots",
+			"scene": "res://assets/characters/v6/feminine/f_guard_feet.scn",
+			"set": "frontier_guard",
+			"slot": "feet"
+		},
+		"f_guard_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Gauntlets",
+			"scene": "res://assets/characters/v6/feminine/f_guard_hands.scn",
+			"set": "frontier_guard",
+			"slot": "hands"
+		},
+		"f_guard_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Frontier Guard Helm",
+			"scene": "res://assets/characters/v6/feminine/f_guard_head.scn",
+			"set": "frontier_guard",
+			"slot": "headwear"
+		},
+		"f_guard_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Padded Guard Leggings",
+			"scene": "res://assets/characters/v6/feminine/f_guard_legs.scn",
+			"set": "frontier_guard",
+			"slot": "legs"
+		},
+		"f_guard_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Shoulder Plates",
+			"scene": "res://assets/characters/v6/feminine/f_guard_shoulders.scn",
+			"set": "frontier_guard",
+			"slot": "shoulders"
+		},
+		"f_guard_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Quilted Guard Vest",
+			"scene": "res://assets/characters/v6/feminine/f_guard_torso.scn",
+			"set": "frontier_guard",
+			"slot": "torso"
+		},
+		"f_guard_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Duty Belt",
+			"scene": "res://assets/characters/v6/feminine/f_guard_waist.scn",
+			"set": "frontier_guard",
+			"slot": "waist"
 		},
 		"f_hair_bob": {
 			"body": "feminine",
@@ -321,6 +1241,22 @@
 			"slot": "hair",
 			"style": "top_knot"
 		},
+		"f_head_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Sharp",
+			"scene": "res://assets/characters/v6/feminine/f_head_sharp.scn",
+			"slot": "head",
+			"style": "sharp"
+		},
+		"f_head_soft": {
+			"body": "feminine",
+			"class": "player",
+			"name": "Soft",
+			"scene": "res://assets/characters/v6/feminine/f_head_soft.scn",
+			"slot": "head",
+			"style": "soft"
+		},
 		"f_head_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -328,6 +1264,333 @@
 			"scene": "res://assets/characters/v6/feminine/f_head_standard.scn",
 			"slot": "head",
 			"style": "standard"
+		},
+		"f_headwear_scifi_headset": {
+			"body": "feminine",
+			"class": "npc_only",
+			"hides": [],
+			"name": "Comms Headset",
+			"scene": "res://assets/characters/v6/feminine/f_headwear_scifi_headset.scn",
+			"slot": "headwear",
+			"style": "scifi_headset"
+		},
+		"f_headwear_worker_hardhat": {
+			"body": "feminine",
+			"class": "npc_only",
+			"hair_under": "f_hair_buzz",
+			"hides": [
+				"hair"
+			],
+			"name": "Hard Hat",
+			"scene": "res://assets/characters/v6/feminine/f_headwear_worker_hardhat.scn",
+			"slot": "headwear",
+			"style": "worker_hardhat"
+		},
+		"f_kessler_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Treads",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_feet.scn",
+			"set": "kessler_containment",
+			"slot": "feet"
+		},
+		"f_kessler_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Gauntlets",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_hands.scn",
+			"set": "kessler_containment",
+			"slot": "hands"
+		},
+		"f_kessler_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Visor Helm",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_head.scn",
+			"set": "kessler_containment",
+			"slot": "headwear"
+		},
+		"f_kessler_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Greaves",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_legs.scn",
+			"set": "kessler_containment",
+			"slot": "legs"
+		},
+		"f_kessler_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Pauldrons",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_shoulders.scn",
+			"set": "kessler_containment",
+			"slot": "shoulders"
+		},
+		"f_kessler_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Cuirass",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_torso.scn",
+			"set": "kessler_containment",
+			"slot": "torso"
+		},
+		"f_kessler_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Seal Belt",
+			"scene": "res://assets/characters/v6/feminine/f_kessler_waist.scn",
+			"set": "kessler_containment",
+			"slot": "waist"
+		},
+		"f_npc_guard_armor": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Armour",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_armor.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"f_npc_guard_belt": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Duty Belt",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_belt.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_guard_helmet": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_helmet.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_guard_helmet_open": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet (visor up)",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_helmet_open.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_guard_radio": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Radio Pack",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_radio.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_guard_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_npc_guard_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"f_npc_iri_coat": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Field-Medic Coat",
+			"scene": "res://assets/characters/v6/feminine/f_npc_iri_coat.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"f_npc_iri_coat_tails": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Field-Medic Coat (tails)",
+			"scene": "res://assets/characters/v6/feminine/f_npc_iri_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_iri_medpouch": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Med Pouch",
+			"scene": "res://assets/characters/v6/feminine/f_npc_iri_medpouch.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_iri_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Scrub Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_npc_iri_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"f_npc_mira_headset": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Comms Headset",
+			"scene": "res://assets/characters/v6/feminine/f_npc_mira_headset.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_mira_jacket": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Technician Jacket",
+			"scene": "res://assets/characters/v6/feminine/f_npc_mira_jacket.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"f_npc_mira_tablet": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Data Tablet",
+			"scene": "res://assets/characters/v6/feminine/f_npc_mira_tablet.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_mira_toolbelt": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Belt",
+			"scene": "res://assets/characters/v6/feminine/f_npc_mira_toolbelt.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_mira_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Work Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_npc_mira_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"f_npc_sol_coat": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Layered Trader Coat",
+			"scene": "res://assets/characters/v6/feminine/f_npc_sol_coat.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"f_npc_sol_coat_tails": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Layered Trader Coat (tails)",
+			"scene": "res://assets/characters/v6/feminine/f_npc_sol_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_sol_goggles": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Pushed-Up Goggles",
+			"scene": "res://assets/characters/v6/feminine/f_npc_sol_goggles.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_sol_pack": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Trader's Frame Pack",
+			"scene": "res://assets/characters/v6/feminine/f_npc_sol_pack.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_sol_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Trader Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_npc_sol_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"f_npc_tamsin_apron": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Apron",
+			"scene": "res://assets/characters/v6/feminine/f_npc_tamsin_apron.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_tamsin_blouse": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Cook's Blouse and Apron",
+			"scene": "res://assets/characters/v6/feminine/f_npc_tamsin_blouse.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"f_npc_tamsin_bun": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Hair Bun",
+			"scene": "res://assets/characters/v6/feminine/f_npc_tamsin_bun.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_tamsin_ladle": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ladle",
+			"scene": "res://assets/characters/v6/feminine/f_npc_tamsin_ladle.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"f_npc_tamsin_trousers": {
+			"body": "feminine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Cook's Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_npc_tamsin_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"f_piercing_brow_bar_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_brow_bar_sharp.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
+		},
+		"f_piercing_brow_bar_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_brow_bar_soft.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
 		},
 		"f_piercing_brow_bar_standard": {
 			"body": "feminine",
@@ -338,6 +1601,24 @@
 			"slot": "piercing",
 			"style": "brow_bar"
 		},
+		"f_piercing_ear_hoops_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_hoops_sharp.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
+		"f_piercing_ear_hoops_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_hoops_soft.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
 		"f_piercing_ear_hoops_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -346,6 +1627,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_hoops_standard.scn",
 			"slot": "piercing",
 			"style": "ear_hoops"
+		},
+		"f_piercing_ear_studs_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_studs_sharp.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
+		},
+		"f_piercing_ear_studs_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_ear_studs_soft.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
 		},
 		"f_piercing_ear_studs_standard": {
 			"body": "feminine",
@@ -356,6 +1655,24 @@
 			"slot": "piercing",
 			"style": "ear_studs"
 		},
+		"f_piercing_full_set_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_full_set_sharp.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
+		"f_piercing_full_set_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_full_set_soft.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
 		"f_piercing_full_set_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -364,6 +1681,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_piercing_full_set_standard.scn",
 			"slot": "piercing",
 			"style": "full_set"
+		},
+		"f_piercing_nose_ring_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_nose_ring_sharp.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
+		},
+		"f_piercing_nose_ring_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/feminine/f_piercing_nose_ring_soft.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
 		},
 		"f_piercing_nose_ring_standard": {
 			"body": "feminine",
@@ -374,6 +1709,219 @@
 			"slot": "piercing",
 			"style": "nose_ring"
 		},
+		"f_punk_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Feet",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/feminine/f_punk_feet.scn",
+			"slot": "feet"
+		},
+		"f_punk_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Legs",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/feminine/f_punk_legs.scn",
+			"slot": "legs"
+		},
+		"f_punk_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Punk_Body",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/feminine/f_punk_torso.scn",
+			"slot": "torso"
+		},
+		"f_ragged_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap-Sole Boots",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_feet.scn",
+			"set": "ragged",
+			"slot": "feet"
+		},
+		"f_ragged_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Gloves",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_hands.scn",
+			"set": "ragged",
+			"slot": "hands"
+		},
+		"f_ragged_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Dented Scrap Helmet",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_head.scn",
+			"set": "ragged",
+			"slot": "headwear"
+		},
+		"f_ragged_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Leg Guards",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_legs.scn",
+			"set": "ragged",
+			"slot": "legs"
+		},
+		"f_ragged_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Pauldrons",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_shoulders.scn",
+			"set": "ragged",
+			"slot": "shoulders"
+		},
+		"f_ragged_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Plate Vest",
+			"scene": "res://assets/characters/v6/feminine/f_ragged_torso.scn",
+			"set": "ragged",
+			"slot": "torso"
+		},
+		"f_recon_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Wraps",
+			"scene": "res://assets/characters/v6/feminine/f_recon_feet.scn",
+			"set": "recon_rags",
+			"slot": "feet"
+		},
+		"f_recon_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_recon_legs.scn",
+			"set": "recon_rags",
+			"slot": "legs"
+		},
+		"f_recon_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Jacket",
+			"scene": "res://assets/characters/v6/feminine/f_recon_torso.scn",
+			"set": "recon_rags",
+			"slot": "torso"
+		},
+		"f_recruit_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Boots",
+			"scene": "res://assets/characters/v6/feminine/f_recruit_feet.scn",
+			"set": "recruit_fatigues",
+			"slot": "feet"
+		},
+		"f_recruit_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Trousers",
+			"scene": "res://assets/characters/v6/feminine/f_recruit_legs.scn",
+			"set": "recruit_fatigues",
+			"slot": "legs"
+		},
+		"f_recruit_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Jacket",
+			"scene": "res://assets/characters/v6/feminine/f_recruit_torso.scn",
+			"set": "recruit_fatigues",
+			"slot": "torso"
+		},
+		"f_salvager_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Strap Boots",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_feet.scn",
+			"set": "salvager",
+			"slot": "feet"
+		},
+		"f_salvager_hands": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Work Gloves",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_hands.scn",
+			"set": "salvager",
+			"slot": "hands"
+		},
+		"f_salvager_head": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Goggled Cap",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_head.scn",
+			"set": "salvager",
+			"slot": "headwear"
+		},
+		"f_salvager_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Salvager Breeches",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_legs.scn",
+			"set": "salvager",
+			"slot": "legs"
+		},
+		"f_salvager_shoulders": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Shoulder Caps",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_shoulders.scn",
+			"set": "salvager",
+			"slot": "shoulders"
+		},
+		"f_salvager_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Strapped Jerkin",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_torso.scn",
+			"set": "salvager",
+			"slot": "torso"
+		},
+		"f_salvager_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Pouch Belt",
+			"scene": "res://assets/characters/v6/feminine/f_salvager_waist.scn",
+			"set": "salvager",
+			"slot": "waist"
+		},
+		"f_scar_cheek_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_cheek_sharp.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
+		"f_scar_cheek_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_cheek_soft.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
 		"f_scar_cheek_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -382,6 +1930,24 @@
 			"scene": "res://assets/characters/v6/feminine/f_scar_cheek_standard.scn",
 			"slot": "scar",
 			"style": "cheek"
+		},
+		"f_scar_eye_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_eye_sharp.scn",
+			"slot": "scar",
+			"style": "eye"
+		},
+		"f_scar_eye_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_eye_soft.scn",
+			"slot": "scar",
+			"style": "eye"
 		},
 		"f_scar_eye_standard": {
 			"body": "feminine",
@@ -392,6 +1958,24 @@
 			"slot": "scar",
 			"style": "eye"
 		},
+		"f_scar_lip_sharp": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_sharp",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_lip_sharp.scn",
+			"slot": "scar",
+			"style": "lip"
+		},
+		"f_scar_lip_soft": {
+			"body": "feminine",
+			"class": "player",
+			"face": "f_head_soft",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/feminine/f_scar_lip_soft.scn",
+			"slot": "scar",
+			"style": "lip"
+		},
 		"f_scar_lip_standard": {
 			"body": "feminine",
 			"class": "player",
@@ -400,6 +1984,170 @@
 			"scene": "res://assets/characters/v6/feminine/f_scar_lip_standard.scn",
 			"slot": "scar",
 			"style": "lip"
+		},
+		"f_scifi_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Feet",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/v6/feminine/f_scifi_feet.scn",
+			"slot": "feet"
+		},
+		"f_scifi_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Legs",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/v6/feminine/f_scifi_legs.scn",
+			"slot": "legs"
+		},
+		"f_scifi_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "SciFi_Body",
+			"outfit": "scifi",
+			"scene": "res://assets/characters/v6/feminine/f_scifi_torso.scn",
+			"slot": "torso"
+		},
+		"f_scrap_waist": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Belt",
+			"scene": "res://assets/characters/v6/feminine/f_scrap_waist.scn",
+			"set": "scrap",
+			"slot": "waist"
+		},
+		"f_scrubs_feet": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Boots",
+			"scene": "res://assets/characters/v6/feminine/f_scrubs_feet.scn",
+			"set": "field_scrubs",
+			"slot": "feet"
+		},
+		"f_scrubs_legs": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Cargo Pants",
+			"scene": "res://assets/characters/v6/feminine/f_scrubs_legs.scn",
+			"set": "field_scrubs",
+			"slot": "legs"
+		},
+		"f_scrubs_torso": {
+			"body": "feminine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Smock",
+			"scene": "res://assets/characters/v6/feminine/f_scrubs_torso.scn",
+			"set": "field_scrubs",
+			"slot": "torso"
+		},
+		"f_soldier_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Feet",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/v6/feminine/f_soldier_feet.scn",
+			"slot": "feet"
+		},
+		"f_soldier_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Legs",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/v6/feminine/f_soldier_legs.scn",
+			"slot": "legs"
+		},
+		"f_soldier_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Soldier_Body",
+			"outfit": "soldier",
+			"scene": "res://assets/characters/v6/feminine/f_soldier_torso.scn",
+			"slot": "torso"
+		},
+		"f_suit_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Feet",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/feminine/f_suit_feet.scn",
+			"slot": "feet"
+		},
+		"f_suit_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Legs",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/feminine/f_suit_legs.scn",
+			"slot": "legs"
+		},
+		"f_suit_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Suit_Body",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/feminine/f_suit_torso.scn",
+			"slot": "torso"
+		},
+		"f_worker_feet": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Feet",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/feminine/f_worker_feet.scn",
+			"slot": "feet"
+		},
+		"f_worker_legs": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Legs",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/feminine/f_worker_legs.scn",
+			"slot": "legs"
+		},
+		"f_worker_torso": {
+			"body": "feminine",
+			"class": "player",
+			"mesh": "Worker_Body",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/feminine/f_worker_torso.scn",
+			"slot": "torso"
+		},
+		"m_adventurer_back": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Backpack",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/masculine/m_adventurer_back.scn",
+			"slot": "back"
+		},
+		"m_adventurer_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Feet",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/masculine/m_adventurer_feet.scn",
+			"slot": "feet"
+		},
+		"m_adventurer_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Legs",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/masculine/m_adventurer_legs.scn",
+			"slot": "legs"
+		},
+		"m_adventurer_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Adventurer_Body",
+			"outfit": "adventurer",
+			"scene": "res://assets/characters/v6/masculine/m_adventurer_torso.scn",
+			"slot": "torso"
 		},
 		"m_base_feet": {
 			"body": "masculine",
@@ -428,6 +2176,48 @@
 			"set": "base",
 			"slot": "torso"
 		},
+		"m_beach_feet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Feet",
+			"outfit": "beach",
+			"scene": "res://assets/characters/v6/masculine/m_beach_feet.scn",
+			"slot": "feet"
+		},
+		"m_beach_legs": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Legs",
+			"outfit": "beach",
+			"scene": "res://assets/characters/v6/masculine/m_beach_legs.scn",
+			"slot": "legs"
+		},
+		"m_beach_torso": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Beach_Body",
+			"outfit": "beach",
+			"scene": "res://assets/characters/v6/masculine/m_beach_torso.scn",
+			"slot": "torso"
+		},
+		"m_brows_arched_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/masculine/m_brows_arched_lean.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
+		"m_brows_arched_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Arched",
+			"scene": "res://assets/characters/v6/masculine/m_brows_arched_rugged.scn",
+			"slot": "brows",
+			"style": "arched"
+		},
 		"m_brows_arched_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -436,6 +2226,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_brows_arched_standard.scn",
 			"slot": "brows",
 			"style": "arched"
+		},
+		"m_brows_original_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/masculine/m_brows_original_lean.scn",
+			"slot": "brows",
+			"style": "original"
+		},
+		"m_brows_original_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Natural",
+			"scene": "res://assets/characters/v6/masculine/m_brows_original_rugged.scn",
+			"slot": "brows",
+			"style": "original"
 		},
 		"m_brows_original_standard": {
 			"body": "masculine",
@@ -446,6 +2254,24 @@
 			"slot": "brows",
 			"style": "original"
 		},
+		"m_brows_split_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/masculine/m_brows_split_lean.scn",
+			"slot": "brows",
+			"style": "split"
+		},
+		"m_brows_split_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Scar-Split",
+			"scene": "res://assets/characters/v6/masculine/m_brows_split_rugged.scn",
+			"slot": "brows",
+			"style": "split"
+		},
 		"m_brows_split_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -454,6 +2280,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_brows_split_standard.scn",
 			"slot": "brows",
 			"style": "split"
+		},
+		"m_brows_stern_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/masculine/m_brows_stern_lean.scn",
+			"slot": "brows",
+			"style": "stern"
+		},
+		"m_brows_stern_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Stern",
+			"scene": "res://assets/characters/v6/masculine/m_brows_stern_rugged.scn",
+			"slot": "brows",
+			"style": "stern"
 		},
 		"m_brows_stern_standard": {
 			"body": "masculine",
@@ -464,6 +2308,24 @@
 			"slot": "brows",
 			"style": "stern"
 		},
+		"m_brows_thick_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thick_lean.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
+		"m_brows_thick_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Thick",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thick_rugged.scn",
+			"slot": "brows",
+			"style": "thick"
+		},
 		"m_brows_thick_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -472,6 +2334,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_brows_thick_standard.scn",
 			"slot": "brows",
 			"style": "thick"
+		},
+		"m_brows_thin_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thin_lean.scn",
+			"slot": "brows",
+			"style": "thin"
+		},
+		"m_brows_thin_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Thin",
+			"scene": "res://assets/characters/v6/masculine/m_brows_thin_rugged.scn",
+			"slot": "brows",
+			"style": "thin"
 		},
 		"m_brows_thin_standard": {
 			"body": "masculine",
@@ -482,6 +2362,198 @@
 			"slot": "brows",
 			"style": "thin"
 		},
+		"m_casual2_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Feet",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/v6/masculine/m_casual2_feet.scn",
+			"slot": "feet"
+		},
+		"m_casual2_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Legs",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/v6/masculine/m_casual2_legs.scn",
+			"slot": "legs"
+		},
+		"m_casual2_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual2_Body",
+			"outfit": "casual2",
+			"scene": "res://assets/characters/v6/masculine/m_casual2_torso.scn",
+			"slot": "torso"
+		},
+		"m_casual_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Feet",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/masculine/m_casual_feet.scn",
+			"slot": "feet"
+		},
+		"m_casual_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Legs",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/masculine/m_casual_legs.scn",
+			"slot": "legs"
+		},
+		"m_casual_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Casual_Body",
+			"outfit": "casual",
+			"scene": "res://assets/characters/v6/masculine/m_casual_torso.scn",
+			"slot": "torso"
+		},
+		"m_chitin_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Hatchling-Hide Boots",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_feet.scn",
+			"set": "brood_chitin",
+			"slot": "feet"
+		},
+		"m_chitin_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Grips",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_hands.scn",
+			"set": "brood_chitin",
+			"slot": "hands"
+		},
+		"m_chitin_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Crown",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_head.scn",
+			"set": "brood_chitin",
+			"slot": "headwear"
+		},
+		"m_chitin_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Leg Plates",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_legs.scn",
+			"set": "brood_chitin",
+			"slot": "legs"
+		},
+		"m_chitin_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Chitin Mantle",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_shoulders.scn",
+			"set": "brood_chitin",
+			"slot": "shoulders"
+		},
+		"m_chitin_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Brood-Chitin Carapace",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_torso.scn",
+			"set": "brood_chitin",
+			"slot": "torso"
+		},
+		"m_chitin_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Resin-Bound Girdle",
+			"scene": "res://assets/characters/v6/masculine/m_chitin_waist.scn",
+			"set": "brood_chitin",
+			"slot": "waist"
+		},
+		"m_cinder_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Stomp Boots",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_feet.scn",
+			"set": "cinder_rat",
+			"slot": "feet"
+		},
+		"m_cinder_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Knuckle Gloves",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_hands.scn",
+			"set": "cinder_rat",
+			"slot": "hands"
+		},
+		"m_cinder_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Crest Helm",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_head.scn",
+			"set": "cinder_rat",
+			"slot": "headwear"
+		},
+		"m_cinder_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Striped Scrap Leggings",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_legs.scn",
+			"set": "cinder_rat",
+			"slot": "legs"
+		},
+		"m_cinder_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Spiked Cinder Pauldrons",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_shoulders.scn",
+			"set": "cinder_rat",
+			"slot": "shoulders"
+		},
+		"m_cinder_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "War-Striped Scrap Vest",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_torso.scn",
+			"set": "cinder_rat",
+			"slot": "torso"
+		},
+		"m_cinder_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Cinder Rat Trophy Belt",
+			"scene": "res://assets/characters/v6/masculine/m_cinder_waist.scn",
+			"set": "cinder_rat",
+			"slot": "waist"
+		},
+		"m_eyewear_eyepatch_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_eyepatch_lean.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
+		"m_eyewear_eyepatch_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Eyepatch",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_eyepatch_rugged.scn",
+			"slot": "eyewear",
+			"style": "eyepatch"
+		},
 		"m_eyewear_eyepatch_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -490,6 +2562,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_eyewear_eyepatch_standard.scn",
 			"slot": "eyewear",
 			"style": "eyepatch"
+		},
+		"m_eyewear_ocular_implant_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_ocular_implant_lean.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
+		},
+		"m_eyewear_ocular_implant_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Ocular Implant",
+			"scene": "res://assets/characters/v6/masculine/m_eyewear_ocular_implant_rugged.scn",
+			"slot": "eyewear",
+			"style": "ocular_implant"
 		},
 		"m_eyewear_ocular_implant_standard": {
 			"body": "masculine",
@@ -500,6 +2590,24 @@
 			"slot": "eyewear",
 			"style": "ocular_implant"
 		},
+		"m_face_paint_brow_sigil_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_brow_sigil_lean.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
+		"m_face_paint_brow_sigil_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Brow Sigil",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_brow_sigil_rugged.scn",
+			"slot": "face_paint",
+			"style": "brow_sigil"
+		},
 		"m_face_paint_brow_sigil_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -508,6 +2616,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_face_paint_brow_sigil_standard.scn",
 			"slot": "face_paint",
 			"style": "brow_sigil"
+		},
+		"m_face_paint_cheek_marks_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_cheek_marks_lean.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
+		},
+		"m_face_paint_cheek_marks_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Cheek Marks",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_cheek_marks_rugged.scn",
+			"slot": "face_paint",
+			"style": "cheek_marks"
 		},
 		"m_face_paint_cheek_marks_standard": {
 			"body": "masculine",
@@ -518,6 +2644,24 @@
 			"slot": "face_paint",
 			"style": "cheek_marks"
 		},
+		"m_face_paint_chin_lines_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_chin_lines_lean.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
+		"m_face_paint_chin_lines_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Chin Tattoo",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_chin_lines_rugged.scn",
+			"slot": "face_paint",
+			"style": "chin_lines"
+		},
 		"m_face_paint_chin_lines_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -526,6 +2670,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_face_paint_chin_lines_standard.scn",
 			"slot": "face_paint",
 			"style": "chin_lines"
+		},
+		"m_face_paint_half_mask_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_half_mask_lean.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
+		},
+		"m_face_paint_half_mask_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Half Mask",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_half_mask_rugged.scn",
+			"slot": "face_paint",
+			"style": "half_mask"
 		},
 		"m_face_paint_half_mask_standard": {
 			"body": "masculine",
@@ -536,6 +2698,24 @@
 			"slot": "face_paint",
 			"style": "half_mask"
 		},
+		"m_face_paint_war_stripe_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_war_stripe_lean.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
+		"m_face_paint_war_stripe_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "War Stripe",
+			"scene": "res://assets/characters/v6/masculine/m_face_paint_war_stripe_rugged.scn",
+			"slot": "face_paint",
+			"style": "war_stripe"
+		},
 		"m_face_paint_war_stripe_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -544,6 +2724,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_face_paint_war_stripe_standard.scn",
 			"slot": "face_paint",
 			"style": "war_stripe"
+		},
+		"m_facial_hair_boxed_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Short Boxed Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_boxed_lean.scn",
+			"slot": "facial_hair",
+			"style": "boxed"
+		},
+		"m_facial_hair_boxed_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Short Boxed Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_boxed_rugged.scn",
+			"slot": "facial_hair",
+			"style": "boxed"
 		},
 		"m_facial_hair_boxed_standard": {
 			"body": "masculine",
@@ -554,6 +2752,24 @@
 			"slot": "facial_hair",
 			"style": "boxed"
 		},
+		"m_facial_hair_braided_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Braided Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_braided_lean.scn",
+			"slot": "facial_hair",
+			"style": "braided"
+		},
+		"m_facial_hair_braided_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Braided Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_braided_rugged.scn",
+			"slot": "facial_hair",
+			"style": "braided"
+		},
 		"m_facial_hair_braided_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -562,6 +2778,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_facial_hair_braided_standard.scn",
 			"slot": "facial_hair",
 			"style": "braided"
+		},
+		"m_facial_hair_full_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Full Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_full_lean.scn",
+			"slot": "facial_hair",
+			"style": "full"
+		},
+		"m_facial_hair_full_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Full Beard",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_full_rugged.scn",
+			"slot": "facial_hair",
+			"style": "full"
 		},
 		"m_facial_hair_full_standard": {
 			"body": "masculine",
@@ -572,6 +2806,24 @@
 			"slot": "facial_hair",
 			"style": "full"
 		},
+		"m_facial_hair_goatee_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Goatee",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_goatee_lean.scn",
+			"slot": "facial_hair",
+			"style": "goatee"
+		},
+		"m_facial_hair_goatee_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Goatee",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_goatee_rugged.scn",
+			"slot": "facial_hair",
+			"style": "goatee"
+		},
 		"m_facial_hair_goatee_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -580,6 +2832,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_facial_hair_goatee_standard.scn",
 			"slot": "facial_hair",
 			"style": "goatee"
+		},
+		"m_facial_hair_mustache_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Mustache",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mustache_lean.scn",
+			"slot": "facial_hair",
+			"style": "mustache"
+		},
+		"m_facial_hair_mustache_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Mustache",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mustache_rugged.scn",
+			"slot": "facial_hair",
+			"style": "mustache"
 		},
 		"m_facial_hair_mustache_standard": {
 			"body": "masculine",
@@ -590,6 +2860,24 @@
 			"slot": "facial_hair",
 			"style": "mustache"
 		},
+		"m_facial_hair_mutton_chops_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Mutton Chops",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mutton_chops_lean.scn",
+			"slot": "facial_hair",
+			"style": "mutton_chops"
+		},
+		"m_facial_hair_mutton_chops_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Mutton Chops",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_mutton_chops_rugged.scn",
+			"slot": "facial_hair",
+			"style": "mutton_chops"
+		},
 		"m_facial_hair_mutton_chops_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -599,23 +2887,23 @@
 			"slot": "facial_hair",
 			"style": "mutton_chops"
 		},
-		"m_facial_hair_pack_adventurer_standard": {
+		"m_facial_hair_stubble_lean": {
 			"body": "masculine",
 			"class": "player",
-			"face": "m_head_standard",
-			"name": "Adventurer (Classic)",
-			"scene": "res://assets/characters/v6/masculine/m_facial_hair_pack_adventurer_standard.scn",
+			"face": "m_head_lean",
+			"name": "Stubble",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_stubble_lean.scn",
 			"slot": "facial_hair",
-			"style": "pack_adventurer"
+			"style": "stubble"
 		},
-		"m_facial_hair_pack_punk_standard": {
+		"m_facial_hair_stubble_rugged": {
 			"body": "masculine",
 			"class": "player",
-			"face": "m_head_standard",
-			"name": "Punk (Classic)",
-			"scene": "res://assets/characters/v6/masculine/m_facial_hair_pack_punk_standard.scn",
+			"face": "m_head_rugged",
+			"name": "Stubble",
+			"scene": "res://assets/characters/v6/masculine/m_facial_hair_stubble_rugged.scn",
 			"slot": "facial_hair",
-			"style": "pack_punk"
+			"style": "stubble"
 		},
 		"m_facial_hair_stubble_standard": {
 			"body": "masculine",
@@ -625,6 +2913,93 @@
 			"scene": "res://assets/characters/v6/masculine/m_facial_hair_stubble_standard.scn",
 			"slot": "facial_hair",
 			"style": "stubble"
+		},
+		"m_farmer_feet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Feet",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/v6/masculine/m_farmer_feet.scn",
+			"slot": "feet"
+		},
+		"m_farmer_legs": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Pants",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/v6/masculine/m_farmer_legs.scn",
+			"slot": "legs"
+		},
+		"m_farmer_torso": {
+			"body": "masculine",
+			"class": "npc_only",
+			"mesh": "Farmer_Body",
+			"outfit": "farmer",
+			"scene": "res://assets/characters/v6/masculine/m_farmer_torso.scn",
+			"slot": "torso"
+		},
+		"m_guard_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Patrol Boots",
+			"scene": "res://assets/characters/v6/masculine/m_guard_feet.scn",
+			"set": "frontier_guard",
+			"slot": "feet"
+		},
+		"m_guard_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Gauntlets",
+			"scene": "res://assets/characters/v6/masculine/m_guard_hands.scn",
+			"set": "frontier_guard",
+			"slot": "hands"
+		},
+		"m_guard_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Frontier Guard Helm",
+			"scene": "res://assets/characters/v6/masculine/m_guard_head.scn",
+			"set": "frontier_guard",
+			"slot": "headwear"
+		},
+		"m_guard_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Padded Guard Leggings",
+			"scene": "res://assets/characters/v6/masculine/m_guard_legs.scn",
+			"set": "frontier_guard",
+			"slot": "legs"
+		},
+		"m_guard_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Shoulder Plates",
+			"scene": "res://assets/characters/v6/masculine/m_guard_shoulders.scn",
+			"set": "frontier_guard",
+			"slot": "shoulders"
+		},
+		"m_guard_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Quilted Guard Vest",
+			"scene": "res://assets/characters/v6/masculine/m_guard_torso.scn",
+			"set": "frontier_guard",
+			"slot": "torso"
+		},
+		"m_guard_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Guard Duty Belt",
+			"scene": "res://assets/characters/v6/masculine/m_guard_waist.scn",
+			"set": "frontier_guard",
+			"slot": "waist"
 		},
 		"m_hair_bob": {
 			"body": "masculine",
@@ -714,14 +3089,6 @@
 			"slot": "hair",
 			"style": "pack_casual2"
 		},
-		"m_hair_pack_punk": {
-			"body": "masculine",
-			"class": "player",
-			"name": "Punk (Classic)",
-			"scene": "res://assets/characters/v6/masculine/m_hair_pack_punk.scn",
-			"slot": "hair",
-			"style": "pack_punk"
-		},
 		"m_hair_pack_suit": {
 			"body": "masculine",
 			"class": "player",
@@ -762,6 +3129,22 @@
 			"slot": "hair",
 			"style": "top_knot"
 		},
+		"m_head_lean": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Lean",
+			"scene": "res://assets/characters/v6/masculine/m_head_lean.scn",
+			"slot": "head",
+			"style": "lean"
+		},
+		"m_head_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"name": "Rugged",
+			"scene": "res://assets/characters/v6/masculine/m_head_rugged.scn",
+			"slot": "head",
+			"style": "rugged"
+		},
 		"m_head_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -769,6 +3152,398 @@
 			"scene": "res://assets/characters/v6/masculine/m_head_standard.scn",
 			"slot": "head",
 			"style": "standard"
+		},
+		"m_headwear_farmer_hat": {
+			"body": "masculine",
+			"class": "npc_only",
+			"hair_under": "m_hair_buzz",
+			"hides": [
+				"hair"
+			],
+			"name": "Straw Hat",
+			"scene": "res://assets/characters/v6/masculine/m_headwear_farmer_hat.scn",
+			"slot": "headwear",
+			"style": "farmer_hat"
+		},
+		"m_headwear_spacesuit_helmet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"hides": [
+				"hair",
+				"facial_hair",
+				"face"
+			],
+			"name": "Spacesuit Helmet",
+			"scene": "res://assets/characters/v6/masculine/m_headwear_spacesuit_helmet.scn",
+			"slot": "headwear",
+			"style": "spacesuit_helmet"
+		},
+		"m_headwear_swat_helmet": {
+			"body": "masculine",
+			"class": "npc_only",
+			"hides": [
+				"hair",
+				"facial_hair",
+				"face"
+			],
+			"name": "Tactical Helmet",
+			"scene": "res://assets/characters/v6/masculine/m_headwear_swat_helmet.scn",
+			"slot": "headwear",
+			"style": "swat_helmet"
+		},
+		"m_headwear_worker_hardhat": {
+			"body": "masculine",
+			"class": "npc_only",
+			"hair_under": "m_hair_buzz",
+			"hides": [
+				"hair"
+			],
+			"name": "Hard Hat",
+			"scene": "res://assets/characters/v6/masculine/m_headwear_worker_hardhat.scn",
+			"slot": "headwear",
+			"style": "worker_hardhat"
+		},
+		"m_kessler_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Treads",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_feet.scn",
+			"set": "kessler_containment",
+			"slot": "feet"
+		},
+		"m_kessler_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Gauntlets",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_hands.scn",
+			"set": "kessler_containment",
+			"slot": "hands"
+		},
+		"m_kessler_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Visor Helm",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_head.scn",
+			"set": "kessler_containment",
+			"slot": "headwear"
+		},
+		"m_kessler_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Greaves",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_legs.scn",
+			"set": "kessler_containment",
+			"slot": "legs"
+		},
+		"m_kessler_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Pauldrons",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_shoulders.scn",
+			"set": "kessler_containment",
+			"slot": "shoulders"
+		},
+		"m_kessler_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Cuirass",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_torso.scn",
+			"set": "kessler_containment",
+			"slot": "torso"
+		},
+		"m_kessler_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Containment Seal Belt",
+			"scene": "res://assets/characters/v6/masculine/m_kessler_waist.scn",
+			"set": "kessler_containment",
+			"slot": "waist"
+		},
+		"m_npc_cyrus_rifle": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Long Rifle",
+			"scene": "res://assets/characters/v6/masculine/m_npc_cyrus_rifle.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_cyrus_shirt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Recon Shirt",
+			"scene": "res://assets/characters/v6/masculine/m_npc_cyrus_shirt.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_cyrus_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Recon Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_npc_cyrus_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_cyrus_visor": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Targeting Visor",
+			"scene": "res://assets/characters/v6/masculine/m_npc_cyrus_visor.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_guard_armor": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Armour",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_armor.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_guard_belt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Duty Belt",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_belt.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_guard_helmet": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_helmet.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_guard_helmet_open": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Security Helmet (visor up)",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_helmet_open.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_guard_radio": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Radio Pack",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_radio.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_guard_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Ashfall Security Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_npc_guard_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_hollis_apron": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Apron",
+			"scene": "res://assets/characters/v6/masculine/m_npc_hollis_apron.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_hollis_towel": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Towel",
+			"scene": "res://assets/characters/v6/masculine/m_npc_hollis_towel.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_hollis_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_npc_hollis_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_hollis_vest": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Bar Vest",
+			"scene": "res://assets/characters/v6/masculine/m_npc_hollis_vest.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_kael_coat": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Coat",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kael_coat.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_kael_holster": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Holstered Sidearm",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kael_holster.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_kael_pauldron": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Pauldron",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kael_pauldron.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_kael_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Warden Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kael_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_kassius_coat": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Long Signal Coat",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kassius_coat.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_kassius_coat_tails": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Long Signal Coat (tails)",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kassius_coat_tails.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_kassius_harness": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Signal Harness",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kassius_harness.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_kassius_mane": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Mane of Curls",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kassius_mane.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_kassius_trousers": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Worn Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_npc_kassius_trousers.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_pip_coverall_legs": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Coolant Coveralls (legs)",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_coverall_legs.scn",
+			"set": "npc",
+			"slot": "legs"
+		},
+		"m_npc_pip_coveralls": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Patched Coolant Coveralls",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_coveralls.scn",
+			"set": "npc",
+			"slot": "torso"
+		},
+		"m_npc_pip_goggles": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tinted Goggles",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_goggles.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_pip_harness": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Harness",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_harness.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_pip_rebreather": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Rebreather",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_rebreather.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_npc_pip_toolbelt": {
+			"body": "masculine",
+			"class": "npc_gear",
+			"colors": "named",
+			"name": "Tool Belt",
+			"scene": "res://assets/characters/v6/masculine/m_npc_pip_toolbelt.scn",
+			"set": "npc",
+			"slot": "accessory"
+		},
+		"m_piercing_brow_bar_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_brow_bar_lean.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
+		},
+		"m_piercing_brow_bar_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Brow Bar",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_brow_bar_rugged.scn",
+			"slot": "piercing",
+			"style": "brow_bar"
 		},
 		"m_piercing_brow_bar_standard": {
 			"body": "masculine",
@@ -779,6 +3554,24 @@
 			"slot": "piercing",
 			"style": "brow_bar"
 		},
+		"m_piercing_ear_hoops_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_hoops_lean.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
+		"m_piercing_ear_hoops_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Ear Hoops",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_hoops_rugged.scn",
+			"slot": "piercing",
+			"style": "ear_hoops"
+		},
 		"m_piercing_ear_hoops_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -787,6 +3580,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_hoops_standard.scn",
 			"slot": "piercing",
 			"style": "ear_hoops"
+		},
+		"m_piercing_ear_studs_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_studs_lean.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
+		},
+		"m_piercing_ear_studs_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Ear Studs",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_ear_studs_rugged.scn",
+			"slot": "piercing",
+			"style": "ear_studs"
 		},
 		"m_piercing_ear_studs_standard": {
 			"body": "masculine",
@@ -797,6 +3608,24 @@
 			"slot": "piercing",
 			"style": "ear_studs"
 		},
+		"m_piercing_full_set_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_full_set_lean.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
+		"m_piercing_full_set_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Full Set",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_full_set_rugged.scn",
+			"slot": "piercing",
+			"style": "full_set"
+		},
 		"m_piercing_full_set_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -805,6 +3634,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_piercing_full_set_standard.scn",
 			"slot": "piercing",
 			"style": "full_set"
+		},
+		"m_piercing_nose_ring_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_nose_ring_lean.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
+		},
+		"m_piercing_nose_ring_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Nose Ring",
+			"scene": "res://assets/characters/v6/masculine/m_piercing_nose_ring_rugged.scn",
+			"slot": "piercing",
+			"style": "nose_ring"
 		},
 		"m_piercing_nose_ring_standard": {
 			"body": "masculine",
@@ -815,6 +3662,219 @@
 			"slot": "piercing",
 			"style": "nose_ring"
 		},
+		"m_punk_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Feet",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/masculine/m_punk_feet.scn",
+			"slot": "feet"
+		},
+		"m_punk_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Legs",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/masculine/m_punk_legs.scn",
+			"slot": "legs"
+		},
+		"m_punk_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Punk_Body",
+			"outfit": "punk",
+			"scene": "res://assets/characters/v6/masculine/m_punk_torso.scn",
+			"slot": "torso"
+		},
+		"m_ragged_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap-Sole Boots",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_feet.scn",
+			"set": "ragged",
+			"slot": "feet"
+		},
+		"m_ragged_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Gloves",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_hands.scn",
+			"set": "ragged",
+			"slot": "hands"
+		},
+		"m_ragged_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Dented Scrap Helmet",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_head.scn",
+			"set": "ragged",
+			"slot": "headwear"
+		},
+		"m_ragged_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Leg Guards",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_legs.scn",
+			"set": "ragged",
+			"slot": "legs"
+		},
+		"m_ragged_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Pauldrons",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_shoulders.scn",
+			"set": "ragged",
+			"slot": "shoulders"
+		},
+		"m_ragged_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Scrap Plate Vest",
+			"scene": "res://assets/characters/v6/masculine/m_ragged_torso.scn",
+			"set": "ragged",
+			"slot": "torso"
+		},
+		"m_recon_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Wraps",
+			"scene": "res://assets/characters/v6/masculine/m_recon_feet.scn",
+			"set": "recon_rags",
+			"slot": "feet"
+		},
+		"m_recon_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_recon_legs.scn",
+			"set": "recon_rags",
+			"slot": "legs"
+		},
+		"m_recon_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recon Rags Jacket",
+			"scene": "res://assets/characters/v6/masculine/m_recon_torso.scn",
+			"set": "recon_rags",
+			"slot": "torso"
+		},
+		"m_recruit_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Boots",
+			"scene": "res://assets/characters/v6/masculine/m_recruit_feet.scn",
+			"set": "recruit_fatigues",
+			"slot": "feet"
+		},
+		"m_recruit_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Trousers",
+			"scene": "res://assets/characters/v6/masculine/m_recruit_legs.scn",
+			"set": "recruit_fatigues",
+			"slot": "legs"
+		},
+		"m_recruit_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Recruit Fatigue Jacket",
+			"scene": "res://assets/characters/v6/masculine/m_recruit_torso.scn",
+			"set": "recruit_fatigues",
+			"slot": "torso"
+		},
+		"m_salvager_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Strap Boots",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_feet.scn",
+			"set": "salvager",
+			"slot": "feet"
+		},
+		"m_salvager_hands": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager Work Gloves",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_hands.scn",
+			"set": "salvager",
+			"slot": "hands"
+		},
+		"m_salvager_head": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Goggled Cap",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_head.scn",
+			"set": "salvager",
+			"slot": "headwear"
+		},
+		"m_salvager_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Salvager Breeches",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_legs.scn",
+			"set": "salvager",
+			"slot": "legs"
+		},
+		"m_salvager_shoulders": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Riveted Shoulder Caps",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_shoulders.scn",
+			"set": "salvager",
+			"slot": "shoulders"
+		},
+		"m_salvager_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Strapped Jerkin",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_torso.scn",
+			"set": "salvager",
+			"slot": "torso"
+		},
+		"m_salvager_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Salvager's Pouch Belt",
+			"scene": "res://assets/characters/v6/masculine/m_salvager_waist.scn",
+			"set": "salvager",
+			"slot": "waist"
+		},
+		"m_scar_cheek_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_cheek_lean.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
+		"m_scar_cheek_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Cheek Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_cheek_rugged.scn",
+			"slot": "scar",
+			"style": "cheek"
+		},
 		"m_scar_cheek_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -823,6 +3883,24 @@
 			"scene": "res://assets/characters/v6/masculine/m_scar_cheek_standard.scn",
 			"slot": "scar",
 			"style": "cheek"
+		},
+		"m_scar_eye_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_eye_lean.scn",
+			"slot": "scar",
+			"style": "eye"
+		},
+		"m_scar_eye_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Eye Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_eye_rugged.scn",
+			"slot": "scar",
+			"style": "eye"
 		},
 		"m_scar_eye_standard": {
 			"body": "masculine",
@@ -833,6 +3911,24 @@
 			"slot": "scar",
 			"style": "eye"
 		},
+		"m_scar_lip_lean": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_lean",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_lip_lean.scn",
+			"slot": "scar",
+			"style": "lip"
+		},
+		"m_scar_lip_rugged": {
+			"body": "masculine",
+			"class": "player",
+			"face": "m_head_rugged",
+			"name": "Lip Scar",
+			"scene": "res://assets/characters/v6/masculine/m_scar_lip_rugged.scn",
+			"slot": "scar",
+			"style": "lip"
+		},
 		"m_scar_lip_standard": {
 			"body": "masculine",
 			"class": "player",
@@ -841,6 +3937,138 @@
 			"scene": "res://assets/characters/v6/masculine/m_scar_lip_standard.scn",
 			"slot": "scar",
 			"style": "lip"
+		},
+		"m_scrap_waist": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Taped Scrap Belt",
+			"scene": "res://assets/characters/v6/masculine/m_scrap_waist.scn",
+			"set": "scrap",
+			"slot": "waist"
+		},
+		"m_scrubs_feet": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Boots",
+			"scene": "res://assets/characters/v6/masculine/m_scrubs_feet.scn",
+			"set": "field_scrubs",
+			"slot": "feet"
+		},
+		"m_scrubs_legs": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Cargo Pants",
+			"scene": "res://assets/characters/v6/masculine/m_scrubs_legs.scn",
+			"set": "field_scrubs",
+			"slot": "legs"
+		},
+		"m_scrubs_torso": {
+			"body": "masculine",
+			"class": "gear",
+			"colors": "named",
+			"name": "Field Scrubs Smock",
+			"scene": "res://assets/characters/v6/masculine/m_scrubs_torso.scn",
+			"set": "field_scrubs",
+			"slot": "torso"
+		},
+		"m_spacesuit_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Feet",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/v6/masculine/m_spacesuit_feet.scn",
+			"slot": "feet"
+		},
+		"m_spacesuit_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Legs",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/v6/masculine/m_spacesuit_legs.scn",
+			"slot": "legs"
+		},
+		"m_spacesuit_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "SpaceSuit_Body",
+			"outfit": "spacesuit",
+			"scene": "res://assets/characters/v6/masculine/m_spacesuit_torso.scn",
+			"slot": "torso"
+		},
+		"m_suit_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Feet",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/masculine/m_suit_feet.scn",
+			"slot": "feet"
+		},
+		"m_suit_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Legs",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/masculine/m_suit_legs.scn",
+			"slot": "legs"
+		},
+		"m_suit_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Suit_Body",
+			"outfit": "suit",
+			"scene": "res://assets/characters/v6/masculine/m_suit_torso.scn",
+			"slot": "torso"
+		},
+		"m_swat_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Feet",
+			"outfit": "swat",
+			"scene": "res://assets/characters/v6/masculine/m_swat_feet.scn",
+			"slot": "feet"
+		},
+		"m_swat_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Legs",
+			"outfit": "swat",
+			"scene": "res://assets/characters/v6/masculine/m_swat_legs.scn",
+			"slot": "legs"
+		},
+		"m_swat_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Swat_Body",
+			"outfit": "swat",
+			"scene": "res://assets/characters/v6/masculine/m_swat_torso.scn",
+			"slot": "torso"
+		},
+		"m_worker_feet": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Feet",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/masculine/m_worker_feet.scn",
+			"slot": "feet"
+		},
+		"m_worker_legs": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Legs",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/masculine/m_worker_legs.scn",
+			"slot": "legs"
+		},
+		"m_worker_torso": {
+			"body": "masculine",
+			"class": "player",
+			"mesh": "Worker_Body",
+			"outfit": "worker",
+			"scene": "res://assets/characters/v6/masculine/m_worker_torso.scn",
+			"slot": "torso"
 		}
 	}
 }

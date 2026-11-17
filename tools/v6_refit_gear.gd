@@ -1,0 +1,652 @@
+extends SceneTree
+## v6 gear refit: every worn part of the v4 library (data/character_parts.json: the gear families, starter sets, the
+## ragged line, belts, headgear, the packs' outfits, the NPCs' own garments and accessories) carried over to the v6
+## (Synty) bodies, both frames, under the same part ids -> assets/characters/v6/<body>/<id>.scn, and the v6 library
+## (data/character_parts_v6.json) completed: tools/v6_convert_parts.gd wrote its bodies and head pieces, this adds the
+## worn parts, v4's outfits / legacy heads and the "migrate" map (ids the v6 library dropped -> their nearest style).
+##   godot --headless --path . -s res://tools/v6_refit_gear.gd [-- <part id> ...]      (after tools/v6_convert_parts.gd)
+##
+## How a part is carried over (both bodies in their rest poses, skeleton space):
+##  - cloth: every vertex is rebuilt for each bone that moves it and the results blended by its weights. For a body
+##    bone that is a cylinder about the bone (joint to next joint): the vertex keeps its place along the bone, its
+##    angle round it and its HEIGHT ABOVE THE SKIN in that direction (a vertex under v4's skin keeps its share of the
+##    radius instead), read off each body with a ray from the bone's axis. So a sleeve stays a sleeve on a longer,
+##    thicker arm, and plates, pouches and straps keep their thickness. For the Head it is a sphere about the head's
+##    centre, on the Synty head squeezed to v4's face heights (the "generator space" of tools/blender/build_v6_bodies.py),
+##    so a helmet's rim still ends at the jaw of the longer face.
+##  - skin: a v4 part carries v4's skin where it shows (arms out of a vest, the neck). Those faces are dropped; the
+##    v6 body's own faces of that region are added instead, except the ones the cloth covers (they could only poke
+##    through it).
+##  - weights: cloth lying on the body (within FIT_NEAR of the skin) takes the v6 skin's weights under it, so it bends
+##    exactly as the body does; cloth standing off it (FIT_FAR and more: coat tails, packs, spikes) keeps v4's
+##    weights by bone name; solids that rode one bone rigidly still do. v4's ring and little fingers have no bones
+##    here (the Synty hand is a thumb, an index finger and a mitten): their glove fingers are dropped and the middle
+##    finger's wraps the mitten.
+
+const V4_JSON := "res://data/character_parts.json"
+const V6_JSON := "res://data/character_parts_v6.json"
+const OUT_DIR := "res://assets/characters/v6"
+const SLOTS := ["torso", "legs", "feet", "back", "shoulders", "hands", "waist", "headwear", "accessory"]
+## Slots whose part replaces a body region: the v6 skin of that region is added where the cloth leaves it bare.
+const REGIONS := ["torso", "legs", "feet"]
+const FIT_NEAR := 0.02
+const FIT_FAR := 0.05
+## A v6 skin face is covered when cloth lies within this far outside every one of its sample points.
+const COVER_REACH := 0.08
+## v4 ids the v6 library does not have -> the nearest style (old looks: CharacterAppearance.from_dict).
+const MIGRATE_STYLES := {"hair_pack_punk": "hair_mohawk", "facial_hair_pack_adventurer": "facial_hair_full",
+	"facial_hair_pack_punk": "facial_hair_goatee"}
+## Per frame: the head's centre on v4 and in generator space, and Synty heights -> generator heights (the anchors
+## tools/blender/build_v6_bodies.py prints: chin, mouth, 3 cm under the eyes), all in skeleton space (+Y up, +Z front).
+const HEADS := {
+	"masculine": {"c4": Vector3(0, 1.700, 0.052), "c6": Vector3(0, 1.700, 0.02), "warp": [[1.489, 1.597], [1.580, 1.622], [1.641, 1.667]]},
+	"feminine": {"c4": Vector3(0, 1.692, 0.058), "c6": Vector3(0, 1.692, 0.02), "warp": [[1.512, 1.590], [1.586, 1.616], [1.629, 1.661]]},
+}
+const NEXT := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "Neck": "Head", "Shoulder": "UpperArm",
+	"UpperArm": "LowerArm", "LowerArm": "Hand", "Hand": "MiddleProximal", "UpperLeg": "LowerLeg", "LowerLeg": "Foot",
+	"ThumbMetacarpal": "ThumbProximal", "ThumbProximal": "ThumbDistal", "IndexProximal": "IndexIntermediate",
+	"IndexIntermediate": "IndexDistal", "MiddleProximal": "MiddleIntermediate", "MiddleIntermediate": "MiddleDistal"}
+
+
+## One body in its rest pose: joints, a ray-castable mesh per region and, for v6, the weights of every face.
+class Rig:
+	var sk: Skeleton3D
+	var body := ""
+	var meshes := {}            # group -> TriangleMesh
+	var faces := {}             # group -> PackedVector3Array (3 per triangle)
+	var weights := {}           # group -> Array of Dictionary (one per corner)
+	var frames := {}            # bone -> [A, u, L, e1, e2] (null: none)
+	var foot_front := {"Left": 0.0, "Right": 0.0}
+
+	func joint(bone: String) -> Vector3:
+		return sk.get_bone_global_rest(sk.find_bone(bone)).origin
+
+	func has(bone: String) -> bool:
+		return sk.find_bone(bone) >= 0
+
+	static func group_of(bone: String) -> String:
+		if bone in ["Head", "Jaw", "Eyes", "Eyebrows", "Head_end"]:
+			return "head"
+		var side := "L" if bone.begins_with("Left") or bone.ends_with("_L") or bone.contains(".L") else \
+			"R" if bone.begins_with("Right") or bone.ends_with("_R") or bone.contains(".R") else ""
+		if side == "":
+			return "torso"
+		for k in ["UpperLeg", "LowerLeg", "Foot", "Toes"]:
+			if bone.contains(k):
+				return "leg" + side
+		return "torso" if bone.contains("Shoulder") else "arm" + side
+
+	func add(corners: PackedVector3Array, w: Array) -> void:
+		for t in corners.size() / 3:
+			var tot := {}
+			for k in 3:
+				for b: String in w[t * 3 + k]:
+					tot[b] = float(tot.get(b, 0.0)) + float(w[t * 3 + k][b])
+			var best := ""
+			for b: String in tot:
+				if best == "" or tot[b] > tot[best]:
+					best = b
+			var g := group_of(best)
+			if not faces.has(g):
+				faces[g] = PackedVector3Array()
+				weights[g] = []
+			for k in 3:
+				faces[g].append(corners[t * 3 + k])
+				weights[g].append(w[t * 3 + k])
+
+	func finish() -> void:
+		for g: String in faces:
+			var tm := TriangleMesh.new()
+			tm.create_from_faces(faces[g])
+			meshes[g] = tm
+		for side: String in ["Left", "Right"]:
+			var g := "leg" + side.left(1)
+			var a := joint(side + "Foot")
+			var front := a.z
+			for p: Vector3 in faces.get(g, PackedVector3Array()):
+				if p.y < a.y:
+					front = maxf(front, p.z)
+			foot_front[side] = front
+
+	## The bone as a cylinder: [A (start), u (unit axis), L (length), e1, e2 (the angle's zero and quarter turn)].
+	func frame(bone: String) -> Variant:
+		if frames.has(bone):
+			return frames[bone]
+		var out: Variant = null
+		if has(bone) and bone != "Root":
+			var a := joint(bone)
+			var b := a
+			var side := "Left" if bone.begins_with("Left") else "Right" if bone.begins_with("Right") else ""
+			var core := bone.trim_prefix(side)
+			if bone == "Hips":
+				a = (joint("LeftUpperLeg") + joint("RightUpperLeg")) * 0.5 - Vector3(0, 0.04, 0)
+				b = joint("Spine")
+			elif core == "Foot":
+				b = Vector3(a.x, 0.0, a.z + 0.6 * (float(foot_front[side]) - a.z))
+			elif NEXT.has(core) and has(side + String(NEXT[core])):
+				b = joint(side + String(NEXT[core]))
+			else:                                       # a last finger joint, toes...: on along its parent
+				var parent := sk.get_bone_parent(sk.find_bone(bone))
+				var pa := sk.get_bone_global_rest(parent).origin
+				b = a + (a - pa) * 0.8
+			if a.distance_to(b) > 1e-4:
+				var u := (b - a).normalized()
+				var ref := Vector3.UP if absf(u.dot(Vector3.UP)) < 0.7 else Vector3.BACK
+				var e1 := (ref - u * ref.dot(u)).normalized()
+				out = [a, u, a.distance_to(b), e1, u.cross(e1)]
+		frames[bone] = out
+		return out
+
+	## The skin's distance from a bone's axis at `t` along it, in direction `d`: [distance, face index] or [].
+	func radius(bone: String, origin: Vector3, d: Vector3) -> Array:
+		var tm: TriangleMesh = meshes.get(group_of(bone))
+		if tm == null:
+			return []
+		var hit := tm.intersect_ray(origin, d)
+		if hit.is_empty():
+			return []
+		return [origin.distance_to(hit.position), int(hit.face_index), hit.position]
+
+
+var _v4: Dictionary
+var _rig4 := {}
+var _rig6 := {}
+var _skin6: Skin
+var _base6 := {}                # body -> slot -> surfaces of the v6 base part
+var _head4 := {}
+var _head6 := {}                # body -> TriangleMesh of the Synty head in generator space
+var _stats := {"moved": 0, "rays": 0, "miss": 0}
+
+
+func _initialize() -> void:
+	_v4 = JSON.parse_string(FileAccess.get_file_as_string(V4_JSON))
+	var v6: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(V6_JSON))
+	var only := OS.get_cmdline_user_args()
+	var sk6 := (load(String(v6.body_types.masculine.scene)) as PackedScene).instantiate().get_node("%GeneralSkeleton") as Skeleton3D
+	_skin6 = Skin.new()
+	for b in sk6.get_bone_count():
+		_skin6.add_named_bind(sk6.get_bone_name(b), sk6.get_bone_global_rest(b).affine_inverse())
+	for body: String in HEADS:
+		var p := body.left(1)
+		var sk4 := (load(String(_v4.body_types[body].scene)) as PackedScene).instantiate().get_node("%GeneralSkeleton") as Skeleton3D
+		var r4 := Rig.new()
+		r4.sk = sk4
+		var r6 := Rig.new()
+		r6.sk = sk6
+		_base6[body] = {}
+		var head4 := PackedVector3Array()
+		var head6 := PackedVector3Array()
+		for slot in ["torso", "legs", "feet", "head"]:
+			var id := "%s_head_standard" % p if slot == "head" else "%s_base_%s" % [p, slot]
+			for s: Dictionary in _read(String(_v4.parts[id].scene), sk4):
+				r4.add(s.verts, s.w)
+				if slot == "head":
+					head4.append_array(s.verts)
+			var surfaces := _read(String(v6.parts[id].scene), sk6)
+			_base6[body][slot] = surfaces
+			for s: Dictionary in surfaces:
+				r6.add(s.verts, s.w)
+				if slot == "head":
+					for v: Vector3 in s.verts:
+						head6.append(Vector3(v.x, _warp(body, v.y, 0, 1), v.z))
+		r4.finish()
+		r6.finish()
+		_rig4[body] = r4
+		_rig6[body] = r6
+		_head4[body] = TriangleMesh.new()
+		_head4[body].create_from_faces(head4)
+		_head6[body] = TriangleMesh.new()
+		_head6[body].create_from_faces(head6)
+	# ---- the parts
+	var failed := 0
+	var ids: Array = _v4.parts.keys()
+	ids.sort()
+	var done := 0
+	for id: String in ids:
+		var part: Dictionary = _v4.parts[id]
+		if not String(part.slot) in SLOTS or String(part.get("class", "")) == "base":
+			continue
+		if not only.is_empty() and not only.has(id):
+			continue
+		var mi := _refit(id, part)
+		var path := "%s/%s/%s.scn" % [OUT_DIR, part.body, id]
+		if mi == null or not _save(mi, path):
+			push_error("[v6] FAIL %s" % id)
+			failed += 1
+			continue
+		var entry := part.duplicate(true)
+		entry.scene = path
+		entry.erase("source")
+		v6.parts[id] = entry
+		done += 1
+	# ---- the rest of the library: v4's outfits, legacy heads and default looks; what old looks move to
+	var migrate := {}
+	for id: String in _v4.parts:
+		for old: String in MIGRATE_STYLES:
+			if id.contains("_" + old) and not v6.parts.has(id):
+				var to := id.replace(old, String(MIGRATE_STYLES[old]))
+				if v6.parts.has(to):
+					migrate[id] = to
+	v6["migrate"] = migrate
+	v6["outfits"] = _v4.get("outfits", [])
+	v6["extras"] = _v4.get("extras", {})
+	var legacy := {}
+	for hid: String in _v4.legacy_heads:
+		var m: Dictionary = (_v4.legacy_heads[hid] as Dictionary).duplicate()
+		for k: String in m:
+			m[k] = migrate.get(String(m[k]), m[k])
+			if String(m[k]) != "" and not v6.parts.has(String(m[k])):
+				push_error("[v6] FAIL legacy head %s: no v6 part %s" % [hid, m[k]])
+				failed += 1
+		legacy[hid] = m
+	v6["legacy_heads"] = legacy
+	for body: String in v6.body_types:
+		v6.body_types[body]["template"] = _v4.body_types[body].template
+	var missing := []
+	for id: String in _v4.parts:
+		if not v6.parts.has(id) and not migrate.has(id):
+			missing.append(id)
+	if only.is_empty():
+		var f := FileAccess.open(V6_JSON, FileAccess.WRITE)
+		f.store_string(JSON.stringify(v6, "\t"))
+		f.close()
+	print("[v6] %d parts refitted, %d failed; %d vertices moved, %d rays (%d missed); migrate %d; v4 ids with no v6 part: %s" % [
+		done, failed, _stats.moved, _stats.rays, _stats.miss, migrate.size(), missing])
+	quit(1 if failed > 0 or not missing.is_empty() else 0)
+
+
+# ------------------------------------------------------------------ reading parts
+
+## A part's surfaces in its skeleton's rest space: [{name, material, verts (3 per triangle), w (a {bone: weight} per
+## corner), colors (or null)}].
+func _read(path: String, sk: Skeleton3D) -> Array:
+	var mi := (load(path) as PackedScene).instantiate() as MeshInstance3D
+	var skin := mi.skin
+	var names := PackedStringArray()
+	var to_rest := Transform3D.IDENTITY
+	for i in skin.get_bind_count():
+		var nm := String(skin.get_bind_name(i))
+		if nm == "":
+			nm = sk.get_bone_name(skin.get_bind_bone(i))
+		names.append(nm)
+		if i == 0:
+			to_rest = sk.get_bone_global_rest(sk.find_bone(nm)) * skin.get_bind_pose(0)
+	var out := []
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var b: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var col: Variant = arr[Mesh.ARRAY_COLOR]
+		var idx: Variant = arr[Mesh.ARRAY_INDEX]
+		var per := b.size() / v.size()
+		var pos := PackedVector3Array()
+		var wd := []
+		for i in v.size():
+			pos.append(to_rest * v[i])
+			var d := {}
+			for j in per:
+				if w[i * per + j] > 0.0005:
+					var nm := names[b[i * per + j]]
+					d[nm] = float(d.get(nm, 0.0)) + w[i * per + j]
+			wd.append(d)
+		var order := PackedInt32Array()
+		if idx != null:
+			order = idx
+		else:
+			for i in v.size():
+				order.append(i)
+		var verts := PackedVector3Array()
+		var ws := []
+		var cs := PackedColorArray()
+		for t in order.size() / 3:
+			for k in 3:
+				var i := order[t * 3 + k]
+				verts.append(pos[i])
+				ws.append(wd[i])
+				if col != null:
+					cs.append((col as PackedColorArray)[i])
+		var m := mi.mesh.surface_get_material(s)
+		out.append({"name": m.resource_name if m else "", "material": m, "verts": verts, "w": ws, "colors": cs if col != null else null})
+	mi.free()
+	return out
+
+
+# ------------------------------------------------------------------ moving a vertex
+
+func _warp(body: String, y: float, i: int, j: int) -> float:
+	var a: Array = HEADS[body].warp
+	if y <= a[0][i]:
+		return a[0][j] + (y - a[0][i])
+	for k in a.size() - 1:
+		if y <= a[k + 1][i]:
+			return a[k][j] + (a[k + 1][j] - a[k][j]) * (y - a[k][i]) / (a[k + 1][i] - a[k][i])
+	return a[-1][j] + (y - a[-1][i])
+
+
+## The outermost surface of a head from its centre along d (the largest within 7.5 degrees: the Synty skull's hard
+## edges), or -1.
+func _head_radius(tm: TriangleMesh, c: Vector3, d: Vector3, spread: bool) -> float:
+	var best := -1.0
+	var dirs := [d]
+	if spread:
+		var t := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+		var b := d.cross(t)
+		for k in 6:
+			dirs.append((d + (t * cos(PI * k / 3.0) + b * sin(PI * k / 3.0)) * tan(deg_to_rad(7.5))).normalized())
+	for dd: Vector3 in dirs:
+		var hit := tm.intersect_segment(c + dd * 0.5, c)
+		_stats.rays += 1
+		if not hit.is_empty():
+			best = maxf(best, c.distance_to(hit.position))
+	return best
+
+
+func _move_head(body: String, p: Vector3) -> Vector3:
+	var h: Dictionary = HEADS[body]
+	var v: Vector3 = p - h.c4
+	var L := v.length()
+	if L < 1e-5:
+		return Vector3(h.c6.x, _warp(body, h.c6.y, 1, 0), h.c6.z)
+	var d := v / L
+	var r4 := _head_radius(_head4[body], h.c4, d, false)
+	var r6 := _head_radius(_head6[body], h.c6, d, true)
+	var g: Vector3
+	if r4 < 0.0 or r6 < 0.0:
+		_stats.miss += 1
+		g = h.c6 + v
+	else:
+		var off := L - r4
+		g = h.c6 + d * (r6 + off if off > -0.006 else L * r6 / r4)
+	return Vector3(g.x, _warp(body, g.y, 1, 0), g.z)
+
+
+## `p` as bone `bone` of v4 carries it, on v6: [position, height above v4's skin (INF: unknown), v6 skin weights
+## under it ({}: unknown)].
+func _move_bone(body: String, bone: String, to: String, p: Vector3) -> Array:
+	var r4: Rig = _rig4[body]
+	var r6: Rig = _rig6[body]
+	if Rig.group_of(bone) == "head":
+		return [_move_head(body, p), INF, {}]
+	var f4: Variant = r4.frame(bone)
+	var f6: Variant = r6.frame(to)
+	if f4 == null or f6 == null:
+		return [p, INF, {}]
+	var rel: Vector3 = p - f4[0]
+	var t: float = rel.dot(f4[1]) / f4[2]
+	var q: Vector3 = rel - f4[1] * (t * f4[2])
+	var rho := q.length()
+	var on6: Vector3 = f6[0] + f6[1] * (t * f6[2])
+	if rho < 1e-5:
+		return [on6, INF, {}]
+	var ang := atan2(q.dot(f4[4]), q.dot(f4[3]))
+	var d6: Vector3 = f6[3] * cos(ang) + f6[4] * sin(ang)
+	var h4 := r4.radius(bone, f4[0] + f4[1] * (t * f4[2]), q / rho)
+	var h6 := r6.radius(to, on6, d6)
+	_stats.rays += 2
+	if h4.is_empty() or h6.is_empty():
+		_stats.miss += 1
+		return [on6 + d6 * rho, INF, {}]
+	var off: float = rho - h4[0]
+	var rho6: float = h6[0] + off if off >= 0.0 else rho * h6[0] / h4[0]
+	# the v6 skin's weights at the point under the vertex
+	var g := Rig.group_of(to)
+	var fi: int = h6[1]
+	var tri: PackedVector3Array = r6.faces[g]
+	var a := tri[fi * 3]
+	var b := tri[fi * 3 + 1]
+	var c := tri[fi * 3 + 2]
+	var bc := Geometry3D.get_triangle_barycentric_coords(h6[2], a, b, c)
+	var sw := {}
+	for k in 3:
+		var wk: Dictionary = r6.weights[g][fi * 3 + k]
+		for nm: String in wk:
+			sw[nm] = float(sw.get(nm, 0.0)) + float(wk[nm]) * clampf(bc[k], 0.0, 1.0)
+	return [on6 + d6 * rho6, off, sw]
+
+
+## v4 bone -> the v6 bone that stands in for it.
+func _bone6(body: String, bone: String) -> String:
+	var r6: Rig = _rig6[body]
+	var b := bone.replace("Ring", "Middle").replace("Little", "Middle")
+	if r6.has(b):
+		return b
+	var sk: Skeleton3D = (_rig4[body] as Rig).sk
+	var i := sk.find_bone(bone)
+	while i >= 0:
+		if r6.has(sk.get_bone_name(i)):
+			return sk.get_bone_name(i)
+		i = sk.get_bone_parent(i)
+	return "Hips"
+
+
+# ------------------------------------------------------------------ a part
+
+func _refit(id: String, part: Dictionary) -> MeshInstance3D:
+	var body := String(part.body)
+	var slot := String(part.slot)
+	var r4: Rig = _rig4[body]
+	var src := _read(String(part.scene), r4.sk)
+	# ---- the cloth's triangles (v4 skin and the fingers the Synty hand has no bones for dropped)
+	var cloth := []
+	for s: Dictionary in src:
+		if String(s.name).begins_with("Skin") and slot in REGIONS:
+			continue
+		var keep := PackedInt32Array()
+		for t in s.verts.size() / 3:
+			var tot := {}
+			for k in 3:
+				for b: String in s.w[t * 3 + k]:
+					tot[b] = float(tot.get(b, 0.0)) + float(s.w[t * 3 + k][b])
+			var best := ""
+			for b: String in tot:
+				if best == "" or tot[b] > tot[best]:
+					best = b
+			if not (best.contains("Ring") or best.contains("Little")):
+				keep.append(t)
+		cloth.append({"src": s, "tris": keep})
+	# ---- solids: a connected piece whose every vertex rides the same single bone stays rigid on it
+	var key_of := {}
+	var parent := PackedInt32Array()
+	var vbone := []                                # per unique vertex: its single bone, or ""
+	for c: Dictionary in cloth:
+		var s: Dictionary = c.src
+		for t: int in c.tris:
+			var ids := []
+			for k in 3:
+				var p: Vector3 = s.verts[t * 3 + k]
+				var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+				if not key_of.has(key):
+					key_of[key] = parent.size()
+					parent.append(parent.size())
+					var w: Dictionary = s.w[t * 3 + k]
+					vbone.append(String(w.keys()[0]) if w.size() == 1 else "")
+				ids.append(int(key_of[key]))
+			for k in [1, 2]:
+				var a := _find(parent, ids[0])
+				var b := _find(parent, ids[k])
+				if a != b:
+					parent[a] = b
+	var island_bone := {}
+	for i in parent.size():
+		var root := _find(parent, i)
+		if not island_bone.has(root):
+			island_bone[root] = vbone[i]
+		elif island_bone[root] != vbone[i]:
+			island_bone[root] = ""
+	# ---- move every vertex once
+	var moved := {}                                # key -> [position, weights]
+	var out_surfaces := []
+	var cloth_faces := PackedVector3Array()
+	for c: Dictionary in cloth:
+		var s: Dictionary = c.src
+		var verts := PackedVector3Array()
+		var ws := []
+		var cols := PackedColorArray()
+		for t: int in c.tris:
+			for k in 3:
+				var p: Vector3 = s.verts[t * 3 + k]
+				var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+				if not moved.has(key):
+					moved[key] = _move(body, p, s.w[t * 3 + k], String(island_bone[_find(parent, int(key_of[key]))]))
+					_stats.moved += 1
+				verts.append(moved[key][0])
+				ws.append(moved[key][1])
+				if s.colors != null:
+					cols.append(s.colors[t * 3 + k])
+		if verts.is_empty():
+			continue
+		cloth_faces.append_array(verts)
+		out_surfaces.append({"name": s.name, "material": s.material, "verts": verts, "w": ws, "colors": cols if s.colors != null else null})
+	# ---- the v6 skin of the region, where the cloth leaves it bare
+	if slot in REGIONS:
+		var cover := TriangleMesh.new()
+		var has_cloth := not cloth_faces.is_empty()
+		if has_cloth:
+			cover.create_from_faces(cloth_faces)
+		for s: Dictionary in _base6[body][slot]:
+			var verts := PackedVector3Array()
+			var ws := []
+			for t in s.verts.size() / 3:
+				var a: Vector3 = s.verts[t * 3]
+				var b: Vector3 = s.verts[t * 3 + 1]
+				var c: Vector3 = s.verts[t * 3 + 2]
+				var n := (c - a).cross(b - a).normalized()
+				var mid := (a + b + c) / 3.0
+				var covered := has_cloth
+				if covered:
+					for q: Vector3 in [mid, a.lerp(mid, 0.25), b.lerp(mid, 0.25), c.lerp(mid, 0.25)]:
+						if cover.intersect_segment(q - n * 0.004, q + n * COVER_REACH).is_empty():
+							covered = false
+							break
+				if not covered:
+					for k in 3:
+						verts.append(s.verts[t * 3 + k])
+						ws.append(s.w[t * 3 + k])
+			if not verts.is_empty():
+				out_surfaces.append({"name": s.name, "material": s.material, "verts": verts, "w": ws, "colors": null})
+	if out_surfaces.is_empty():
+		push_error("[v6] %s: nothing left" % id)
+		return null
+	return _mesh(id, out_surfaces, _rig6[body])
+
+
+func _find(parent: PackedInt32Array, i: int) -> int:
+	while parent[i] != i:
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	return i
+
+
+## A vertex on v6: [position, {v6 bone: weight}].
+func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
+	if w.is_empty():                                # (a vertex no bone moves: the pelvis)
+		w = {"Hips": 1.0}
+	var pos := Vector3.ZERO
+	var named := {}
+	var total := 0.0
+	var top := ""
+	var top_w := -1.0
+	var top_res := []
+	for bone: String in w:
+		var to := _bone6(body, bone)
+		var res := _move_bone(body, bone, to, p)
+		var wt := float(w[bone])
+		pos += (res[0] as Vector3) * wt
+		total += wt
+		named[to] = float(named.get(to, 0.0)) + wt
+		if wt > top_w:
+			top_w = wt
+			top = bone
+			top_res = res
+	pos /= total
+	if rigid != "":
+		return [pos, {_bone6(body, rigid): 1.0}]
+	var off: float = top_res[1]
+	var sw: Dictionary = top_res[2]
+	if sw.is_empty() or off == INF or off >= FIT_FAR:
+		return [pos, named]
+	var k := smoothstep(FIT_NEAR, FIT_FAR, off)
+	var out := {}
+	var s_tot := 0.0
+	for nm: String in sw:
+		s_tot += float(sw[nm])
+	for nm: String in sw:
+		out[nm] = float(sw[nm]) / s_tot * (1.0 - k)
+	for nm: String in named:
+		out[nm] = float(out.get(nm, 0.0)) + float(named[nm]) / total * k
+	return [pos, out]
+
+
+func _mesh(id: String, surfaces: Array, r6: Rig) -> MeshInstance3D:
+	var by_name := {}
+	var order := []
+	for s: Dictionary in surfaces:
+		if not by_name.has(s.name):
+			by_name[s.name] = {"material": s.material, "verts": PackedVector3Array(), "w": [], "colors": PackedColorArray(), "colored": false}
+			order.append(s.name)
+		var g: Dictionary = by_name[s.name]
+		for i in s.verts.size():
+			g.verts.append(s.verts[i])
+			g.w.append(s.w[i])
+			g.colors.append(s.colors[i] if s.colors != null else Color.WHITE)
+		g.colored = g.colored or s.colors != null
+	var mesh := ArrayMesh.new()
+	for nm: String in order:
+		var g: Dictionary = by_name[nm]
+		var n: int = g.verts.size()
+		var norms := PackedVector3Array()
+		var bidx := PackedInt32Array()
+		var bw := PackedFloat32Array()
+		norms.resize(n)
+		bidx.resize(n * 4)
+		bw.resize(n * 4)
+		for t in n / 3:
+			var a: Vector3 = g.verts[t * 3]
+			var nrm: Vector3 = (g.verts[t * 3 + 2] - a).cross(g.verts[t * 3 + 1] - a).normalized()
+			for k in 3:
+				norms[t * 3 + k] = nrm
+		for i in n:
+			var w: Dictionary = g.w[i]
+			var pairs := []
+			for b: String in w:
+				pairs.append([float(w[b]), r6.sk.find_bone(b)])
+			pairs.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			var tot := 0.0
+			for j in mini(4, pairs.size()):
+				tot += float(pairs[j][0])
+			for j in mini(4, pairs.size()):
+				bidx[i * 4 + j] = int(pairs[j][1])
+				bw[i * 4 + j] = float(pairs[j][0]) / tot
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = g.verts
+		arr[Mesh.ARRAY_NORMAL] = norms
+		arr[Mesh.ARRAY_BONES] = bidx
+		arr[Mesh.ARRAY_WEIGHTS] = bw
+		if g.colored:
+			arr[Mesh.ARRAY_COLOR] = g.colors
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mat := ((g.material as Material).duplicate() if g.material else StandardMaterial3D.new()) as Material
+		mat.resource_name = nm
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = id
+	mi.mesh = mesh
+	mi.skin = _skin6
+	mi.skeleton = NodePath("..")
+	return mi
+
+
+func _save(node: Node, path: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var ps := PackedScene.new()
+	ps.pack(node)
+	node.free()
+	var err := ResourceSaver.save(ps, path, ResourceSaver.FLAG_BUNDLE_RESOURCES | ResourceSaver.FLAG_COMPRESS)
+	var outside := Array(ResourceLoader.get_dependencies(path)).filter(func(d: String) -> bool:
+		return d.to_lower().contains("assets/packs") or d.contains(".godot/"))
+	if err != OK or not outside.is_empty():
+		push_error("%s: err %d, outside deps %s" % [path, err, outside])
+		return false
+	return true

@@ -31,6 +31,7 @@ var _cam: Camera3D
 var _lib: AnimationLibrary
 var _social: AnimationLibrary
 var _dir := ""
+var _worn: Array = []
 
 
 func _initialize() -> void:
@@ -70,6 +71,24 @@ func _run(which: String, dir: String) -> void:
 			for body: String in BODIES:
 				for d: Array in DEFORM:
 					await _shot("%s_%s" % [body, d[0]], CharacterAppearance.default_for(body), String(d[1]), d[2], d[3], "body", String(d[4]))
+		"gear":
+			# every worn set on both frames (a quick look at the refit; tools/v6_stage2_shots.gd makes the review sheet)
+			var sets := {}
+			var cat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gear_catalog.json"))
+			for fam: String in cat.families:
+				if cat.families[fam] is Dictionary and cat.families[fam].has("armor"):
+					sets[fam] = (cat.families[fam].armor as Dictionary).values()
+			sets["recruit"] = ["recruit_fatigue_jacket", "recruit_fatigue_trousers", "recruit_boots"]
+			sets["scrubs"] = ["field_scrubs_smock", "field_scrubs_cargo_pants", "field_scrubs_boots"]
+			sets["recon"] = ["recon_rags_jacket", "recon_rags_trousers", "recon_rags_wraps"]
+			for version in (["v6", "v4"] if OS.get_cmdline_user_args().has("both") else ["v6"]):
+				V6.use(version)
+				for body: String in BODIES:
+					for set_id: String in sets:
+						for v: Array in [["f", 25.0], ["b", 205.0]]:
+							_worn = sets[set_id]
+							await _shot("%s_%s_%s_%s" % [version, body, set_id, v[0]], CharacterAppearance.default_for(body), "Idle", 0.3, v[1], "body")
+			_worn = []
 		"audit":
 			V6.use("v6")
 			for body: String in BODIES:
@@ -111,6 +130,15 @@ func _shot(name: String, look: CharacterAppearance, clip: String, moment: float,
 	_stage.add_child(pivot)
 	var m := CharacterBuilder.build(look)
 	pivot.add_child(m)
+	if not _worn.is_empty():
+		var worn := {}
+		for id: String in _worn:
+			var it := Item.new()
+			it.gear_id = id
+			it.slot_type = String(GearCatalog.item(id).get("slot", ""))
+			it.rarity = Item.Rarity.FIELD_TESTED
+			worn[it.slot_type] = it
+		CharacterGear.apply(m, worn)
 	pivot.rotation.y = PI + deg_to_rad(-turn)                    # (the model faces its pivot's -Z: turned to the camera)
 	if clip == "@dance":
 		clip = "Idle"
