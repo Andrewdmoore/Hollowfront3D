@@ -11,7 +11,8 @@ extends CanvasLayer
 ##                  resource, Healing Power, Recovery); each row its name, value (gear bonus in green) and what it
 ##                  does underneath; experience and Credits at the bottom. Hovering a bag item (BagsPanel) shows on
 ##                  every row what equipping it would change (green better, red worse).
-##   Proficiencies  the class: role, resource, main attribute, its weapon and attack, armour; Angling (fishing at
+##   Proficiencies  the class: role, resource, main attribute, its weapon and attack, armour; professions (skill bars
+##                  out of each rank's cap: Professions); Angling (fishing at
 ##                  Pip's pool): its level, XP towards the next with a bar, the fishing log's count and a line of Pip's
 ##   Reputation     the station's factions (placeholder until reputation is tracked)
 ##   PvP            placeholder
@@ -282,7 +283,52 @@ func _fill_proficiencies() -> void:
 		h.add_child(n)
 		h.add_child(UIKit.label(String(r[1]), 19, UIKit.AMBER, "bold"))
 		_prof.add_child(h)
+	_fill_professions()
 	_fill_angling()
+
+
+## Professions (Professions): the majors you know (of Professions.max_major()), then each profession's skill as a bar
+## out of its rank's cap -- or where to learn it.
+func _fill_professions() -> void:
+	var head := UIKit.label("PROFESSIONS  (%d / %d major)" % [Professions.majors_known().size(), Professions.max_major()], 18, UIKit.CYAN, "head")
+	head.name = "ProfessionsHeader"
+	_prof.add_child(head)
+	for id: String in Professions.ids():
+		var box := VBoxContainer.new()
+		box.name = "Prof_" + id
+		box.add_theme_constant_override("separation", 2)
+		_prof.add_child(box)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		var n := UIKit.label("%s%s" % [Professions.display_name(id), "" if Professions.is_major(id) else " (secondary)"], 19, UIKit.TEXT, "medium")
+		n.custom_minimum_size.x = 260
+		h.add_child(n)
+		if Professions.knows(id):
+			var bar := UIKit.bar(Color(0.45, 0.85, 1.0))
+			bar.name = "SkillBar"
+			bar.custom_minimum_size = Vector2(240, 16)
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.max_value = Professions.cap(id)
+			bar.value = Professions.skill(id)
+			h.add_child(bar)
+			var sl := UIKit.label("%d / %d  %s" % [Professions.skill(id), Professions.cap(id), String(Professions.ranks()[Professions.rank(id) - 1].name)],
+				17, UIKit.AMBER, "bold")
+			sl.name = "Skill"
+			h.add_child(sl)
+			box.add_child(h)
+		else:
+			h.add_child(UIKit.label("Not learned", 17, UIKit.TEXT_DIM, "bold"))
+			box.add_child(h)
+			var t := String(Professions.trainer_of(id))
+			var who := String(CharacterCatalog.get_value(t, "display_name", t.trim_prefix("NPC_")))
+			box.add_child(UIKit.label("Trainer: %s." % who, 15, UIKit.TEXT_DIM, "medium"))
+
+
+## A profession's skill line in the Proficiencies tab (tests): "12 / 75  Apprentice", "" if not shown / not known.
+func profession_text(id: String) -> String:
+	var box := _prof.get_node_or_null("Prof_" + id)
+	var l := box.find_child("Skill", true, false) as Label if box else null
+	return l.text if l else ""
 
 
 ## Angling: level and XP (a bar), the log, a line of Pip's -- or how to learn it.

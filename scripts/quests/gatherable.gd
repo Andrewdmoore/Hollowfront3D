@@ -34,13 +34,18 @@ var _respawn_left := 0.0
 
 
 func _ready() -> void:
-	add_to_group(&"interactable")
 	add_to_group(&"gatherables")
 	item_id = QuestItems.for_collect(collect_type)
 	npc_id = "Gather_" + collect_type
 	if display_name == "":
 		display_name = QuestItems.item_name(item_id)
-	_model = QuestItems.instantiate(item_id) if item_id != "" else null
+	_setup(QuestItems.instantiate(item_id) if item_id != "" else null)
+
+
+## The model, the pick area, the light, the name label; dropped onto the floor below (ResourceNode shares it).
+func _setup(model: Node3D) -> void:
+	add_to_group(&"interactable")
+	_model = model
 	if _model:
 		add_child(_model)
 	var area := Area3D.new()                     # right-click picks it (Targeting.pick_any)
@@ -95,6 +100,16 @@ func kind() -> String:
 
 func verb() -> String:
 	return String(QuestItems.entry(item_id).get("verb", "Gathering..."))
+
+
+## The gather cast's seconds.
+func cast_seconds() -> float:
+	return QuestItems.cast_time()
+
+
+## What the player is told when they try it and can't (can_interact() false).
+func refusal() -> String:
+	return "You don't need that right now."
 
 
 ## F / right-click: the player walks over and gathers it.

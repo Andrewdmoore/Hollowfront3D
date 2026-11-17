@@ -21,6 +21,10 @@ var _sparkle: GPUParticles3D
 var _fading := false
 var _pick_height := 0.8
 var _pick_radius := 1.0
+## A drone's wreck a Salvaging character can strip once it's looted: the skill it needs (-1: none). Its wreckage (a
+## single-use ResourceNode) appears when the loot's gone; the corpse fades after it's worked (or LOOT_LINGER).
+var salvage_skill := -1
+var salvage_node: ResourceNode
 
 
 ## Call before adding to the tree. `loot`: {"credits", "items"} (empty = nothing to loot).
@@ -36,7 +40,8 @@ func setup(new_model: Node3D, loot: Dictionary, display_name: String, pick_heigh
 
 func _ready() -> void:
 	if not has_loot():
-		get_tree().create_timer(EMPTY_LINGER).timeout.connect(fade)
+		if not _offer_salvage():
+			get_tree().create_timer(EMPTY_LINGER).timeout.connect(fade)
 		return
 	add_to_group(&"loot")
 	_area = Area3D.new()
@@ -155,4 +160,26 @@ func is_fading() -> bool:
 func _check_empty() -> void:
 	if not has_loot():
 		emptied.emit()
-		fade()
+		if not _offer_salvage():
+			fade()
+
+
+## The looted wreck becomes drone wreckage to salvage (a Salvaging character only); true if it did. It stays for
+## LOOT_LINGER, then fades.
+func _offer_salvage() -> bool:
+	if salvage_skill < 0 or salvage_node != null or _fading or not Professions.knows("salvaging"):
+		return false
+	remove_from_group(&"loot")
+	if _area:
+		_area.queue_free()
+		_area = null
+	if _sparkle:
+		_sparkle.emitting = false
+	salvage_node = ResourceNode.new()
+	salvage_node.name = "Wreckage"
+	salvage_node.node_type = "drone_wreckage"
+	salvage_node.required_skill = salvage_skill
+	salvage_node.single_use = true
+	add_child(salvage_node)
+	get_tree().create_timer(LOOT_LINGER).timeout.connect(fade)
+	return true

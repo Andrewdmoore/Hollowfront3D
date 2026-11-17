@@ -12,7 +12,6 @@ import gear_lib as G
 from mathutils import Vector
 
 OUT_DIR = os.path.join(G.REPO, "assets", "props", "quest_items")
-os.makedirs(OUT_DIR, exist_ok=True)
 D = math.radians
 
 
@@ -361,15 +360,21 @@ ITEMS = {
     "care_package": (care_package, (1.0, 0.85, 0.5)), "ashbloom_hooch": (ashbloom_hooch, (1.0, 0.6, 0.25)),
 }
 
-only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-for pid, (build, glow) in ITEMS.items():
-    if only and pid not in only:
-        continue
-    G.reset_scene()
-    b = G.GearBuilder()
-    build(b)
-    item = b.finish(pid, G.base_materials() + [G.fluid_material(glow, 2.2, 0.45)])
-    G.export_glb(item, os.path.join(OUT_DIR, pid + ".glb"))
-    G.bpy.ops.file.make_paths_relative()
-    G.save_blend(os.path.join(OUT_DIR, pid + ".blend"))
-print("[quest_items] built %d" % (len(only) if only else len(ITEMS)))
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for pid, (build, glow) in ITEMS.items():
+        if only and pid not in only:
+            continue
+        G.reset_scene()
+        b = G.GearBuilder()
+        build(b)
+        item = b.finish(pid, G.base_materials() + [G.fluid_material(glow, 2.2, 0.45)])
+        G.export_glb(item, os.path.join(OUT_DIR, pid + ".glb"))
+        G.bpy.ops.file.make_paths_relative()
+        G.save_blend(os.path.join(OUT_DIR, pid + ".blend"))
+    print("[quest_items] built %d" % (len(only) if only else len(ITEMS)))
+
+
+if __name__ == "__main__":         # (tools/blender/gear/build_profession_props.py imports the builders)
+    main()

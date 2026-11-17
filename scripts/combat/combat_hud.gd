@@ -304,6 +304,12 @@ func _ready() -> void:
 	var trainer := TrainerWindow.new()
 	trainer.name = "TrainerWindow"
 	add_child(trainer)
+	var prof_trainer := ProfessionTrainerWindow.new()
+	prof_trainer.name = "ProfessionTrainerWindow"
+	add_child(prof_trainer)
+	var crafting := CraftingWindow.new()
+	crafting.name = "CraftingWindow"
+	add_child(crafting)
 	add_child(SimpleWindow.make("social", "SOCIAL / PARTY", "Y", "toggle_social", UIKit.CYAN, Vector2(560, 360), [
 		["Party", UIKit.CYAN, 22, true],
 		["Not in a party.", UIKit.TEXT, 17],
@@ -311,7 +317,7 @@ func _ready() -> void:
 	var help: Array = [["Keybinds", UIKit.AMBER, 22, true]]
 	for row in [["W A S D", "move (Shift: walk)"], ["Right / left mouse", "turn the camera; click to target, right-click to attack / talk"],
 			["1 - 9", "action bar"], ["Tab", "next target"], ["F", "interact"], ["Esc", "close the newest window, then clear the target"],
-			["C", "character"], ["P", "spellbook"], ["N", "talents"], ["L", "quest log"], ["J", "collections"], ["M", "map"],
+			["C", "character"], ["P", "spellbook"], ["N", "talents"], ["L", "quest log"], ["J", "collections"], ["K", "professions (crafting)"], ["M", "map"],
 			["B", "bags"], ["Y", "social / party"], ["O", "settings"], ["H", "help"]]:
 		help.append(["%-20s %s" % [row[0], row[1]], UIKit.TEXT, 17])
 	add_child(SimpleWindow.make("help", "HELP", "H", "toggle_help", UIKit.CYAN, Vector2(640, 640), help))

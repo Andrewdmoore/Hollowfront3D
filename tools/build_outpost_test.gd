@@ -367,6 +367,20 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 		dt.set("key", String(m.name).trim_prefix("Discovery_"))
 		var key := String(m.name).trim_prefix("Discovery_")
 		dt.set("radius", 6.0 if key == "CanyonCave" else 9.0 if key in ["Cavern", "UnderdeepEntrance"] else 14.0)
+	# the professions' resource nodes (a ProfNode_<node id>_NN empty each: tools/blender/zone_nodes.py; scrap heaps,
+	# veins, wrecks, Sporeleaf, Dune Thistle, Ashblossom, Glowcap -- scripts/professions/resource_node.gd)
+	var resource_nodes := Node3D.new()
+	resource_nodes.name = "ResourceNodes"
+	_own(resource_nodes, quest_world, root)
+	for m: Node3D in zone.find_children("ProfNode_*", "Node3D", false, false):
+		var rn := Node3D.new()
+		rn.name = String(m.name)
+		rn.set_script(load("res://scripts/professions/resource_node.gd"))
+		rn.position = m.position
+		rn.rotation.y = m.rotation.y
+		_own(rn, resource_nodes, root)
+		var parts := String(m.name).trim_prefix("ProfNode_").rsplit("_", true, 1)
+		rn.set("node_type", parts[0])
 	# the way into The Underdeep: Hale's seal at the back of The Breach (scripts/world/dungeon_portal.gd)
 	var seal := zone.get_node_or_null("POI_UnderdeepEntrance") as Node3D
 	if seal:

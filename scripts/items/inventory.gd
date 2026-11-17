@@ -101,7 +101,8 @@ func used_slots() -> int:
 	return slots.filter(func(s: Variant) -> bool: return s != null).size()
 
 
-## Right-click in the bags: uses a consumable on the player (as 2D use_consumable). False if nothing happened.
+## Right-click in the bags: uses a consumable on the player (as 2D use_consumable); profession products go through
+## Professions.use(). False if nothing happened.
 func use_item(index: int, player: Node) -> bool:
 	var item := get_item(index)
 	if item == null or not item.is_consumable() or player == null:
@@ -125,8 +126,9 @@ func use_item(index: int, player: Node) -> bool:
 			QuestLog.instance().notify.emit("Ate %s: health returns over %.0f seconds." % [item.item_name, Item.REGEN_TIME], "system")
 		"bag":
 			return equip_bag(index)
-		_:
-			return false
+		_:                                        # (profession products: energy, buffs, food, gadgets, recipes)
+			if not Professions.use(item, player):
+				return false
 	if item.stack_count > 1:
 		item.stack_count -= 1
 	else:
