@@ -1,0 +1,131 @@
+diff --git a/tools/blender/gear/base_body_lib.py b/tools/blender/gear/base_body_lib.py
+index 9a8dddc..e408992 100644
+--- a/tools/blender/gear/base_body_lib.py
++++ b/tools/blender/gear/base_body_lib.py
+@@ -149,13 +149,14 @@ def face_pieces(body):
+     return out
+ 
+ 
+-## How much thicker than the faces' necks the body's neck is (m): front, side, back
+-NECK_THICK = {"masculine": (0.005, 0.006, 0.006), "feminine": (0.004, 0.008, 0.006)}
++## How much thicker than the faces' necks the body's neck is (m): front, side, back. v5: a strong neck, nearly the
++## jaw's width, its sides and nape running up to the jaw's corner and the skull (docs/POSTURE.md)
++NECK_THICK = {"masculine": (0.006, 0.016, 0.014), "feminine": (0.004, 0.011, 0.012)}
+ 
+ 
+ def neck_column(fr, n=24):
+     """The neck as the body's own: rings from the join up a column thicker than the faces' necks (NECK_THICK over the
+-    widest face type, round the Neck bone), each direction rising until every face type is wider than it -- under the
++    widest face type at fr.neck_ref, round the Neck bone), each direction rising until every face type is wider than it -- under the
+     jaw in front, the skull behind, the jaw's corner at the sides -- where it stops flush with the narrowest face and
+     tucks 4 mm inside it (the seam sits in the crease under the jaw). Returns the rings, bottom first."""
+     surfs = [C.Surface({k: v for k, v in f.items() if k.startswith(C.SKIN_NAMES)}) for f in fr.faces]
+@@ -175,7 +176,7 @@ def neck_column(fr, n=24):
+         d = Vector((math.sin(a), -math.cos(a), 0.0))
+         c = math.cos(a)
+         thick = (tf if c >= 0 else tb) * c * c + ts * math.sin(a) ** 2
+-        r = max(radii(fr.join, d)) + thick
++        r = max(radii(fr.neck_ref, d)) + thick
+         h = fr.join + 0.09
+         z = fr.join + 0.004
+         while z < fr.join + 0.09:
+@@ -221,9 +222,12 @@ class Frame:
+         skin = [v for k, ps in self.face.items() if k.startswith("Skin") for p in ps for v in p]
+         self.face_low = min(v.z for v in skin)
+         self.neck = self.b["Neck"][0]
+-        # where the neck column starts: over the trapezius, at or above the faces' neck
++        # where the faces' necks are measured (the plain column under the jaw), and where the body's neck column
++        # starts: over the trapezius, at or above the faces' neck
++        self.neck_ref = max(self.neck.z + 0.03, self.face_low + 0.014)
+         self.join = max(self.neck.z + 0.01, self.face_low + 0.012, TORSO[body][-1][0] + 0.012)
+         self.neck_rings = neck_column(self, 24)
++        self.neck_r = max(math.hypot(q.x - self.neck.x, q.y - self.neck.y) for q in self.neck_rings[0])
+ 
+     def bone(self, name):
+         return self.b[name]
+@@ -248,17 +252,22 @@ class Frame:
+ TORSO = {
+     "masculine": [
+         (0.985, 0.135, 0.088, 0.088), (1.03, 0.132, 0.092, 0.09), (1.09, 0.135, 0.094, 0.09), (1.15, 0.143, 0.1, 0.093),
+-        (1.21, 0.158, 0.105, 0.097), (1.265, 0.166, 0.107, 0.1), (1.3, 0.172, 0.107, 0.103), (1.345, 0.178, 0.108, 0.106),
+-        (1.385, 0.182, 0.106, 0.106), (1.415, 0.183, 0.098, 0.101), (1.44, 0.181, 0.089, 0.093), (1.46, 0.172, 0.08, 0.087),
+-        (1.48, 0.154, 0.072, 0.083), (1.5, 0.139, 0.067, 0.079), (1.516, 0.122, 0.063, 0.074), (1.53, 0.104, 0.059, 0.066)],
++        (1.21, 0.16, 0.105, 0.097), (1.265, 0.172, 0.107, 0.1), (1.3, 0.181, 0.107, 0.103), (1.345, 0.189, 0.108, 0.106),
++        (1.385, 0.194, 0.106, 0.106), (1.415, 0.196, 0.098, 0.102), (1.44, 0.195, 0.089, 0.097), (1.46, 0.19, 0.08, 0.094),
++        (1.48, 0.176, 0.072, 0.091), (1.5, 0.156, 0.067, 0.088), (1.52, 0.132, 0.062, 0.084), (1.54, 0.108, 0.058, 0.079),
++        (1.556, 0.088, 0.056, 0.074)],
+     "feminine": [
+         (1.05, 0.13, 0.082, 0.088), (1.1, 0.118, 0.082, 0.086), (1.145, 0.105, 0.078, 0.08), (1.19, 0.104, 0.08, 0.08), (1.235, 0.114, 0.085, 0.083),
+         (1.275, 0.125, 0.089, 0.087), (1.31, 0.132, 0.091, 0.09), (1.345, 0.137, 0.091, 0.092), (1.378, 0.14, 0.089, 0.093),
+-        (1.41, 0.142, 0.085, 0.089), (1.438, 0.144, 0.078, 0.083), (1.46, 0.138, 0.07, 0.076), (1.48, 0.127, 0.062, 0.071),
+-        (1.5, 0.114, 0.058, 0.068), (1.52, 0.094, 0.055, 0.063), (1.54, 0.072, 0.052, 0.058)],
++        (1.41, 0.146, 0.085, 0.089), (1.438, 0.15, 0.078, 0.084), (1.46, 0.147, 0.07, 0.08), (1.48, 0.136, 0.063, 0.076),
++        (1.5, 0.12, 0.059, 0.072), (1.52, 0.1, 0.056, 0.068), (1.54, 0.08, 0.054, 0.062), (1.555, 0.064, 0.054, 0.056)],
+ }
+ ## the torso sections' superellipse exponent (lower = rounder; v2 / v3 had 2.7)
+ TORSO_P = 2.5
++## The trapezius (v5): above the collarbones the sections' front half draws back to the throat, so the shoulders' top
++## is a wing behind the neck -- from the front a clear slope from the shoulder's edge up to the neck, the throat
++## standing in front of it -- instead of a cone round the neck. (from z, full at z, the throat's half-width)
++TRAP_WING = {"masculine": (1.468, 1.535, 0.05), "feminine": (1.458, 1.53, 0.042)}
+ ## extra ring heights so the relief's edges land on rings (ab grooves, the pec shelf, collarbones, shoulder blades)
+ TORSO_EDGES = {"masculine": [1.105, 1.17, 1.235, 1.288, 1.298, 1.32, 1.43, 1.448, 1.456],
+                "feminine": [1.27, 1.282, 1.395, 1.4, 1.428, 1.444]}
+@@ -306,9 +315,9 @@ def torso_relief(body, q):
+         blade, spine, collar = 0.006, 0.004, 0.004
+     # the trapezius: a low ridge along the slope from the neck down to the shoulder's edge, a little behind the middle,
+     # so the neck runs into the shoulders instead of meeting a flat, square top
+-    trap, z_neck, ax_neck, ax_end = ((0.008, TORSO[body][-1][0], 0.05, 0.165) if body == "masculine"
+-                                     else (0.005, TORSO[body][-1][0], 0.04, 0.13))
+-    tz = z_neck - (ax - ax_neck) * 0.75
++    trap, z_neck, ax_neck, ax_end, fall = ((0.008, TORSO[body][-1][0], 0.085, 0.19, 0.86) if body == "masculine"
++                                           else (0.005, TORSO[body][-1][0], 0.062, 0.145, 1.0))
++    tz = z_neck - (ax - ax_neck) * fall
+     d += trap * gauss(z - tz, 0.02) * smooth(ax_neck - 0.015, ax_neck + 0.01, ax) * (1 - smooth(ax_end - 0.03, ax_end, ax)) \
+         * (0.35 + 0.65 * smooth(-0.4, 0.5, -math.cos(a)))
+     # shoulder blades: raised plates with a sharp inner and lower edge
+@@ -347,6 +356,15 @@ def torso(fr):
+         W, F, B = torso_section(fr.body, z, *interp(rows, z, (1, 2, 3)), rows[-1][0])
+         c = Vector((0.0, SPINE_Y, z))
+         pts = section(c, X, FRONT, W, F, B, n, p=TORSO_P)
++        z0, z1, throat = TRAP_WING[fr.body]
++        wing = smooth(z0, z1, z)
++        if wing > 0.0 and W > throat + 0.01:
++            edge = -F * (1 - (throat / W) ** TORSO_P) ** (1 / TORSO_P)      # (the section's front at the throat's edge)
++            for q in pts:
++                ax = abs(q.x)
++                if q.y < c.y and ax > throat:
++                    back = edge * (1 - (ax - throat) / (W - throat))
++                    q.y = c.y + (q.y - c.y) * (1 - wing) + max(back, q.y - c.y) * wing
+         out = []
+         for q in pts:
+             h = Vector((q.x - c.x, q.y - c.y, 0.0))
+@@ -368,9 +386,9 @@ def torso(fr):
+ ## muscular; Frame B: ARM_B of it, toned. The deltoid caps over the shoulder's edge.
+ ARM = [
+     (-0.3, 0.04, 0.043, 0.043, ()),
+-    (-0.15, 0.05, 0.054, 0.054, ()),
+-    (0.02, 0.06, 0.063, 0.063, ()),                                                  # deltoid (v4: rounder, fuller)
+-    (0.2, 0.055, 0.057, 0.056, ()),
++    (-0.15, 0.053, 0.057, 0.057, ()),
++    (0.02, 0.065, 0.067, 0.067, ()),                                                 # deltoid (v5: a broad, square cap)
++    (0.2, 0.059, 0.06, 0.059, ()),
+     (0.38, 0.049, 0.051, 0.05, ((0.0, 0.7, 0.009), (math.pi, 0.75, 0.008))),       # biceps / triceps
+     (0.58, 0.047, 0.049, 0.048, ((0.0, 0.65, 0.01), (math.pi, 0.75, 0.007))),
+     (0.78, 0.043, 0.044, 0.045, ((math.pi, 0.75, 0.005),)),
+@@ -892,7 +910,14 @@ def torso_weights(fr, v):
+     ws = smooth(abs(sh.x) - 0.02, abs(ua.x) - 0.005, ax) * smooth(ua.z - 0.13, ua.z - 0.035, v.z)
+     top = smooth(-0.01, 0.025, (v.z - ua.z) - 0.6 * abs(v.y - ua.y))
+     wu = 0.4 * smooth(abs(ua.x) - 0.01, abs(ua.x) + 0.035, ax) * top
+-    return mix((1 - ws, spine_weights(fr, v.z)), (ws * (1 - wu), {"Shoulder" + side: 1.0}), (ws * wu, {"UpperArm" + side: 1.0}))
++    sp = spine_weights(fr, v.z)
++    if sp.get("Neck", 0.0) > 0.0:
++        # the trapezius is the chest's: only the neck's own column turns with the Neck bone
++        r = math.hypot(v.x - fr.neck.x, v.y - fr.neck.y)
++        off = sp["Neck"] * smooth(fr.neck_r + 0.012, fr.neck_r + 0.05, r)
++        sp["Neck"] -= off
++        sp["Chest"] = sp.get("Chest", 0.0) + off
++    return mix((1 - ws, sp), (ws * (1 - wu), {"Shoulder" + side: 1.0}), (ws * wu, {"UpperArm" + side: 1.0}))
+ 
+ 
+ def arm_weights(fr, v, side):
