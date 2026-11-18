@@ -58,8 +58,15 @@ func _run() -> void:
 		var ua := sk.find_bone("LeftUpperArm")
 		var holds := sk.get_bone_pose_position(ua).is_equal_approx(sk.get_bone_rest(ua).origin)      # (Idle keys no arm positions)
 		var head_scale := sk.get_bone_pose_scale(sk.find_bone("Head"))
-		_check(absf(drawn - 2.0 * (float(want[0]) + float(want[1]))) < 0.004 and holds and head_scale.is_equal_approx(Vector3.ONE * CharacterBuilder.HEAD_SCALE),
-			"%s: shoulder joints %.1f cm closer together (rest), head x%.2f, both holding in Idle %s" % [body, drawn * 100.0, head_scale.x, holds])
+		if CharacterParts.synty_rig():
+			# (the Synty bodies -- v6, v7 -- are made in their own proportions: the skeleton says so, v3_proportions, and
+			# the builder leaves the shoulders and the head as made)
+			_check(rs.has_meta(&"v3_proportions") and absf(drawn) < 0.001 and holds and head_scale.is_equal_approx(Vector3.ONE),
+				"%s (Synty bodies): proportions as made -- shoulder joints %.1f cm apart from the body scene's, head x%.2f, holding in Idle %s" % [
+				body, drawn * 100.0, head_scale.x, holds])
+		else:
+			_check(absf(drawn - 2.0 * (float(want[0]) + float(want[1]))) < 0.004 and holds and head_scale.is_equal_approx(Vector3.ONE * CharacterBuilder.HEAD_SCALE),
+				"%s: shoulder joints %.1f cm closer together (rest), head x%.2f, both holding in Idle %s" % [body, drawn * 100.0, head_scale.x, holds])
 		raw.free()
 
 		print("[sit] ---- posture (%s)" % body)
@@ -87,9 +94,14 @@ func _run() -> void:
 		posture.target = 1.0
 		var on: Dictionary = await measure.call()
 		# (model space: the model faces +Z in its own frame -- the builder turned it to face -Z in its parent's)
-		_check(on.chin > off.chin + 0.03 and on.arm_z < off.arm_z - 0.003 and on.chest_up < off.chest_up - 0.01,
-			"upright in Idle: chin up (%.3f -> %.3f), shoulders back (%.3f -> %.3f m), upper spine straighter (%.3f -> %.3f)" % [
-			off.chin, on.chin, off.arm_z, on.arm_z, off.chest_up, on.chest_up])
+		if CharacterParts.synty_rig():
+			# (the Posture correction is v4's: the Synty bodies' own clips stand upright, so it stays off -- no change)
+			_check(on.chin == off.chin and on.arm_z == off.arm_z and on.chest_up == off.chest_up,
+				"Synty bodies: Posture leaves their own upright Idle alone (chin %.3f, shoulders %.3f m, upper spine %.3f)" % [on.chin, on.arm_z, on.chest_up])
+		else:
+			_check(on.chin > off.chin + 0.03 and on.arm_z < off.arm_z - 0.003 and on.chest_up < off.chest_up - 0.01,
+				"upright in Idle: chin up (%.3f -> %.3f), shoulders back (%.3f -> %.3f m), upper spine straighter (%.3f -> %.3f)" % [
+				off.chin, on.chin, off.arm_z, on.arm_z, off.chest_up, on.chest_up])
 		m.queue_free()
 
 	print("[sit] ---- seats")

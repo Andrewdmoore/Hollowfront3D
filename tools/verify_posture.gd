@@ -13,7 +13,7 @@ extends SceneTree
 ##   clips    Idle / Idle_Neutral are stance clips (tools/build_stance.gd) with their sources kept beside them
 ## A band failing means the pose drifted: see docs/POSTURE.md ("When it drifts") before widening anything.
 ## The bodies in use (CharacterParts.version()) are measured with their own clip library
-## (CharacterCatalog.animation_library()); the v6 bodies' stance has its own bands where it is built differently (V6_*).
+## (CharacterCatalog.animation_library()); the Synty bodies' (v6, v7) stance has its own bands where it is built differently (V6_*).
 
 const Probe := preload("res://tools/posture_probe.gd")
 const TestEnv := preload("res://tools/test_env.gd")
@@ -92,7 +92,7 @@ const V6_STAND_LEGS := {
 }
 
 var _ok := true
-var _v6 := CharacterParts.version() == "v6"
+var _v6 := CharacterParts.synty_rig()          # (v6 and v7: the same Synty skeleton and clip library)
 
 
 func _initialize() -> void:

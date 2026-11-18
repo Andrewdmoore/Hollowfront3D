@@ -1647,6 +1647,8 @@ func _mesh(id: String, surfaces: Array, r6: Rig) -> MeshInstance3D:
 	for nm: String in order:
 		var g: Dictionary = by_name[nm]
 		var n: int = g.verts.size()
+		if n < 3:                                   # (a surface emptied -- boot bridges dropped -- adds nothing)
+			continue
 		var norms := PackedVector3Array()
 		var bidx := PackedInt32Array()
 		var bw := PackedFloat32Array()
