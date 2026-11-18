@@ -1,9 +1,11 @@
 extends SceneTree
 ## Ashfall Security (scripts/npc/guard_3d.gd) in outpost_test.tscn:
 ##  - every [Guard_*] roster section spawned as a Guard3D: posts at their GuardPost_* empties, patrols on their wall's
-##    walkway; all in the shared uniform (the security armour, trousers, duty belt) with a helmet, holding the security
+##    walkway; all in the shared uniform ([uniform.security]: the security armour, trousers, duty belt; on v7 the pack's
+##    Rifleman fatigues and pouches) with a helmet, holding the security
 ##    carbine (a HoldPoseModifier prop: slung at a post, low ready on patrol), the "<Ashfall Security>" subtitle;
-##    small variations: both body types, several faces, both helmets, some with the radio pack
+##    small variations: both body types, several faces (as worn: face type, beard, scar, eyewear, skin), both helmets,
+##    some with the radio pack
 ##  - patrols walk: a few seconds later each has moved along its route, still on the walkway line at deck height
 ##  - greetings: walking up to a post guard gets a salute, passing a patrol a nod; talking (F) gives a line from the
 ##    shared Guard dialogue
@@ -56,7 +58,8 @@ func _run() -> void:
 		var b := app.body_type
 		var p := b.substr(0, 1)
 		bodies[b] = true
-		heads[app.head] = true
+		# (a face as worn: the face type, beard, scar, eyewear and skin -- v7 has one human face type per frame)
+		heads["%s|%s|%s|%s|%s" % [app.head, app.facial_hair, app.scar, app.eyewear, app.skin_tone]] = true
 		var acc: Array = app.accessories
 		var helmet := ""
 		for a in acc:
@@ -65,7 +68,11 @@ func _run() -> void:
 		helmets[helmet] = true
 		if acc.has(p + "_npc_guard_radio"):
 			radios += 1
-		var uniform: bool = app.torso == p + "_npc_guard_armor" and app.legs == p + "_npc_guard_trousers" and acc.has(p + "_npc_guard_belt")
+		# (the uniform as the roster gives it for the bodies in use: [uniform.security] <body>, or <body>_v7 on v7 -- the
+		# pack's Rifleman fatigues and pouches)
+		var kit: Dictionary = cfg.get_value("uniform.security", app.body_type + "_" + CharacterParts.version(),
+			cfg.get_value("uniform.security", app.body_type, {}))
+		var uniform: bool = app.torso == String(kit.get("torso", "")) and app.legs == String(kit.get("legs", "")) 			and (kit.get("accessories", []) as Array).all(func(a: String) -> bool: return acc.has(a)) 			and (not kit.has("waist") or app.waist == String(kit.waist))
 		var prop := g.hold_pose != null and g.hold_pose.prop != null and g.hold_pose.socket_global("Socket_Muzzle") != Vector3.INF
 		var sub := g.get_node_or_null("Plates/Subtitle") as Label3D
 		var where := ""
