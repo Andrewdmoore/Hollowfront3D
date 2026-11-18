@@ -312,6 +312,22 @@ func _initialize() -> void:
 	# ---- the pack's own gloves as shells of the undersuit's hand (they come straight from tools/v7_build_parts.gd)
 	var reshelled := _reshell_pack_gloves(v7) if only.is_empty() else 0
 	print("[v7] %d pack gloves reshelled" % reshelled)
+	# ---- the pack's own outfits fitted over their frame's undersuit (cut from other characters, the Soldier's trousers
+	# are slimmer than the Civilian's jeans: the gear fit audit saw the undersuit through them); cloth under it goes onto
+	# it, lifted, the rest keeps its shape; their bare skin becomes the undersuit's
+	var selffit := 0
+	if only.is_empty():
+		for id: String in v7.parts.keys():
+			var part: Dictionary = v7.parts[id]
+			if not part.get("pack_outfit", false) or part.has("refit_from") or not String(part.slot) in REGIONS:
+				continue
+			var mi := _refit(id, part, _rig6[String(part.body)], _rig6[String(part.body)])
+			if mi == null or not _save(mi, String(part.scene)):
+				push_error("[v7] FAIL self-fit %s" % id)
+				failed += 1
+				continue
+			selffit += 1
+	print("[v7] %d pack outfit pieces fitted over their own frame's undersuit" % selffit)
 	# ---- the pack outfits on the other frame
 	var made := {}
 	for id: String in v7.parts.keys():
@@ -700,6 +716,39 @@ func _move_trunk(body: String, p: Vector3) -> Array:
 		for nm: String in wk:
 			sw[nm] = float(sw.get(nm, 0.0)) + float(wk[nm]) * clampf(bc[k], 0.0, 1.0)
 	return [a6 + d * rho6, off, sw]
+
+
+const NEAR_REACH := 0.06
+var _grid := {}                 # body -> {Vector3i cell: [[position, weights], ...]} of the base layer (5 cm cells)
+
+
+func _nearest_base_w(body: String, pos: Vector3) -> Dictionary:
+	if not _grid.has(body):
+		var g := {}
+		for slot: String in ["torso", "legs", "feet"]:
+			for sf: Dictionary in _base6[body][slot]:
+				if String(sf.name) == "Skin_Plug":
+					continue
+				for i in sf.verts.size():
+					var v: Vector3 = sf.verts[i]
+					var c := Vector3i(floori(v.x / 0.05), floori(v.y / 0.05), floori(v.z / 0.05))
+					if not g.has(c):
+						g[c] = []
+					g[c].append([v, sf.w[i]])
+		_grid[body] = g
+	var grid: Dictionary = _grid[body]
+	var c := Vector3i(floori(pos.x / 0.05), floori(pos.y / 0.05), floori(pos.z / 0.05))
+	var best := {}
+	var bd := NEAR_REACH * NEAR_REACH
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			for dz in range(-2, 3):
+				for e: Array in grid.get(c + Vector3i(dx, dy, dz), []):
+					var d := pos.distance_squared_to(e[0])
+					if d < bd:
+						bd = d
+						best = e[1]
+	return best
 
 
 ## v4 bone -> the v6 bone that stands in for it.
@@ -1144,10 +1193,24 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 		return [pos, {_bone6(body, rigid): 1.0}]
 	if _slot == "accessory":                        # (an NPC accessory keeps the weights it was built with: a skirt
 		return [pos, named]                          # rides the Hips at its waist by design, build_npc_gear.py)
+	# (round the arm's root -- the armpit, the shoulder's tip -- the ray from the trunk meets the torso's side, which
+	# the trunk carries, and v4's measure there often fails, while the cloth lies on the arm's root, which the upper
+	# arm carries: there the nearest undersuit point's weights outright, or the cloth stands off as a wing once Idle
+	# lowers the arm)
+	if _slot == "torso":
+		var arm := _dst.joint("LeftUpperArm")
+		if absf(pos.x) > 0.7 * absf(arm.x) and absf(pos.y - arm.y) < 0.16:
+			var nb := _nearest_base_w(_dst.body, pos)
+			if not nb.is_empty():
+				return [pos, nb]
 	# weights: the v6 skin's under it where it lies on the body, v4's own (by bone name) where it stands off it
 	if near >= FIT_FAR:
 		return [pos, named]
 	var sw := _skin_under(body, w, pos)
+	if sw.is_empty() and _slot in REGIONS:
+		# (no skin found the ray way -- a T-pose shoulder's tip past the arm's root: it kept the trunk's v4 weights and
+		# stood off as a wing once Idle lowered the arm) the nearest undersuit point's, within NEAR_REACH
+		sw = _nearest_base_w(_dst.body, pos)
 	if sw.is_empty():
 		return [pos, named]
 	var k := smoothstep(FIT_NEAR, FIT_FAR, near)

@@ -114,7 +114,8 @@ func _run() -> void:
 					if String(m).get_slice(":", 0) in DESIGNED_SPIKES:
 						garment.erase(m)
 				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], garment, others, under,
-					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands", bool(p.get("pack_gear", false)))
+					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands",
+					(TOUCH_HEAD if slot == "headwear" else TOUCH) if p.get("pack_gear", false) else 0.0)
 				total += 1
 				var ok: bool = r.pixels > 0 and r.holes <= MAX_HOLES and r.inverted <= MAX_INVERTED and r.spikes <= MAX_SPIKES and r.floating <= MAX_FLOATING
 				print("[gear_fit]     %s %-22s holes %4d  inverted %4d  spikes %4d  floating %4d" % ["ok  " if ok else "BAD ", id, r.holes, r.inverted, r.spikes, r.floating])
@@ -244,7 +245,7 @@ func _shape(faces: PackedVector3Array, layer: int, what: String) -> StaticBody3D
 ## faces}}) and `under` (the base part it replaces: never drawn, the body the garment should cover), and the materials
 ## behind them.
 func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary, holes_count := true, spikes_count := true,
-		rigid := false) -> Dictionary:
+		rigid := 0.0) -> Dictionary:
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var lo := Vector3(INF, INF, INF)
@@ -379,7 +380,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 					_tally(out, "inverted", names[i])
 		if _debug != "":
 			_image(vis, vis_d, flags, w, h).save_png(_debug.path_join("%s_view%d.png" % [tag, view]))
-	if rigid:
+	if rigid > 0.0:
 		# a rigid accessory (the pack's hats, helmets, pauldrons, pouches): a hat's brim or a pouch's flap stands well off
 		# the body by design, so it floats when one of its separate pieces -- a pouch, a pauldron, the hat -- comes
 		# nowhere within TOUCH of the body
@@ -387,7 +388,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 		for k in out.where.keys():
 			if String(k).begins_with("floating"):
 				out.where.erase(k)
-		var loose := _loose_islands(ss, own)
+		var loose := _loose_islands(ss, own, rigid)
 		out.floating = loose * (MAX_FLOATING + 1)
 		if loose > 0:
 			_tally(out, "floating", "%d separate piece(s) not touching the body" % loose)
@@ -399,7 +400,9 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 ## Rigid accessories: how many of the garment's separate pieces (islands of faces sharing corners) have no body surface
 ## within TOUCH of any corner, nor lie on a piece that does (their bounds 2 cm apart or less).
 const TOUCH := 0.03
-func _loose_islands(ss: PhysicsDirectSpaceState3D, own: Dictionary) -> int:
+## (headwear: a helmet's shell or a space helmet's bubble stands further off the head)
+const TOUCH_HEAD := 0.06
+func _loose_islands(ss: PhysicsDirectSpaceState3D, own: Dictionary, reach := TOUCH) -> int:
 	var pts := PackedVector3Array()
 	for mat: String in own:
 		if not _is_body(mat):
@@ -425,7 +428,7 @@ func _loose_islands(ss: PhysicsDirectSpaceState3D, own: Dictionary) -> int:
 				parent[a] = b
 	var touching := {}
 	var roots := {}
-	_sphere.radius = TOUCH
+	_sphere.radius = reach
 	for i in pts.size():
 		var r: int = find.call(vid[i])
 		roots[r] = true
@@ -460,7 +463,7 @@ func _loose_islands(ss: PhysicsDirectSpaceState3D, own: Dictionary) -> int:
 					near = rad
 					break
 			print("[gear_fit]          loose piece: %d corners, %s .. %s, body within %.2f m of its centre" % [n, lo, hi, near])
-		_sphere.radius = TOUCH
+		_sphere.radius = reach
 	# a piece on another that touches (a pack's side pocket, a pouch's flap) touches through it: their bounds, 2 cm
 	# wider, overlap (corner to corner can be far apart across a big flat face)
 	var box := {}
