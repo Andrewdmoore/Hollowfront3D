@@ -39,19 +39,24 @@ const STAND := {"Idle": "Idle_Mixamo", "Idle_Neutral": "Idle_Mixamo"}
 ## open -- feet wider, arms a touch further from the body -- so the NPCs on it and those on Idle don't stand as
 ## twins (on v4 the two clips had different sources and stood differently; verify_npcs tells their outlines apart).
 const STANCE_NEUTRAL := {
-	"UpperArm": Vector3(0.19, -0.98, 0.03), "LowerArm": Vector3(0.09, -0.98, 0.17),
+	"UpperArm": Vector3(0.21, -0.977, 0.0), "LowerArm": Vector3(0.15, -0.92, 0.36),
 	"UpperLeg": Vector3(0.13, -0.991, 0.012), "LowerLeg": Vector3(0.035, -0.999, -0.02),
 }
 const FPS := 30.0
 ## The v6 standing stance: where each limb bone points on average (skeleton space, the LEFT side: +X the character's
 ## left, +Y up, +Z its front), and how far each foot's toes turn out (degrees).
-##   upper arms 7 deg out from straight down, forearms a little bent forward: the arms hang beside the body
+##   upper arms 9 deg out from straight down, the elbows bent ~23 deg (forearms forward): the arms hang beside the body
+##   with a natural bend, the wrists at the upper thigh (the Synty arms are long: hung straight from the shoulder,
+##   at 7 deg out and 9 deg of bend, they put the wrists at mid-thigh and read lanky)
 ##   thighs and shins all but vertical: the feet under the hip joints, the legs at their full length
+## The collar bones stand at their rest attitude on the chest, dropped CLAVICLE_DROP degrees (the Mixamo stand rolls
+## them 17 deg forward and 12 deg down from the Synty rest: shoulders 3 cm low and rounded).
 const STANCE := {
-	"UpperArm": Vector3(0.122, -0.992, 0.02), "LowerArm": Vector3(0.05, -0.985, 0.165),
+	"UpperArm": Vector3(0.156, -0.988, 0.0), "LowerArm": Vector3(0.10, -0.915, 0.39),
 	"UpperLeg": Vector3(0.055, -0.998, 0.012), "LowerLeg": Vector3(0.02, -0.9995, -0.02),
 }
 const STANCE_TOE_OUT := 7.0
+const CLAVICLE_DROP := 3.0
 
 
 func _initialize() -> void:
@@ -96,6 +101,7 @@ func _initialize() -> void:
 				a.set_meta(&"stance_of", STAND[n])        # (what tools/verify_posture.gd looks for, as on v4's)
 				out.remove_animation(n)
 				out.add_animation(n, a)
+		_relax_fingers(out, sk6)
 		var err := ResourceSaver.save(out, SRC[src], ResourceSaver.FLAG_COMPRESS)
 		print("[v6 anim] %s: %d clips -> %s (err %d)" % [src.get_file(), names.size(), SRC[src], err])
 		failed += int(err != OK)
@@ -182,6 +188,10 @@ func _stand(src: Animation, sk: Skeleton3D, stance: Dictionary) -> Animation:
 			var name := sk.get_bone_name(b)
 			if fix.has(b):
 				fixed[b] = (fix[b] as Basis) * (g[b] as Basis)
+			elif name == "LeftShoulder" or name == "RightShoulder":
+				# (on the chest as modelled, a little relaxed: down about the forward axis, +X is the left side)
+				var drop := deg_to_rad(CLAVICLE_DROP) * (-1.0 if name.begins_with("Left") else 1.0)
+				fixed[b] = Basis(Vector3(0, 0, 1), drop) * (fixed[p] * rest[b])
 			elif name.ends_with("Foot"):
 				fixed[b] = Basis(Vector3.UP, deg_to_rad(STANCE_TOE_OUT) * (1.0 if name.begins_with("Left") else -1.0)) * grest[b]
 			else:                                    # (the pose it had on its parent)
@@ -194,6 +204,31 @@ func _stand(src: Animation, sk: Skeleton3D, stance: Dictionary) -> Animation:
 		var was := src.position_track_interpolate(hips_pos, time)
 		out.position_track_insert_key(pos_track, time, Vector3(was.x, (ankle_rest - low) / sk.motion_scale, was.z))
 	return out
+
+
+## 3. The fingers: every clip holds both hands in SyntyHands' relaxed pose. The keys converted from v4's five-fingered
+## hands leave the Synty hand (thumb, index, one chain for the other three) a splayed claw; a held item's HandGrip
+## still closes its hand at run time.
+func _relax_fingers(lib: AnimationLibrary, sk: Skeleton3D) -> void:
+	var pose := SyntyHands.relaxed(sk)
+	for n: StringName in lib.get_animation_list():
+		var a := lib.get_animation(n)
+		var prefix := "%GeneralSkeleton"
+		var have := {}
+		for t in a.get_track_count():
+			var path := String(a.track_get_path(t))
+			prefix = path.get_slice(":", 0)
+			if a.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				have[sk.find_bone(path.get_slice(":", 1))] = t
+		for b: int in pose:
+			var t: int = have.get(b, -1)
+			if t < 0:
+				t = a.add_track(Animation.TYPE_ROTATION_3D)
+				a.track_set_path(t, NodePath("%s:%s" % [prefix, sk.get_bone_name(b)]))
+			while a.track_get_key_count(t) > 0:
+				a.track_remove_key(t, 0)
+			a.rotation_track_insert_key(t, 0.0, pose[b])
+			a.rotation_track_insert_key(t, a.length, pose[b])
 
 
 func _rest(sk: Skeleton3D, bone: String) -> Vector3:

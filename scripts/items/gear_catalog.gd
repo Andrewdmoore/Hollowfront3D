@@ -180,9 +180,21 @@ static func apply_tier(model: Node3D, tier_id: String, ragged := false) -> void:
 ## item's own keys (bone, socket, position, rotation_degrees, ...) on top.
 static func attach_settings(gear_id: String) -> Dictionary:
 	var own: Dictionary = item(gear_id).get("attach", {})
-	var rules: Dictionary = data().get("attach", {})
-	var out: Dictionary = (rules.get(String(own.get("rule", "weapon")), {}) as Dictionary).duplicate()
+	var out := attach_rule(String(own.get("rule", "weapon")))
 	out.merge(own, true)
+	return out
+
+
+## A shared attach rule's settings for the bodies in use: on the Synty rig (v6, v7) its "synty" keys (the hand offset
+## carried over to the Synty hand bone and fist, tools/synty_grip_solve.gd) replace the v4 ones, and body_position
+## goes (both Synty frames share one hand).
+static func attach_rule(rule: String) -> Dictionary:
+	var out: Dictionary = (data().get("attach", {}).get(rule, {}) as Dictionary).duplicate()
+	var synty: Variant = out.get("synty", null)
+	out.erase("synty")
+	if synty is Dictionary and CharacterParts.synty_rig():
+		out.erase("body_position")
+		out.merge(synty, true)
 	return out
 
 

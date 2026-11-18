@@ -35,6 +35,8 @@ const HOLE_DEPTH := 0.005        # m: the skin must be this far behind the garme
 ## the hip behind a hem), not skin showing through a hole in it
 const HOLE_MAX_DEPTH := 0.05
 const SPIKE := 0.03
+## a spike's surroundings: garment within this depth behind it (further back is another surface: a far sleeve)
+const BEHIND := 0.10
 ## a back face met at a shallower angle than this (|cos|) is a grazing ray along a hem or cuff, not a flipped face
 const GRAZING := 0.35
 ## a back face only shows as a hole when what's behind it is body, nothing, or garment this far back (m)
@@ -353,7 +355,9 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 						var yy := y + dy
 						if (dx != 0 or dy != 0) and xx >= 0 and yy >= 0 and xx < w and yy < h:
 							var j := yy * w + xx
-							if vis[j] == GARMENT:
+							# (garment more than BEHIND further back is another surface -- the far arm's sleeve seen past a
+							# hem's edge -- not the one a shard stands out of; a shard that long is also FLOAT off the body)
+							if vis[j] == GARMENT and vis_d[j] - vis_d[i] < BEHIND:
 								around.append(vis_d[j])
 				# (the documented exception: a sleeve's cuff seen end on round the arm -- in the rest pose the arms stand out
 				# sideways, and the views along them (from the side) look down the sleeves past the shoulder)

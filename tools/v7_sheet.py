@@ -67,6 +67,8 @@ def row(sheet, d, y, title, note, items, small):
 
 def main():
     args = sys.argv[1:]
+    if "--hands" in args:
+        return hands([a for a in args if a != "--hands"])
     stage2 = "--stage2" in args
     args = [a for a in args if a != "--stage2"]
     src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
@@ -119,6 +121,43 @@ def main():
             y = row(sheet, d, y, title, note, items, small)
     sheet = sheet.crop((0, 0, W, y))
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out)
+    print("%s (%d x %d)" % (out, W, y))
+
+
+def hands(args):
+    """HANDS_PROPORTIONS.png (--hands; tiles: tools/hands_shots.gd body / hands, run as <tag> current before the fix and
+    fixed after): the pack character as the FBX ships it | the game's v7 before | after, front and side at one scale,
+    and the right hand relaxed and round each kind of weapon, before and after."""
+    src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles", "hands")
+    out = args[1] if len(args) > 1 else os.path.join(ROOT, "assets", "renders", "characters", "v7", "HANDS_PROPORTIONS.png")
+    c = lambda n: os.path.join(src, "current", n + ".png")
+    f = lambda n: os.path.join(src, "fixed", n + ".png")
+    crop = (60, 60, 60, 60)
+    small = font(16)
+    sections = []
+    for packs, body, who in [(["Male_01", "Scavenger_01"], "m", "Frame A"), (["Female_01"], "f", "Frame B")]:
+        for view in ["front", "side"]:
+            sections.append(("%s, %s" % (who, view),
+                "the pack's %s as shipped (its own T-pose rest, untouched) | in-game v7 Idle before | after -- every figure 1.80 m, one camera" % " / ".join(packs),
+                tiles([c("orig_%s_%s" % (p, view)) for p in packs] + [c("game_%s_Idle_%s" % (body, view)), f("game_%s_Idle_%s" % (body, view)),
+                       c("game_%s_Idle_Neutral_%s" % (body, view)), f("game_%s_Idle_Neutral_%s" % (body, view))], crop, 560,
+                      ["pack %s (rest)" % p for p in packs] + ["before: Idle", "after: Idle", "before: Idle_Neutral", "after: Idle_Neutral"])))
+    kinds = ["rifle", "pistol", "injector", "baton", "blade", "axe", "rod"]
+    for body, who in [("m", "Frame A"), ("f", "Frame B")]:
+        names = ["relaxed_%s_Idle" % body, "relaxed_%s_Walk" % body] + ["grip_%s_%s" % (body, k) for k in kinds]
+        labels = ["relaxed (Idle)", "relaxed (Walk)"] + ["%s" % k for k in kinds]
+        sections.append(("%s hands, before" % who, "the shared clips' finger keys on the Synty hand; the v4 fist and grip offsets",
+                         tiles([c(n) for n in names], (0, 120, 0, 120), 330, labels)))
+        sections.append(("%s hands, after" % who, "the Synty relaxed hand baked into the clips; SyntyHands' fist; grips carried over to the Synty hand",
+                         tiles([f(n) for n in names], (0, 120, 0, 120), 330, labels)))
+    sheet = Image.new("RGB", (W, 16000), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((PAD, 14), "v7 hands + proportions: the pack's character | in-game before | after", font=font(40), fill=INK)
+    y = 80
+    for title, note, items in sections:
+        y = row(sheet, d, y, title, note, items, small)
+    sheet = sheet.crop((0, 0, W, y))
     sheet.save(out)
     print("%s (%d x %d)" % (out, W, y))
 

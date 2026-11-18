@@ -53,7 +53,9 @@ static func build(app: CharacterAppearance, height := -1.0) -> Node3D:
 	model.set_meta(&"appearance", app)
 	model.set_meta(&"layers", {"overrides": {}, "hides": []})
 	_proportions(model.get_node("%GeneralSkeleton") as Skeleton3D, app.body_type)
-	var relax := RelaxedHands.new()                # (before any HandGrip: a held item's fist still wins)
+	# (before any HandGrip: a held item's fist still wins. On the Synty hands it finds no Little finger and does nothing:
+	# their relaxed pose is baked into the Synty clip library instead, SyntyHands)
+	var relax := RelaxedHands.new()
 	relax.name = "RelaxedHands"
 	model.get_node("%GeneralSkeleton").add_child(relax)
 	relax.owner = model

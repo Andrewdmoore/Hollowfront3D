@@ -153,3 +153,28 @@ v7 look. Players keep the undersuit and their gear; creator headwear is dropped 
 - `verify_guards` reads the uniform the roster gives the bodies in use.
 - `verify_npcs` compares each NPC against its version's look (`appearance_for`).
 - `verify_legacy` accepts the v5 stage-1 source in `base_bodies/`, and on v6 / v7 checks their own base layer.
+
+## Hands and proportions (follow-up)
+
+Sheet: `assets/renders/characters/v7/HANDS_PROPORTIONS.png` (`tools/hands_shots.gd body|hands <tag>`, then
+`python tools/v7_sheet.py --hands`). `tools/hands_probe.gd` measures the game's v7 skeleton against the pack's raw FBX.
+
+**Proportions were never stretched.** Bone lengths, shoulder width and head size match the pack within 0.3% (one
+uniform scale, 1.005, to 1.80 m). The lanky read came from the Synty Idle (`tools/build_v6_anim.gd`, shared by v6 / v7):
+- the Mixamo stand rolled the collar bones 17 deg forward and 12 deg down from the Synty rest: shoulders 3 cm low and
+  rounded. They now stand on the chest as modelled, 3 deg relaxed (`CLAVICLE_DROP`);
+- the arms hung near straight (9 deg at the elbow), so the long Synty arms put the wrists at mid-thigh (0.76 m). The
+  stance now bends the elbows ~23 deg, upper arms 9 deg out: wrists at the upper thigh (0.80 m).
+`verify_posture`'s Synty bands follow (elbow 15-30, forearm forward, wrist ahead of the shoulder); the collar bones are
+held to v4's never-rolled-forward band. Its old band comment called the droop the Synty rest; the probe measures from rest.
+
+**Hands.** A Synty hand has a thumb, an index finger and one chain for the other three (`Middle*`; no Ring / Little).
+- `RelaxedHands` found no Little finger and did nothing, and the clips' finger keys (converted from v4's five fingers)
+  left a splayed claw. `SyntyHands` poses the fingers from rest instead: a relaxed curl, baked into every Synty clip by
+  `build_v6_anim.gd` (a per-frame modifier on every character cost ~10 fps on the perf route).
+- `HandGrip` on a Synty hand closes `SyntyHands.fist()` instead of the Run_Shoot frame.
+- Grip offsets: `attach.<rule>.synty` in `data/gear_catalog.json`, used on the Synty rig (`GearCatalog.attach_rule`).
+  `tools/synty_grip_solve.gd` carries each v4 offset over through the hand's anatomy (along / knuckle line / palm, about
+  the fist's centre, scaled by hand length), so each weapon, blade and the rod sits in the Synty fist as in v4's.
+- `verify_gear_fit`'s spike test ignores garment more than 10 cm behind a point (another surface: the far sleeve seen
+  past a hem's edge, which the bent arms now put there).

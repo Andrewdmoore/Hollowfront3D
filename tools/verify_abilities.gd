@@ -916,10 +916,10 @@ func _weapon_sockets() -> void:
 	var inj_grip := GearCatalog.socket_transform(inj, GearCatalog.SOCKET_GRIP)
 	var inj_ahead := (GearCatalog.socket_transform(inj, GearCatalog.SOCKET_MUZZLE).origin - inj_grip.origin).dot(-inj_grip.basis.z)
 	_check(inj_slots.has_all(["GEAR_Body", "GEAR_Trim", "GEAR_Glow", "GEAR_Fluid", "GEAR_Glass"]) and fluid != null
-			and fluid.emission.g > 2.0 * fluid.emission.r and fluid.emission.g > 2.0 * fluid.emission.b and inj_ahead > 0.2 and GearCatalog.attach_settings("scrap_injector").position == GearCatalog.data().attach.weapon.position,
+			and fluid.emission.g > 2.0 * fluid.emission.r and fluid.emission.g > 2.0 * fluid.emission.b and inj_ahead > 0.2 and GearCatalog.attach_settings("scrap_injector").position == GearCatalog.attach_rule("weapon").position,
 		"scrap_injector.glb: rarity slots + fixed GEAR_Fluid / GEAR_Glass (vials stay green in Relic), sockets (muzzle %.2f m ahead), shared weapon offset" % inj_ahead)
 	inj.free()
-	var rule: Dictionary = GearCatalog.data().attach.weapon
+	var rule := GearCatalog.attach_rule("weapon")          # (as resolved for the bodies in use: the Synty hand has its own)
 	var items: Dictionary = GearCatalog.data().items
 	items["_override_test"] = {"attach": {"rule": "weapon", "position": [0, 0.1, 0]}}
 	var merged := GearCatalog.attach_settings("_override_test")

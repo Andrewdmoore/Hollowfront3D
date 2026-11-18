@@ -142,7 +142,7 @@ static func _basis(fwd: Vector3, up: Vector3) -> Basis:
 
 func _grip_offset() -> Transform3D:
 	if not _grip_offsets.has(grip_rule):
-		var rule: Dictionary = GearCatalog.data().get("attach", {}).get(grip_rule, {})
+		var rule := GearCatalog.attach_rule(grip_rule)
 		_grip_offsets[grip_rule] = GearCatalog.attach_offset(rule)
 	return _grip_offsets[grip_rule]
 

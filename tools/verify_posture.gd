@@ -76,15 +76,21 @@ const RUN := {
 ## The v6 (Synty) bodies stand in their own stance (tools/build_v6_anim.gd STANCE), on a rig built differently: where a
 ## band above is about v4's build, v6 has its own. Everything not listed here is held to the same band as v4.
 const V6_STANCE_CLIPS := {"Idle": "Idle_Mixamo", "Idle_Neutral": "Idle_Mixamo"}
+## (The Synty arms are long: hung near straight -- 9 deg of bend -- they put the wrists at mid-thigh and the figure
+## reads lanky. The stance bends the elbows ~22 deg so the wrists sit at the upper thigh, as the pack's characters
+## stand; tools/hands_probe.gd measures it against the pack's own skeleton.)
 const V6_STAND_ARMS := {
-	"uaOut": [3.0, 12.0],          # the shoulders are wide: the arms hang beside the body with less of an angle out
-	"handZ": [-3.0, 8.0],          # the longer forearm's slight bend carries the wrist a little further forward
-	"handGap": [9.0, 20.0],        # shoulder joints 19 cm from the midline, hip joints 10: an arm straight down is 9 out
+	"uaOut": [3.0, 14.0],          # the shoulders are wide: the arms hang beside the body with less of an angle out
+	"elbow": [15.0, 30.0],         # a natural bend (not the near-straight arm)
+	"faF": [12.0, 30.0],           # ... the forearm forward of the upper arm by it
+	"handZ": [4.0, 14.0],          # the long forearm's bend carries the wrist ahead of the shoulder joint
+	"handGap": [9.0, 24.0],        # shoulder joints 19 cm from the midline, hip joints 10: an arm straight down is 9 out
 }
+## (The collar bones are held to v4's band: never rolled forward, never shrugged. The Mixamo stand rolled them 17 deg
+## forward and 12 deg down from the Synty rest -- the shoulders 3 cm low and rounded -- until build_v6_anim.gd put
+## them back on the chest as modelled.)
 const V6_STAND_SPINE := {
 	"chest": [-6.0, 1.0],          # upright as modelled (0 +- the breathing)
-	"clavF": [10.0, 20.0],         # the Synty collar bones lie 15 deg forward and 14 deg down AT REST: the stance
-	"clavUp": [-18.0, -8.0],       # leaves them there (v4's rig reads 0 for the same relaxed shoulders)
 	"level": [0.0, 1.0],
 }
 const V6_STAND_LEGS := {

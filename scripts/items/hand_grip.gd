@@ -13,7 +13,13 @@ var _pose: Dictionary = {}
 
 
 ## A HandGrip for `hand_bone` ("RightHand" -> the Right* finger bones) of `sk` from `animation` at `time`.
+## On a Synty hand (SyntyHands.is_synty: v6, v7) the fist is SyntyHands.fist() instead -- the clip frames' finger keys
+## were made for fully jointed fingers.
 static func create(sk: Skeleton3D, hand_bone: String, animation: String, time: float) -> HandGrip:
+	if SyntyHands.is_synty(sk):
+		var sg := HandGrip.new()
+		sg._pose = SyntyHands.fist(sk, hand_bone.trim_suffix("Hand"))
+		return sg
 	var anim := CharacterCatalog.animation_library().get_animation(StringName(animation))
 	if anim == null:
 		push_error("HandGrip: no animation %s" % animation)
@@ -37,4 +43,5 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if sk == null:
 		return
 	for idx in _pose:
-		sk.set_bone_pose_rotation(idx, _pose[idx])
+		if not sk.get_bone_pose_rotation(idx).is_equal_approx(_pose[idx]):
+			sk.set_bone_pose_rotation(idx, _pose[idx])
