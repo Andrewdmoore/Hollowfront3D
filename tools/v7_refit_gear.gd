@@ -231,6 +231,7 @@ var _dst_base := {}
 var _head4 := {}
 var _head6 := {}                # body -> TriangleMesh of the Synty head in generator space
 var _slot := ""                 # the slot of the part being refitted
+var _island_w := {}             # shoulders: the weights the rigid piece being moved takes as a whole
 var _stats := {"moved": 0, "rays": 0, "miss": 0}
 
 
@@ -319,13 +320,15 @@ func _initialize() -> void:
 	if only.is_empty():
 		for id: String in v7.parts.keys():
 			var part: Dictionary = v7.parts[id]
-			if not part.get("pack_outfit", false) or part.has("refit_from") or not String(part.slot) in REGIONS:
-				continue
+			if not part.get("pack_outfit", false) or part.has("refit_from") or not String(part.slot) in REGIONS or part.get("fitted", false):
+				continue                                  # ("fitted": done on this build of tools/v7_build_parts.gd's; again
+				                                          # would lift it once more)
 			var mi := _refit(id, part, _rig6[String(part.body)], _rig6[String(part.body)])
 			if mi == null or not _save(mi, String(part.scene)):
 				push_error("[v7] FAIL self-fit %s" % id)
 				failed += 1
 				continue
+			part["fitted"] = true
 			selffit += 1
 	print("[v7] %d pack outfit pieces fitted over their own frame's undersuit" % selffit)
 	# ---- the pack outfits on the other frame
@@ -722,7 +725,7 @@ const NEAR_REACH := 0.06
 var _grid := {}                 # body -> {Vector3i cell: [[position, weights], ...]} of the base layer (5 cm cells)
 
 
-func _nearest_base_w(body: String, pos: Vector3) -> Dictionary:
+func _nearest_base_w(body: String, pos: Vector3, reach := NEAR_REACH) -> Dictionary:
 	if not _grid.has(body):
 		var g := {}
 		for slot: String in ["torso", "legs", "feet"]:
@@ -739,10 +742,11 @@ func _nearest_base_w(body: String, pos: Vector3) -> Dictionary:
 	var grid: Dictionary = _grid[body]
 	var c := Vector3i(floori(pos.x / 0.05), floori(pos.y / 0.05), floori(pos.z / 0.05))
 	var best := {}
-	var bd := NEAR_REACH * NEAR_REACH
-	for dx in range(-2, 3):
-		for dy in range(-2, 3):
-			for dz in range(-2, 3):
+	var bd := reach * reach
+	var n := ceili(reach / 0.05)
+	for dx in range(-n, n + 1):
+		for dy in range(-n, n + 1):
+			for dz in range(-n, n + 1):
 				for e: Array in grid.get(c + Vector3i(dx, dy, dz), []):
 					var d := pos.distance_squared_to(e[0])
 					if d < bd:
@@ -823,6 +827,35 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 			island_bone[root] = vbone[i]
 		elif island_bone[root] != vbone[i]:
 			island_bone[root] = ""
+	# ---- pauldrons: each rigid plate's weighting from where its centre lies (see _move)
+	var island_w := {}
+	if slot == "shoulders":
+		var sums := {}
+		for c: Dictionary in cloth:
+			var s: Dictionary = c.src
+			for t: int in c.tris:
+				for k in 3:
+					var p: Vector3 = s.verts[t * 3 + k]
+					var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+					var root := _find(parent, int(key_of[key]))
+					if String(island_bone[root]) != "":
+						var e: Array = sums.get(root, [Vector3.ZERO, 0])
+						sums[root] = [(e[0] as Vector3) + p, int(e[1]) + 1]
+		for root: int in sums:
+			var m: Vector3 = sums[root][0] / float(sums[root][1])
+			# (the plate's centre carried over as the body carries it, then the undersuit's weights there)
+			var on7: Vector3 = _move(body, m, {String(island_bone[root]): 1.0}, "")[0]
+			var nb := _nearest_base_w(_dst.body, on7, 0.15)
+			var side := "Left" if m.x > 0.0 else "Right"
+			var f := clampf((absf(m.x) - (absf(_src.joint("LeftUpperArm").x) - 0.03)) / 0.05, 0.0, 1.0)
+			var rule := {side + "UpperArm": 0.4 + 0.4 * f, side + "Shoulder": 0.6 - 0.4 * f}
+			# (half the undersuit's weights at its centre, half the shoulder / upper-arm share by how far out it lies)
+			var wsum := {}
+			for b: String in nb:
+				wsum[b] = float(nb[b]) * 0.5
+			for b: String in rule:
+				wsum[b] = float(wsum.get(b, 0.0)) + float(rule[b]) * (0.5 if not nb.is_empty() else 1.0)
+			island_w[root] = wsum
 	# ---- move every vertex once
 	var moved := {}                                # key -> [position, weights]
 	var out_surfaces := []
@@ -837,7 +870,10 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 				var p: Vector3 = s.verts[t * 3 + k]
 				var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
 				if not moved.has(key):
-					moved[key] = _move(body, p, s.w[t * 3 + k], String(island_bone[_find(parent, int(key_of[key]))]))
+					var root := _find(parent, int(key_of[key]))
+					_island_w = island_w.get(root, {})
+					moved[key] = _move(body, p, s.w[t * 3 + k], String(island_bone[root]))
+					_island_w = {}
 					_stats.moved += 1
 				verts.append(moved[key][0])
 				ws.append(moved[key][1])
@@ -889,6 +925,10 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 		_trim_soles(out_surfaces, _dst.body)
 	if slot in REGIONS:
 		_stats["flipped"] = int(_stats.get("flipped", 0)) + _fix_inverted(out_surfaces, _dst)
+	if slot == "waist":
+		_cap_belt(out_surfaces)
+	if slot == "shoulders":
+		_cap_pauldron(out_surfaces)
 	if out_surfaces.is_empty():
 		push_error("[v7] %s: nothing left" % id)
 		return null
@@ -1003,7 +1043,7 @@ func _reshell_pack_gloves(v7: Dictionary) -> int:
 	var n := 0
 	for id: String in v7.parts:
 		var part: Dictionary = v7.parts[id]
-		if String(part.slot) != "hands" or not part.get("pack_outfit", false) or part.has("refit_from"):
+		if String(part.slot) != "hands" or not part.get("pack_outfit", false) or part.has("refit_from") or part.get("fitted", false):
 			continue
 		var body := String(part.body)
 		_dst = _rig6[body]
@@ -1011,6 +1051,7 @@ func _reshell_pack_gloves(v7: Dictionary) -> int:
 		if not _save(_mesh(id, surfaces, _dst), String(part.scene)):
 			push_error("[v7] FAIL reshell %s" % id)
 			continue
+		part["fitted"] = true
 		n += 1
 	return n
 
@@ -1128,6 +1169,62 @@ func _fix_inverted(surfaces: Array, rig: Rig) -> int:
 	return n
 
 
+## A belt hugs the waist: no part of it more than BELT_OFF off the undersuit, seen from the trunk's column (v4's ring
+## rows kept their height above v4's fuller hips and bridged Frame B's narrower waist 8 cm out -- "floating").
+const BELT_OFF := 0.05
+
+
+func _cap_belt(surfaces: Array) -> void:
+	var j := _dst.trunk()
+	for sf: Dictionary in surfaces:
+		var vs: PackedVector3Array = sf.verts
+		for i in vs.size():
+			var p := vs[i]
+			var k := 0
+			while k < j.size() - 2 and p.y > j[k + 1].y:
+				k += 1
+			var a: Vector3 = j[k].lerp(j[k + 1], clampf((p.y - j[k].y) / maxf(j[k + 1].y - j[k].y, 1e-4), 0.0, 1.0))
+			a.y = p.y
+			var q := Vector3(p.x - a.x, 0.0, p.z - a.z)
+			var rho := q.length()
+			if rho < 1e-4:
+				continue
+			var h := _dst.radius("Hips", a, q / rho)
+			if h.is_empty() or float(h[0]) < MIN_RADIUS:
+				continue
+			if rho > float(h[0]) + BELT_OFF:
+				vs[i] = a + q / rho * (float(h[0]) + BELT_OFF)
+		sf.verts = vs
+
+
+## A pauldron's rim no more than PAULDRON_OFF from the undersuit's nearest point (the Frame Guard plates' flared tops
+## stood off the shoulder once Idle brought the arm down).
+const PAULDRON_OFF := 0.055
+
+
+func _cap_pauldron(surfaces: Array) -> void:
+	_nearest_base_w(_dst.body, Vector3.ZERO)          # (builds the grid)
+	var grid: Dictionary = _grid[_dst.body]
+	for sf: Dictionary in surfaces:
+		var vs: PackedVector3Array = sf.verts
+		for i in vs.size():
+			var p := vs[i]
+			var c := Vector3i(floori(p.x / 0.05), floori(p.y / 0.05), floori(p.z / 0.05))
+			var best := Vector3.INF
+			var bd := INF
+			for dx in range(-3, 4):
+				for dy in range(-3, 4):
+					for dz in range(-3, 4):
+						for e: Array in grid.get(c + Vector3i(dx, dy, dz), []):
+							var d := p.distance_squared_to(e[0])
+							if d < bd:
+								bd = d
+								best = e[0]
+			if best != Vector3.INF and sqrt(bd) > PAULDRON_OFF:
+				vs[i] = best + (p - best).normalized() * PAULDRON_OFF
+		sf.verts = vs
+
+
 ## "L" / "R": the side of the body a vertex's weights carry it on ("" for neither).
 static func _side_of(w: Dictionary) -> String:
 	var l := 0.0
@@ -1189,6 +1286,17 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 			for bone: String in w:
 				if float(w[bone]) >= 0.1 * total:
 					pos = _clear(body, _bone6(body, bone), pos, MIN_LIFT)
+	# (a pauldron's outer half, past the shoulder joint, rides the upper arm as the deltoid under it does: on the collar
+	# bone it stayed out in the air when Idle lowered the arm; a rigid plate takes one weighting, its centre's, or it
+	# folds)
+	if _slot == "shoulders" and not _island_w.is_empty():
+		return [pos, _island_w]
+	if _slot == "shoulders":
+		var arm := _dst.joint("LeftUpperArm")
+		var side := "Left" if pos.x > 0.0 else "Right"
+		var f := clampf((absf(pos.x) - (absf(arm.x) - 0.03)) / 0.05, 0.0, 1.0)
+		if f > 0.0:
+			return [pos, {side + "UpperArm": 0.4 + 0.4 * f, side + "Shoulder": 0.6 - 0.4 * f}]
 	if rigid != "":
 		return [pos, {_bone6(body, rigid): 1.0}]
 	if _slot == "accessory":                        # (an NPC accessory keeps the weights it was built with: a skirt
@@ -1207,7 +1315,7 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 	if near >= FIT_FAR:
 		return [pos, named]
 	var sw := _skin_under(body, w, pos)
-	if sw.is_empty() and _slot in REGIONS:
+	if sw.is_empty() and _slot == "torso":           # (boots: the Civilian's are carried by its toes -- soles took that)
 		# (no skin found the ray way -- a T-pose shoulder's tip past the arm's root: it kept the trunk's v4 weights and
 		# stood off as a wing once Idle lowered the arm) the nearest undersuit point's, within NEAR_REACH
 		sw = _nearest_base_w(_dst.body, pos)
