@@ -355,12 +355,17 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 							var j := yy * w + xx
 							if vis[j] == GARMENT:
 								around.append(vis_d[j])
-				if spikes_count and around.size() >= 22:
+				# (the documented exception: a sleeve's cuff seen end on round the arm -- in the rest pose the arms stand out
+				# sideways, and the views along them (from the side) look down the sleeves past the shoulder)
+				var along_arm := tag.ends_with("_rest") and absf(outward.x) > 0.9 					and absf((origin + right * (x * STEP) - outward * vis_d[i]).x) > 0.22
+				if spikes_count and around.size() >= 22 and not along_arm:
 					around.sort()
 					if float(around[around.size() / 4]) - vis_d[i] > SPIKE:
 						flags[i] = 3
 						out.spikes += 1
 						_tally(out, "spike", names[i])
+						if _debug != "" and out.spikes <= 4:
+							print("[gear_fit]          spike at %s (view %d)" % [origin + right * (x * STEP) + Vector3(0, 0, y * STEP) - outward * vis_d[i], view])
 		# (holes in blobs or cracks: a lone pixel at a silhouette is a grazing ray)
 		var holes := PackedByteArray()
 		holes.resize(w * h)

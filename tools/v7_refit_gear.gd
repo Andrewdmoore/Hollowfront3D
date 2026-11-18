@@ -765,6 +765,25 @@ func _nearest_base_w(body: String, pos: Vector3, reach := NEAR_REACH) -> Diction
 	return best
 
 
+## The undersuit's nearest point to `pos` within `reach` (Vector3.INF: none).
+func _nearest_base_point(body: String, pos: Vector3, reach: float) -> Vector3:
+	_nearest_base_w(body, Vector3.ZERO)               # (builds the grid)
+	var grid: Dictionary = _grid[body]
+	var c := Vector3i(floori(pos.x / 0.05), floori(pos.y / 0.05), floori(pos.z / 0.05))
+	var best := Vector3.INF
+	var bd := reach * reach
+	var n := ceili(reach / 0.05)
+	for dx in range(-n, n + 1):
+		for dy in range(-n, n + 1):
+			for dz in range(-n, n + 1):
+				for e: Array in grid.get(c + Vector3i(dx, dy, dz), []):
+					var d := pos.distance_squared_to(e[0])
+					if d < bd:
+						bd = d
+						best = e[0]
+	return best
+
+
 ## v4 bone -> the v6 bone that stands in for it.
 func _bone6(body: String, bone: String) -> String:
 	var r6: Rig = _dst
@@ -1221,11 +1240,22 @@ func _fix_inverted(surfaces: Array, rig: Rig) -> int:
 					i += 1
 				axis = j[i].lerp(j[i + 1], clampf((mid.y - j[i].y) / maxf(j[i + 1].y - j[i].y, 1e-4), 0.0, 1.0))
 				axis.y = mid.y
-			var out := mid - axis
-			if out.length() < 1e-4 or nrm.dot(out.normalized()) > -0.5:
+			# outward from the bone's axis, and from the undersuit's nearest point where there is one close (round the arm's
+			# root -- an armpit's underside -- the axis runs past it sideways): either way facing in, nothing of the
+			# garment over it that way
+			var outs := []
+			if (mid - axis).length() > 1e-4:
+				outs.append((mid - axis).normalized())
+			var nb := _nearest_base_point(rig.body, mid, 0.08)
+			if nb != Vector3.INF and mid.distance_to(nb) > 0.003:
+				outs.append((mid - nb).normalized())
+			var turn := false
+			for out: Vector3 in outs:
+				if nrm.dot(out) <= -0.5 and tm.intersect_ray(mid + out * 0.001, out).is_empty():
+					turn = true
+					break
+			if not turn:
 				continue
-			if not tm.intersect_ray(mid + out.normalized() * 0.001, out.normalized()).is_empty():
-				continue                                # (something of the garment over it: an inner face)
 			vs[t * 3 + 1] = c
 			vs[t * 3 + 2] = b
 			var w1 = sf.w[t * 3 + 1]
