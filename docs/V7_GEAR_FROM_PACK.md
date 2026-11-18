@@ -1,8 +1,14 @@
-# POLYGON Sci-Fi Worlds: add-ons as gear candidates (for review, not in loot)
+# POLYGON Sci-Fi Worlds: add-ons as gear candidates
 
 The v7 creator is basic (body type, face, hair, facial hair, brows, skin / eye / hair colours, starter-outfit
 colours: [V7_CREATOR.md](V7_CREATOR.md)). Everything else the pack ships for its characters is listed here as a
-**gear candidate**. Nothing below is in `data/gear_catalog.json`, the loot tables or the creator yet.
+**gear candidate**.
+
+**Stage 2 status** ([V7_STAGE2.md](V7_STAGE2.md)): the Scavenger, Soldier and Spacesuit pieces are in loot as three
+band families, Scavenger 5–8, Trooper 9–13 and Spacer 12–14. The other hats, helmets, masks, visors, the light
+pauldrons and the pouch belts are v7 parts (NPC looks, later items).
+- **Not yet:** the weapons (grip calibration), the shields, the backpacks other than the Field Pack, the chef set, and the Strider / Envoy families.
+- **Dropped:** the Vac-Helms III–VI, whose glass bubble needs a transparent part shader.
 
 **Columns**
 - **Slot**: our gear slot (Headgear, Shoulders, Chest, Gloves, Belt, Legs, Boots, Back, Weapon).

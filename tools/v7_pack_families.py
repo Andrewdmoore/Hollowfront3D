@@ -32,7 +32,7 @@ FAMILIES = {
         "headgear": ("trooper_combat_helmet", "Trooper Combat Helmet", "combat_helmet", {"hides": ["hair", "headwear"], "hair_under": "buzz"}),
         "shoulders": ("trooper_light_pauldrons", "Trooper Light Pauldrons", "light_pauldrons", {}),
         "chestplate": ("trooper_plate_armour", "Trooper Plate Armour", "trooper_torso", {}),
-        "gloves": ("trooper_gloves", "Trooper Gloves", "trooper_hands", {}),
+        "gloves": ("trooper_gloves", "Trooper Gloves", {"masculine": "m_trooper_hands", "feminine": "f_rifleman_hands"}, {}),   # (Frame B: the pack's own female soldier gloves)
         "legs": ("trooper_fatigue_trousers", "Trooper Fatigue Trousers", "trooper_legs", {}),
         "boots": ("trooper_combat_boots", "Trooper Combat Boots", "trooper_feet", {}),
         "belt": ("trooper_kit_belt", "Trooper Kit Belt", "trooper_kit", {}),
@@ -64,8 +64,8 @@ def main():
     for fid, (name, levels, look, source, slots) in FAMILIES.items():
         armor = collections.OrderedDict()
         for slot, (iid, disp, suffix, extra) in slots.items():
-            att = collections.OrderedDict([("rule", ""), ("type", "region"), ("region", REGION[slot]),
-                                           ("parts", {"masculine": "m_" + suffix, "feminine": "f_" + suffix})])
+            parts = suffix if isinstance(suffix, dict) else {"masculine": "m_" + suffix, "feminine": "f_" + suffix}
+            att = collections.OrderedDict([("rule", ""), ("type", "region"), ("region", REGION[slot]), ("parts", parts)])
             att.update(extra)
             it = collections.OrderedDict([("display_name", disp), ("slot", slot), ("category", CATEGORY[slot]), ("model", ""),
                                           ("family", fid), ("pack_family", True), ("attach", att), ("rarities", RARITIES)])

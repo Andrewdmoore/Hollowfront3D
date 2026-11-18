@@ -121,6 +121,7 @@ const HAIR_UNDER := ["wide_brim_hat", "peaked_cap", "flight_cap", "combat_helmet
 var _sk: Skeleton3D
 var _skin := Skin.new()
 var _base_hands := {}           # body -> TriangleMesh of the base layer's hands (gloves are fitted over them)
+var _base_neck := {}            # body -> the Civilian's neck skin triangles (a pack torso without its own gets them)
 var _data := {}
 var _hair_mask: Image
 var _failed := 0
@@ -358,6 +359,7 @@ func _character(src: Node, id: String, nodes: Array) -> void:
 					hf.append(q)
 		_base_hands[body] = TriangleMesh.new()
 		(_base_hands[body] as TriangleMesh).create_from_faces(hf)
+		_base_neck[body] = by_region.torso.filter(func(t: Dictionary) -> bool: return t.get("skin", false) and String(t.bone) in ["Neck", "UpperChest"])
 	if OUTFITS.has(id):
 		_outfit(id, body, by_region)
 
@@ -392,15 +394,15 @@ func _base_layer(body: String, by_region: Dictionary) -> void:
 			t.color = (BASE_COLORS[name] as Color) * _wear(t)
 			t.color.a = 1.0
 			out.append(t)
-		if slot == "torso":
+		if slot == "torso" and body == "feminine":      # (only Frame B's sleeves leave the slit; Frame A's close)
 			out.append_array(_wrist_plugs(by_region.torso))
 		_write("%s_base_%s" % [p, slot], body, out, {"slot": slot, "class": "base", "outfit": "base", "set": "base",
 			"name": "Undersuit" if slot != "feet" else "Worn Boots", "colors": "named", "source": "SM_Chr_ScifiWorlds_" + ("Male_01" if p == "m" else "Female_01")})
 
 
-## Skin tubes closing the wrists: the Civilian's sleeves end short of its hands on some sides (a ray across the wrist met
+## Skin tubes closing Frame B's wrists: the Civilian's sleeves end short of its hands on some sides (a ray across the wrist met
 ## nothing: a slit to see through). A tube round the forearm axis, from 5 cm before the wrist joint to 1.2 cm past it,
-## 10% inside the narrowest surface there (so it shows only where there was nothing), riding LowerArm -> Hand.
+## at 70% of the narrowest surface there (it shows only through the slit), riding LowerArm -> Hand.
 func _wrist_plugs(torso: Array) -> Array:
 	var faces := PackedVector3Array()
 	var skin_col := Color(1, 0.86, 0.74)
@@ -427,7 +429,7 @@ func _wrist_plugs(torso: Array) -> Array:
 				var hit := tm.intersect_ray(h + u * st, d)
 				if not hit.is_empty() and (hit.position as Vector3).distance_to(h + u * st) < 0.08:
 					r = minf(r, (hit.position as Vector3).distance_to(h + u * st))
-		r = 0.025 if r == INF else r * 0.9
+		r = 0.025 if r == INF else r * 0.7            # (well inside: a glove's cuff clears it easily)
 		var pts := []
 		for st: float in rings:
 			var ring := []
@@ -450,7 +452,8 @@ func _wrist_plugs(torso: Array) -> Array:
 					if ((ps[2] as Vector3) - ps[0]).cross((ps[1] as Vector3) - ps[0]).dot(mid - axis_pt) < 0.0:
 						ps = [ps[0], ps[2], ps[1]]
 						ws = [ws[0], ws[2], ws[1]]
-					var t := {"p": ps, "w": ws, "uv": Vector2.ZERO, "color": skin_col, "role": "Skin", "skin": true}
+					# ("Skin_Plug": skin to the builder; the gear refit doesn't measure cloth against it)
+					var t := {"p": ps, "w": ws, "uv": Vector2.ZERO, "color": skin_col, "role": "Skin_Plug", "skin": true}
 					_finish_tri(t)
 					out.append(t)
 	return out
@@ -512,6 +515,18 @@ func _outfit(id: String, body: String, by_region: Dictionary) -> void:
 				t.role = ""
 			list.append(t)
 		_pack_roles(list, oid)
+		if slot == "torso" and _base_neck.has(body):
+			# the shared human head meets the Civilian's neck: where the pack's collar left it out (the soldiers', the
+			# spacesuits': a gap at the nape) the Civilian's neck skin goes in, under the collar (same mesh: a face the
+			# pack kept is not doubled)
+			var have := {}
+			for t: Dictionary in list:
+				have[_key(t.mid)] = true
+			for t0: Dictionary in _base_neck[body]:
+				if not have.has(_key(t0.mid)):
+					var t := t0.duplicate()
+					t.role = "Skin"
+					list.append(t)
 		var pid := "%s_%s_%s" % [p, oid, slot]
 		_write(pid, body, list, {"slot": slot, "class": "npc_only", "outfit": oid, "name": "%s %s" % [spec[1], slot.capitalize()],
 			"colors": "named", "source": id, "pack_outfit": true})
@@ -561,9 +576,16 @@ func _clear_hand(tm: TriangleMesh, p: Vector3, w: Dictionary) -> Vector3:
 	if b < 0:
 		return p
 	var a := _sk.get_bone_global_rest(b).origin
-	var kids := _sk.get_bone_children(b)
-	var e := _sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - _sk.get_bone_global_rest(_sk.get_bone_parent(b)).origin) * 0.8
+	var kids := Array(_sk.get_bone_children(b))
+	# (the hand's axis runs to the middle finger -- the mitten -- not to its first child, the thumb)
+	kids.sort_custom(func(x: int, y: int) -> bool: return _sk.get_bone_name(x).contains("Middle") and not _sk.get_bone_name(y).contains("Middle"))
+	var pa := _sk.get_bone_global_rest(_sk.get_bone_parent(b)).origin
+	var e := _sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - pa) * 0.8
+	# (from the nearer of the bone's segment and its parent's: a cuff up the forearm is measured square to it)
 	var c := Geometry3D.get_closest_point_to_segment(p, a, e)
+	var c2 := Geometry3D.get_closest_point_to_segment(p, pa, a)
+	if p.distance_to(c2) < p.distance_to(c):
+		c = c2
 	var r := p.distance_to(c)
 	if r < 1e-4:
 		return p
@@ -574,7 +596,7 @@ func _clear_hand(tm: TriangleMesh, p: Vector3, w: Dictionary) -> Vector3:
 	var skin := c.distance_to(hit.position)
 	for i in 4:                                          # (the outermost skin that way)
 		var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
-		if more.is_empty() or c.distance_to(more.position) > skin + 0.015:
+		if more.is_empty() or c.distance_to(more.position) > skin + 0.03:   # (past Frame B's wrist plug to its arm)
 			break
 		hit = more
 		skin = c.distance_to(hit.position)

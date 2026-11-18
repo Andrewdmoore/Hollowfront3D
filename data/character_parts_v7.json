@@ -2038,7 +2038,7 @@
 		},
 		"f_trooper_hands": {
 			"body": "feminine",
-			"class": "gear",
+			"class": "npc_only",
 			"colors": "named",
 			"name": "Trooper Gloves",
 			"outfit": "trooper",

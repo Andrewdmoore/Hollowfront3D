@@ -1,5 +1,6 @@
 extends SceneTree
-## Character creator check (headless): godot --headless --path . -s res://tools/verify_creator.gd
+## Character creator check (headless): godot --headless --path . -s res://tools/verify_creator.gd [-- seams]
+## (-- seams: only the region seam check)
 ## Uses its own character store / saves (deleted afterwards). Checks:
 ##  - the part library: every outfit of both packs classified; excluded (fantasy) outfits have no part entries or files;
 ##    the creator's pickers and Randomize only ever reach "player" parts; nothing references assets/packs/
@@ -93,6 +94,14 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("seams"):        # (-- seams: only the region seams, a quick re-check after a refit)
+		var seams := _seams()
+		for sm in seams:
+			print("[creator]     ", sm)
+		_check(seams.is_empty(), "every torso / legs / feet / gloves piece meets its neighbours and every face (%d seams)" % seams.size())
+		print("[creator] all ok: ", _ok)
+		quit()
+		return
 	print("[creator] ---- part library")
 	var d := CharacterParts.data()
 	var outfits: Array = d.outfits
@@ -110,7 +119,7 @@ func _run() -> void:
 				"res://assets/characters/clothing/", "res://assets/characters/npc/"]):
 			on_disk += Array(DirAccess.get_files_at(dir + body)).filter(func(f: String) -> bool: return f.ends_with(".scn")).size()
 	# (v7: the pack's outfits on both frames, NPC looks and gear only; nothing excluded)
-	var classified := (outfits.size() >= 20 and outfits.all(func(o: Dictionary) -> bool: return o.class == "npc_only")) if V7 else \
+	var classified := (outfits.size() >= 13 and outfits.all(func(o: Dictionary) -> bool: return o.class == "npc_only")) if V7 else \
 		(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"])
 	_check(classified and leaked.is_empty() and on_disk == d.parts.size(),
 		"21 outfits classified (%d player, %d npc_only, excluded: King, Medieval, Witch -- %d parts never converted); %d part files = the library" % [

@@ -264,6 +264,8 @@ func _initialize() -> void:
 			var surfaces := _read(String(v7.parts[id7].scene), sk6)
 			_base6[body][slot] = surfaces
 			for s: Dictionary in surfaces:
+				if String(s.name) == "Skin_Plug":           # (Frame B's wrist plug: inside the arm, not a surface to fit to)
+					continue
 				r6.add(s.verts, s.w)
 				if slot == "head":
 					for v: Vector3 in s.verts:
@@ -333,6 +335,8 @@ func _initialize() -> void:
 		entry.scene = path
 		entry.body = other
 		entry.refit_from = id
+		if String(part.slot) == "hands":               # (a glove carried to the other frame fits it too loosely for gear:
+			entry["class"] = "npc_only"                # NPC looks only; a gear item names that frame's own pack glove)
 		v7.parts[to] = entry
 		made[to] = true
 		crossed += 1
@@ -610,7 +614,9 @@ func _move_limb(body: String, bone: String, to: String, p: Vector3) -> Array:
 				return [on6 + d6 * (e6[0] + eo if eo >= 0.0 else rho * clampf(e6[0] / e4[0], 0.5, 2.0)), INF, {}]
 		return [on6 + d6 * rho, INF, {}]
 	var off: float = rho - h4[0]
-	var rho6: float = h6[0] + maxf(off, MIN_LIFT) if off >= -0.002 else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
+	var rho6: float = h6[0] + maxf(off, MIN_LIFT) if off >= -0.002 or _src.sk == _dst.sk else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
+	# (v7 to v7, a pack outfit to the other frame: its source "skin" is that frame's undersuit, not a body -- cloth under
+	# it is the pack's own tighter sleeve, which goes onto the other frame's surface, lifted, never under it)
 	# the v6 skin's weights at the point under the vertex
 	var g := Rig.group_of(to)
 	var fi: int = h6[1]
@@ -679,7 +685,7 @@ func _move_trunk(body: String, p: Vector3) -> Array:
 			if not side.is_empty() and side[0] > h6[0] and side[0] < h6[0] + 0.03:
 				h6 = [side[0], h6[1], h6[2]]
 	var off: float = rho - h4[0]
-	var rho6: float = h6[0] + maxf(off, MIN_LIFT) if off >= -0.002 else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
+	var rho6: float = h6[0] + maxf(off, MIN_LIFT) if off >= -0.002 or _src.sk == _dst.sk else rho * clampf(h6[0] / h4[0], 0.5, 2.0)
 	var fi: int = h6[1]
 	if fi < 0:
 		return [a6 + d * rho6, off, {}]
@@ -836,7 +842,7 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 
 ## A glove's corner at least GLOVE_LIFT outside the v7 base layer's hand, seen from the bone it follows most (the
 ## Civilian's hands -- Frame B's thumb above all -- stand further out than the Synty Starter hands the v6 refit met).
-const GLOVE_LIFT := 0.004
+const GLOVE_LIFT := 0.006
 var _hand_tm := {}
 
 
@@ -844,6 +850,8 @@ func _clear_glove(body: String, p: Vector3, w: Dictionary) -> Vector3:
 	if not _hand_tm.has(body):
 		var faces := PackedVector3Array()
 		for sf: Dictionary in _base6[body]["torso"]:
+			if String(sf.name) == "Skin_Plug":
+				continue
 			for t in sf.verts.size() / 3:
 				var best := ""
 				var tot := {}
@@ -868,9 +876,17 @@ func _clear_glove(body: String, p: Vector3, w: Dictionary) -> Vector3:
 	if bi < 0:
 		return p
 	var a := sk.get_bone_global_rest(bi).origin
-	var kids := sk.get_bone_children(bi)
-	var e := sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - sk.get_bone_global_rest(sk.get_bone_parent(bi)).origin) * 0.8
+	var kids := Array(sk.get_bone_children(bi))
+	# (the hand's axis runs to the middle finger -- the mitten -- not to its first child, the thumb)
+	kids.sort_custom(func(x: int, y: int) -> bool: return sk.get_bone_name(x).contains("Middle") and not sk.get_bone_name(y).contains("Middle"))
+	var pa := sk.get_bone_global_rest(sk.get_bone_parent(bi)).origin
+	var e := sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - pa) * 0.8
+	# (seen from the nearer of the bone's own segment and its parent's: a cuff vertex up the forearm that the hand bone
+	# carries is measured square to the forearm, not obliquely from the wrist joint)
 	var c := Geometry3D.get_closest_point_to_segment(p, a, e)
+	var c2 := Geometry3D.get_closest_point_to_segment(p, pa, a)
+	if p.distance_to(c2) < p.distance_to(c):
+		c = c2
 	var r := p.distance_to(c)
 	if r < 1e-4:
 		return p
@@ -881,11 +897,14 @@ func _clear_glove(body: String, p: Vector3, w: Dictionary) -> Vector3:
 	var skin := c.distance_to(hit.position)
 	for i in 4:
 		var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
-		if more.is_empty() or c.distance_to(more.position) > skin + 0.015:
+		if more.is_empty() or c.distance_to(more.position) > skin + 0.03:   # (past Frame B's wrist plug to its arm)
 			break
 		hit = more
 		skin = c.distance_to(hit.position)
-	return c + d * maxf(r, skin + GLOVE_LIFT) if skin < 0.08 else p
+	# (a glove carried from the other frame -- the Trooper's, made on Frame A -- fits its new hand less closely: twice the
+	# clearance, a padded combat glove)
+	var lift := GLOVE_LIFT * (2.0 if _src.sk == _dst.sk else 1.0)
+	return c + d * maxf(r, skin + lift) if skin < 0.08 else p
 
 
 func _find(parent: PackedInt32Array, i: int) -> int:
