@@ -1,0 +1,98 @@
+{
+ "SM_Bld_Light_01": [
+  "GateEast",
+  "GateEast",
+  "GateNorth",
+  "GateNorth",
+  "GateWest",
+  "GateWest"
+ ],
+ "SM_Bld_Light_06": [
+  "Market"
+ ],
+ "SM_Bld_Light_07": [
+  "Plaza",
+  "Plaza"
+ ],
+ "SM_Prop_BatteryPack_03": [
+  "LandingPad"
+ ],
+ "SM_Prop_Container_01": [
+  "GateNorth"
+ ],
+ "SM_Prop_Crate_02": [
+  "GateWest"
+ ],
+ "SM_Prop_Crate_03": [
+  "Station (replaces CommandPost_Crate_01)",
+  "Station (replaces CommandPost_Crate_02)",
+  "Station (replaces Concourse_Crate_01)",
+  "Station (replaces Concourse_Crate_02)",
+  "Station (replaces DrillHall_Crate_01)",
+  "Station (replaces DrillHall_Crate_02)",
+  "Station (replaces ForemanOffice_LeanTo_Crate_01)",
+  "Station (replaces ForemanOffice_LeanTo_Crate_02)",
+  "Station (replaces Market_Crate_03)",
+  "Station (replaces Plaza_Crate_01)",
+  "Station (replaces Plaza_Crate_02)",
+  "Station (replaces Pool_Crate_01)",
+  "Station (replaces Pool_Crate_02)",
+  "Station (replaces Station_Crate_01)",
+  "Station (replaces Station_Crate_02)",
+  "Station (replaces Station_Crate_03)",
+  "Station (replaces Station_Crate_04)",
+  "Station (replaces Station_Crate_05)",
+  "Station (replaces Station_Crate_06)",
+  "Station (replaces Station_Crate_07)",
+  "Station (replaces Station_Crate_08)",
+  "Station (replaces Station_Crate_01_Top)",
+  "Station (replaces Station_Crate_03_Top)",
+  "Station (replaces Station_Crate_05_Top)",
+  "Station (replaces Station_Crate_07_Top)"
+ ],
+ "SM_Prop_Crate_05": [
+  "GateNorth"
+ ],
+ "SM_Prop_Crate_13": [
+  "GateEast"
+ ],
+ "SM_Prop_Crate_14": [
+  "LandingPad"
+ ],
+ "SM_Prop_Fuel_Cell_01": [
+  "GateWest",
+  "LandingPad",
+  "LandingPad"
+ ],
+ "SM_Prop_Hydroponic_Plant_03": [
+  "Trainers"
+ ],
+ "SM_Prop_Monitor_03": [
+  "Plaza"
+ ],
+ "SM_Prop_PowerCellCharger_01": [
+  "LandingPad"
+ ],
+ "SM_Prop_PowerGenerator_03": [
+  "Workshop"
+ ],
+ "SM_Prop_Scav_Barrel_01": [
+  "GateEast",
+  "GateEast"
+ ],
+ "SM_Prop_Sign_01": [
+  "Plaza"
+ ],
+ "SM_Prop_Tether_Pole_01": [
+  "LandingPad"
+ ],
+ "SM_Prop_TrashBin_01": [
+  "Plaza"
+ ],
+ "SM_Prop_Wall_Unit_01": [
+  "Workshop"
+ ],
+ "SM_Veh_Hover_Bike_01": [
+  "GateWest"
+ ]
+}

@@ -392,18 +392,25 @@ static func gather_problem(id: String, req := -1) -> String:
 	return ""
 
 
-## The node was worked: its yield into the bags (what fits), a skill-up roll. Returns the items given.
+## The node was worked: its yield into the bags (what fits), a skill-up roll. Returns the items given. Each yield entry
+## rolls its own chance; a node never comes up empty -- if every roll misses, its main yield (the first entry) is given.
 static func gather(id: String, req := -1) -> Array:
 	var n := node_info(id)
 	var prof := String(n.get("profession", ""))
 	var out := []
-	for y: Array in n.get("yield", []):
+	var yields: Array = n.get("yield", [])
+	var hits := []
+	for y: Array in yields:
 		if randf() <= float(y[3]):
-			var it := item(String(y[0]), randi_range(int(y[1]), int(y[2])))
-			if it and QuestLog.instance().bags.add_item(it):
-				out.append(it)
-			elif it:
-				QuestLog.instance().notify.emit("Your bags are full.", "system")
+			hits.append(y)
+	if hits.is_empty() and not yields.is_empty():
+		hits.append(yields[0])
+	for y: Array in hits:
+		var it := item(String(y[0]), randi_range(int(y[1]), int(y[2])))
+		if it and QuestLog.instance().bags.add_item(it):
+			out.append(it)
+		elif it:
+			QuestLog.instance().notify.emit("Your bags are full.", "system")
 	if not out.is_empty():
 		QuestLog.instance().notify.emit("You receive: %s." % ", ".join(out.map(func(it: Item) -> String:
 			return "[%s]%s" % [it.item_name, " x%d" % it.stack_count if it.stack_count > 1 else ""])), "loot")

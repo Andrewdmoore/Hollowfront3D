@@ -36,6 +36,12 @@ monument at its centre):
 - The sealed mine shaft and the foreman's shack (north-east), the landing pad and the shuttle (south-east), a cargo yard
   (south-west), a guard booth inside each gate.
 
+**POLYGON Sci-Fi Worlds pieces (2026-11-18):** `scifi_worlds_dress.py` dressed both .blends once (it refuses to run
+again): consoles, machinery, crates, cables, lamps and vehicles from the pack, converted onto our atlas and palette by
+`scifi_worlds_lib.py`, in the `Hollowfront_Outpost/SciFi_Worlds` and `Zone_SciFiWorlds` collections (`SFW_*`, `_NoCol`
+meshes in `_InvisibleCol` boxes; `Light_SFW_*` lamps); the station's six-faced placeholder crates became `SFW_Swap_*`.
+It keeps clear of what `tools/scifi_worlds_keepclear.gd` lists (NPCs, pickups, camps...). docs/SCIFI_WORLDS_ASSETS.md.
+
 **Weathered (2026-10-22):** `station_weathering.py` made the town beaten and run-down once (it refuses to run again,
 like `station_v2.py`). Its decals, drifts and clutter are in the `Weathering` collection, the market shelter in
 `Trade_Deck/Market`, the plaza's ground in `Plaza` (`Plaza_Ground_*_NoCol` slabs and plates over `Plaza_Paving`, now

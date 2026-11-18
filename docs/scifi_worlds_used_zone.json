@@ -1,0 +1,126 @@
+{
+ "SM_Bld_Light_07": [
+  "Waystation"
+ ],
+ "SM_Bld_Light_13": [
+  "SupplyCamp",
+  "WorkersBlock",
+  "Breach",
+  "Breach"
+ ],
+ "SM_Bld_Scav_Refinery_Pipe_02_Half_01": [
+  "PumpStation"
+ ],
+ "SM_Bld_Scav_Wreckage_03": [
+  "Roadside"
+ ],
+ "SM_Bld_Watertank_01": [
+  "WorkersBlock",
+  "PumpStation"
+ ],
+ "SM_Prop_Antenna_05": [
+  "RelayStation"
+ ],
+ "SM_Prop_Antenna_07": [
+  "SupplyCamp"
+ ],
+ "SM_Prop_Container_01": [
+  "SupplyCamp",
+  "WorkersBlock"
+ ],
+ "SM_Prop_Crate_03": [
+  "WorkersBlock"
+ ],
+ "SM_Prop_Crate_04": [
+  "SupplyCamp",
+  "PumpStation"
+ ],
+ "SM_Prop_Crate_05": [
+  "MiningRig"
+ ],
+ "SM_Prop_Crate_12": [
+  "WorkersBlock"
+ ],
+ "SM_Prop_Crate_13": [
+  "FoundryDrones",
+  "Breach"
+ ],
+ "SM_Prop_Crate_14": [
+  "Waystation"
+ ],
+ "SM_Prop_Drill_02": [
+  "MiningRig"
+ ],
+ "SM_Prop_Drill_03": [
+  "Breach"
+ ],
+ "SM_Prop_Drone_01": [
+  "FoundryDrones"
+ ],
+ "SM_Prop_Drone_03": [
+  "SupplyCamp"
+ ],
+ "SM_Prop_Fuel_Cell_01": [
+  "MiningRig",
+  "BreakersYard"
+ ],
+ "SM_Prop_Monitor_02": [
+  "SensorArray"
+ ],
+ "SM_Prop_Monitor_03": [
+  "Waystation"
+ ],
+ "SM_Prop_PowerCellCharger_01": [
+  "FoundryDrones",
+  "Waystation"
+ ],
+ "SM_Prop_PowerGenerator_02": [
+  "WorkersBlock"
+ ],
+ "SM_Prop_PowerGenerator_03": [
+  "SensorArray",
+  "Breach"
+ ],
+ "SM_Prop_Powerline_01": [
+  "RelayStation"
+ ],
+ "SM_Prop_Satellite_05": [
+  "RelayStation"
+ ],
+ "SM_Prop_Satellite_07": [
+  "SensorArray"
+ ],
+ "SM_Prop_Scav_Barrel_01": [
+  "SupplyCamp",
+  "BreakersYard"
+ ],
+ "SM_Prop_Tether_Pole_01": [
+  "Breach",
+  "Breach"
+ ],
+ "SM_Prop_TrashBin_01": [
+  "WorkersBlock"
+ ],
+ "SM_Prop_Turbine_01": [
+  "BreakersYard"
+ ],
+ "SM_Veh_Apc_02": [
+  "Roadside"
+ ],
+ "SM_Veh_Buggy_01": [
+  "WorkersBlock",
+  "Roadside"
+ ],
+ "SM_Veh_Hover_Bike_01": [
+  "Waystation"
+ ],
+ "SM_Veh_Hover_Bike_02": [
+  "BreakersYard"
+ ],
+ "SM_Veh_Scav_Lifter_02": [
+  "BreakersYard"
+ ],
+ "SM_Veh_Vendor_Tug_01": [
+  "Roadside"
+ ]
+}

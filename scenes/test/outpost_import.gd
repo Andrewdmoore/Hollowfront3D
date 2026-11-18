@@ -21,7 +21,8 @@ extends EditorScenePostImport
 ##  - Terrain_Cave_* (the Underdeep cave's inward-facing rock shells) get trimesh collision like the terrain and
 ##    double-sided shadows.
 ##  - The station's and the local terrain's atlas surfaces get the weathering material (scripts/fx/weathering.gd: grime,
-##    sand-blast, dust, rust, peeling paint, worn edges); the Ashen Reaches zone keeps its plain atlas.
+##    sand-blast, dust, rust, peeling paint, worn edges); the Ashen Reaches zone keeps its plain atlas, except the
+##    POLYGON Sci-Fi Worlds pieces dressed into it (SFW_*: docs/SCIFI_WORLDS_ASSETS.md), weathered like the station's.
 ##  - Ashen Reaches zone only: small props get a visibility range (SMALL_PROP / MEDIUM_PROP) and tiny ones cast no
 ##    shadow, so the far side of the 600 m zone isn't drawn at full detail.
 
@@ -127,7 +128,8 @@ func _fix_materials(mi: MeshInstance3D, stats: Dictionary) -> void:
 		var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
 		if m and m.resource_name.begins_with("M_Desert"):
 			m.vertex_color_use_as_albedo = true
-		if _weather and m and not m.emission_enabled and m.resource_name.begins_with("M_Outpost_Atlas"):
+		# (the POLYGON Sci-Fi Worlds pieces, SFW_*, are weathered wherever they stand: tools/blender/scifi_worlds_dress.py)
+		if (_weather or String(mi.name).begins_with("SFW_")) and m and not m.emission_enabled and m.resource_name.begins_with("M_Outpost_Atlas"):
 			mi.mesh.surface_set_material(i, Weathering.material_from(m))
 			stats["weathered"] = stats.get("weathered", 0) + 1
 		elif m and m.emission_enabled:
