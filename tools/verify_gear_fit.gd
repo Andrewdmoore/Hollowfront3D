@@ -2,7 +2,7 @@ extends SceneTree
 ## Gear fit check (headless): godot --headless --path . -s res://tools/verify_gear_fit.gd [-- <debug_image_dir> [<only>]]
 ## (<only>: just the pieces whose part id contains it -- debugging one piece)
 ## Every body gear piece (the starter sets, the ragged line and the gear families: torso, legs, feet, gloves, pauldrons,
-## helmet, belt) on both
+## helmet, belt -- class "gear", and every part a gear item wears: v7's pack families) on both
 ## frames, worn by the default character (the rest of the bare base body, face, hair), in the rest pose and in Idle
 ## (skinned on the CPU: what the game shows). Each piece is "rendered" from 8 angles round the body: an orthographic grid of rays (1 cm apart) over the piece, against physics trimeshes of the
 ## garment and the body, back faces culled as the part shader culls them. Per piece it counts:
@@ -16,7 +16,9 @@ extends SceneTree
 ##    behind them -- see-through (clusters, not the odd grazing ray at a cuff)
 ##  - spikes: garment standing more than SPIKE proud of three quarters of the garment round it, all round it garment
 ##    (shards, spikes; not a sleeve's cuff seen end on round the arm)
-##  - floating: garment with no body surface within FLOAT of it (pieces hanging off the body)
+##  - floating: garment with no body surface within FLOAT of it (pieces hanging off the body); a rigid accessory of the
+##    v7 pack (part "pack_gear": hats, helmets, pauldrons, pouches -- a brim or a flap stands off by design) floats when
+##    one of its separate pieces comes nowhere within TOUCH of the body
 ## and fails a piece over the limits. Overlays (pauldrons, helmets) skip the hole test, and gloves do in Idle (the
 ## thigh shows between the fingers of a hand at rest); gloves skip the spike test (a thumb or finger pointing at a view
 ## is a long protrusion by nature). With a debug dir, each view of a failing piece is written as an image (garment
@@ -50,10 +52,10 @@ const GARMENT := 1
 const BODY := 2
 ## the base part the piece replaces: never drawn, but the body the garment sits on
 const REF := 4
-const SLOTS := ["torso", "legs", "feet", "hands", "shoulders", "headwear", "waist"]
+const SLOTS := ["torso", "legs", "feet", "hands", "shoulders", "headwear", "waist", "back"]
 ## Pieces laid over the body that don't claim to cover it (a pauldron's plate over a bare shoulder, a helmet over the
 ## hair): no hole test
-const OVERLAYS := ["shoulders", "headwear", "waist"]
+const OVERLAYS := ["shoulders", "headwear", "waist", "back"]
 ## Designed spikes and horns (the gear families' Rat_Spike / Chitin_Spine surfaces: solid cones by construction) are
 ## left out of the audit -- the spike test is for shards, not for a Cinder Rat's pauldron spikes.
 const DESIGNED_SPIKES := ["Rat_Spike", "Chitin_Spine"]
@@ -82,6 +84,12 @@ func _check(cond: bool, what: String) -> void:
 func _run() -> void:
 	var failed := []
 	var total := 0
+	var worn := {}
+	for gid: String in GearCatalog.data().get("items", {}):
+		var att: Dictionary = GearCatalog.item(gid).get("attach", {})
+		if String(att.get("type", "")) == "region":
+			for b: String in att.get("parts", {}):
+				worn[CharacterParts.migrated(String(att.parts[b]))] = true
 	for body in CharacterParts.body_types():
 		for idle in [false, true]:
 			var pose := "Idle" if idle else "rest pose"
@@ -90,7 +98,8 @@ func _run() -> void:
 			for id: String in CharacterParts.data().parts:
 				var p := CharacterParts.part(id)
 				var slot := String(p.slot)
-				if p.body != body or p.get("class") != "gear" or not slot in SLOTS or (_only != "" and not id.contains(_only)):
+				# (class "gear", and any part a gear item wears: v7's pack pieces are npc_only parts the pack families use)
+				if p.body != body or not (p.get("class") == "gear" or worn.has(id)) or not slot in SLOTS or (_only != "" and not id.contains(_only)):
 					continue
 				var look := CharacterAppearance.default_for(body)
 				look.set(slot, id)
@@ -105,7 +114,7 @@ func _run() -> void:
 					if String(m).get_slice(":", 0) in DESIGNED_SPIKES:
 						garment.erase(m)
 				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], garment, others, under,
-					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands")
+					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands", bool(p.get("pack_gear", false)))
 				total += 1
 				var ok: bool = r.pixels > 0 and r.holes <= MAX_HOLES and r.inverted <= MAX_INVERTED and r.spikes <= MAX_SPIKES and r.floating <= MAX_FLOATING
 				print("[gear_fit]     %s %-22s holes %4d  inverted %4d  spikes %4d  floating %4d" % ["ok  " if ok else "BAD ", id, r.holes, r.inverted, r.spikes, r.floating])
@@ -234,7 +243,8 @@ func _shape(faces: PackedVector3Array, layer: int, what: String) -> StaticBody3D
 ## The counts for the piece `tag` ({material: faces}, posed) worn over the parts `others` (shown: {part: {material:
 ## faces}}) and `under` (the base part it replaces: never drawn, the body the garment should cover), and the materials
 ## behind them.
-func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary, holes_count := true, spikes_count := true) -> Dictionary:
+func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary, holes_count := true, spikes_count := true,
+		rigid := false) -> Dictionary:
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var lo := Vector3(INF, INF, INF)
@@ -330,6 +340,9 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 					flags[i] = 3
 					out.floating += 1
 					_tally(out, "floating", names[i])
+					if _debug != "" and out.floating <= 4:     # (debugging: where, and what's behind it)
+						print("[gear_fit]          floating at %s (view %d): garment %.3f m along the ray, body behind at %.3f" % [
+							origin + right * (x * STEP) + Vector3(0, 0, y * STEP) - outward * vis_d[i], view, vis_d[i], body_d[i]])
 					continue
 				# a spike / shard: this point of the garment stands well proud of most of the garment round it
 				var around := []
@@ -366,9 +379,108 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 					_tally(out, "inverted", names[i])
 		if _debug != "":
 			_image(vis, vis_d, flags, w, h).save_png(_debug.path_join("%s_view%d.png" % [tag, view]))
+	if rigid:
+		# a rigid accessory (the pack's hats, helmets, pauldrons, pouches): a hat's brim or a pouch's flap stands well off
+		# the body by design, so it floats when one of its separate pieces -- a pouch, a pauldron, the hat -- comes
+		# nowhere within TOUCH of the body
+		out.floating = 0
+		for k in out.where.keys():
+			if String(k).begins_with("floating"):
+				out.where.erase(k)
+		var loose := _loose_islands(ss, own)
+		out.floating = loose * (MAX_FLOATING + 1)
+		if loose > 0:
+			_tally(out, "floating", "%d separate piece(s) not touching the body" % loose)
 	stage.queue_free()
 	await physics_frame
 	return out
+
+
+## Rigid accessories: how many of the garment's separate pieces (islands of faces sharing corners) have no body surface
+## within TOUCH of any corner, nor lie on a piece that does (their bounds 2 cm apart or less).
+const TOUCH := 0.03
+func _loose_islands(ss: PhysicsDirectSpaceState3D, own: Dictionary) -> int:
+	var pts := PackedVector3Array()
+	for mat: String in own:
+		if not _is_body(mat):
+			pts.append_array(own[mat])
+	var key_of := {}
+	var parent := PackedInt32Array()
+	var vid := PackedInt32Array()
+	for p in pts:
+		var k := Vector3i(roundi(p.x * 2000.0), roundi(p.y * 2000.0), roundi(p.z * 2000.0))
+		if not key_of.has(k):
+			key_of[k] = parent.size()
+			parent.append(parent.size())
+		vid.append(int(key_of[k]))
+	var find := func(i: int) -> int:
+		while parent[i] != i:
+			i = parent[i]
+		return i
+	for t in pts.size() / 3:
+		for j in [1, 2]:
+			var a: int = find.call(vid[t * 3])
+			var b: int = find.call(vid[t * 3 + j])
+			if a != b:
+				parent[a] = b
+	var touching := {}
+	var roots := {}
+	_sphere.radius = TOUCH
+	for i in pts.size():
+		var r: int = find.call(vid[i])
+		roots[r] = true
+		if touching.has(r):
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = _sphere
+		q.transform = Transform3D(Basis.IDENTITY, pts[i])
+		q.collision_mask = BODY | REF
+		if not ss.intersect_shape(q, 1).is_empty():
+			touching[r] = true
+	if _debug != "":
+		for r: int in roots:
+			if touching.has(r):
+				continue
+			var lo := Vector3(INF, INF, INF)
+			var hi := -lo
+			var n := 0
+			for i in pts.size():
+				if find.call(vid[i]) == r:
+					lo = lo.min(pts[i])
+					hi = hi.max(pts[i])
+					n += 1
+			var near := INF
+			for rad: float in [0.05, 0.1, 0.2, 0.4]:
+				_sphere.radius = rad
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = _sphere
+				q.transform = Transform3D(Basis.IDENTITY, (lo + hi) * 0.5)
+				q.collision_mask = BODY | REF
+				if not ss.intersect_shape(q, 1).is_empty():
+					near = rad
+					break
+			print("[gear_fit]          loose piece: %d corners, %s .. %s, body within %.2f m of its centre" % [n, lo, hi, near])
+		_sphere.radius = TOUCH
+	# a piece on another that touches (a pack's side pocket, a pouch's flap) touches through it: their bounds, 2 cm
+	# wider, overlap (corner to corner can be far apart across a big flat face)
+	var box := {}
+	for i in pts.size():
+		var r: int = find.call(vid[i])
+		if not box.has(r):
+			box[r] = AABB(pts[i], Vector3.ZERO)
+		box[r] = (box[r] as AABB).expand(pts[i])
+	var grew := true
+	while grew:
+		grew = false
+		for r: int in box:
+			if touching.has(r):
+				continue
+			for o: int in touching.keys():
+				if (box[r] as AABB).grow(0.02).intersects((box[o] as AABB).grow(0.02)):
+					touching[r] = true
+					grew = true
+					break
+	return roots.size() - touching.size()
 
 
 func _tally(out: Dictionary, kind: String, what: String) -> void:

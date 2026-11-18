@@ -309,6 +309,9 @@ func _initialize() -> void:
 			entry.face = "%s_head_%s" % [body.left(1), FACE_TO]
 		v7.parts[to] = entry
 		done += 1
+	# ---- the pack's own gloves as shells of the undersuit's hand (they come straight from tools/v7_build_parts.gd)
+	var reshelled := _reshell_pack_gloves(v7) if only.is_empty() else 0
+	print("[v7] %d pack gloves reshelled" % reshelled)
 	# ---- the pack outfits on the other frame
 	var made := {}
 	for id: String in v7.parts.keys():
@@ -371,8 +374,8 @@ func _initialize() -> void:
 	var f := FileAccess.open(V7_JSON, FileAccess.WRITE)
 	f.store_string(JSON.stringify(v7, "\t"))
 	f.close()
-	print("[v7] %d parts refitted from v4, %d pack pieces carried to the other frame, %d failed; %d vertices moved, %d rays (%d missed); %d parts, migrate %d" % [
-		done, crossed, failed, _stats.moved, _stats.rays, _stats.miss, v7.parts.size(), v7.migrate.size()])
+	print("[v7] %d parts refitted from v4, %d pack pieces carried to the other frame, %d failed; %d vertices moved, %d rays (%d missed), %d folded faces turned; %d parts, migrate %d" % [
+		done, crossed, failed, _stats.moved, _stats.rays, _stats.miss, int(_stats.get("flipped", 0)), v7.parts.size(), v7.migrate.size()])
 	quit(1 if failed > 0 else 0)
 
 
@@ -793,9 +796,6 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 					cols.append(s.colors[t * 3 + k])
 		if verts.is_empty():
 			continue
-		if slot == "hands":
-			for i in verts.size():
-				verts[i] = _clear_glove(_dst.body, verts[i], ws[i])
 		cloth_faces.append_array(verts)
 		out_surfaces.append({"name": s.name, "material": s.material, "verts": verts, "w": ws, "colors": cols if s.colors != null else null})
 	# ---- the v6 skin of the region, where the cloth leaves it bare
@@ -834,77 +834,261 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 							cols.append(s.colors[t * 3 + k])
 			if not verts.is_empty():
 				out_surfaces.append({"name": s.name, "material": s.material, "verts": verts, "w": ws, "colors": cols if s.colors != null else null})
+	if slot == "hands":
+		out_surfaces = _glove_shell(out_surfaces, _dst.body, part.get("pack_outfit", false))
+	if slot == "feet":
+		_trim_soles(out_surfaces, _dst.body)
+	if slot in REGIONS:
+		_stats["flipped"] = int(_stats.get("flipped", 0)) + _fix_inverted(out_surfaces, _dst)
 	if out_surfaces.is_empty():
 		push_error("[v7] %s: nothing left" % id)
 		return null
 	return _mesh(id, out_surfaces, _dst)
 
 
-## A glove's corner at least GLOVE_LIFT outside the v7 base layer's hand, seen from the bone it follows most (the
-## Civilian's hands -- Frame B's thumb above all -- stand further out than the Synty Starter hands the v6 refit met).
-const GLOVE_LIFT := 0.006
-var _hand_tm := {}
+## Gloves on v7 are SHELLS OF THE UNDERSUIT'S OWN HAND: the base layer's hand (and the forearm faces the glove's cuff
+## covers) lifted GLOVE_LIFT along its normals, each face taking the material and colour of the glove face nearest it.
+## The glove carried over the v6 way turned its thumb inside out on the Synty hand (inverted faces in the gear fit
+## audit, v6's too), and lifting its corners radially folded fingers; a shell of the hand it covers can't do either.
+## The glove's own extent decides the shell's: a base face is in only where the glove lies within GLOVE_REACH of it
+## (a fingerless glove stays fingerless, a long cuff covers the forearm); a glove over 60% or more of the hand covers
+## all of it.
+const GLOVE_LIFT := 0.005
+const GLOVE_REACH := 0.02
+const HAND_KEYS := ["Hand", "LowerArm", "Thumb", "Index", "Middle", "Ring", "Little"]
 
 
-func _clear_glove(body: String, p: Vector3, w: Dictionary) -> Vector3:
-	if not _hand_tm.has(body):
-		var faces := PackedVector3Array()
-		for sf: Dictionary in _base6[body]["torso"]:
-			if String(sf.name) == "Skin_Plug":
+func _glove_shell(glove: Array, body: String, full := false) -> Array:
+	# the glove's faces, each with its surface and colour
+	var gf := PackedVector3Array()
+	var g_surf := PackedInt32Array()
+	var g_col := PackedColorArray()
+	for si in glove.size():
+		var sf: Dictionary = glove[si]
+		for t in sf.verts.size() / 3:
+			for k in 3:
+				gf.append(sf.verts[t * 3 + k])
+			g_surf.append(si)
+			var c := Color.WHITE
+			if sf.colors != null and (sf.colors as PackedColorArray).size() > t * 3:
+				c = sf.colors[t * 3]
+			g_col.append(c)
+	if gf.is_empty():
+		return glove
+	var tm := TriangleMesh.new()
+	tm.create_from_faces(gf)
+	# the base hand's faces the glove covers
+	var cand := []                                     # [p0, p1, p2, w0, w1, w2, surface index, colour, in reach, on the hand, normal]
+	var picked := []
+	var normals := {}
+	for sf: Dictionary in _base6[body]["torso"]:
+		if String(sf.name) == "Skin_Plug":
+			continue
+		for t in sf.verts.size() / 3:
+			var best := ""
+			var tot := {}
+			for k in 3:
+				for bn: String in sf.w[t * 3 + k]:
+					tot[bn] = float(tot.get(bn, 0.0)) + float(sf.w[t * 3 + k][bn])
+			for bn: String in tot:
+				if best == "" or tot[bn] > tot[best]:
+					best = bn
+			if not HAND_KEYS.any(func(k: String) -> bool: return best.contains(k)):
 				continue
-			for t in sf.verts.size() / 3:
-				var best := ""
-				var tot := {}
-				for k in 3:
-					for b: String in sf.w[t * 3 + k]:
-						tot[b] = float(tot.get(b, 0.0)) + float(sf.w[t * 3 + k][b])
-				for b: String in tot:
-					if best == "" or tot[b] > tot[best]:
-						best = b
-				if best.contains("Hand") or best.contains("LowerArm") or best.contains("Thumb") or best.contains("Index") or best.contains("Middle"):
-					for k in 3:
-						faces.append(sf.verts[t * 3 + k])
-		_hand_tm[body] = TriangleMesh.new()
-		(_hand_tm[body] as TriangleMesh).create_from_faces(faces)
-	var tm: TriangleMesh = _hand_tm[body]
-	var bone := ""
-	for nm: String in w:
-		if bone == "" or float(w[nm]) > float(w[bone]):
-			bone = nm
-	var sk := _dst.sk
-	var bi := sk.find_bone(bone)
-	if bi < 0:
-		return p
-	var a := sk.get_bone_global_rest(bi).origin
-	var kids := Array(sk.get_bone_children(bi))
-	# (the hand's axis runs to the middle finger -- the mitten -- not to its first child, the thumb)
-	kids.sort_custom(func(x: int, y: int) -> bool: return sk.get_bone_name(x).contains("Middle") and not sk.get_bone_name(y).contains("Middle"))
-	var pa := sk.get_bone_global_rest(sk.get_bone_parent(bi)).origin
-	var e := sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - pa) * 0.8
-	# (seen from the nearer of the bone's own segment and its parent's: a cuff vertex up the forearm that the hand bone
-	# carries is measured square to the forearm, not obliquely from the wrist joint)
-	var c := Geometry3D.get_closest_point_to_segment(p, a, e)
-	var c2 := Geometry3D.get_closest_point_to_segment(p, pa, a)
-	if p.distance_to(c2) < p.distance_to(c):
-		c = c2
-	var r := p.distance_to(c)
-	if r < 1e-4:
-		return p
-	var d := (p - c) / r
-	var hit := tm.intersect_ray(c, d)
-	if hit.is_empty():
-		return p
-	var skin := c.distance_to(hit.position)
-	for i in 4:
-		var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
-		if more.is_empty() or c.distance_to(more.position) > skin + 0.03:   # (past Frame B's wrist plug to its arm)
-			break
-		hit = more
-		skin = c.distance_to(hit.position)
-	# (a glove carried from the other frame -- the Trooper's, made on Frame A -- fits its new hand less closely: twice the
-	# clearance, a padded combat glove)
-	var lift := GLOVE_LIFT * (2.0 if _src.sk == _dst.sk else 1.0)
-	return c + d * maxf(r, skin + lift) if skin < 0.08 else p
+			var a: Vector3 = sf.verts[t * 3]
+			var b: Vector3 = sf.verts[t * 3 + 1]
+			var c: Vector3 = sf.verts[t * 3 + 2]
+			var n := (c - a).cross(b - a)
+			if n.length() < 1e-12:
+				continue
+			n = n.normalized()
+			var mid := (a + b + c) / 3.0
+			var face := -1
+			var dist := INF
+			for dir: Vector3 in [n, -n]:
+				var hit := tm.intersect_ray(mid - dir * 0.002, dir)
+				if not hit.is_empty() and mid.distance_to(hit.position) < dist:
+					dist = mid.distance_to(hit.position)
+					face = int(hit.face_index)
+			var on_hand := not best.contains("LowerArm")
+			if face < 0:                                    # (nearest glove face any way at all: its look)
+				var near := tm.intersect_ray(mid + n * 0.1, -n)
+				face = int(near.face_index) if not near.is_empty() else 0
+				dist = INF
+			cand.append([a, b, c, sf.w[t * 3], sf.w[t * 3 + 1], sf.w[t * 3 + 2], g_surf[face], g_col[face], dist <= GLOVE_REACH, on_hand, n])
+	# a glove over most of the hand covers all of it (a lumpier source hand left a few faces out of reach: holes)
+	var hand_n := 0
+	var hand_in := 0
+	for f: Array in cand:
+		if f[9]:
+			hand_n += 1
+			hand_in += int(f[8])
+	var whole := full or (hand_n > 0 and float(hand_in) / hand_n >= 0.6)
+	for f: Array in cand:
+		if not (f[8] or (whole and f[9])):
+			continue
+		picked.append(f)
+		for p: Vector3 in [f[0], f[1], f[2]]:
+			var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+			normals[key] = (normals.get(key, Vector3.ZERO) as Vector3) + (f[10] as Vector3)
+	if picked.is_empty():
+		push_error("[v7] glove shell: the glove covers none of the hand")
+		return glove
+	var out := []
+	for si in glove.size():
+		out.append({"name": glove[si].name, "material": glove[si].material, "verts": PackedVector3Array(), "w": [],
+			"colors": PackedColorArray()})
+	for f: Array in picked:
+		var o: Dictionary = out[f[6]]
+		for k in 3:
+			var p: Vector3 = f[k]
+			var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+			o.verts.append(p + (normals[key] as Vector3).normalized() * GLOVE_LIFT)
+			o.w.append(f[3 + k])
+			o.colors.append(f[7])
+	return out.filter(func(o: Dictionary) -> bool: return not (o.verts as PackedVector3Array).is_empty())
+
+
+## The pack's own gloves (tools/v7_build_parts.gd: cut from the characters' hands) as shells of the undersuit's hand too.
+func _reshell_pack_gloves(v7: Dictionary) -> int:
+	var n := 0
+	for id: String in v7.parts:
+		var part: Dictionary = v7.parts[id]
+		if String(part.slot) != "hands" or not part.get("pack_outfit", false) or part.has("refit_from"):
+			continue
+		var body := String(part.body)
+		_dst = _rig6[body]
+		var surfaces := _glove_shell(_read(String(part.scene), _dst.sk), body, true)     # (the pack's gloves are full gloves)
+		if not _save(_mesh(id, surfaces, _dst), String(part.scene)):
+			push_error("[v7] FAIL reshell %s" % id)
+			continue
+		n += 1
+	return n
+
+
+## Boot soles kept to the base layer's boots: v4's soles are wider and longer than the Synty foot, and their edges lie
+## where the foot-bone mapping finds no surface (they kept v4's reach and stood out as fins either side -- "floating"
+## and "spike" in the gear fit audit). Below SOLE_TOP (sole surfaces; anything else below UPPER_TOP) each vertex stays within the undersuit boot's own width at that
+## point along the foot (1 cm slices, per side) and its toe / heel, plus SOLE_MARGIN.
+const SOLE_TOP := 0.12
+const UPPER_TOP := 0.05
+const SOLE_MARGIN := 0.012
+
+
+func _trim_soles(surfaces: Array, body: String) -> void:
+	var ext := {}                                    # side -> slice -> [min x, max x]; side -> "z" -> [min z, max z]
+	for sf: Dictionary in _base6[body]["feet"]:
+		for vi in sf.verts.size():
+			var v: Vector3 = sf.verts[vi]
+			if v.y > SOLE_TOP:
+				continue
+			var side := _side_of(sf.w[vi])
+			if side == "":
+				continue
+			if not ext.has(side):
+				ext[side] = {"z": [INF, -INF]}
+			var sl := int(floor(v.z / 0.01))
+			var e: Array = ext[side].get(sl, [INF, -INF])
+			ext[side][sl] = [minf(e[0], v.x), maxf(e[1], v.x)]
+			ext[side].z = [minf(ext[side].z[0], v.z), maxf(ext[side].z[1], v.z)]
+	for sf: Dictionary in surfaces:
+		var vs: PackedVector3Array = sf.verts
+		# (a sole surface up to SOLE_TOP; the rest -- uppers -- only right down by the ground: trimming a low boot's top
+		# pinched it inside the trouser leg)
+		var top := SOLE_TOP if String(sf.name).to_lower().contains("sole") else UPPER_TOP
+		for i in vs.size():
+			var v := vs[i]
+			if v.y > top:
+				continue
+			var side := _side_of(sf.w[i])               # (by its bones, not by the sign of x: an inner sole edge near the
+			if not ext.has(side):                       # midline was clamped onto the other foot)
+				continue
+			var zr: Array = ext[side].z
+			v.z = clampf(v.z, float(zr[0]) - SOLE_MARGIN, float(zr[1]) + SOLE_MARGIN)
+			var sl := int(floor(v.z / 0.01))
+			var e: Variant = null
+			for k in [0, -1, 1, -2, 2]:                  # (the nearest slice the boot has)
+				if ext[side].has(sl + k):
+					e = ext[side][sl + k]
+					break
+			if e != null:
+				v.x = clampf(v.x, float(e[0]) - SOLE_MARGIN, float(e[1]) + SOLE_MARGIN)
+			vs[i] = v
+		sf.verts = vs
+
+
+## Faces the mapping folded over (an instep where the shin's and the foot's frames meet): a face that points in towards
+## the bone carrying it while nothing of the garment lies further out over it is seen from outside back first --
+## "inverted" in the gear fit audit. Its winding is turned. (A thick shell's inner faces have the outer layer over them
+## and stay.) Returns how many were turned.
+func _fix_inverted(surfaces: Array, rig: Rig) -> int:
+	var all := PackedVector3Array()
+	for sf: Dictionary in surfaces:
+		all.append_array(sf.verts)
+	var tm := TriangleMesh.new()
+	tm.create_from_faces(all)
+	var n := 0
+	for sf: Dictionary in surfaces:
+		var vs: PackedVector3Array = sf.verts
+		for t in vs.size() / 3:
+			var a := vs[t * 3]
+			var b := vs[t * 3 + 1]
+			var c := vs[t * 3 + 2]
+			var nrm := (c - a).cross(b - a)
+			if nrm.length() < 1e-10:
+				continue
+			nrm = nrm.normalized()
+			var mid := (a + b + c) / 3.0
+			var bone := ""
+			var tot := {}
+			for k in 3:
+				for bn: String in sf.w[t * 3 + k]:
+					tot[bn] = float(tot.get(bn, 0.0)) + float(sf.w[t * 3 + k][bn])
+			for bn: String in tot:
+				if bone == "" or tot[bn] > tot[bone]:
+					bone = bn
+			var f: Variant = rig.frame(bone) if Rig.group_of(bone) != "torso" else null
+			var axis: Vector3
+			if f != null:
+				axis = (f[0] as Vector3) + (f[1] as Vector3) * clampf((mid - f[0]).dot(f[1]), 0.0, f[2])
+			else:
+				var j := rig.trunk()
+				var i := 0
+				while i < j.size() - 2 and mid.y > j[i + 1].y:
+					i += 1
+				axis = j[i].lerp(j[i + 1], clampf((mid.y - j[i].y) / maxf(j[i + 1].y - j[i].y, 1e-4), 0.0, 1.0))
+				axis.y = mid.y
+			var out := mid - axis
+			if out.length() < 1e-4 or nrm.dot(out.normalized()) > -0.5:
+				continue
+			if not tm.intersect_ray(mid + out.normalized() * 0.001, out.normalized()).is_empty():
+				continue                                # (something of the garment over it: an inner face)
+			vs[t * 3 + 1] = c
+			vs[t * 3 + 2] = b
+			var w1 = sf.w[t * 3 + 1]
+			sf.w[t * 3 + 1] = sf.w[t * 3 + 2]
+			sf.w[t * 3 + 2] = w1
+			if sf.colors != null and (sf.colors as PackedColorArray).size() > t * 3 + 2:
+				var cs: PackedColorArray = sf.colors
+				var c1 := cs[t * 3 + 1]
+				cs[t * 3 + 1] = cs[t * 3 + 2]
+				cs[t * 3 + 2] = c1
+				sf.colors = cs
+			n += 1
+		sf.verts = vs
+	return n
+
+
+## "L" / "R": the side of the body a vertex's weights carry it on ("" for neither).
+static func _side_of(w: Dictionary) -> String:
+	var l := 0.0
+	var r := 0.0
+	for b: String in w:
+		if b.begins_with("Left"):
+			l += float(w[b])
+		elif b.begins_with("Right"):
+			r += float(w[b])
+	return "L" if l > r and l > 0.0 else "R" if r > 0.0 else ""
 
 
 func _find(parent: PackedInt32Array, i: int) -> int:

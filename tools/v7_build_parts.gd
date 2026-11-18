@@ -122,6 +122,7 @@ var _sk: Skeleton3D
 var _skin := Skin.new()
 var _base_hands := {}           # body -> TriangleMesh of the base layer's hands (gloves are fitted over them)
 var _base_neck := {}            # body -> the Civilian's neck skin triangles (a pack torso without its own gets them)
+var _base_pts := {}             # body -> [[rest position, weights], ...] of the base layer's torso and legs
 var _data := {}
 var _hair_mask: Image
 var _failed := 0
@@ -379,6 +380,12 @@ func _wear(t: Dictionary) -> float:
 ## jeans' rips: closed).
 func _base_layer(body: String, by_region: Dictionary) -> void:
 	var p: String = PREFIX[body]
+	var pts := []
+	for slot: String in ["torso", "legs"]:
+		for t: Dictionary in by_region[slot]:
+			for k in 3:
+				pts.append([t.p[k], t.w[k]])
+	_base_pts[body] = pts
 	for slot: String in ["torso", "legs", "feet"]:
 		var out := []
 		for t0: Dictionary in by_region[slot]:
@@ -737,7 +744,7 @@ func _gear_attachment(gid: String, prefabs: Dictionary) -> void:
 			meta["hides"] = HEAD_HIDES[gid]
 		if gid in HAIR_UNDER:
 			meta["hair_under"] = "%s_hair_crew_cut" % PREFIX[body]
-		_write("%s_%s" % [PREFIX[body], gid], body, tris, meta)
+		_write("%s_%s" % [PREFIX[body], gid], body, _skinned_like_body(tris, body) if spec[0] != "headwear" else tris, meta)
 
 
 ## The Field Pack item's back part on v7 (v4's was the Adventurer outfit's pack; the migrate map sends it here): the
@@ -752,30 +759,97 @@ func _field_pack(prefabs: Dictionary) -> void:
 	var body := "masculine"
 	var torso := (load("%s/%s/m_base_torso.scn" % [OUT_DIR, body]) as PackedScene).instantiate() as MeshInstance3D
 	var chest := _sk.get_bone_global_rest(_sk.find_bone("UpperChest")).origin
-	var back := INF
+	var tf := PackedVector3Array()
 	for si in torso.mesh.get_surface_count():
-		for v: Vector3 in torso.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
-			var r := MESH_TO_REST * v
-			if absf(r.x) < 0.1 and absf(r.y - chest.y) < 0.12:
-				back = minf(back, r.z)
+		var arr := torso.mesh.surface_get_arrays(si)
+		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ii: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for k in ii:
+			tf.append(MESH_TO_REST * vv[k])
 	torso.free()
+	var torso_tm := TriangleMesh.new()
+	torso_tm.create_from_faces(tf)
+	var pf := PackedVector3Array()
 	var lo := Vector3(INF, INF, INF)
 	var hi := -lo
 	for mm: Array in meshes:
 		for v: Vector3 in (mm[0] as Mesh).get_faces():
 			var r: Vector3 = (mm[1] as Transform3D) * v
+			pf.append(r)
 			lo = lo.min(r)
 			hi = hi.max(r)
-	var shift := Vector3(-(lo.x + hi.x) * 0.5, chest.y + 0.12 - hi.y, back - 0.01 - hi.z)
+	var pack_tm := TriangleMesh.new()
+	pack_tm.create_from_faces(pf)
+	# by contact: the pack centred on the spine, its top 12 cm over the UpperChest joint; then, over a grid across its
+	# face, its front surface (a ray from in front) against the back behind it (a ray from behind) -- moved so that
+	# the closest cell of its lower half sits 1 cm off the back (its front isn't flat: straps, pockets; above, the
+	# hoodie's hood stands 8 cm off the back)
+	var shift := Vector3(-(lo.x + hi.x) * 0.5, chest.y + 0.12 - hi.y, 0.0)
+	var gap := INF
+	for gx in 9:
+		for gy in 9:
+			var x := lerpf(lo.x, hi.x, 0.1 + 0.8 * gx / 8.0)
+			var y := lerpf(lo.y, hi.y, 0.05 + 0.5 * gy / 8.0)       # (its lower half: the Male_01 hoodie's hood lies over the upper back)
+			var pfront := pack_tm.intersect_ray(Vector3(x, y, hi.z + 1.0), Vector3(0, 0, -1))
+			var bx := x + shift.x
+			var by := y + shift.y
+			var tback := torso_tm.intersect_ray(Vector3(bx, by, -2.0), Vector3(0, 0, 1))
+			if pfront.is_empty() or tback.is_empty():
+				continue
+			gap = minf(gap, (tback.position as Vector3).z - (pfront.position as Vector3).z)
+	shift.z = gap - 0.01 if gap != INF else 0.0
+	# then by nearest points (the rays met the hood and the shirt's folds, not where the pack rests): forward until some
+	# corner of the pack is within 8 mm of the back
+	for it in 6:
+		var near := INF
+		for q: Vector3 in pf:
+			var qq := q + shift
+			for k in range(0, tf.size(), 3):
+				near = minf(near, qq.distance_squared_to(tf[k]))
+		near = sqrt(near)
+		if near <= 0.012:
+			break
+		shift.z += near - 0.008
 	var tris := []
 	for mm: Array in meshes:
 		tris.append_array(_attach_tris(mm[0], Transform3D(Basis.IDENTITY, shift) * (mm[1] as Transform3D), "UpperChest", _atlas_for(prefabs, "SM_Chr_Attach_Backpack_Cloth_01.fbx"), "-"))
 	for t: Dictionary in tris:
 		t.role = ""
 	_pack_roles(tris, "field_pack")
-	print("[v7] field pack: %.2f x %.2f x %.2f m, front at z %.3f (back of the torso %.3f)" % [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, back - 0.01, back])
-	_write("m_field_pack", body, tris, {"slot": "back", "class": "npc_only", "style": "field_pack", "name": "Field Pack", "colors": "named",
+	print("[v7] field pack: %.2f x %.2f x %.2f m, moved %.3f m in z (its closest point 1 cm off the back)" % [
+		hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, shift.z])
+	_write("m_field_pack", body, _skinned_like_body(tris, body), {"slot": "back", "class": "npc_only", "style": "field_pack", "name": "Field Pack", "colors": "named",
 		"source": "Backpack_Cloth_01", "pack_gear": true})
+
+
+## A rigid piece worn on the trunk (pouches, pauldrons, a pack) skinned like the body under it: each corner takes the
+## weights of the base layer's nearest point. Rigid on one bone, a long piece swung off the body as the spine bent (the
+## Field Pack's bottom stood 20 cm off the lower back in Idle; a pouch on Spine left the belly).
+func _skinned_like_body(tris: Array, body: String) -> Array:
+	var pts: Array = _base_pts.get(body, [])
+	if pts.is_empty():
+		return tris
+	var out := []
+	var cache := {}
+	for t0: Dictionary in tris:
+		var t := t0.duplicate()
+		var ws := []
+		for k in 3:
+			var p: Vector3 = t.p[k]
+			var key := _key(p)
+			if not cache.has(key):
+				var best: Variant = null
+				var bd := INF
+				for q: Array in pts:
+					var d := p.distance_squared_to(q[0])
+					if d < bd:
+						bd = d
+						best = q[1]
+				cache[key] = best
+			ws.append(cache[key])
+		t.w = ws
+		out.append(t)
+	return out
 
 
 # ------------------------------------------------------------------ writing a part

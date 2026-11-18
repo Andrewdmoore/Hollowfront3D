@@ -116,6 +116,8 @@ func _initialize() -> void:
 					await _shot(id, m, 30.0, true, "head")
 				else:
 					await _shot(id, m, 150.0 if slot == "back" else 30.0, true)
+					var m2 := CharacterBuilder.build(look)
+					await _shot(id + "_side", m2, 90.0, true)
 		"attach":
 			for body: String in ["masculine", "feminine"]:
 				for slot in ["hair", "facial_hair"]:
