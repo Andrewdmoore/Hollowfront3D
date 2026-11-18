@@ -36,8 +36,11 @@ func _run() -> void:
 	var pack := ["scavenger", "trooper", "spacer"]
 	_check(fams.size() == 9 and (ours + pack).all(func(f: String) -> bool: return fams.has(f)),
 		"six families of ours and three pack families (%s)" % [fams.keys()])
-	_check(pack.all(func(f: String) -> bool: return fams[f].get("band", false) and (fams[f].armor as Dictionary).size() >= 6
-		and fams.has(String(fams[f].get("weapons_from", "")))), "each pack family is a band family with six or more armour pieces and a weapons_from")
+	var pack_ok := true
+	for f: String in pack:
+		pack_ok = pack_ok and fams.has(f) and fams[f].get("band", false) and (fams[f].armor as Dictionary).size() >= 6 \
+			and fams.has(String(fams[f].get("weapons_from", "")))
+	_check(pack_ok, "each pack family is a band family with six or more armour pieces and a weapons_from")
 	var missing: Array[String] = []
 	var no_part: Array[String] = []
 	var no_icon: Array[String] = []
