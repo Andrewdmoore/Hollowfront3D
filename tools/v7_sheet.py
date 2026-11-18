@@ -69,6 +69,8 @@ def main():
     args = sys.argv[1:]
     if "--hands" in args:
         return hands([a for a in args if a != "--hands"])
+    if "--slim" in args:
+        return slim([a for a in args if a != "--slim"])
     stage2 = "--stage2" in args
     args = [a for a in args if a != "--stage2"]
     src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
@@ -121,6 +123,50 @@ def main():
             y = row(sheet, d, y, title, note, items, small)
     sheet = sheet.crop((0, 0, W, y))
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out)
+    print("%s (%d x %d)" % (out, W, y))
+
+
+def slim(args):
+    """SLIM_GEAR.png (--slim; tiles: tools/v7_shots.gd starters / families saved before the rebuild in <tiles>/slim_before,
+    and starters / families / pack rendered after into <tiles>/slim_after_root): each class starter and gear family on
+    both frames, before | after, next to the pack characters its pieces are cut from."""
+    src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
+    out = args[1] if len(args) > 1 else os.path.join(ROOT, "assets", "renders", "characters", "v7", "SLIM_GEAR.png")
+    b = lambda n: os.path.join(src, "slim_before", n + ".png")
+    a = lambda n: os.path.join(src, "slim_after_root", n + ".png")
+    pk = lambda n: os.path.join(src, "slim_after_root", "pack", n + ".png")
+    crop = (130, 110, 130, 70)
+    small = font(16)
+    # tile name, title, the pack characters (Frame A, Frame B) its torso / legs / feet are cut from
+    sets = [
+        ("starters/starter_soldier", "Recruit Fatigues (Soldier)", ["Soldier_Male_01", "Soldier_Female_01"]),
+        ("starters/starter_operator", "Recon Rags (Operator)", ["Scavenger_01", "Scavenger_02"]),
+        ("starters/starter_corpsman", "Field Scrubs (Corpsman)", ["Strider_Male_01", "Scavenger_03"]),
+        ("families/family_scrap", "Scrap", ["Scavenger_01", "Scavenger_03"]),
+        ("families/family_salvager", "Salvager", ["Strider_Male_01", "Scavenger_02"]),
+        ("families/family_frontier_guard", "Frontier Guard", ["Soldier_Male_02", "Soldier_Female_01"]),
+        ("families/family_cinder_rat", "Cinder Rat", ["Scavenger_01", "Scavenger_03"]),
+        ("families/family_kessler_containment", "Kessler Containment", ["SpaceSuit_Male_01", "SpaceSuit_Female_01"]),
+        ("families/family_brood_chitin", "Brood-Chitin", ["Soldier_Male_01", "Soldier_Female_01"]),
+        ("families/family_scavenger", "Scavenger (pack family)", ["Scavenger_01", "Scavenger_02"]),
+        ("families/family_trooper", "Trooper (pack family)", ["Soldier_Male_01", "Soldier_Female_01"]),
+        ("families/family_spacer", "Spacer (pack family)", ["SpaceSuit_Male_01", "SpaceSuit_Female_01"]),
+    ]
+    sections = []
+    for tile, title, packs in sets:
+        names = [b(tile + "_m"), a(tile + "_m"), b(tile + "_f"), a(tile + "_f")] + [pk(p) for p in packs]
+        labels = ["before, Frame A", "after, Frame A", "before, Frame B", "after, Frame B"] + ["pack %s" % p for p in packs]
+        keep = [(n, l) for n, l in zip(names, labels) if os.path.exists(n)]
+        sections.append((title, "Field-Tested where it is loot; before: v4 gear refitted over the undersuit | after: the pack's own cut, recoloured",
+                         tiles([n for n, _ in keep], crop, 380, [l for _, l in keep])))
+    sheet = Image.new("RGB", (W, 20000), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((PAD, 14), "v7 slim gear: class starters and gear families, before | after, beside the pack characters they're cut from", font=font(40), fill=INK)
+    y = 80
+    for title, note, items in sections:
+        y = row(sheet, d, y, title, note, items, small)
+    sheet = sheet.crop((0, 0, W, y))
     sheet.save(out)
     print("%s (%d x %d)" % (out, W, y))
 

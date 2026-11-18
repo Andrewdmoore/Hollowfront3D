@@ -313,24 +313,9 @@ func _initialize() -> void:
 	# ---- the pack's own gloves as shells of the undersuit's hand (they come straight from tools/v7_build_parts.gd)
 	var reshelled := _reshell_pack_gloves(v7) if only.is_empty() else 0
 	print("[v7] %d pack gloves reshelled" % reshelled)
-	# ---- the pack's own outfits fitted over their frame's undersuit (cut from other characters, the Soldier's trousers
-	# are slimmer than the Civilian's jeans: the gear fit audit saw the undersuit through them); cloth under it goes onto
-	# it, lifted, the rest keeps its shape; their bare skin becomes the undersuit's
-	var selffit := 0
-	if only.is_empty():
-		for id: String in v7.parts.keys():
-			var part: Dictionary = v7.parts[id]
-			if not part.get("pack_outfit", false) or part.has("refit_from") or not String(part.slot) in REGIONS or part.get("fitted", false):
-				continue                                  # ("fitted": done on this build of tools/v7_build_parts.gd's; again
-				                                          # would lift it once more)
-			var mi := _refit(id, part, _rig6[String(part.body)], _rig6[String(part.body)])
-			if mi == null or not _save(mi, String(part.scene)):
-				push_error("[v7] FAIL self-fit %s" % id)
-				failed += 1
-				continue
-			part["fitted"] = true
-			selffit += 1
-	print("[v7] %d pack outfit pieces fitted over their own frame's undersuit" % selffit)
+	# (The pack's own outfits on their own frame stay as the pack shaped them -- a region piece replaces that region of
+	# the body, nothing is under it. They used to be "self-fitted" over the undersuit here, which put a copy of it
+	# inside each and lifted the cloth off it: 4-6 cm deeper at the thigh than the pack's character. docs/V7_SLIM_GEAR.md)
 	# ---- the pack outfits on the other frame
 	var made := {}
 	for id: String in v7.parts.keys():

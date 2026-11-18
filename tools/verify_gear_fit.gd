@@ -115,9 +115,24 @@ func _run() -> void:
 				for m in garment.keys():
 					if String(m).get_slice(":", 0) in DESIGNED_SPIKES:
 						garment.erase(m)
-				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], garment, others, under,
-					not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands",
-					(TOUCH_HEAD if slot == "headwear" else TOUCH) if p.get("pack_gear", false) else 0.0)
+				# A region piece shaped the Synty way (the pack's own outfit cut, on its own frame: tools/v7_slim_gear.gd's
+				# starters and families, the pack families' pieces) IS that region of the body: its own skin (an open
+				# collar's neck, bare forearms) is the piece, not body showing through it, and what stands off the
+				# undersuit (a chest plate, a coat's tails) is the pack's design, not a fit error -- no float test.
+				# Nor is there an undersuit under it to measure against (it is drawn nowhere: rays between the knees met the
+				# reference's fatter knees), and what shows at its edges -- the head's neck in a suit's collar ring, the
+				# trousers' waistband under a hem -- is the neighbouring region, not a hole: no hole test. A real hole in the
+				# piece's own closed surface shows its back faces, which the inverted-face test still counts, as it does
+				# spikes; the joins between regions are verify_creator's seam check.
+				var synty: bool = slot in CharacterParts.BASE_SLOTS and (p.has("slim_from") or (p.get("pack_outfit", false) and not p.has("refit_from")))
+				if synty:
+					for m in garment.keys():
+						if _is_body(String(m)):
+							garment["Piece_" + String(m)] = garment[m]
+							garment.erase(m)
+				var r: Dictionary = await _audit("%s_%s" % [id, "idle" if idle else "rest"], garment, others, {} if synty else under,
+					not synty and not slot in OVERLAYS and not (idle and slot == "hands"), slot != "hands",
+					(TOUCH_HEAD if slot == "headwear" else TOUCH) if p.get("pack_gear", false) else 0.0, not synty)
 				total += 1
 				var ok: bool = r.pixels > 0 and r.holes <= MAX_HOLES and r.inverted <= MAX_INVERTED and r.spikes <= MAX_SPIKES and r.floating <= MAX_FLOATING
 				print("[gear_fit]     %s %-22s holes %4d  inverted %4d  spikes %4d  floating %4d" % ["ok  " if ok else "BAD ", id, r.holes, r.inverted, r.spikes, r.floating])
@@ -247,7 +262,7 @@ func _shape(faces: PackedVector3Array, layer: int, what: String) -> StaticBody3D
 ## faces}}) and `under` (the base part it replaces: never drawn, the body the garment should cover), and the materials
 ## behind them.
 func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary, holes_count := true, spikes_count := true,
-		rigid := 0.0) -> Dictionary:
+		rigid := 0.0, float_count := true) -> Dictionary:
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var lo := Vector3(INF, INF, INF)
@@ -339,7 +354,7 @@ func _audit(tag: String, own: Dictionary, others: Dictionary, under: Dictionary,
 				if body_d[i] == INF or _neighbours_class(vis, w, h, x, y, GARMENT) < 8:
 					continue
 				var off := body_d[i] - vis_d[i]
-				if off > FLOAT and not _near_body(ss, origin + right * (x * STEP) + Vector3(0, 0, y * STEP) - outward * vis_d[i]):
+				if float_count and off > FLOAT and not _near_body(ss, origin + right * (x * STEP) + Vector3(0, 0, y * STEP) - outward * vis_d[i]):
 					flags[i] = 3
 					out.floating += 1
 					_tally(out, "floating", names[i])

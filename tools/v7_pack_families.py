@@ -21,20 +21,20 @@ FAMILIES = {
     "scavenger": ("Scavenger", [5, 8], "Patched canvas jacket and trousers, wrapped hands, a wide-brimmed hat, a repair pouch: the drifters of the dust.",
                   "Ashen Reaches drops, levels 5-8 (with Salvager)", {
         "headgear": ("scav_wide_hat", "Scavenger's Wide-Brim Hat", "wide_brim_hat", {"hides": ["hair", "headwear"], "hair_under": "buzz"}),
-        "chestplate": ("scav_patched_jacket", "Scavenger's Patched Jacket", "scav_jacket_torso", {}),
+        "chestplate": ("scav_patched_jacket", "Scavenger's Patched Jacket", {"masculine": "m_scav_jacket_torso", "feminine": "f_scav_wrap_torso"}, {}),   # (Frame B: the pack's own: the Scav Wrap)
         "gloves": ("scav_work_gloves", "Scavenger's Work Gloves", "rifleman_hands", {}),   # (the Scavenger_01 hands are bare)
-        "legs": ("scav_canvas_trousers", "Scavenger's Canvas Trousers", "scav_jacket_legs", {}),
-        "boots": ("scav_dust_boots", "Scavenger's Dust Boots", "scav_jacket_feet", {}),
+        "legs": ("scav_canvas_trousers", "Scavenger's Canvas Trousers", {"masculine": "m_scav_jacket_legs", "feminine": "f_scav_wrap_legs"}, {}),
+        "boots": ("scav_dust_boots", "Scavenger's Dust Boots", {"masculine": "m_scav_jacket_feet", "feminine": "f_scav_wrap_feet"}, {}),
         "belt": ("scav_repair_pouch", "Scavenger's Repair Pouch", "repair_pouch", {}),
     }),
     "trooper": ("Trooper", [9, 13], "Olive combat fatigues under grey plate, small pauldrons, a combat helmet, a kit belt with smoke grenades.",
                 "Ashen Reaches drops, levels 9-13 (with Frontier Guard)", {
         "headgear": ("trooper_combat_helmet", "Trooper Combat Helmet", "combat_helmet", {"hides": ["hair", "headwear"], "hair_under": "buzz"}),
         "shoulders": ("trooper_light_pauldrons", "Trooper Light Pauldrons", "light_pauldrons", {}),
-        "chestplate": ("trooper_plate_armour", "Trooper Plate Armour", "trooper_torso", {}),
+        "chestplate": ("trooper_plate_armour", "Trooper Plate Armour", {"masculine": "m_trooper_torso", "feminine": "f_rifleman_torso"}, {}),   # (Frame B: the pack's own female soldier)
         "gloves": ("trooper_gloves", "Trooper Gloves", {"masculine": "m_trooper_hands", "feminine": "f_rifleman_hands"}, {}),   # (Frame B: the pack's own female soldier gloves)
-        "legs": ("trooper_fatigue_trousers", "Trooper Fatigue Trousers", "trooper_legs", {}),
-        "boots": ("trooper_combat_boots", "Trooper Combat Boots", "trooper_feet", {}),
+        "legs": ("trooper_fatigue_trousers", "Trooper Fatigue Trousers", {"masculine": "m_trooper_legs", "feminine": "f_rifleman_legs"}, {}),
+        "boots": ("trooper_combat_boots", "Trooper Combat Boots", {"masculine": "m_trooper_feet", "feminine": "f_rifleman_feet"}, {}),
         "belt": ("trooper_kit_belt", "Trooper Kit Belt", "trooper_kit", {}),
     }),
     "spacer": ("Spacer", [12, 14], "A worn vac-suit in faded white and ochre, sealed gloves, mag-boots, a glass-fronted vac-helm.",

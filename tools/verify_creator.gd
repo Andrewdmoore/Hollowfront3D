@@ -1048,6 +1048,27 @@ func _seams() -> Array:
 	return out
 
 
+## A ray that met nothing, tried again from 3 mm either side along the axis and 0.03 rad either way round: does either
+## meet the parts? Then what it slipped through was a hairline crack (the pack's meshes have them along the mirror seam
+## and under overlapping layers, invisible on screen), not a gap a ring of rays 15 degrees apart should report.
+func _hairline(parts: Array, o: Vector3, dir: Vector3, axis: Vector3) -> bool:
+	for s: float in [-1.0, 1.0]:
+		var o2 := o + axis * 0.003 * s
+		var d2 := dir.rotated(axis, 0.03 * s)
+		for pr: Array in parts:
+			var pts: PackedVector3Array = pr[1][0]
+			var along := o2.dot(axis)
+			for t in pts.size() / 3:
+				var a := pts[t * 3]
+				var b := pts[t * 3 + 1]
+				var c := pts[t * 3 + 2]
+				if minf(minf(a.dot(axis), b.dot(axis)), c.dot(axis)) > along + 0.001 or maxf(maxf(a.dot(axis), b.dot(axis)), c.dot(axis)) < along - 0.001:
+					continue
+				if Geometry3D.ray_intersects_triangle(o2, d2, a, b, c) != null:
+					return true
+	return false
+
+
 ## Rays out from an axis (through `center`, along `axis`) at each of `stations` (heights; along a sideways axis, the
 ## distance along it) in `n` directions, against the parts `ids`: gaps (no hit) and skin through
 ## gear (the outermost hit is a body surface with gear 0-1.5 cm under it; with `inner_part`, also that part's body
@@ -1064,7 +1085,11 @@ func _ring_check(what: String, ids: Array, center: Vector3, axis: Vector3, stati
 	var first := ""
 	var at := []                                         # (with `bare`: the stations skin shows at)
 	var vertical := axis == ZUP
-	for st: float in stations:
+	for st0: float in stations:
+		# (a hair off the exact station, and round the trunk ~1 mm off the exact angles: the pack's meshes are mirror-
+		# symmetric with a hairline seam at x = 0, and the region cuts leave edges exactly at the cut heights -- a ray
+		# straight along either slips through; a real gap is centimetres wide)
+		var st := st0 + 0.00003
 		var o := Vector3(center.x, center.y, st) if vertical else center + axis * st
 		var along := o.dot(axis)
 		# (only the triangles crossing this station's plane)
@@ -1079,7 +1104,7 @@ func _ring_check(what: String, ids: Array, center: Vector3, axis: Vector3, stati
 				if minf(minf(a, bb), c) <= along + 0.001 and maxf(maxf(a, bb), c) >= along - 0.001:
 					near.append([pts[t * 3], pts[t * 3 + 1], pts[t * 3 + 2], flags[t] == 1, pr[0]])
 		for i in n:
-			var ang := TAU * i / n
+			var ang := TAU * i / n + (0.0123 if vertical else 0.0)
 			var dir := Vector3(sin(ang), -cos(ang), 0) if vertical else Vector3(0, -cos(ang), sin(ang))
 			var hits := []                                   # [distance, body surface?, part]
 			for tr: Array in near:
@@ -1087,6 +1112,8 @@ func _ring_check(what: String, ids: Array, center: Vector3, axis: Vector3, stati
 				if h != null:
 					hits.append([(h as Vector3).distance_to(o), tr[3], tr[4]])
 			if hits.is_empty():
+				if _hairline(parts, o, dir, axis):
+					continue                                 # (a hairline crack in the mesh: no gap)
 				gaps += 1
 				first = "%.3f/%d" % [st, rad_to_deg(ang)] if first == "" else first
 				continue
