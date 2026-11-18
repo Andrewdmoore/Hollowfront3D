@@ -4,7 +4,7 @@ extends SceneTree
 ## data; the camps in the Workers' Block (levels 5-7) and the Pump Station (6-8), the roaming patrols (3-4 near the
 ## station, 8-9 out west), Vex in his office (level 9 elite) and Ashjaw in its lair at the dead end of the NW canyon
 ## (far from Kassius' rig and the secret canyon cave, which keeps only its cache, echo log and verse); every Rat a
-## character-system human (skeleton, ragged gear worn, war stripe, a weapon in hand, the AI clips); then, in a test
+## character-system human (skeleton, ragged gear worn -- on v7 a Scavenger / Strider outfit under it --, war stripe, a weapon in hand, the AI clips); then, in a test
 ## arena by the gate: patrols walk their route, an aggro call pulls idle Rats beyond social range, the Bruiser's
 ## armor, fleeing at low health, Gunners shooting from cover with a clear line, the Torchman's telegraphed fire
 ## grenade (hurts inside the ring, not outside), Vex's smoke-bomb reposition and guards at half health (sent away on a
@@ -98,14 +98,19 @@ func _run() -> void:
 	for r in rats:
 		var model := r.get_node("Model") as Node3D
 		looks.skeleton += int(model.get_node_or_null("%GeneralSkeleton") != null)
-		looks.ragged += int(CharacterBuilder.shown_part(model, "torso").contains("ragged_torso"))
+		# (the ragged line's chest -- or, on a library with the type's pack_outfits (v7), one of those outfits, under the
+		# ragged helmet / gloves / pauldrons)
+		var torso := CharacterBuilder.shown_part(model, "torso")
+		var outfit := String(CharacterParts.part(torso).get("outfit", ""))
+		looks.ragged += int(torso.contains("ragged_torso") or (outfit != "" and outfit in EnemyTypes.get_enemy_data(r.enemy_type).get("pack_outfits", [])))
 		looks.war_stripe += int(CharacterBuilder.shown_part(model, "face_paint").contains("war_stripe"))
 		var weapon := String(EnemyTypes.get_enemy_data(r.enemy_type).get("weapon", ""))
 		looks.weapon += int(weapon == "" or not model.find_children("*", "BoneAttachment3D", true, false).is_empty())
 		looks.clips += int(["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(c: String) -> bool: return r._anim.has_animation(c)))
-		bodies[CharacterBuilder.appearance_of(model).head] = true
+		var fa := CharacterBuilder.appearance_of(model)       # (a face as worn: v7 has one human face type per frame)
+		bodies["%s|%s|%s|%s|%s" % [fa.head, fa.hair, fa.facial_hair, fa.scar, fa.skin_tone]] = true
 	_check(looks.values().all(func(v: int) -> bool: return v == rats.size()), "every Rat (%d): a character skeleton, ragged gear, a war stripe, its weapon, the AI clips (%s)" % [rats.size(), looks])
-	_check(bodies.size() >= 3, "faces vary (%d face types)" % bodies.size())
+	_check(bodies.size() >= 3, "faces vary (%d faces as worn: face type, hair, beard, scar, skin)" % bodies.size())
 	var bruiser := rats.filter(func(r: CinderRat) -> bool: return r.enemy_type == "cinder_bruiser")
 	var scav := rats.filter(func(r: CinderRat) -> bool: return r.enemy_type == "cinder_scavenger")
 	_check(not bruiser.is_empty() and bruiser[0].get_node("Model").scale.y > scav[0].get_node("Model").scale.y * 1.15,
