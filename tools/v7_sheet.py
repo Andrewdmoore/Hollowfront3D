@@ -87,7 +87,7 @@ def main():
             ("Face details", "our scars, eyepatch, ocular implant, face paint and piercings refitted to the v7 human head (shown bald)",
              tiles(g("details/m_*.png") + g("details/f_*.png"), head_crop, 170)),
             ("The pack's worn pieces", "hats, helmets, masks, visors (NPC headwear and gear), the Field Pack, pauldrons, pouch belts",
-             tiles(g("packgear/*.png"), (130, 110, 130, 70), 230)),
+             tiles([f for f in g("packgear/*.png") if not f.endswith("_side.png")], (130, 110, 130, 70), 230)),
             ("NPC lineup", "the roster as the game builds it on v7: named NPCs in their own garments, guards in Rifleman fatigues, workers in Scav outfits",
              tiles(g("npcs/*.png"), body_crop, 330)),
             ("8 random characters", "the creator's Randomize on v7 (human faces, the pack's hair and beards, face details, the undersuit)",
