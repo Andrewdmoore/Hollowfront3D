@@ -1124,7 +1124,16 @@ func _shell_torso_hands(surfaces: Array, body: String) -> Array:
 		var vs: PackedVector3Array = h.verts
 		for i in vs.size():
 			var key := Vector3i(roundi(vs[i].x * 20000.0), roundi(vs[i].y * 20000.0), roundi(vs[i].z * 20000.0))
-			vs[i] = vs[i] + (normals[key] as Vector3).normalized() * HAND_LIFT
+			# (fading out over the wrist: a corner the forearm carries too stays where the sleeve's cuff meets it, or
+			# the lift opened a gap there)
+			var hw := 0.0
+			var tw := 0.0
+			for b: String in h.w[i]:
+				tw += float(h.w[i][b])
+				if not b.contains("LowerArm") and HAND_KEYS.any(func(x: String) -> bool: return b.contains(x)):
+					hw += float(h.w[i][b])
+			var f := clampf((hw / maxf(tw, 1e-6) - 0.6) / 0.35, 0.0, 1.0)
+			vs[i] = vs[i] + (normals[key] as Vector3).normalized() * HAND_LIFT * f
 		h.verts = vs
 	return keep + hands
 

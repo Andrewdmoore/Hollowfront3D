@@ -61,7 +61,7 @@ func _run() -> void:
 		var marker := outpost.find_child(id, true, false) as Node3D
 		var placed := npc.global_position.distance_to(marker.global_position) < 0.01
 		var model: Node3D = npc.get_node("Visual/Model")
-		var look: Variant = CharacterCatalog.get_value(id, "appearance")
+		var look: Variant = CharacterCatalog.appearance_for(id)     # (with the body version's own keys: appearance_v7)
 		var model_ok := CharacterBuilder.appearance_of(model) != null and CharacterBuilder.appearance_of(model).equals(CharacterAppearance.from_dict(look)) 			if look is Dictionary else model.scene_file_path == CharacterCatalog.scene_path(CharacterCatalog.model_for(id))
 		var idle_ok := npc.current_animation() == npc.idle_animation
 		var held_id := String(CharacterCatalog.get_value(id, "held_item", ""))
@@ -328,7 +328,7 @@ func _looks(spawner: NpcSpawner) -> void:
 			_fail("%s not spawned" % id)
 			continue
 		var model: Node3D = npc.get_node("Visual/Model")
-		var look: Variant = CharacterCatalog.get_value(id, "appearance")
+		var look: Variant = CharacterCatalog.appearance_for(id)     # (with the body version's own keys: appearance_v7)
 		var app := CharacterBuilder.appearance_of(model)
 		var problems := []
 		if not look is Dictionary or app == null or not app.equals(CharacterAppearance.from_dict(look)) or String(CharacterCatalog.get_value(id, "model", "")) != "":
