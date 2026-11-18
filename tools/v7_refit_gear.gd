@@ -362,6 +362,16 @@ func _initialize() -> void:
 		v7.parts[to] = entry
 		made[to] = true
 		crossed += 1
+	# ---- the pack torsos' gloved hands lifted off the undersuit's (last: carried to the other frame lifted, they folded)
+	if only.is_empty():
+		for id: String in v7.parts.keys():
+			var part: Dictionary = v7.parts[id]
+			if not part.get("pack_outfit", false) or String(part.slot) != "torso" or part.get("hands_lifted", false) 					or part.has("refit_from"):            # (a carried torso's hands came out clear as they were)
+				continue
+			var body := String(part.body)
+			_dst = _rig6[body]
+			if _save(_mesh(id, _shell_torso_hands(_read(String(part.scene), _dst.sk), body), _dst), String(part.scene)):
+				part["hands_lifted"] = true
 	var by_outfit := {}
 	for o: Dictionary in v7.outfits:
 		by_outfit["%s/%s" % [o.body, o.outfit]] = o
@@ -928,7 +938,11 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 	if slot == "waist":
 		_cap_belt(out_surfaces)
 	if slot == "shoulders":
-		_cap_pauldron(out_surfaces)
+		_cap_near(out_surfaces, PAULDRON_OFF)
+	if slot == "legs":
+		_cap_near(out_surfaces, TROUSER_OFF)
+	if slot == "torso":
+		_cap_near(out_surfaces, TORSO_OFF)
 	if out_surfaces.is_empty():
 		push_error("[v7] %s: nothing left" % id)
 		return null
@@ -947,7 +961,7 @@ const GLOVE_REACH := 0.02
 const HAND_KEYS := ["Hand", "LowerArm", "Thumb", "Index", "Middle", "Ring", "Little"]
 
 
-func _glove_shell(glove: Array, body: String, full := false) -> Array:
+func _glove_shell(glove: Array, body: String, full := false, hands_only := false) -> Array:
 	# the glove's faces, each with its surface and colour
 	var gf := PackedVector3Array()
 	var g_surf := PackedInt32Array()
@@ -982,7 +996,7 @@ func _glove_shell(glove: Array, body: String, full := false) -> Array:
 			for bn: String in tot:
 				if best == "" or tot[bn] > tot[best]:
 					best = bn
-			if not HAND_KEYS.any(func(k: String) -> bool: return best.contains(k)):
+			if not HAND_KEYS.any(func(k: String) -> bool: return best.contains(k)) or (hands_only and best.contains("LowerArm")):
 				continue
 			var a: Vector3 = sf.verts[t * 3]
 			var b: Vector3 = sf.verts[t * 3 + 1]
@@ -1038,6 +1052,59 @@ func _glove_shell(glove: Array, body: String, full := false) -> Array:
 	return out.filter(func(o: Dictionary) -> bool: return not (o.verts as PackedVector3Array).is_empty())
 
 
+## A pack torso's hands (the pack's characters wear their gloves as part of the body mesh) lifted HAND_LIFT off: cut
+## from soldiers' and spacers' hands, the undersuit's hand showed between their fingers. Bare hands (skin) stay.
+const HAND_LIFT := 0.004
+func _shell_torso_hands(surfaces: Array, body: String) -> Array:
+	var keep := []
+	var hands := []
+	for sf: Dictionary in surfaces:
+		if String(sf.name).begins_with("Skin") or String(sf.name).begins_with("Base_"):
+			keep.append(sf)
+			continue
+		var k := {"name": sf.name, "material": sf.material, "verts": PackedVector3Array(), "w": [], "colors": PackedColorArray() if sf.colors != null else null}
+		var h := {"name": sf.name, "material": sf.material, "verts": PackedVector3Array(), "w": [], "colors": PackedColorArray() if sf.colors != null else null}
+		for t in sf.verts.size() / 3:
+			var tot := {}
+			for j in 3:
+				for b: String in sf.w[t * 3 + j]:
+					tot[b] = float(tot.get(b, 0.0)) + float(sf.w[t * 3 + j][b])
+			var best := ""
+			for b: String in tot:
+				if best == "" or tot[b] > tot[best]:
+					best = b
+			var to: Dictionary = h if (not best.contains("LowerArm") and HAND_KEYS.any(func(x: String) -> bool: return best.contains(x))) else k
+			for j in 3:
+				to.verts.append(sf.verts[t * 3 + j])
+				to.w.append(sf.w[t * 3 + j])
+				if sf.colors != null:
+					to.colors.append(sf.colors[t * 3 + j])
+		if not k.verts.is_empty():
+			keep.append(k)
+		if not h.verts.is_empty():
+			hands.append(h)
+	if hands.is_empty():
+		return surfaces
+	# the glove's own faces, lifted along their normals (a shell of the undersuit's hand instead folded against the
+	# sleeve's cuff: inverted faces)
+	var normals := {}
+	for h: Dictionary in hands:
+		for t in h.verts.size() / 3:
+			var a: Vector3 = h.verts[t * 3]
+			var n: Vector3 = ((h.verts[t * 3 + 2] as Vector3) - a).cross((h.verts[t * 3 + 1] as Vector3) - a)
+			for j in 3:
+				var p: Vector3 = h.verts[t * 3 + j]
+				var key := Vector3i(roundi(p.x * 20000.0), roundi(p.y * 20000.0), roundi(p.z * 20000.0))
+				normals[key] = (normals.get(key, Vector3.ZERO) as Vector3) + n
+	for h: Dictionary in hands:
+		var vs: PackedVector3Array = h.verts
+		for i in vs.size():
+			var key := Vector3i(roundi(vs[i].x * 20000.0), roundi(vs[i].y * 20000.0), roundi(vs[i].z * 20000.0))
+			vs[i] = vs[i] + (normals[key] as Vector3).normalized() * HAND_LIFT
+		h.verts = vs
+	return keep + hands
+
+
 ## The pack's own gloves (tools/v7_build_parts.gd: cut from the characters' hands) as shells of the undersuit's hand too.
 func _reshell_pack_gloves(v7: Dictionary) -> int:
 	var n := 0
@@ -1085,7 +1152,7 @@ func _trim_soles(surfaces: Array, body: String) -> void:
 		var vs: PackedVector3Array = sf.verts
 		# (a sole surface up to SOLE_TOP; the rest -- uppers -- only right down by the ground: trimming a low boot's top
 		# pinched it inside the trouser leg)
-		var top := SOLE_TOP if String(sf.name).to_lower().contains("sole") else UPPER_TOP
+		var top := SOLE_TOP if String(sf.name).to_lower().contains("sole") or String(sf.name).begins_with("Pack_") else UPPER_TOP
 		for i in vs.size():
 			var v := vs[i]
 			if v.y > top:
@@ -1119,6 +1186,10 @@ func _fix_inverted(surfaces: Array, rig: Rig) -> int:
 	tm.create_from_faces(all)
 	var n := 0
 	for sf: Dictionary in surfaces:
+		# (only the garment's own faces: the undersuit's kept under it -- Base_*, skin -- are the body's, as made; turned,
+		# the crotch's downward faces read as floating)
+		if String(sf.name).begins_with("Base_") or String(sf.name).begins_with("Skin"):
+			continue
 		var vs: PackedVector3Array = sf.verts
 		for t in vs.size() / 3:
 			var a := vs[t * 3]
@@ -1137,6 +1208,8 @@ func _fix_inverted(surfaces: Array, rig: Rig) -> int:
 			for bn: String in tot:
 				if bone == "" or tot[bn] > tot[bone]:
 					bone = bn
+			if not bone.contains("LowerArm") and HAND_KEYS.any(func(x: String) -> bool: return bone.contains(x)):
+				continue                                # (hands: glove shells, outward by construction)
 			var f: Variant = rig.frame(bone) if Rig.group_of(bone) != "torso" else null
 			var axis: Vector3
 			if f != null:
@@ -1197,12 +1270,16 @@ func _cap_belt(surfaces: Array) -> void:
 		sf.verts = vs
 
 
-## A pauldron's rim no more than PAULDRON_OFF from the undersuit's nearest point (the Frame Guard plates' flared tops
-## stood off the shoulder once Idle brought the arm down).
+## No part of a piece more than `off` from the undersuit's nearest point: a pauldron's rim (PAULDRON_OFF: the Frontier
+## Guard plates' flared tops stood off the shoulder once Idle brought the arm down), a trouser's crotch (TROUSER_OFF:
+## made for a lower crotch, a gusset hung between Frame B's thighs).
 const PAULDRON_OFF := 0.055
+const TROUSER_OFF := 0.045
+## (a jacket's trim, a vac-suit's chest packs: kept within this of the undersuit)
+const TORSO_OFF := 0.065
 
 
-func _cap_pauldron(surfaces: Array) -> void:
+func _cap_near(surfaces: Array, off: float) -> void:
 	_nearest_base_w(_dst.body, Vector3.ZERO)          # (builds the grid)
 	var grid: Dictionary = _grid[_dst.body]
 	for sf: Dictionary in surfaces:
@@ -1220,8 +1297,8 @@ func _cap_pauldron(surfaces: Array) -> void:
 							if d < bd:
 								bd = d
 								best = e[0]
-			if best != Vector3.INF and sqrt(bd) > PAULDRON_OFF:
-				vs[i] = best + (p - best).normalized() * PAULDRON_OFF
+			if best != Vector3.INF and sqrt(bd) > off:
+				vs[i] = best + (p - best).normalized() * off
 		sf.verts = vs
 
 
@@ -1286,6 +1363,16 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 			for bone: String in w:
 				if float(w[bone]) >= 0.1 * total:
 					pos = _clear(body, _bone6(body, bone), pos, MIN_LIFT)
+	# (round the arm's root -- the armpit, the shoulder's tip -- the ray from the trunk meets the torso's side, which
+	# the trunk carries, and v4's measure there often fails, while the cloth lies on the arm's root, which the upper
+	# arm carries: there the nearest undersuit point's weights outright, or the cloth stands off as a wing once Idle
+	# lowers the arm; a rigid strap there too)
+	if _slot == "torso":
+		var arm := _dst.joint("LeftUpperArm")
+		if absf(pos.x) > 0.7 * absf(arm.x) and absf(pos.y - arm.y) < 0.16:
+			var nb := _nearest_base_w(_dst.body, pos, 0.1)
+			if not nb.is_empty():
+				return [pos, nb]
 	# (a pauldron's outer half, past the shoulder joint, rides the upper arm as the deltoid under it does: on the collar
 	# bone it stayed out in the air when Idle lowered the arm; a rigid plate takes one weighting, its centre's, or it
 	# folds)
@@ -1301,16 +1388,6 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 		return [pos, {_bone6(body, rigid): 1.0}]
 	if _slot == "accessory":                        # (an NPC accessory keeps the weights it was built with: a skirt
 		return [pos, named]                          # rides the Hips at its waist by design, build_npc_gear.py)
-	# (round the arm's root -- the armpit, the shoulder's tip -- the ray from the trunk meets the torso's side, which
-	# the trunk carries, and v4's measure there often fails, while the cloth lies on the arm's root, which the upper
-	# arm carries: there the nearest undersuit point's weights outright, or the cloth stands off as a wing once Idle
-	# lowers the arm)
-	if _slot == "torso":
-		var arm := _dst.joint("LeftUpperArm")
-		if absf(pos.x) > 0.7 * absf(arm.x) and absf(pos.y - arm.y) < 0.16:
-			var nb := _nearest_base_w(_dst.body, pos)
-			if not nb.is_empty():
-				return [pos, nb]
 	# weights: the v6 skin's under it where it lies on the body, v4's own (by bone name) where it stands off it
 	if near >= FIT_FAR:
 		return [pos, named]
