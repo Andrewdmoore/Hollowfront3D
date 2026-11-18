@@ -253,6 +253,7 @@ func _measure_impacts(types: Array) -> Dictionary:
 
 func _ranged() -> void:
 	print("[mob_ai] ---- ranged mobs")
+	seed(TestEnv.SEED)                  # (this section on its own seed: not on how many rolls the earlier fights' loot took)
 	_place_player(SPOT)
 	var p0: Vector3 = _player.global_position
 	var types := ["gun_drone", "gun_drone", "cinder_gunner", "cinder_gunner", "spitter"]

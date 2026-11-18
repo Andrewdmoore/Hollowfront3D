@@ -215,6 +215,9 @@ static func families() -> Dictionary:
 ## gear, otherwise one of the Ashen Reaches band families (families with "band") whose levels it falls in -- two share
 ## a band (Salvager / Scavenger 5-8, Frontier Guard / Trooper 9-13, Frontier Guard / Spacer 12-13): either, at random
 ## -- past the last band, the one that starts highest.
+static var _family_rng: RandomNumberGenerator
+
+
 static func family_for(level: int, enemy_type := "") -> String:
 	if enemy_type != "" and String(EnemyTypes.get_enemy_data(enemy_type).get("category", "")) == "cinder_rat":
 		return "cinder_rat"
@@ -232,7 +235,13 @@ static func family_for(level: int, enemy_type := "") -> String:
 		if level > int(lv[1]) and int(lv[0]) > best_lo:
 			best = id
 			best_lo = int(lv[0])
-	return String(hits.pick_random()) if not hits.is_empty() else best
+	if hits.size() > 1:
+		# (its own generator: a draw from the global one shifted every later roll -- a seeded test's whole fight)
+		if _family_rng == null:
+			_family_rng = RandomNumberGenerator.new()
+			_family_rng.seed = Time.get_ticks_usec()
+		return String(hits[_family_rng.randi() % hits.size()])
+	return String(hits[0]) if not hits.is_empty() else best
 
 
 ## Can the bodies in use wear the family? A pack family (POLYGON Sci-Fi Worlds pieces) only on a library that has its
