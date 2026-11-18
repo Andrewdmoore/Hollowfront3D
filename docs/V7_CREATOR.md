@@ -1,5 +1,9 @@
 # v7 creator, stage 1: POLYGON Sci-Fi Worlds
 
+> **Stage 2 is done**, and v7 is the game's bodies: see [V7_STAGE2.md](V7_STAGE2.md). This page describes stage 1.
+> Since then the Civilian base layer is a plain undersuit, the alien faces are NPC-only, and the gear is refitted, so the
+> "Known limits" below no longer apply.
+
 Branch `wip/v7-creator`, cut from `wip/v6` with v6 kept intact. Review sheet:
 `assets/renders/characters/v7/V7_CREATOR.png`. The pack's extra pieces are catalogued as gear candidates in
 [V7_GEAR_FROM_PACK.md](V7_GEAR_FROM_PACK.md).

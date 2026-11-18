@@ -47,9 +47,33 @@ against the undersuit. It covers every worn part of the v4 library (class `gear`
 - the ragged line;
 - belts, headgear, the NPCs' own garments and accessories.
 
-The fit has two v7-specific rules:
-- The undersuit's cloth stays under every garment, so a hole in one shows undersuit, not the void. Its skin is taken out where covered.
-- Gloves are pushed 6 mm clear of the undersuit's hands, measured square to the nearer of the hand and forearm bones.
+On top of v6's method, the v7 refit has these rules. They are what took `verify_gear_fit` from 101 failing checks to
+all 284 passing.
+
+**Shapes**
+- **The undersuit stays under every garment.** A hole in a garment shows undersuit, not the void. Only its skin is taken out where covered.
+- **Gloves are shells of the undersuit's own hand.** The hand and the forearm faces the glove covers are lifted 5 mm along their normals, each face taking the nearest glove face's material and colour. v6's mapping turned glove thumbs inside out; a shell can't. The pack's gloves are re-made the same way.
+- **Pack outfits are fitted over their own frame's undersuit.** Cloth that lay inside the Civilian, like the Soldier's slimmer trousers, goes onto its surface. The gloved hands of pack torsos are lifted 4 mm, fading out over the wrist.
+
+**Caps (how far a piece may stand off the undersuit)**
+
+| Piece | Rule |
+|---|---|
+| Boot soles | Within the undersuit boots' own width and length, plus 1.2 cm, per foot. Triangles bridging the feet are dropped. |
+| Belts | At most 5 cm off the waist. |
+| Pauldrons | At most 5.5 cm from the nearest undersuit point, on the vertex's own side of the body. |
+| Trousers and boots | At most 4.5 cm. |
+| Torsos | At most 6.5 cm (vac-suits 5.5 cm). |
+
+**Weights (what moves the cloth)**
+- **The arm's root.** The armpit and shoulder tip take the undersuit's weights there, so cloth follows the arm when Idle lowers it.
+- **Pauldron plates.** Each rigid plate takes one weighting as a whole: half the undersuit's at its centre, half a shoulder / upper-arm share by how far out it lies.
+- **Wrong side.** A vertex well to one side never follows the other side's bones. The pack skins a left toe cap to the right toes.
+- **Rigid pack pieces** (pouches, pauldrons, the Field Pack) are skinned like the body under them.
+
+**Folds**
+- Faces the mapping folded so they face the body, with nothing of the garment over them, are turned round.
+- Round the arm's root, on pauldrons, and on our jackets' hem bands, each face also gets a reversed twin 1 mm behind it. That's about 144,000 extra triangles in all; `verify_performance` still averages 116 fps.
 
 **Gear from old libraries.** `CharacterGear` sends a part id the library lacks through its migrate map. The Field
 Vest finds the Scav Jacket, and the Field Pack finds `m_field_pack`, the pack's cloth backpack set against the
@@ -118,5 +142,14 @@ v7 look. Players keep the undersuit and their gear; creator headwear is dropped 
 - the plain undersuit;
 - v4 / v6 looks migrating.
 
-`verify_creator -- seams` runs only the region seam check. `verify_gear_families` covers nine families. `verify_legacy`
-accepts the v5 stage-1 source in `base_bodies/`, and on v6 / v7 checks their own base layer.
+**Changes in other tests:**
+- `verify_creator -- seams` runs only the region seam check.
+- `verify_gear_families` covers nine families. The undersuit kept under garments doesn't count as a family colour.
+- `verify_gear_fit`:
+  - It also checks every part a gear item wears (the pack pieces) and back items.
+  - A rigid pack piece floats only if one of its separate pieces is nowhere near the body (3 cm; headwear 6 cm). A hat's brim stands off by design.
+  - The documented exception for a sleeve's cuff seen end-on is now implemented.
+- `verify_posture` and `verify_sitting` use the Synty rig's own expectations on v7, as on v6.
+- `verify_guards` reads the uniform the roster gives the bodies in use.
+- `verify_npcs` compares each NPC against its version's look (`appearance_for`).
+- `verify_legacy` accepts the v5 stage-1 source in `base_bodies/`, and on v6 / v7 checks their own base layer.
