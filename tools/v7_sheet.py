@@ -1,6 +1,11 @@
 """The v7 creator review sheet, from the tiles tools/v7_shots.gd renders.
 
     python tools/v7_sheet.py [<tile_dir>] [<out.png>]
+    python tools/v7_sheet.py --stage2 [<tile_dir>] [<out.png>]
+
+V7_STAGE2.png (--stage2; tiles: tools/v7_shots.gd base / starters / families / details / npcs / random / packgear): the base
+look, each class's starter set, each gear family (ours refitted, the pack's three), the face details, the pack's worn
+pieces, the NPC lineup and eight random characters.
 
 V7_CREATOR.png: the pack's characters as shipped (and the big-rig aliens), both body types front / side / back in the
 v7 idle, the face types, eight random creator characters, the hair and beards the creator offers, and the creator
@@ -61,13 +66,37 @@ def row(sheet, d, y, title, note, items, small):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "assets", "renders", "characters", "v7", "V7_CREATOR.png")
+    args = sys.argv[1:]
+    stage2 = "--stage2" in args
+    args = [a for a in args if a != "--stage2"]
+    src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
+    out = args[1] if len(args) > 1 else os.path.join(ROOT, "assets", "renders", "characters", "v7", "V7_STAGE2.png" if stage2 else "V7_CREATOR.png")
     g = lambda pat: sorted(glob.glob(os.path.join(src, pat)))
     body_crop = (130, 110, 130, 70)
     head_crop = (130, 230, 130, 250)
     small = font(16)
-    sections = [
+    if stage2:
+        fams = ["scrap", "salvager", "frontier_guard", "cinder_rat", "kessler_containment", "brood_chitin", "scavenger", "trooper", "spacer"]
+        sections = [
+            ("Base look", "the creator's default per frame: the Civilian cut into a plain worn undersuit (fixed muted colours, no pattern), front / back",
+             tiles(g("base/*_m_*.png") + g("base/*_f_*.png"), body_crop, 420)),
+            ("Class starters", "Recruit Fatigues (Soldier), Recon Rags (Operator), Field Scrubs (Corpsman), refitted to v7 over the undersuit, both frames",
+             tiles(g("starters/starter_soldier_*.png") + g("starters/starter_operator_*.png") + g("starters/starter_corpsman_*.png"), body_crop, 420)),
+            ("Gear families", "Field-Tested, both frames: our six refitted to v7, then the pack's Scavenger (5-8), Trooper (9-13) and Spacer (12-14)",
+             tiles(sum([g("families/family_%s_*.png" % f) for f in fams], []), body_crop, 360)),
+            ("Face details", "our scars, eyepatch, ocular implant, face paint and piercings refitted to the v7 human head (shown bald)",
+             tiles(g("details/m_*.png") + g("details/f_*.png"), head_crop, 170)),
+            ("The pack's worn pieces", "hats, helmets, masks, visors (NPC headwear and gear), the Field Pack, pauldrons, pouch belts",
+             tiles(g("packgear/*.png"), (130, 110, 130, 70), 230)),
+            ("NPC lineup", "the roster as the game builds it on v7: named NPCs in their own garments, guards in Rifleman fatigues, workers in Scav outfits",
+             tiles(g("npcs/*.png"), body_crop, 330)),
+            ("8 random characters", "the creator's Randomize on v7 (human faces, the pack's hair and beards, face details, the undersuit)",
+             tiles(g("random/*.png"), body_crop, 420)),
+        ]
+        title = "v7 stage 2: the undersuit, starter sets, every gear family, face details, NPCs"
+    else:
+        title = "v7 creator, stage 1: the POLYGON Sci-Fi Worlds characters on our skeleton"
+    sections = sections if stage2 else [
         ("The pack's characters", "POLYGON Sci-Fi Worlds v1.01, as shipped: atlas variant + prefab attachments, v7 idle (big-rig aliens: rest pose)",
          tiles(g("pack/*.png"), body_crop, 330)),
         ("Body types", "the creator's default look per frame (Civilian outfit), front / side / back, v7 idle (v6's natural stance clips)",
@@ -81,9 +110,9 @@ def main():
         ("The creator", "the basic creator: BODY (body type, skin, eyes, starter-outfit colours) and HEAD (face, hair, facial hair, brows, hair colours)",
          tiles(g("creator/*.png"), (0, 0, 0, 0), 700)),
     ]
-    sheet = Image.new("RGB", (W, 12000), BG)
+    sheet = Image.new("RGB", (W, 16000), BG)
     d = ImageDraw.Draw(sheet)
-    d.text((PAD, 14), "v7 creator, stage 1: the POLYGON Sci-Fi Worlds characters on our skeleton", font=font(40), fill=INK)
+    d.text((PAD, 14), title, font=font(40), fill=INK)
     y = 80
     for title, note, items in sections:
         if items:

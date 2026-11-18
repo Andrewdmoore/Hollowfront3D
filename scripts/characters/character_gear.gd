@@ -37,6 +37,8 @@ static func apply(model: Node3D, equipment: Variant) -> void:
 				var region := String(att.get("region", ""))
 				var pid := String(att.get("parts", {}).get(app.body_type, ""))
 				if pid != "" and not CharacterParts.has_part(pid):
+					pid = CharacterParts.migrated(pid)   # (a library that replaced that piece: its nearest one, v7)
+				if pid != "" and not CharacterParts.has_part(pid):
 					continue                         # (a library without this gear refitted (v7 stage 1): the body's own part stays)
 				overrides[region] = pid
 				tiers[region] = GearCatalog.tier_for_rarity(it.rarity)

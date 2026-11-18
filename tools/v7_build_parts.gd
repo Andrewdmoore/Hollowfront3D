@@ -49,8 +49,8 @@ const BASE_COLORS := {"Base_Top": Color(0.34, 0.325, 0.29), "Base_Trousers": Col
 ## Pack pieces: how far each swatch is pulled toward its own grey, and darkened (Ashfall: dust, rust, worn kit).
 const DESAT := 0.4
 const DARKEN := 0.9
-## Glove overlays stand this far off the hand they were cut from.
-const GLOVE_LIFT := 0.0035
+## Glove overlays stand at least this far off the base layer's hand.
+const GLOVE_LIFT := 0.004
 ## The faces: prefab -> [face style, class]
 const FACES := {"SM_Chr_ScifiWorlds_Male_01": ["human", "player"], "SM_Chr_ScifiWorlds_Female_01": ["human", "player"],
 	"SM_Chr_ScifiWorlds_SpaceSuit_Alien_Male_01": ["alien", "npc_only"], "SM_Chr_ScifiWorlds_SpaceSuit_Alien_Female_01": ["alien", "npc_only"]}
@@ -83,20 +83,16 @@ const HEAD_ATTACH := {
 ## Worn attachments as gear parts: our id -> [slot, display name, [pack meshes], prefab whose placement they take ("": on
 ## the Head, no offset)]. Ids are <p>_<id>.
 const GEAR_ATTACH := {
-	"knit_beanie": ["headwear", "Knit Beanie", ["Hat_01"], ""],
+	"wide_brim_hat": ["headwear", "Wide-Brim Hat", ["Hat_01"], ""],
 	"trooper_beret": ["headwear", "Trooper Beret", ["Hat_02"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
 	"peaked_cap": ["headwear", "Peaked Cap", ["Hat_03"], ""],
-	"scav_wide_hat": ["headwear", "Scav Wide Hat", ["Hat_04"], "SM_Chr_ScifiWorlds_Scavenger_01"],
+	"flight_cap": ["headwear", "Goggled Flight Cap", ["Hat_04"], "SM_Chr_ScifiWorlds_Scavenger_01"],
 	"combat_helmet": ["headwear", "Combat Helmet", ["Helmet_01"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
 	"pilot_helmet": ["headwear", "Pilot Helmet", ["Helmet_02"], ""],
 	"headset_helmet": ["headwear", "Headset Helmet", ["Helmet_03"], "SM_Chr_ScifiWorlds_Scavenger_03"],
 	"visor_helmet": ["headwear", "Visor Helmet", ["Helmet_04"], ""],
 	"heavy_helmet": ["headwear", "Heavy Helmet", ["Helmet_05"], ""],
 	"vac_helm": ["headwear", "Vac-Helm", ["Helmet_Space_01"], "SM_Chr_ScifiWorlds_SpaceSuit_Male_01"],
-	"vac_helm_3": ["headwear", "Vac-Helm III", ["Helmet_Space_03"], ""],
-	"vac_helm_4": ["headwear", "Vac-Helm IV", ["Helmet_Space_04"], ""],
-	"vac_helm_5": ["headwear", "Vac-Helm V", ["Helmet_Space_05"], ""],
-	"vac_helm_6": ["headwear", "Vac-Helm VI", ["Helmet_Space_06"], ""],
 	"balaclava": ["headwear", "Balaclava", ["Head_Mask_01"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
 	"filter_mask": ["headwear", "Filter Face Mask", ["Head_Mask_02"], "SM_Chr_ScifiWorlds_SpaceSuit_Male_02"],
 	"gas_mask": ["headwear", "Thin Gas Mask", ["GasMask_Thin_01"], "SM_Chr_ScifiWorlds_Strider_Male_01"],
@@ -106,7 +102,7 @@ const GEAR_ATTACH := {
 	"visor_3": ["headwear", "Tactical Visor VR-03", ["VR_03"], ""],
 	"visor_4": ["headwear", "Tactical Visor VR-04", ["VR_04"], ""],
 	"visor_5": ["headwear", "Tactical Visor VR-05", ["VR_05"], ""],
-	"galley_toque": ["headwear", "Galley Toque", ["Chef_Hat_01"], "SM_Chr_ScifiWorlds_AlienChef_01"],
+	"galley_toque": ["headwear", "Galley Toque", ["Chef_Hat_01"], ""],      # (its prefab is a big-rig alien's: on our Head bone, no offset)
 	"light_pauldrons": ["shoulders", "Light Pauldrons", ["Shoulder_Small_L_01", "Shoulder_Small_R_01"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
 	"rifleman_pouches": ["waist", "Rifleman Pouches", ["Pouch_03", "Pouch_04"], "SM_Chr_ScifiWorlds_Soldier_Male_02"],
 	"trooper_kit": ["waist", "Trooper Kit Belt", ["Pouch_02", "Pouch_01", "Grenade_Smoke_01"], "SM_Chr_ScifiWorlds_Soldier_Male_01"],
@@ -116,15 +112,15 @@ const GEAR_ATTACH := {
 
 ## What a pack headwear piece hides when an NPC look wears it (CharacterBuilder: "hair" shows the crew cut under it
 ## when HAIR_UNDER; gear items say their own hides in the catalog).
-const HEAD_HIDES := {"knit_beanie": ["hair"], "trooper_beret": [], "peaked_cap": ["hair"], "scav_wide_hat": ["hair"],
-	"combat_helmet": ["hair"], "pilot_helmet": ["hair"], "headset_helmet": ["hair"], "visor_helmet": ["hair", "facial_hair"],
-	"heavy_helmet": ["hair", "facial_hair"], "vac_helm": ["hair", "facial_hair"], "vac_helm_3": ["hair", "facial_hair"],
-	"vac_helm_4": ["hair", "facial_hair"], "vac_helm_5": ["hair", "facial_hair"], "vac_helm_6": ["hair", "facial_hair"],
+const HEAD_HIDES := {"wide_brim_hat": ["hair"], "trooper_beret": [], "peaked_cap": ["hair"], "flight_cap": ["hair"],
+	"combat_helmet": ["hair"], "pilot_helmet": ["hair"], "headset_helmet": ["hair"], "visor_helmet": ["hair", "face"],
+	"heavy_helmet": ["hair", "face"], "vac_helm": ["hair", "face"],
 	"balaclava": ["hair", "facial_hair"], "filter_mask": ["facial_hair"], "gas_mask": ["facial_hair"], "galley_toque": ["hair"]}
-const HAIR_UNDER := ["knit_beanie", "peaked_cap", "scav_wide_hat", "combat_helmet", "pilot_helmet", "headset_helmet", "galley_toque"]
+const HAIR_UNDER := ["wide_brim_hat", "peaked_cap", "flight_cap", "combat_helmet", "pilot_helmet", "headset_helmet", "galley_toque"]
 
 var _sk: Skeleton3D
 var _skin := Skin.new()
+var _base_hands := {}           # body -> TriangleMesh of the base layer's hands (gloves are fitted over them)
 var _data := {}
 var _hair_mask: Image
 var _failed := 0
@@ -152,6 +148,7 @@ func _initialize() -> void:
 		_head_attachment(name, prefabs)
 	for gid: String in GEAR_ATTACH:
 		_gear_attachment(gid, prefabs)
+	_field_pack(prefabs)
 	for body: String in PREFIX:
 		var p: String = PREFIX[body]
 		_data.legacy_heads["%s_base_head" % p] = {"head": "%s_head_human" % p, "hair": "%s_hair_%s" % [p, "short_swept" if p == "m" else "bob"],
@@ -354,6 +351,13 @@ func _character(src: Node, id: String, nodes: Array) -> void:
 			{"slot": "brows", "class": cls, "style": "natural", "name": "Natural", "face": head_id, "source": id})
 	if BASE_SOURCE.has(id):
 		_base_layer(body, by_region)
+		var hf := PackedVector3Array()
+		for t: Dictionary in by_region.torso:
+			if _is_hand(String(t.bone)) or String(t.bone).ends_with("LowerArm"):
+				for q: Vector3 in t.p:
+					hf.append(q)
+		_base_hands[body] = TriangleMesh.new()
+		(_base_hands[body] as TriangleMesh).create_from_faces(hf)
 	if OUTFITS.has(id):
 		_outfit(id, body, by_region)
 
@@ -388,8 +392,73 @@ func _base_layer(body: String, by_region: Dictionary) -> void:
 			t.color = (BASE_COLORS[name] as Color) * _wear(t)
 			t.color.a = 1.0
 			out.append(t)
+		if slot == "torso":
+			out.append_array(_wrist_plugs(by_region.torso))
 		_write("%s_base_%s" % [p, slot], body, out, {"slot": slot, "class": "base", "outfit": "base", "set": "base",
 			"name": "Undersuit" if slot != "feet" else "Worn Boots", "colors": "named", "source": "SM_Chr_ScifiWorlds_" + ("Male_01" if p == "m" else "Female_01")})
+
+
+## Skin tubes closing the wrists: the Civilian's sleeves end short of its hands on some sides (a ray across the wrist met
+## nothing: a slit to see through). A tube round the forearm axis, from 5 cm before the wrist joint to 1.2 cm past it,
+## 10% inside the narrowest surface there (so it shows only where there was nothing), riding LowerArm -> Hand.
+func _wrist_plugs(torso: Array) -> Array:
+	var faces := PackedVector3Array()
+	var skin_col := Color(1, 0.86, 0.74)
+	for t: Dictionary in torso:
+		for q: Vector3 in t.p:
+			faces.append(q)
+		if t.get("skin", false) and _is_hand(String(t.bone)):
+			skin_col = t.color
+	var tm := TriangleMesh.new()
+	tm.create_from_faces(faces)
+	var out := []
+	const SEG := 12
+	var rings := [-0.05, -0.03, -0.012, 0.0, 0.012]
+	for side in ["Left", "Right"]:
+		var la := _sk.get_bone_global_rest(_sk.find_bone(side + "LowerArm")).origin
+		var h := _sk.get_bone_global_rest(_sk.find_bone(side + "Hand")).origin
+		var u := (h - la).normalized()
+		var e1 := (Vector3.UP - u * Vector3.UP.dot(u)).normalized()
+		var e2 := u.cross(e1)
+		var r := INF
+		for st: float in rings:
+			for k in SEG:
+				var d := e1 * cos(TAU * k / SEG) + e2 * sin(TAU * k / SEG)
+				var hit := tm.intersect_ray(h + u * st, d)
+				if not hit.is_empty() and (hit.position as Vector3).distance_to(h + u * st) < 0.08:
+					r = minf(r, (hit.position as Vector3).distance_to(h + u * st))
+		r = 0.025 if r == INF else r * 0.9
+		var pts := []
+		for st: float in rings:
+			var ring := []
+			for k in SEG:
+				ring.append(h + u * st + (e1 * cos(TAU * k / SEG) + e2 * sin(TAU * k / SEG)) * r)
+			pts.append(ring)
+		for i in rings.size() - 1:
+			var w0 := _wrist_w(side, rings[i])
+			var w1 := _wrist_w(side, rings[i + 1])
+			for k in SEG:
+				var a: Vector3 = pts[i][k]
+				var b: Vector3 = pts[i][(k + 1) % SEG]
+				var c: Vector3 = pts[i + 1][(k + 1) % SEG]
+				var d: Vector3 = pts[i + 1][k]
+				for tri: Array in [[a, b, c, w0, w0, w1], [a, c, d, w0, w1, w1]]:
+					var ps := [tri[0], tri[1], tri[2]]
+					var ws := [tri[3], tri[4], tri[5]]
+					var mid: Vector3 = (ps[0] + ps[1] + ps[2]) / 3.0
+					var axis_pt := Geometry3D.get_closest_point_to_segment_uncapped(mid, la, h)
+					if ((ps[2] as Vector3) - ps[0]).cross((ps[1] as Vector3) - ps[0]).dot(mid - axis_pt) < 0.0:
+						ps = [ps[0], ps[2], ps[1]]
+						ws = [ws[0], ws[2], ws[1]]
+					var t := {"p": ps, "w": ws, "uv": Vector2.ZERO, "color": skin_col, "role": "Skin", "skin": true}
+					_finish_tri(t)
+					out.append(t)
+	return out
+
+
+func _wrist_w(side: String, st: float) -> Dictionary:
+	var f := clampf((st + 0.03) / 0.04, 0.0, 1.0)
+	return {side + "LowerArm": 1.0 - f, side + "Hand": f} if f > 0.0 and f < 1.0 else ({side + "Hand": 1.0} if f >= 1.0 else {side + "LowerArm": 1.0})
 
 
 ## A swatch muted for the Ashfall palette.
@@ -455,12 +524,61 @@ func _outfit(id: String, body: String, by_region: Dictionary) -> void:
 				hands.append(t0.duplicate())
 		if not hands.is_empty():
 			_pack_roles(hands, oid)
-			_lift(hands, GLOVE_LIFT)
+			_lift(hands, 0.002)                     # (the same mesh as the base hand: off it first, then clear of it)
+			_fit_glove(hands, body)
 			var hid := "%s_%s_hands" % [p, oid]
-			_write(hid, body, hands, {"slot": "hands", "class": "gear", "outfit": oid, "name": "%s Gloves" % spec[1],
+			# (the alien Envoy's gloves are NPC-only: no gear item wears them)
+			_write(hid, body, hands, {"slot": "hands", "class": "npc_only" if oid == "envoy" else "gear", "outfit": oid, "name": "%s Gloves" % spec[1],
 				"colors": "named", "source": id, "pack_outfit": true})
 	_data.outfits.append({"body": body, "class": "npc_only", "outfit": oid, "parts": ids, "source": id,
 		"reason": "POLYGON Sci-Fi Worlds outfit: NPC looks, and the pack gear families' pieces"})
+
+
+## A glove over the base layer's hand: every corner at least GLOVE_LIFT outside the base hand's skin, seen from the
+## bone it follows (the pack characters' hands are no bigger than the Civilian's, some smaller: a plain lift left the
+## undersuit's knuckles through the glove). Corners already clear stay.
+func _fit_glove(tris: Array, body: String) -> void:
+	var tm: TriangleMesh = _base_hands[body]
+	var fitted := {}
+	for t: Dictionary in tris:
+		var moved := []
+		for k in 3:
+			var p: Vector3 = t.p[k]
+			var key := _key(p)
+			if not fitted.has(key):
+				fitted[key] = _clear_hand(tm, p, t.w[k])
+			moved.append(fitted[key])
+		t.p = moved
+		_finish_tri(t)
+
+
+func _clear_hand(tm: TriangleMesh, p: Vector3, w: Dictionary) -> Vector3:
+	var bone := ""
+	for nm: String in w:
+		if bone == "" or float(w[nm]) > float(w[bone]):
+			bone = nm
+	var b := _sk.find_bone(bone)
+	if b < 0:
+		return p
+	var a := _sk.get_bone_global_rest(b).origin
+	var kids := _sk.get_bone_children(b)
+	var e := _sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - _sk.get_bone_global_rest(_sk.get_bone_parent(b)).origin) * 0.8
+	var c := Geometry3D.get_closest_point_to_segment(p, a, e)
+	var r := p.distance_to(c)
+	if r < 1e-4:
+		return p
+	var d := (p - c) / r
+	var hit := tm.intersect_ray(c, d)
+	if hit.is_empty():
+		return p
+	var skin := c.distance_to(hit.position)
+	for i in 4:                                          # (the outermost skin that way)
+		var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
+		if more.is_empty() or c.distance_to(more.position) > skin + 0.015:
+			break
+		hit = more
+		skin = c.distance_to(hit.position)
+	return c + d * maxf(r, skin + GLOVE_LIFT) if skin < 0.08 else p
 
 
 ## Moves every corner `d` out along the mean normal of the faces round its position (a shell over what it was cut
@@ -598,6 +716,44 @@ func _gear_attachment(gid: String, prefabs: Dictionary) -> void:
 		if gid in HAIR_UNDER:
 			meta["hair_under"] = "%s_hair_crew_cut" % PREFIX[body]
 		_write("%s_%s" % [PREFIX[body], gid], body, tris, meta)
+
+
+## The Field Pack item's back part on v7 (v4's was the Adventurer outfit's pack; the migrate map sends it here): the
+## pack's Backpack_Cloth_01, which no prefab places -- set against the base layer's back at chest height (its front
+## 1 cm behind the cloth, its top 12 cm over the UpperChest joint), rigid on UpperChest. Frame A only, as v4's.
+func _field_pack(prefabs: Dictionary) -> void:
+	var meshes := V7.attachment_meshes("SM_Chr_Attach_Backpack_Cloth_01.fbx")
+	if meshes.is_empty():
+		push_error("[v7] FAIL no Backpack_Cloth_01")
+		_failed += 1
+		return
+	var body := "masculine"
+	var torso := (load("%s/%s/m_base_torso.scn" % [OUT_DIR, body]) as PackedScene).instantiate() as MeshInstance3D
+	var chest := _sk.get_bone_global_rest(_sk.find_bone("UpperChest")).origin
+	var back := INF
+	for si in torso.mesh.get_surface_count():
+		for v: Vector3 in torso.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+			var r := MESH_TO_REST * v
+			if absf(r.x) < 0.1 and absf(r.y - chest.y) < 0.12:
+				back = minf(back, r.z)
+	torso.free()
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for mm: Array in meshes:
+		for v: Vector3 in (mm[0] as Mesh).get_faces():
+			var r: Vector3 = (mm[1] as Transform3D) * v
+			lo = lo.min(r)
+			hi = hi.max(r)
+	var shift := Vector3(-(lo.x + hi.x) * 0.5, chest.y + 0.12 - hi.y, back - 0.01 - hi.z)
+	var tris := []
+	for mm: Array in meshes:
+		tris.append_array(_attach_tris(mm[0], Transform3D(Basis.IDENTITY, shift) * (mm[1] as Transform3D), "UpperChest", _atlas_for(prefabs, "SM_Chr_Attach_Backpack_Cloth_01.fbx"), "-"))
+	for t: Dictionary in tris:
+		t.role = ""
+	_pack_roles(tris, "field_pack")
+	print("[v7] field pack: %.2f x %.2f x %.2f m, front at z %.3f (back of the torso %.3f)" % [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, back - 0.01, back])
+	_write("m_field_pack", body, tris, {"slot": "back", "class": "npc_only", "style": "field_pack", "name": "Field Pack", "colors": "named",
+		"source": "Backpack_Cloth_01", "pack_gear": true})
 
 
 # ------------------------------------------------------------------ writing a part

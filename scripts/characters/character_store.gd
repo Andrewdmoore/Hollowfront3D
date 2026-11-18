@@ -151,6 +151,8 @@ static func migrate_legacy(legacy_path := LEGACY_SAVE) -> Dictionary:
 		class_id = String(CharacterCatalog.get_value("player", "class", "operator"))
 	var look := CharacterAppearance.from_outfit("masculine", "spacesuit")
 	look.headwear = ""                            # (the helmet is a Headgear item now)
+	if not look.is_valid():                       # (a library without that outfit -- v7: the default look)
+		look = CharacterAppearance.default_for("masculine")
 	var rec := create("Pioneer", class_id, look)
 	if rec.has("error"):
 		return {}

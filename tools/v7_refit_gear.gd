@@ -386,8 +386,8 @@ func _migrate_map(v7: Dictionary) -> Dictionary:
 	# the packs' old outfits (NPC looks) -> the nearest Sci-Fi Worlds outfit ("" -> the base layer)
 	var outfit := {"soldier": "rifleman", "swat": "trooper", "spacesuit": "vacsuit", "scifi": "vacsuit2", "worker": "scav_jacket",
 		"adventurer": "scav_jacket", "punk": "scav_vest", "farmer": "scav_wrap"}
-	var hats := {"swat": "combat_helmet", "soldier": "combat_helmet", "spacesuit": "vac_helm", "farmer": "scav_wide_hat",
-		"worker": "peaked_cap", "adventurer": "scav_wide_hat"}
+	var hats := {"swat": "combat_helmet", "soldier": "combat_helmet", "spacesuit": "vac_helm", "farmer": "wide_brim_hat",
+		"worker": "peaked_cap", "adventurer": "wide_brim_hat", "scifi": "headset_helmet", "beach": "peaked_cap"}
 	for f: String in [V4_JSON, V6_JSON]:
 		if not FileAccess.file_exists(f):
 			continue
@@ -414,9 +414,11 @@ func _migrate_map(v7: Dictionary) -> Dictionary:
 				"torso", "legs", "feet":
 					var o := String(p.get("outfit", ""))
 					to = "%s_%s_%s" % [pre, outfit[o], p.slot] if outfit.has(o) else "%s_base_%s" % [pre, p.slot]
-				"headwear":
-					var o := id.substr(2).trim_suffix("_head").trim_suffix("_hat").trim_suffix("_helmet")
+				"headwear":                                   # (v4: <p>_headwear_<outfit>_<what>)
+					var o := id.substr(2).trim_prefix("headwear_").get_slice("_", 0)
 					to = "%s_%s" % [pre, hats[o]] if hats.has(o) else ""
+				"back":
+					to = "%s_field_pack" % pre                # (v4's Adventurer pack: the Field Pack item's back part)
 				_:
 					to = ""
 			if to != "" and not v7.parts.has(to):
@@ -785,6 +787,9 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 					cols.append(s.colors[t * 3 + k])
 		if verts.is_empty():
 			continue
+		if slot == "hands":
+			for i in verts.size():
+				verts[i] = _clear_glove(_dst.body, verts[i], ws[i])
 		cloth_faces.append_array(verts)
 		out_surfaces.append({"name": s.name, "material": s.material, "verts": verts, "w": ws, "colors": cols if s.colors != null else null})
 	# ---- the v6 skin of the region, where the cloth leaves it bare
@@ -803,7 +808,9 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 				var c: Vector3 = s.verts[t * 3 + 2]
 				var n := (c - a).cross(b - a).normalized()
 				var mid := (a + b + c) / 3.0
-				var covered := has_cloth
+				# (v7: the base layer is an undersuit -- its cloth stays under the garment, lifted clear of it by the refit,
+				# so a hole in the garment shows undersuit, not the void; only its skin is taken out where covered)
+				var covered := has_cloth and String(s.name).begins_with("Skin")
 				# (the strip a region shares with the one above it -- the legs' top over the waist, the feet's over
 				# the ankle -- always stays: it is what closes the join with any piece worn there)
 				if slot != "torso" and minf(a.y, minf(b.y, c.y)) >= float(JOIN[_dst.body][slot]) - 0.0005:
@@ -825,6 +832,60 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 		push_error("[v7] %s: nothing left" % id)
 		return null
 	return _mesh(id, out_surfaces, _dst)
+
+
+## A glove's corner at least GLOVE_LIFT outside the v7 base layer's hand, seen from the bone it follows most (the
+## Civilian's hands -- Frame B's thumb above all -- stand further out than the Synty Starter hands the v6 refit met).
+const GLOVE_LIFT := 0.004
+var _hand_tm := {}
+
+
+func _clear_glove(body: String, p: Vector3, w: Dictionary) -> Vector3:
+	if not _hand_tm.has(body):
+		var faces := PackedVector3Array()
+		for sf: Dictionary in _base6[body]["torso"]:
+			for t in sf.verts.size() / 3:
+				var best := ""
+				var tot := {}
+				for k in 3:
+					for b: String in sf.w[t * 3 + k]:
+						tot[b] = float(tot.get(b, 0.0)) + float(sf.w[t * 3 + k][b])
+				for b: String in tot:
+					if best == "" or tot[b] > tot[best]:
+						best = b
+				if best.contains("Hand") or best.contains("LowerArm") or best.contains("Thumb") or best.contains("Index") or best.contains("Middle"):
+					for k in 3:
+						faces.append(sf.verts[t * 3 + k])
+		_hand_tm[body] = TriangleMesh.new()
+		(_hand_tm[body] as TriangleMesh).create_from_faces(faces)
+	var tm: TriangleMesh = _hand_tm[body]
+	var bone := ""
+	for nm: String in w:
+		if bone == "" or float(w[nm]) > float(w[bone]):
+			bone = nm
+	var sk := _dst.sk
+	var bi := sk.find_bone(bone)
+	if bi < 0:
+		return p
+	var a := sk.get_bone_global_rest(bi).origin
+	var kids := sk.get_bone_children(bi)
+	var e := sk.get_bone_global_rest(kids[0]).origin if not kids.is_empty() else a + (a - sk.get_bone_global_rest(sk.get_bone_parent(bi)).origin) * 0.8
+	var c := Geometry3D.get_closest_point_to_segment(p, a, e)
+	var r := p.distance_to(c)
+	if r < 1e-4:
+		return p
+	var d := (p - c) / r
+	var hit := tm.intersect_ray(c, d)
+	if hit.is_empty():
+		return p
+	var skin := c.distance_to(hit.position)
+	for i in 4:
+		var more := tm.intersect_ray((hit.position as Vector3) + d * 0.0005, d)
+		if more.is_empty() or c.distance_to(more.position) > skin + 0.015:
+			break
+		hit = more
+		skin = c.distance_to(hit.position)
+	return c + d * maxf(r, skin + GLOVE_LIFT) if skin < 0.08 else p
 
 
 func _find(parent: PackedInt32Array, i: int) -> int:

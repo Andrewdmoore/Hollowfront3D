@@ -5,7 +5,8 @@ extends SceneTree
 ##    gear catalog's Scrap Baton; the Corpsman's Scrap MedStaff and the placeholder Salvager Helmet (the "cone"): only
 ##    Item's migration tables may name them; the old base bodies: the player is built from the v2 base parts (no whole
 ##    pack model on [player]), every base part is the v2 build (the clothing library's base piece, skinned from the
-##    frame's body_ref.json, no shape keys), base_bodies/ holds only the v2 source
+##    frame's body_ref.json, no shape keys; v6 / v7: their own base layer, no shape keys), base_bodies/ holds only the
+##    v2 source and the v5 stage-1 build (not loaded by the game)
 ##  - data, scenes, scripts and assets (not the packs) are searched, and the file names under assets/
 ##  - saves: a save written before these were retired (an equipped Scrap MedStaff, a Salvager Helmet, a Scrap Baton
 ##    saved without its gear_id) loads as the current items and saves back without them; every test save left in
@@ -80,10 +81,18 @@ func _run() -> void:
 			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
 			var keys: int = mi.mesh.get_blend_shape_count()
 			mi.free()
-			v2[id] = String(p.get("source", "")) == "res://assets/gear/clothing/%s/base_%s.glb" % [body, slot] and keys == 0 				and FileAccess.file_exists("res://assets/gear/clothing/%s/body_ref.json" % body)
+			# (v4's base parts are the v2 build; v6 / v7 have their own base layer -- the Synty bodies, the v7 undersuit --
+			# so there the check is only: one base piece per region, class "base", no shape keys)
+			if CharacterParts.version() == "v4":
+				v2[id] = String(p.get("source", "")) == "res://assets/gear/clothing/%s/base_%s.glb" % [body, slot] and keys == 0 					and FileAccess.file_exists("res://assets/gear/clothing/%s/body_ref.json" % body)
+			else:
+				v2[id] = String(p.get("class", "")) == "base" and keys == 0
+	# base_bodies/: the v2 source and the v5 stage-1 build (tools/blender/build_base_bodies_v5.py: a review source the game
+	# never loads); Blender's own backups (*.blend1, git-ignored) aside
 	var sources := Array(DirAccess.get_files_at("res://assets/characters/base_bodies")).filter(func(f: String) -> bool:
-		return not f.ends_with(".import"))
-	_check(CharacterCatalog.model_for("player") == "" and v2.values().all(func(x: bool) -> bool: return x) and sources == ["base_bodies_v2.blend"],
+		return f.ends_with(".blend"))
+	_check(CharacterCatalog.model_for("player") == "" and v2.values().all(func(x: bool) -> bool: return x)
+			and sources == ["base_bodies_v2.blend", "base_bodies_v5.blend"],
 		"old base bodies gone: no whole pack model on [player] (%s), the base parts are the v2 build %s, base_bodies/ %s" % [
 			CharacterCatalog.model_for("player"), v2, sources])
 

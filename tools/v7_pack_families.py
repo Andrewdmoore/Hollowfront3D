@@ -20,7 +20,7 @@ HEAD_LOOT = {"primary": ["precision", "vitality"], "secondaries": ["crit", "armo
 FAMILIES = {
     "scavenger": ("Scavenger", [5, 8], "Patched canvas jacket and trousers, wrapped hands, a wide-brimmed hat, a repair pouch: the drifters of the dust.",
                   "Ashen Reaches drops, levels 5-8 (with Salvager)", {
-        "headgear": ("scav_wide_hat", "Scavenger's Wide Hat", "scav_wide_hat", {"hides": ["hair", "headwear"], "hair_under": "buzz"}),
+        "headgear": ("scav_wide_hat", "Scavenger's Wide-Brim Hat", "wide_brim_hat", {"hides": ["hair", "headwear"], "hair_under": "buzz"}),
         "chestplate": ("scav_patched_jacket", "Scavenger's Patched Jacket", "scav_jacket_torso", {}),
         "gloves": ("scav_work_gloves", "Scavenger's Work Gloves", "rifleman_hands", {}),   # (the Scavenger_01 hands are bare)
         "legs": ("scav_canvas_trousers", "Scavenger's Canvas Trousers", "scav_jacket_legs", {}),
@@ -39,7 +39,7 @@ FAMILIES = {
     }),
     "spacer": ("Spacer", [12, 14], "A worn vac-suit in faded white and ochre, sealed gloves, mag-boots, a glass-fronted vac-helm.",
                "Ashen Reaches drops, levels 12-14 (with Frontier Guard at 12-13); later, orbital zones",  {
-        "headgear": ("spacer_vac_helm", "Spacer's Vac-Helm", "vac_helm", {"hides": ["hair", "facial_hair", "headwear"]}),
+        "headgear": ("spacer_vac_helm", "Spacer's Vac-Helm", "vac_helm", {"hides": ["hair", "face", "headwear"]}),
         "chestplate": ("spacer_vac_suit", "Spacer's Vac-Suit", "vacsuit_torso", {}),
         "gloves": ("spacer_vac_gloves", "Spacer's Vac-Gloves", "vacsuit_hands", {}),
         "legs": ("spacer_vac_leggings", "Spacer's Vac-Suit Leggings", "vacsuit_legs", {}),

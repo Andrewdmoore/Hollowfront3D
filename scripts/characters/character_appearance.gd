@@ -92,6 +92,8 @@ static func from_outfit(body: String, outfit: String, with_back := true) -> Char
 		if slot != "back" or with_back:
 			a.set(slot, CharacterParts.outfit_part(body, outfit, slot))
 	a.apply_legacy_head(CharacterParts.outfit_head(body, outfit))
+	if a.head == "":                            # (an outfit without a head of its own -- v7's pack outfits: the default face)
+		a.apply_legacy_head(CharacterParts.outfit_head(body, CharacterParts.template_outfit(body)))
 	return a
 
 

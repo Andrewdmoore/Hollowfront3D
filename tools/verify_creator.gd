@@ -37,6 +37,12 @@ extends SceneTree
 ## The body version under test (CharacterParts.version(): the project's switch): a few checks are about how v4's
 ## bodies were made (painted shading, the jaw's blended normals, where its part files live) and differ on v6.
 var V6 := CharacterParts.version() == "v6"
+## v7 (POLYGON Sci-Fi Worlds, docs/V7_CREATOR.md): a basic creator -- one human face per frame (the pack's), the pack's
+## 8 hairstyles and 4 beards, its brows, our face details refitted to that face; the base layer is a worn undersuit (fixed
+## colours), the pack's outfits are NPC looks and gear. Old ids pass through the library's migrate map (_id()).
+var V7 := CharacterParts.version() == "v7"
+## Built on the Synty rig (v6, v7): flat-shaded figures, no painted shading, no blended jaw.
+var SYNTY := V6 or V7
 const STORE := "user://test_runs/verify_creator/characters"
 const LEGACY := "user://test_runs/verify_creator/legacy_save.json"
 
@@ -63,6 +69,24 @@ func _shaft(model: Node3D) -> Vector3:
 	return Vector3(d.dot(-b.z), d.dot(b.y), d.dot(b.x))
 
 
+## An id as the library in use knows it (v7 replaced v4's styles: its migrate map).
+func _id(id: String) -> String:
+	return CharacterParts.migrated(id)
+
+
+## Ids of the parts gear items wear (region parts in the gear catalog, this library's), for the seam checks.
+func _gear_part_ids() -> Dictionary:
+	var out := {}
+	for gid: String in GearCatalog.data().get("items", {}):
+		var att: Dictionary = GearCatalog.item(gid).get("attach", {})
+		if String(att.get("type", "")) == "region":
+			for b: String in att.get("parts", {}):
+				var pid := _id(String(att.parts[b]))
+				if CharacterParts.has_part(pid):
+					out[pid] = true
+	return out
+
+
 func _check(cond: bool, what: String) -> void:
 	print("[creator]   %s %s" % ["ok  " if cond else "FAIL", what])
 	_ok = _ok and cond
@@ -82,11 +106,13 @@ func _run() -> void:
 	var on_disk := 0
 	for body in CharacterParts.body_types():
 		# (v4: the named NPCs' own gear is in npc/, tools/blender/gear/build_npc_gear.py; v6 keeps every part in one folder)
-		for dir in (["res://assets/characters/v6/"] if V6 else ["res://assets/characters/parts/", "res://assets/characters/appearance/",
+		for dir in (["res://assets/characters/v6/"] if V6 else ["res://assets/characters/v7/"] if V7 else ["res://assets/characters/parts/", "res://assets/characters/appearance/",
 				"res://assets/characters/clothing/", "res://assets/characters/npc/"]):
 			on_disk += Array(DirAccess.get_files_at(dir + body)).filter(func(f: String) -> bool: return f.ends_with(".scn")).size()
-	_check(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"]
-			and leaked.is_empty() and on_disk == d.parts.size(),
+	# (v7: the pack's outfits on both frames, NPC looks and gear only; nothing excluded)
+	var classified := (outfits.size() >= 20 and outfits.all(func(o: Dictionary) -> bool: return o.class == "npc_only")) if V7 else \
+		(outfits.size() == 21 and excluded.map(func(o: Dictionary) -> String: return o.outfit) == ["king", "medieval", "witch"])
+	_check(classified and leaked.is_empty() and on_disk == d.parts.size(),
 		"21 outfits classified (%d player, %d npc_only, excluded: King, Medieval, Witch -- %d parts never converted); %d part files = the library" % [
 			outfits.filter(func(o: Dictionary) -> bool: return o.class == "player").size(), outfits.filter(func(o: Dictionary) -> bool: return o.class == "npc_only").size(),
 			excluded_ids.size(), on_disk])
@@ -102,7 +128,7 @@ func _run() -> void:
 		for slot in CharacterParts.SLOTS:
 			for id in CharacterParts.parts_for(body, slot, ["player"]):
 				picker_ok = picker_ok and CharacterParts.part(id).class == "player" and not excluded_ids.has(id)
-	var npc := CharacterAppearance.from_outfit("masculine", "farmer")
+	var npc := CharacterAppearance.from_outfit("masculine", "trooper" if V7 else "farmer")
 	_check(bad == 0 and picker_ok and not npc.is_valid(["player"]) and npc.is_valid(["player", "npc_only"]),
 		"500 randomized looks and every picker option: player parts only (the body slots: the base layer); an npc_only look (Farmer) isn't valid for a player")
 	var refs := _pack_refs()
@@ -161,7 +187,7 @@ func _run() -> void:
 	creator.set_class("corpsman")
 	var rec: Dictionary = creator.create(true)
 	var dup: Dictionary = CharacterStore.create("mara", "operator", CharacterAppearance.default_for("masculine"))
-	var npc_look: Dictionary = CharacterStore.create("Farmhand", "operator", CharacterAppearance.from_outfit("masculine", "farmer"))
+	var npc_look: Dictionary = CharacterStore.create("Farmhand", "operator", CharacterAppearance.from_outfit("masculine", "trooper" if V7 else "farmer"))
 	CharacterStore.root = STORE                    # (a fresh read from disk)
 	var loaded := CharacterStore.get_record(String(rec.get("id", "")))
 	var loaded_app := CharacterStore.appearance_of(loaded)
@@ -225,8 +251,8 @@ func _run() -> void:
 	await process_frame
 	var helmet := pmodel.find_child("Gear_headgear", true, false) as BoneAttachment3D
 	var layered: bool = helmet != null and helmet.bone_name == "Head" and not CharacterBuilder.hair_visible(pmodel) \
-		and CharacterBuilder.shown_part(pmodel, "hair") == "f_hair_buzz" \
-		and CharacterBuilder.shown_part(pmodel, "torso") == "f_worker_torso" and CharacterBuilder.shown_part(pmodel, "back") == ""
+		and CharacterBuilder.shown_part(pmodel, "hair") == (_buzz("feminine")) \
+		and CharacterBuilder.shown_part(pmodel, "torso") == _id("f_worker_torso") and CharacterBuilder.shown_part(pmodel, "back") == ""
 	for slot in ["headgear", "chestplate", "back"]:
 		ql.gear.slots[slot] = null
 	ql.equipment_changed.emit()
@@ -235,24 +261,24 @@ func _run() -> void:
 		and CharacterParts.HEAD_SLOTS.all(func(s: String) -> bool: return CharacterBuilder.shown_part(pmodel, s) == String(app.get(s))) \
 		and CharacterBuilder.shown_part(pmodel, "torso") == app.torso and CharacterBuilder.shown_part(pmodel, "legs") == "f_scrubs_legs"
 	var m_app := CharacterAppearance.default_for("masculine")
-	m_app.facial_hair = CharacterParts.fit("m_facial_hair_full_standard", m_app.head)
-	m_app.headwear = "m_headwear_worker_hardhat"
+	m_app.facial_hair = CharacterParts.fit(_id("m_facial_hair_full_standard"), m_app.head)
+	m_app.headwear = _id("m_headwear_worker_hardhat")
 	var mm := CharacterBuilder.build(m_app)
-	var hat_rule := not CharacterBuilder.hair_visible(mm) and CharacterBuilder.shown_part(mm, "hair") == "m_hair_buzz" \
+	var hat_rule := not CharacterBuilder.hair_visible(mm) and CharacterBuilder.shown_part(mm, "hair") == _buzz("masculine") \
 		and CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "headwear") == m_app.headwear
 	var gear := func(id: String) -> Dictionary: return {"headgear": Item.from_dict({"item_name": id, "gear_id": id, "slot_type": "headgear"})}
 	CharacterGear.apply(mm, gear.call("tactical_helmet"))
 	var helmet_rule := CharacterBuilder.shown_part(mm, "headwear") == "" and CharacterBuilder.shown_part(mm, "hair") == "" \
 		and not CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "head") == ""
 	CharacterGear.apply(mm, gear.call("hard_hat"))
-	var hat_gear := CharacterBuilder.shown_part(mm, "headwear") == "" and CharacterBuilder.shown_part(mm, "hair") == "m_hair_buzz" \
+	var hat_gear := CharacterBuilder.shown_part(mm, "headwear") == "" and CharacterBuilder.shown_part(mm, "hair") == _buzz("masculine") \
 		and CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "head") == m_app.head
 	CharacterGear.apply(mm, gear.call("comms_headset"))
 	var hs := mm.find_child("Gear_headgear", true, false) as Node3D
 	var headset := hs != null and is_equal_approx((hs.get_child(0) as Node3D).transform.basis.get_scale().x, 1.12) \
 		and CharacterBuilder.shown_part(mm, "hair") == m_app.hair and CharacterBuilder.facial_hair_visible(mm)
 	CharacterGear.apply(mm, {})
-	m_app.headwear = "m_headwear_spacesuit_helmet"
+	m_app.headwear = _id("m_headwear_spacesuit_helmet")
 	CharacterBuilder.set_appearance(mm, m_app)
 	var full_rule := CharacterBuilder.shown_part(mm, "head") == "" and not CharacterBuilder.facial_hair_visible(mm) and CharacterBuilder.shown_part(mm, "brows") == "" \
 		and CharacterBuilder.shown_part(mm, "headwear") == m_app.headwear
@@ -265,7 +291,7 @@ func _run() -> void:
 		"hide rules: an NPC's hard hat hides the hair (a buzz cut under it); the Tactical Helmet item covers that hat, the hair, the face and the beard; the Hard Hat item shows a buzz cut, the beard stays; the Comms Headset (Frame B's, fitted x1.12 to Frame A) hides nothing; an NPC spacesuit helmet hides the face; a \"facial_hair\" hide takes the beard only")
 	CharacterGear.apply(mm, {"back": Item.from_dict({"item_name": "p", "gear_id": "field_pack", "slot_type": "back"}),
 		"chestplate": Item.from_dict({"item_name": "v", "gear_id": "field_vest", "slot_type": "chestplate"})})
-	var m_layer := CharacterBuilder.shown_part(mm, "back") == "m_adventurer_back" and CharacterBuilder.shown_part(mm, "torso") == "m_worker_torso"
+	var m_layer := CharacterBuilder.shown_part(mm, "back") == _id("m_adventurer_back") and CharacterBuilder.shown_part(mm, "torso") == _id("m_worker_torso")
 	CharacterGear.apply(mm, {})
 	var m_restore := CharacterBuilder.shown_part(mm, "back") == "" and CharacterBuilder.shown_part(mm, "torso") == m_app.torso
 	mm.free()
@@ -408,12 +434,15 @@ func _head_library() -> void:
 					per_face = per_face and first[slot] == st
 				else:
 					first[slot] = st
-		lib[body] = {"faces": faces.size(), "bald": bald, "hair": hair_styles.all(func(st: String) -> bool: return hair.has(st)), "packs": packs,
+		lib[body] = {"faces": faces.size(), "bald": bald, "hair": hair_styles.all(func(st: String) -> bool: return hair.has(st)), "packs": packs, "hair_n": hair.size(),
 			"beards": beard_styles.all(func(st: String) -> bool: return first.facial_hair.has(st)), "n_beards": first.facial_hair.size(),
 			"brows": first.brows.size(), "scars": first.scar, "eyewear": first.eyewear, "paint": first.face_paint.size(),
 			"piercing": first.piercing.size(), "headwear": CharacterParts.parts_for(body, "headwear", ["player", "npc_only"]).size(), "per_face": per_face}
 	var a: Dictionary = lib.masculine
 	var b: Dictionary = lib.feminine
+	if V7:
+		_head_library_v7(a, b)
+		return
 	_check(a.faces == 3 and b.faces == 3 and a.bald and b.bald, "3 bald face types per frame, no hair left on them (skin, eyes, lips, mouth)")
 	# (v6: two of Frame A's classic styles, Punk and Casual II, did not carry over to the Synty head cleanly and are dropped)
 	_check(a.hair and b.hair and a.packs >= (4 if V6 else 5) and b.packs >= 5,
@@ -480,6 +509,79 @@ func _head_library() -> void:
 	creator.free()
 
 
+## v7's head library (a basic creator: the pack's one human face per frame), then the checks every version shares.
+func _head_library_v7(a: Dictionary, b: Dictionary) -> void:
+	_check(a.faces == 1 and b.faces == 1 and a.bald and b.bald and CharacterParts.parts_for("masculine", "head", ["player"]) == ["m_head_human"]
+			and CharacterParts.parts_for("feminine", "head", ["player"]) == ["f_head_human"],
+		"one bald human face per frame for players (the pack's), no hair left on it")
+	var alien := CharacterParts.part("m_head_alien")
+	_check(alien.get("class") == "npc_only" and CharacterParts.part("f_head_alien").get("class") == "npc_only",
+		"the suited aliens' heads are kept as NPC-only faces (not offered in the creator)")
+	_check(a.hair_n == 8 and b.hair_n == 8, "the pack's 8 hairstyles on both frames (+ bald) (A %d, B %d)" % [a.hair_n, b.hair_n])
+	_check(a.n_beards == 4 and b.n_beards == 0, "Frame A facial hair: the pack's 4 beards; none on Frame B (%d / %d)" % [a.n_beards, b.n_beards])
+	_check(a.per_face and b.per_face and a.brows >= 1 and a.scars.size() == 3 and a.eyewear == ["eyepatch", "ocular_implant"]
+			and a.paint >= 4 and a.piercing >= 4 and b.brows >= 1 and b.scars.size() == 3 and b.eyewear.size() == 2 and a.headwear >= 3 and b.headwear >= 3,
+		"brows (%d), our face details refitted to the human face: scars %s, eyewear %s, face paint (%d), piercings (%d); NPC headwear (A %d, B %d)" % [
+			a.brows, a.scars, a.eyewear, a.paint, a.piercing, a.headwear, b.headwear])
+	var app := CharacterAppearance.default_for("masculine")
+	app.scar = "m_scar_eye_human"
+	app.piercing = "m_piercing_ear_hoops_human"
+	var ok := app.is_valid()
+	app.head = "m_head_alien"
+	_check(ok and not app.is_valid() and not app.is_valid(["player", "npc_only"]), "face details fit the human face; on another face they aren't a valid look")
+	var old := CharacterAppearance.from_dict({"body_type": "masculine", "head": "m_worker_head", "torso": "m_casual_torso", "legs": "m_casual_legs", "feet": "m_casual_feet"})
+	_check(old.head == "m_head_human" and old.headwear == "m_peaked_cap" and old.torso == "m_base_torso" and old.brows != ""
+			and old.is_valid(["player", "npc_only"]) and not old.is_valid(),
+		"an old look's whole outfit head (m_worker_head) loads as the human face + the pack's peaked cap (an NPC piece) and the base layer")
+	var npc := CharacterAppearance.from_dict({"body_type": "feminine", "head": "f_head_standard", "hair": "f_hair_pack_scifi", "headwear": "f_headwear_scifi_headset",
+		"scar": "f_scar_cheek_sharp", "torso": "f_soldier_torso", "legs": "f_soldier_legs", "feet": "f_soldier_feet"})
+	_check(npc.head == "f_head_human" and npc.hair == "f_hair_bob" and npc.headwear == "f_headset_helmet" and npc.scar == "f_scar_cheek_human"
+			and npc.torso == "f_rifleman_torso" and npc.is_valid(["player", "npc_only"]),
+		"v4 / v6 looks migrate to the closest v7 pieces (face, hair, headset, scar, the Soldier outfit -> the pack's Rifleman): %s" % [npc.part_ids()])
+	await _headgear()
+	var t := CharacterAppearance.default_for("masculine")
+	t.facial_hair = "m_facial_hair_full_beard"
+	t.eyewear = "m_eyewear_ocular_implant_human"
+	t.hair_color = CharacterAppearance.HAIR_COLORS[4]
+	t.eye_color = CharacterAppearance.EYE_COLORS[7]
+	var m := CharacterBuilder.build(t)
+	var matches := _tint_of(m, "facial_hair", "facial_hair").is_equal_approx(t.hair_color) and _tint_of(m, "brows", "brows").is_equal_approx(t.hair_color)
+	t.facial_hair_color = CharacterAppearance.HAIR_COLORS[5]
+	t.brow_color = CharacterAppearance.HAIR_COLORS[0]
+	CharacterBuilder.apply_colors(m)
+	var own := _tint_of(m, "facial_hair", "facial_hair").is_equal_approx(t.facial_hair_color) and _tint_of(m, "brows", "brows").is_equal_approx(t.brow_color)
+	var glow := _glow_of(m)
+	_check(matches and own and _tint_of(m, "head", "eye").is_equal_approx(t.eye_color) and glow.is_equal_approx(t.eye_color),
+		"facial hair and brows match the hair until given their own colour; eyes and the implant's lens take the eye colour")
+	m.queue_free()
+	await process_frame
+	var creator: Node = load("res://scenes/ui/character_creator_3d.tscn").instantiate()
+	root.add_child(creator)
+	await process_frame
+	creator.show_tab("head")
+	var zoomed: bool = creator._zoom < 1.8
+	var beard_row_a: bool = creator._part_rows["facial_hair"].visible
+	var faces: Array = creator.options("head")
+	var details: bool = ["scar", "eyewear", "face_paint", "piercing"].all(func(sl: String) -> bool: return creator._part_rows[sl].visible and creator.options(sl).size() > 1)
+	creator.set_body("feminine")
+	var beard_row_b: bool = creator._part_rows["facial_hair"].visible
+	var hair_opts: Array = creator.options("hair")
+	creator.show_tab("body")
+	_check(zoomed and beard_row_a and not beard_row_b and hair_opts[0] == "" and creator._zoom > 3.0 and faces == ["m_head_human"] and details,
+		"creator: the Head tab zooms in on the face, offers the one human face, the scar / eyewear / face paint / piercing rows; facial hair on Frame A only; Bald is the first hair option (faces %s)" % [faces])
+	root.remove_child(creator)
+	creator.free()
+
+
+## The hair a hat shows under it (hair_under "buzz": v7's crew cut, under_style).
+func _buzz(body: String) -> String:
+	for id in CharacterParts.parts_for(body, "hair", ["player", "npc_only"]):
+		var p := CharacterParts.part(id)
+		if String(p.get("style", "")) == "buzz" or String(p.get("under_style", "")) == "buzz":
+			return id
+	return ""
+
+
 func _glow_of(m: Node3D) -> Color:
 	var p := m.get_node("%GeneralSkeleton").get_node_or_null("Part_eyewear") as MeshInstance3D
 	if p:
@@ -512,13 +614,14 @@ func _headgear() -> void:
 		var it := LootGenerator.generate_item(12, -1, "headgear")
 		seen[it.gear_id] = true
 		var prof: Dictionary = GearCatalog.item(it.gear_id).get("loot", {})
-		stats_ok = stats_ok and it.gear_id == "guard_brimmed_helm" and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
+		stats_ok = stats_ok and it.gear_id in (["guard_brimmed_helm", "trooper_combat_helmet", "spacer_vac_helm"] if V7 else ["guard_brimmed_helm"]) \
+			and it.item_name.ends_with(String(GearCatalog.item(it.gear_id).display_name)) \
 			and float(it.get(String(prof.primary[0]))) + float(it.get(String(prof.primary[-1]))) > 0.0
 	var hh := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "hard_hat")
 	var hs := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "comms_headset")
 	var th := LootGenerator.generate_item(20, Item.Rarity.STANDARD_ISSUE, "headgear", "tactical_helmet")
-	_check(stats_ok and seen.size() == 1 and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
-		"headgear drops: the band's family helm (level 12: the Frontier Guard Helm), and those items with their own stats when asked for: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
+	_check(stats_ok and seen.size() == (3 if V7 else 1) and hh.armor > th.armor and th.power > 0.0 and hs.synapse > 0.0 and hs.armor < hh.armor,
+		"headgear drops: the band's family helm (level 12: the Frontier Guard Helm; v7: or the Trooper / Spacer one), and those items with their own stats when asked for: Hard Hat Armor %d (Vitality), Tactical Helmet Might %d + Armor %d, Comms Headset Synapse %d (Armor %d)" % [
 			hh.armor, th.power, th.armor, hs.synapse, hs.armor])
 	var old := Item.from_dict({"item_name": "Hardened Salvager Helmet", "gear_id": "salvager_helmet", "slot_type": "headgear", "rarity": 2, "armor": 9})
 	_check(old.gear_id == "tactical_helmet" and old.item_name == "Hardened Tactical Helmet" and old.armor == 9.0 and old.rarity == 2,
@@ -537,7 +640,7 @@ func _headgear() -> void:
 	root.remove_child(creator)
 	creator.free()
 	var hat := CharacterAppearance.default_for("masculine")
-	hat.headwear = "m_headwear_worker_hardhat"
+	hat.headwear = _id("m_headwear_worker_hardhat")
 	_check(none and not any_hw and not hat.is_valid() and hat.is_valid(["player", "npc_only"]) and CharacterStore.create("Hatter", "operator", hat).has("error"),
 		"the creator offers no headwear (either frame), Randomize never picks one, a player look with one isn't valid")
 	var f := FileAccess.open(CharacterStore.root.path_join("roster.json"), FileAccess.WRITE) if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CharacterStore.root)) == OK else null
@@ -601,15 +704,20 @@ func _clothing() -> void:
 	# skin everywhere; boxers (on the legs) both frames, a tube top (on the torso) only on Frame B, tinted by the starter secondary
 	var bare_ok: bool = roles.masculine.torso == [true, false] and roles.masculine.legs == [true, true] and roles.masculine.feet == [true, false] \
 		and roles.feminine.torso == [true, true] and roles.feminine.legs == [true, true] and roles.feminine.feet == [true, false]
-	_check(base_ok and bare_ok, "bare base bodies on both frames: torso, legs and feet pieces in the skin tone; Frame A boxers, Frame B tube top and boxers (tinted by the starter outfit's secondary colour) %s" % [roles])
+	if V7:                     # (the worn undersuit: skin only at the hands and neck, its cloth fixed -- no tint, no pattern)
+		bare_ok = roles.values().all(func(r: Dictionary) -> bool: return r.torso == [true, false] and r.legs == [false, false] and r.feet == [false, false])
+		_check(base_ok and bare_ok and _undersuit_plain(), "v7 base layer on both frames: a plain worn undersuit (torso / legs / feet in fixed muted colours, no starter tint, no bright or patterned swatch), skin at the hands and neck %s" % [roles])
+	else:
+		_check(base_ok and bare_ok, "bare base bodies on both frames: torso, legs and feet pieces in the skin tone; Frame A boxers, Frame B tube top and boxers (tinted by the starter outfit's secondary colour) %s" % [roles])
 	# seams: every torso / legs / feet a player can show (bare or gear) overlaps the next region; the faces reach into
 	# every torso at the neck
 	var gaps := []
+	var worn_by_gear := _gear_part_ids()
 	for body in CharacterParts.body_types():
 		var pieces := {"torso": [], "legs": [], "feet": [], "head": []}
 		for id in CharacterParts.data().parts:
 			var p := CharacterParts.part(id)
-			if p.body == body and pieces.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player")):
+			if p.body == body and pieces.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player") or worn_by_gear.has(id)):
 				pieces[p.slot].append(id)
 		var span := func(id: String) -> Vector2:
 			var mi := (load(String(CharacterParts.part(id).scene)) as PackedScene).instantiate() as MeshInstance3D
@@ -639,7 +747,7 @@ func _clothing() -> void:
 					gaps.append("ankle %s/%s" % [l, f])
 	_check(gaps.is_empty(), "no gaps between regions in any mix of bare and gear pieces (every torso / legs / feet pair overlaps by 5 mm or more at the waist and ankles, the faces reach into every torso at the neck)%s" % (": %s" % [gaps] if not gaps.is_empty() else ""))
 	# NPCs (and any look) with a body region empty show the bare base piece there
-	var npc := CharacterAppearance.from_outfit("masculine", "farmer")
+	var npc := CharacterAppearance.from_outfit("masculine", "trooper" if V7 else "farmer")
 	npc.legs = ""
 	var nm := CharacterBuilder.build(npc)
 	var npc_ok := CharacterBuilder.shown_part(nm, "legs") == "m_base_legs" and CharacterBuilder.shown_part(nm, "torso") == npc.torso
@@ -700,14 +808,14 @@ func _clothing() -> void:
 		"shoulders": Item.from_dict({"item_name": "s", "gear_id": "scrap_pauldrons", "slot_type": "shoulders", "rarity": 4}),
 		"headgear": Item.from_dict({"item_name": "h", "gear_id": "dented_scrap_helmet", "slot_type": "headgear"})})
 	var overlays := CharacterBuilder.shown_part(gloved, "hands") == "m_ragged_hands" and CharacterBuilder.shown_part(gloved, "shoulders") == "m_ragged_shoulders" \
-		and CharacterBuilder.shown_part(gloved, "headwear") == "m_ragged_head" and CharacterBuilder.shown_part(gloved, "hair") in ["", "m_hair_buzz"] \
+		and CharacterBuilder.shown_part(gloved, "headwear") == "m_ragged_head" and CharacterBuilder.shown_part(gloved, "hair") in ["", _buzz("masculine")] \
 		and _tint_of(gloved, "shoulders", "trim").is_equal_approx(CharacterBuilder.trim_tint("relic"))
 	gloved.free()
 	_check(low_ok and high_ragged == 0 and overlays,
 		"levels 1-4 drop the ragged line -- the Scrap family (every armour slot, the class weapons and its Pipe Rifle), never above; gloves and pauldrons show as overlays, the helmet over a buzz cut, the Relic's trim tinted")
 
 	# migration: a character made while the creator offered outfits
-	var old := CharacterAppearance.from_outfit("masculine", "adventurer")
+	var old := CharacterAppearance.from_outfit("masculine", "scav_jacket" if V7 else "adventurer")
 	old.headwear = ""
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CharacterStore.root))
 	var f := FileAccess.open(CharacterStore.root.path_join("roster.json"), FileAccess.WRITE)
@@ -720,6 +828,35 @@ func _clothing() -> void:
 			and look.head == old.head and look.hair == old.hair and look.is_valid(),
 		"a character made with a creator outfit keeps its face and hair, wears the base layer (saved back) and gets its starter set in game")
 	CharacterStore.delete("cout")
+
+
+## v7: the base layer is plain -- every non-skin surface of the base parts is a fixed Base_* colour, muted (saturation
+## under 0.5 -- dark leather brown -- value under 0.5), one swatch per surface (no pattern: the vertex colours vary by the per-face wear only).
+func _undersuit_plain() -> bool:
+	for body in CharacterParts.body_types():
+		for slot in CharacterParts.BASE_SLOTS:
+			var mi := (load(String(CharacterParts.part(CharacterParts.base_part(body, slot)).scene)) as PackedScene).instantiate() as MeshInstance3D
+			for si in mi.mesh.get_surface_count():
+				var nm := String(mi.mesh.surface_get_material(si).resource_name)
+				if nm.begins_with("Skin"):
+					continue
+				var cols: PackedColorArray = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_COLOR]
+				var lo := Color(1, 1, 1)
+				var hi := Color(0, 0, 0)
+				for c in cols:
+					var g := c.linear_to_srgb()
+					if g.s > 0.5 or g.v > 0.5:
+						print("[creator]     %s %s: swatch %s too bright / saturated" % [mi.name, nm, g])
+						mi.free()
+						return false
+					lo = Color(minf(lo.r, g.r), minf(lo.g, g.g), minf(lo.b, g.b))
+					hi = Color(maxf(hi.r, g.r), maxf(hi.g, g.g), maxf(hi.b, g.b))
+				if not nm.begins_with("Base_") or hi.r - lo.r > 0.08 or hi.g - lo.g > 0.08 or hi.b - lo.b > 0.08:
+					print("[creator]     %s %s: not one plain swatch (%s .. %s)" % [mi.name, nm, lo, hi])
+					mi.free()
+					return false
+			mi.free()
+	return true
 
 
 ## The v2 base bodies: rig and shading; one neutral body per frame (no sliders, no shape keys; saved slider values are
@@ -749,8 +886,10 @@ func _base_body_v2() -> void:
 				skin_mat = skin_mat or String(m.surface_get_material(si).resource_name).begins_with("Skin")
 			mi.free()
 			# (the painted muscle shading is v4's: the v6 bodies are the Synty figures' flat faces, vertex colours white)
-			r[slot] = [names.is_empty(), shaded > 0 or V6, bad_w == 0, skin_mat]
-			r.ok = r.ok and names.is_empty() and (shaded > 0 or V6) and bad_w == 0 and skin_mat
+			# (v7: the undersuit's legs and boots have no skin)
+			skin_mat = skin_mat or (V7 and slot != "torso")
+			r[slot] = [names.is_empty(), shaded > 0 or SYNTY, bad_w == 0, skin_mat]
+			r.ok = r.ok and names.is_empty() and (shaded > 0 or SYNTY) and bad_w == 0 and skin_mat
 		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
 		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
 		r.thighs = ["LeftUpperLeg", "RightUpperLeg"].all(func(n: String) -> bool: return sk.get_bone_name(sk.get_bone_parent(sk.find_bone(n))) == "Hips")
@@ -762,7 +901,7 @@ func _base_body_v2() -> void:
 	var keyed := []
 	for id in CharacterParts.data().parts:
 		var p := CharacterParts.part(id)
-		if String(p.get("scene", "")).begins_with("res://assets/characters/clothing") or String(p.get("scene", "")).begins_with("res://assets/characters/appearance") 				or String(p.get("scene", "")).begins_with("res://assets/characters/v6"):
+		if String(p.get("scene", "")).begins_with("res://assets/characters/clothing") or String(p.get("scene", "")).begins_with("res://assets/characters/appearance") 				or String(p.get("scene", "")).begins_with("res://assets/characters/v6") or String(p.get("scene", "")).begins_with("res://assets/characters/v7"):
 			var mi := (load(String(p.scene)) as PackedScene).instantiate() as MeshInstance3D
 			if mi.mesh.get_blend_shape_count() > 0:
 				keyed.append(id)
@@ -844,9 +983,10 @@ func _seams() -> Array:
 	var out := []
 	for body in CharacterParts.body_types():
 		var by_slot := {"torso": [], "legs": [], "feet": [], "hands": [""], "head": []}
+		var worn_by_gear := _gear_part_ids()
 		for id in CharacterParts.data().parts:
 			var p := CharacterParts.part(id)
-			if p.body == body and by_slot.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player")):
+			if p.body == body and by_slot.has(p.slot) and (p.class in ["base", "gear"] or (p.slot == "head" and p.class == "player") or worn_by_gear.has(id)):
 				by_slot[p.slot].append(id)
 		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
 		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
@@ -991,13 +1131,13 @@ func _head_seams() -> void:
 			if fp.body != body or fp.slot != "head" or fp.get("class") != "player":
 				continue
 			var head: PackedVector3Array = _tris(face)[0]
-			noses[face] = snappedf(_nose_projection(head, (NOSE_BOTTOM_V6 if V6 else NOSE_BOTTOM_V4)[body]) * 100.0, 0.1)
+			noses[face] = snappedf(_nose_projection(head, (NOSE_BOTTOM_V6 if SYNTY else NOSE_BOTTOM_V4)[body]) * 100.0, 0.1)
 			var mi := (load(String(fp.scene)) as PackedScene).instantiate() as MeshInstance3D
 			var mats := []
 			for si in mi.mesh.get_surface_count():
 				mats.append(String(mi.mesh.surface_get_material(si).resource_name))
 			mouths[face] = not ("Lip" in mats or "Mouth" in mats)
-			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, (NOSE_BOTTOM_V6 if V6 else NOSE_BOTTOM_V4)[body] - 0.028)
+			jaws[face] = _jaw_normals(mi.mesh as ArrayMesh, (NOSE_BOTTOM_V6 if SYNTY else NOSE_BOTTOM_V4)[body] - 0.028)
 			mi.free()
 			var pieces := [""]
 			for id: String in CharacterParts.data().parts:
@@ -1010,11 +1150,12 @@ func _head_seams() -> void:
 				if n > LEAK_MAX:
 					leaks.append("%s + %s: %d px" % [face, id if id != "" else "bald", n])
 	# (v6: the same generated noses on a flat face whose cheeks stand further forward; Frame B's small "soft" one is 1.4)
-	_check(noses.values().all(func(cm: float) -> bool: return cm >= (1.3 if V6 else 1.6)),
-		"every face type's nose stands out (tip over the cheeks beside it, cm; the pack faces' were ~1.6): %s" % [noses])
+	# (v7: the pack's own human head as Synty made it -- a small flat nose, ~0.6-0.8 cm)
+	_check(noses.values().all(func(cm: float) -> bool: return cm >= (0.5 if V7 else 1.3 if V6 else 1.6)),
+		"every face type's nose stands out (tip over the cheeks beside it, cm; the pack faces' were ~1.6, v7's own ~0.7): %s" % [noses])
 	_check(mouths.values().all(func(ok: bool) -> bool: return ok), "no face type has a mouth (no Lip / Mouth surfaces: the face's own skin there) %s" % [mouths])
 	# (v6: the head and the neck are the Synty figure's one flat-shaded surface, cut apart: no join to blend)
-	_check(V6 or jaws.values().all(func(f: float) -> bool: return f >= 0.5),
+	_check(SYNTY or jaws.values().all(func(f: float) -> bool: return f >= 0.5),
 		"the skin under every jaw shades like the neck under it (share of its faces with the neck's normals) %s" % [jaws])
 	_check(leaks.is_empty(), "%d looks (every face type x every hairstyle, bald, and every piece fitted to the face), 8 views each: no light leaking between head pieces%s" % [
 		looks, (": %s" % [leaks]) if not leaks.is_empty() else ""])

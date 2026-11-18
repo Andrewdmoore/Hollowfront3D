@@ -106,6 +106,16 @@ func _initialize() -> void:
 				var m := CharacterCatalog.instantiate_for(id)
 				if m:
 					await _shot(id.trim_prefix("NPC_"), m, 20.0, true)
+		"packgear":
+			for id: String in CharacterParts.parts_for("masculine", "headwear", ["npc_only"]) + ["m_field_pack", "m_light_pauldrons", "m_trooper_kit", "m_rifleman_pouches"]:
+				var look := CharacterAppearance.default_for("masculine")
+				var slot := String(CharacterParts.part(id).slot)
+				look.set(slot, id)
+				var m := CharacterBuilder.build(look)
+				if slot == "headwear":
+					await _shot(id, m, 30.0, true, "head")
+				else:
+					await _shot(id, m, 150.0 if slot == "back" else 30.0, true)
 		"attach":
 			for body: String in ["masculine", "feminine"]:
 				for slot in ["hair", "facial_hair"]:

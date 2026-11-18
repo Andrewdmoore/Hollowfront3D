@@ -224,7 +224,7 @@ static func family_for(level: int, enemy_type := "") -> String:
 	var fams := families()
 	for id: String in fams:
 		var f: Dictionary = fams[id]
-		if not f.get("band", false):
+		if not f.get("band", false) or not _worn_here(f):
 			continue
 		var lv: Array = f.get("levels", [1, 1])
 		if level >= int(lv[0]) and level <= int(lv[1]):
@@ -233,6 +233,15 @@ static func family_for(level: int, enemy_type := "") -> String:
 			best = id
 			best_lo = int(lv[0])
 	return String(hits.pick_random()) if not hits.is_empty() else best
+
+
+## Can the bodies in use wear the family? A pack family (POLYGON Sci-Fi Worlds pieces) only on a library that has its
+## parts (v7): on the others it would drop as gear that shows nothing.
+static func _worn_here(f: Dictionary) -> bool:
+	if not f.get("pack", false):
+		return true
+	var chest := String(f.get("armor", {}).get("chestplate", ""))
+	return CharacterParts.has_part(String(GearCatalog.attach_settings(chest).get("parts", {}).get("masculine", "")))
 
 
 ## A base name -> the family weapon kind that stands in for it (a Cannon is the family's rifle, an axe its blade).

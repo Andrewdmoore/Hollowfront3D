@@ -56,7 +56,7 @@
 			"facial_hair": "",
 			"hair": "f_hair_bob",
 			"head": "f_head_human",
-			"headwear": ""
+			"headwear": "f_headset_helmet"
 		},
 		"f_soldier_head": {
 			"brows": "f_brows_natural_human",
@@ -77,7 +77,7 @@
 			"facial_hair": "",
 			"hair": "f_hair_long_ponytail",
 			"head": "f_head_human",
-			"headwear": ""
+			"headwear": "f_peaked_cap"
 		},
 		"m_adventurer_head": {
 			"brows": "m_brows_natural_human",
@@ -119,7 +119,7 @@
 			"facial_hair": "",
 			"hair": "m_hair_crew_cut",
 			"head": "m_head_human",
-			"headwear": ""
+			"headwear": "m_wide_brim_hat"
 		},
 		"m_punk_head": {
 			"brows": "m_brows_natural_human",
@@ -133,7 +133,7 @@
 			"facial_hair": "",
 			"hair": "",
 			"head": "m_head_human",
-			"headwear": ""
+			"headwear": "m_vac_helm"
 		},
 		"m_suit_head": {
 			"brows": "m_brows_natural_human",
@@ -147,14 +147,14 @@
 			"facial_hair": "",
 			"hair": "",
 			"head": "m_head_human",
-			"headwear": ""
+			"headwear": "m_combat_helmet"
 		},
 		"m_worker_head": {
 			"brows": "m_brows_natural_human",
 			"facial_hair": "m_facial_hair_chin_strap",
 			"hair": "m_hair_crew_cut",
 			"head": "m_head_human",
-			"headwear": ""
+			"headwear": "m_peaked_cap"
 		}
 	},
 	"migrate": {
@@ -226,8 +226,8 @@
 		"f_head_sharp": "f_head_human",
 		"f_head_soft": "f_head_human",
 		"f_head_standard": "f_head_human",
-		"f_headwear_scifi_headset": "",
-		"f_headwear_worker_hardhat": "",
+		"f_headwear_scifi_headset": "f_headset_helmet",
+		"f_headwear_worker_hardhat": "f_peaked_cap",
 		"f_piercing_brow_bar_sharp": "f_piercing_brow_bar_human",
 		"f_piercing_brow_bar_soft": "f_piercing_brow_bar_human",
 		"f_piercing_brow_bar_standard": "f_piercing_brow_bar_human",
@@ -267,7 +267,7 @@
 		"f_worker_feet": "f_scav_jacket_feet",
 		"f_worker_legs": "f_scav_jacket_legs",
 		"f_worker_torso": "f_scav_jacket_torso",
-		"m_adventurer_back": "",
+		"m_adventurer_back": "m_field_pack",
 		"m_adventurer_feet": "m_scav_jacket_feet",
 		"m_adventurer_legs": "m_scav_jacket_legs",
 		"m_adventurer_torso": "m_scav_jacket_torso",
@@ -368,10 +368,10 @@
 		"m_head_lean": "m_head_human",
 		"m_head_rugged": "m_head_human",
 		"m_head_standard": "m_head_human",
-		"m_headwear_farmer_hat": "",
-		"m_headwear_spacesuit_helmet": "",
-		"m_headwear_swat_helmet": "",
-		"m_headwear_worker_hardhat": "",
+		"m_headwear_farmer_hat": "m_wide_brim_hat",
+		"m_headwear_spacesuit_helmet": "m_vac_helm",
+		"m_headwear_swat_helmet": "m_combat_helmet",
+		"m_headwear_worker_hardhat": "m_peaked_cap",
 		"m_piercing_brow_bar_lean": "m_piercing_brow_bar_human",
 		"m_piercing_brow_bar_rugged": "m_piercing_brow_bar_human",
 		"m_piercing_brow_bar_standard": "m_piercing_brow_bar_human",
@@ -843,7 +843,7 @@
 		},
 		"f_envoy_hands": {
 			"body": "feminine",
-			"class": "gear",
+			"class": "npc_only",
 			"colors": "named",
 			"name": "Envoy Gloves",
 			"outfit": "envoy",
@@ -950,6 +950,21 @@
 			"slot": "headwear",
 			"source": "Head_Mask_02",
 			"style": "filter_mask"
+		},
+		"f_flight_cap": {
+			"body": "feminine",
+			"class": "npc_only",
+			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
+			"name": "Goggled Flight Cap",
+			"pack_gear": true,
+			"scene": "res://assets/characters/v7/feminine/f_flight_cap.scn",
+			"slot": "headwear",
+			"source": "Hat_04",
+			"style": "flight_cap"
 		},
 		"f_galley_toque": {
 			"body": "feminine",
@@ -1155,7 +1170,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Heavy Helmet",
 			"pack_gear": true,
@@ -1237,21 +1252,6 @@
 			"scene": "res://assets/characters/v7/feminine/f_kessler_waist.scn",
 			"set": "kessler_containment",
 			"slot": "waist"
-		},
-		"f_knit_beanie": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hair_under": "f_hair_crew_cut",
-			"hides": [
-				"hair"
-			],
-			"name": "Knit Beanie",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_knit_beanie.scn",
-			"slot": "headwear",
-			"source": "Hat_01",
-			"style": "knit_beanie"
 		},
 		"f_light_pauldrons": {
 			"body": "feminine",
@@ -1897,21 +1897,6 @@
 			"slot": "torso",
 			"source": "SM_Chr_ScifiWorlds_Scavenger_03"
 		},
-		"f_scav_wide_hat": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hair_under": "f_hair_crew_cut",
-			"hides": [
-				"hair"
-			],
-			"name": "Scav Wide Hat",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_scav_wide_hat.scn",
-			"slot": "headwear",
-			"source": "Hat_04",
-			"style": "scav_wide_hat"
-		},
 		"f_scav_wrap_feet": {
 			"body": "feminine",
 			"class": "npc_only",
@@ -2104,7 +2089,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Vac-Helm",
 			"pack_gear": true,
@@ -2112,66 +2097,6 @@
 			"slot": "headwear",
 			"source": "Helmet_Space_01",
 			"style": "vac_helm"
-		},
-		"f_vac_helm_3": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm III",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_vac_helm_3.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_03",
-			"style": "vac_helm_3"
-		},
-		"f_vac_helm_4": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm IV",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_vac_helm_4.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_04",
-			"style": "vac_helm_4"
-		},
-		"f_vac_helm_5": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm V",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_vac_helm_5.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_05",
-			"style": "vac_helm_5"
-		},
-		"f_vac_helm_6": {
-			"body": "feminine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm VI",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/feminine/f_vac_helm_6.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_06",
-			"style": "vac_helm_6"
 		},
 		"f_vacsuit2_feet": {
 			"body": "feminine",
@@ -2322,7 +2247,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Visor Helmet",
 			"pack_gear": true,
@@ -2330,6 +2255,21 @@
 			"slot": "headwear",
 			"source": "Helmet_04",
 			"style": "visor_helmet"
+		},
+		"f_wide_brim_hat": {
+			"body": "feminine",
+			"class": "npc_only",
+			"colors": "named",
+			"hair_under": "f_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
+			"name": "Wide-Brim Hat",
+			"pack_gear": true,
+			"scene": "res://assets/characters/v7/feminine/f_wide_brim_hat.scn",
+			"slot": "headwear",
+			"source": "Hat_01",
+			"style": "wide_brim_hat"
 		},
 		"m_balaclava": {
 			"body": "masculine",
@@ -2543,7 +2483,7 @@
 		},
 		"m_envoy_hands": {
 			"body": "masculine",
-			"class": "gear",
+			"class": "npc_only",
 			"colors": "named",
 			"name": "Envoy Gloves",
 			"outfit": "envoy",
@@ -2673,6 +2613,17 @@
 			"source": "SM_Chr_Attach_Beard_02",
 			"style": "short_beard"
 		},
+		"m_field_pack": {
+			"body": "masculine",
+			"class": "npc_only",
+			"colors": "named",
+			"name": "Field Pack",
+			"pack_gear": true,
+			"scene": "res://assets/characters/v7/masculine/m_field_pack.scn",
+			"slot": "back",
+			"source": "Backpack_Cloth_01",
+			"style": "field_pack"
+		},
 		"m_filter_mask": {
 			"body": "masculine",
 			"class": "npc_only",
@@ -2686,6 +2637,21 @@
 			"slot": "headwear",
 			"source": "Head_Mask_02",
 			"style": "filter_mask"
+		},
+		"m_flight_cap": {
+			"body": "masculine",
+			"class": "npc_only",
+			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
+			"name": "Goggled Flight Cap",
+			"pack_gear": true,
+			"scene": "res://assets/characters/v7/masculine/m_flight_cap.scn",
+			"slot": "headwear",
+			"source": "Hat_04",
+			"style": "flight_cap"
 		},
 		"m_galley_toque": {
 			"body": "masculine",
@@ -2891,7 +2857,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Heavy Helmet",
 			"pack_gear": true,
@@ -2973,21 +2939,6 @@
 			"scene": "res://assets/characters/v7/masculine/m_kessler_waist.scn",
 			"set": "kessler_containment",
 			"slot": "waist"
-		},
-		"m_knit_beanie": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hair_under": "m_hair_crew_cut",
-			"hides": [
-				"hair"
-			],
-			"name": "Knit Beanie",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_knit_beanie.scn",
-			"slot": "headwear",
-			"source": "Hat_01",
-			"style": "knit_beanie"
 		},
 		"m_light_pauldrons": {
 			"body": "masculine",
@@ -3669,21 +3620,6 @@
 			"slot": "torso",
 			"source": "SM_Chr_ScifiWorlds_Scavenger_03"
 		},
-		"m_scav_wide_hat": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hair_under": "m_hair_crew_cut",
-			"hides": [
-				"hair"
-			],
-			"name": "Scav Wide Hat",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_scav_wide_hat.scn",
-			"slot": "headwear",
-			"source": "Hat_04",
-			"style": "scav_wide_hat"
-		},
 		"m_scav_wrap_feet": {
 			"body": "masculine",
 			"class": "npc_only",
@@ -3872,7 +3808,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Vac-Helm",
 			"pack_gear": true,
@@ -3880,66 +3816,6 @@
 			"slot": "headwear",
 			"source": "Helmet_Space_01",
 			"style": "vac_helm"
-		},
-		"m_vac_helm_3": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm III",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_vac_helm_3.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_03",
-			"style": "vac_helm_3"
-		},
-		"m_vac_helm_4": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm IV",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_vac_helm_4.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_04",
-			"style": "vac_helm_4"
-		},
-		"m_vac_helm_5": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm V",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_vac_helm_5.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_05",
-			"style": "vac_helm_5"
-		},
-		"m_vac_helm_6": {
-			"body": "masculine",
-			"class": "npc_only",
-			"colors": "named",
-			"hides": [
-				"hair",
-				"facial_hair"
-			],
-			"name": "Vac-Helm VI",
-			"pack_gear": true,
-			"scene": "res://assets/characters/v7/masculine/m_vac_helm_6.scn",
-			"slot": "headwear",
-			"source": "Helmet_Space_06",
-			"style": "vac_helm_6"
 		},
 		"m_vacsuit2_feet": {
 			"body": "masculine",
@@ -4090,7 +3966,7 @@
 			"colors": "named",
 			"hides": [
 				"hair",
-				"facial_hair"
+				"face"
 			],
 			"name": "Visor Helmet",
 			"pack_gear": true,
@@ -4098,6 +3974,21 @@
 			"slot": "headwear",
 			"source": "Helmet_04",
 			"style": "visor_helmet"
+		},
+		"m_wide_brim_hat": {
+			"body": "masculine",
+			"class": "npc_only",
+			"colors": "named",
+			"hair_under": "m_hair_crew_cut",
+			"hides": [
+				"hair"
+			],
+			"name": "Wide-Brim Hat",
+			"pack_gear": true,
+			"scene": "res://assets/characters/v7/masculine/m_wide_brim_hat.scn",
+			"slot": "headwear",
+			"source": "Hat_01",
+			"style": "wide_brim_hat"
 		}
 	}
 }
