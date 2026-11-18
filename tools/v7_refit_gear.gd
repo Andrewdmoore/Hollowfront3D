@@ -952,6 +952,7 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 		out_surfaces = _glove_shell(out_surfaces, _dst.body, part.get("pack_outfit", false))
 	if slot == "feet":
 		_trim_soles(out_surfaces, _dst.body)
+		_drop_bridges(out_surfaces)
 	if slot in REGIONS:
 		_stats["flipped"] = int(_stats.get("flipped", 0)) + _fix_inverted(out_surfaces, _dst)
 	if slot == "waist":
@@ -1176,8 +1177,10 @@ func _trim_soles(surfaces: Array, body: String) -> void:
 			var v := vs[i]
 			if v.y > top:
 				continue
-			var side := _side_of(sf.w[i])               # (by its bones, not by the sign of x: an inner sole edge near the
-			if not ext.has(side):                       # midline was clamped onto the other foot)
+			# (by where it is when clear of the midline -- the pack skins a left toe cap to the right toes -- and by its
+			# bones near it: an inner sole edge by the sign of x was clamped onto the other foot)
+			var side := ("L" if v.x > 0.0 else "R") if absf(v.x) > 0.03 else _side_of(sf.w[i])
+			if not ext.has(side):
 				continue
 			var zr: Array = ext[side].z
 			v.z = clampf(v.z, float(zr[0]) - SOLE_MARGIN, float(zr[1]) + SOLE_MARGIN)
@@ -1337,6 +1340,29 @@ func _cap_near(surfaces: Array, off: float) -> void:
 		sf.verts = vs
 
 
+## Boots never cross the body's midline: a triangle with corners well out on both sides is a sheet stretched between
+## the feet (Frame B's vac-suit boots had twenty, from the pack's own cut) and goes.
+func _drop_bridges(surfaces: Array) -> void:
+	for sf: Dictionary in surfaces:
+		var vs: PackedVector3Array = sf.verts
+		var nv := PackedVector3Array()
+		var nw := []
+		var nc := PackedColorArray()
+		for t in vs.size() / 3:
+			var xs := [vs[t * 3].x, vs[t * 3 + 1].x, vs[t * 3 + 2].x]
+			if xs.min() < -0.03 and xs.max() > 0.03:
+				continue
+			for k in 3:
+				nv.append(vs[t * 3 + k])
+				nw.append(sf.w[t * 3 + k])
+				if sf.colors != null and (sf.colors as PackedColorArray).size() > t * 3 + k:
+					nc.append(sf.colors[t * 3 + k])
+		sf.verts = nv
+		sf.w = nw
+		if sf.colors != null:
+			sf.colors = nc
+
+
 ## "L" / "R": the side of the body a vertex's weights carry it on ("" for neither).
 static func _side_of(w: Dictionary) -> String:
 	var l := 0.0
@@ -1362,7 +1388,7 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 		w = {"Hips": 1.0}
 	# (a vertex well to one side carried by the other side's bones -- the pack's own skinning has a left toe cap on
 	# RightToes -- went across with them and stretched a sheet between the feet: those weights dropped)
-	if absf(p.x) > 0.03:
+	if absf(p.x) > 0.005:                           # (Frame B's toe tips stand 2 cm off the midline)
 		var mine := "Left" if p.x > 0.0 else "Right"
 		var other := "Right" if mine == "Left" else "Left"
 		var kept := {}
@@ -1370,6 +1396,10 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 			if not b.begins_with(other):
 				kept[b] = w[b]
 		if not kept.is_empty() and kept.size() < w.size():
+			w = kept
+		elif kept.is_empty():                         # (all the other side's: its mirror on this side)
+			for b: String in w:
+				kept[mine + b.trim_prefix(other)] = w[b]
 			w = kept
 	var pos := Vector3.ZERO
 	var named := {}
