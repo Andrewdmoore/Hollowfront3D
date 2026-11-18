@@ -747,7 +747,7 @@ func _nearest_base_w(body: String, pos: Vector3, reach := NEAR_REACH) -> Diction
 					var c := Vector3i(floori(v.x / 0.05), floori(v.y / 0.05), floori(v.z / 0.05))
 					if not g.has(c):
 						g[c] = []
-					g[c].append([v, sf.w[i]])
+					g[c].append([v, sf.w[i], _side_of(sf.w[i])])
 		_grid[body] = g
 	var grid: Dictionary = _grid[body]
 	var c := Vector3i(floori(pos.x / 0.05), floori(pos.y / 0.05), floori(pos.z / 0.05))
@@ -958,7 +958,7 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 		_cap_belt(out_surfaces)
 	if slot == "shoulders":
 		_cap_near(out_surfaces, PAULDRON_OFF)
-	if slot == "legs":
+	if slot == "legs" or slot == "feet":           # (boots too: the mag-boots' toe caps stood far past Frame B's toes)
 		_cap_near(out_surfaces, TROUSER_OFF)
 	if slot == "torso":
 		_cap_near(out_surfaces, TORSO_OFF)
@@ -1246,7 +1246,7 @@ func _fix_inverted(surfaces: Array, rig: Rig) -> int:
 			var outs := []
 			if (mid - axis).length() > 1e-4:
 				outs.append((mid - axis).normalized())
-			var nb := _nearest_base_point(rig.body, mid, 0.08)
+			var nb := _nearest_base_point(rig.body, mid, 0.08) if _slot == "torso" else Vector3.INF
 			if nb != Vector3.INF and mid.distance_to(nb) > 0.003:
 				outs.append((mid - nb).normalized())
 			var turn := false
@@ -1316,13 +1316,18 @@ func _cap_near(surfaces: Array, off: float) -> void:
 		var vs: PackedVector3Array = sf.verts
 		for i in vs.size():
 			var p := vs[i]
+			var side := _side_of(sf.w[i])
 			var c := Vector3i(floori(p.x / 0.05), floori(p.y / 0.05), floori(p.z / 0.05))
 			var best := Vector3.INF
 			var bd := INF
-			for dx in range(-3, 4):
-				for dy in range(-3, 4):
-					for dz in range(-3, 4):
+			for dx in range(-2, 3):
+				for dy in range(-2, 3):
+					for dz in range(-2, 3):
 						for e: Array in grid.get(c + Vector3i(dx, dy, dz), []):
+							# (its own side's undersuit only: a boot's inner edge pulled towards the other foot's
+							# nearest point ended between the feet)
+							if side != "" and e[2] != "" and e[2] != side:
+								continue
 							var d := p.distance_squared_to(e[0])
 							if d < bd:
 								bd = d
@@ -1355,6 +1360,17 @@ func _find(parent: PackedInt32Array, i: int) -> int:
 func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 	if w.is_empty():                                # (a vertex no bone moves: the pelvis)
 		w = {"Hips": 1.0}
+	# (a vertex well to one side carried by the other side's bones -- the pack's own skinning has a left toe cap on
+	# RightToes -- went across with them and stretched a sheet between the feet: those weights dropped)
+	if absf(p.x) > 0.03:
+		var mine := "Left" if p.x > 0.0 else "Right"
+		var other := "Right" if mine == "Left" else "Left"
+		var kept := {}
+		for b: String in w:
+			if not b.begins_with(other):
+				kept[b] = w[b]
+		if not kept.is_empty() and kept.size() < w.size():
+			w = kept
 	var pos := Vector3.ZERO
 	var named := {}
 	var total := 0.0
