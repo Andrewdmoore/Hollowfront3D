@@ -156,7 +156,8 @@ func _run() -> void:
 		for sidx in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(sidx)
 			var n := String(mat.resource_name) if mat else ""
-			if n != "" and not n.begins_with("Skin") and not n in shared:
+			# (v7: Base_* is the undersuit kept under every garment, not the family's colour)
+			if n != "" and not n.begins_with("Skin") and not n.begins_with("Base_") and not n in shared:
 				names[n] = true
 		palettes[fid] = names.keys()
 		mi.free()

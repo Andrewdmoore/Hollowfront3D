@@ -403,8 +403,8 @@ func _initialize() -> void:
 	var f := FileAccess.open(V7_JSON, FileAccess.WRITE)
 	f.store_string(JSON.stringify(v7, "\t"))
 	f.close()
-	print("[v7] %d parts refitted from v4, %d pack pieces carried to the other frame, %d failed; %d vertices moved, %d rays (%d missed), %d folded faces turned; %d parts, migrate %d" % [
-		done, crossed, failed, _stats.moved, _stats.rays, _stats.miss, int(_stats.get("flipped", 0)), v7.parts.size(), v7.migrate.size()])
+	print("[v7] %d parts refitted from v4, %d pack pieces carried to the other frame, %d failed; %d vertices moved, %d rays (%d missed), %d folded faces turned, %d backed; %d parts, migrate %d" % [
+		done, crossed, failed, _stats.moved, _stats.rays, _stats.miss, int(_stats.get("flipped", 0)), int(_stats.get("backed", 0)), v7.parts.size(), v7.migrate.size()])
 	quit(1 if failed > 0 else 0)
 
 
@@ -953,6 +953,8 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 	if slot == "feet":
 		_trim_soles(out_surfaces, _dst.body)
 		_drop_bridges(out_surfaces)
+	if slot == "torso" or slot == "shoulders":
+		_stats["backed"] = int(_stats.get("backed", 0)) + _back_faces(out_surfaces, slot == "shoulders", not part.get("pack_outfit", false))
 	if slot in REGIONS:
 		_stats["flipped"] = int(_stats.get("flipped", 0)) + _fix_inverted(out_surfaces, _dst)
 	if slot == "waist":
@@ -962,7 +964,9 @@ func _refit(id: String, part: Dictionary, from: Rig, to: Rig) -> MeshInstance3D:
 	if slot == "legs" or slot == "feet":           # (boots too: the mag-boots' toe caps stood far past Frame B's toes)
 		_cap_near(out_surfaces, TROUSER_OFF)
 	if slot == "torso":
-		_cap_near(out_surfaces, TORSO_OFF)
+		# (the vac-suits closer: their hip packs stood out as spikes once Idle turned the hips; the scav jacket's open
+		# front needs the usual reach, or the undersuit shows through where it was pulled in)
+		_cap_near(out_surfaces, VACSUIT_TORSO_OFF if String(part.get("outfit", "")).begins_with("vacsuit") else TORSO_OFF)
 	if out_surfaces.is_empty():
 		push_error("[v7] %s: nothing left" % id)
 		return null
@@ -1310,6 +1314,7 @@ const PAULDRON_OFF := 0.055
 const TROUSER_OFF := 0.045
 ## (a jacket's trim, a vac-suit's chest packs: kept within this of the undersuit)
 const TORSO_OFF := 0.065
+const VACSUIT_TORSO_OFF := 0.055
 
 
 func _cap_near(surfaces: Array, off: float) -> void:
@@ -1338,6 +1343,51 @@ func _cap_near(surfaces: Array, off: float) -> void:
 			if best != Vector3.INF and sqrt(bd) > off:
 				vs[i] = best + (p - best).normalized() * off
 		sf.verts = vs
+
+
+## Cloth round the arm's root folds as Idle lowers the arm (and at rest under it, the armpit), a jacket's hem round
+## the hips' sides where its layers meet: there -- and on a
+## pauldron, all of it -- each garment face gets a reversed twin 1 mm behind it, so a fold still shows a front face,
+## never the see-through back of one. Returns the twins made.
+func _back_faces(surfaces: Array, all_of_it: bool, hem := true) -> int:
+	var arm := _dst.joint("LeftUpperArm")
+	var n := 0
+	for sf: Dictionary in surfaces:
+		if String(sf.name).begins_with("Base_") or String(sf.name).begins_with("Skin"):
+			continue
+		var vs: PackedVector3Array = sf.verts
+		var add_v := PackedVector3Array()
+		var add_w := []
+		var add_c := PackedColorArray()
+		var colored: bool = sf.colors != null and (sf.colors as PackedColorArray).size() == vs.size()
+		for t in vs.size() / 3:
+			var a := vs[t * 3]
+			var b := vs[t * 3 + 1]
+			var c := vs[t * 3 + 2]
+			var mid := (a + b + c) / 3.0
+			var at_arm := absf(mid.x) > 0.5 * absf(arm.x) and absf(mid.x) < 1.4 * absf(arm.x) and absf(mid.y - arm.y) < 0.17
+			# (and a jacket's hem band round the hips' sides: it folds where its layers meet as Idle turns the hips)
+			var at_hem := hem and mid.y < float(JOIN[_dst.body].legs) + 0.2 and absf(mid.x) > 0.08   # (ours: the pack's
+			# open jacket fronts showed the twins through as holes)
+			if not all_of_it and not at_arm and not at_hem:
+				continue
+			var nrm := (c - a).cross(b - a)
+			if nrm.length() < 1e-10:
+				continue
+			var off := -nrm.normalized() * 0.001
+			add_v.append_array(PackedVector3Array([a + off, c + off, b + off]))
+			add_w.append_array([sf.w[t * 3], sf.w[t * 3 + 2], sf.w[t * 3 + 1]])
+			if colored:
+				add_c.append_array(PackedColorArray([sf.colors[t * 3], sf.colors[t * 3 + 2], sf.colors[t * 3 + 1]]))
+			n += 1
+		vs.append_array(add_v)
+		sf.verts = vs
+		(sf.w as Array).append_array(add_w)
+		if colored:
+			var cs: PackedColorArray = sf.colors
+			cs.append_array(add_c)
+			sf.colors = cs
+	return n
 
 
 ## Boots never cross the body's midline: a triangle with corners well out on both sides is a sheet stretched between
@@ -1445,7 +1495,7 @@ func _move(body: String, p: Vector3, w: Dictionary, rigid: String) -> Array:
 	# lowers the arm; a rigid strap there too)
 	if _slot == "torso":
 		var arm := _dst.joint("LeftUpperArm")
-		if absf(pos.x) > 0.7 * absf(arm.x) and absf(pos.y - arm.y) < 0.16:
+		if absf(pos.x) > 0.5 * absf(arm.x) and absf(pos.y - arm.y) < 0.16:
 			var nb := _nearest_base_w(_dst.body, pos, 0.1)
 			if not nb.is_empty():
 				return [pos, nb]
