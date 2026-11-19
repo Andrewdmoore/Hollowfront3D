@@ -1,0 +1,247 @@
+# Outpost-42: the capital city (stage 1)
+
+Outpost-42 is the grand orbital station above Ashfall's world, where Kessler Deepworks' executives live. The player
+arrives by shuttle after saving Ashfall. It is a sanctuary: no combat.
+
+Stage 1 is the city's architecture and layout:
+
+- every district, its landmarks and name signs;
+- the windows and views;
+- the maglev tram;
+- basic set dressing;
+- the markers the game will read.
+
+There are no NPCs or gameplay yet.
+
+- **Source of truth:** `assets/models/zones/outpost42.blend`, a hand-editable file.
+  - `tools/blender/outpost42_city_build.py` made it once. That script now refuses to overwrite it unless given
+    `-- --force`.
+  - Edit the .blend by hand from here on.
+- **Review renders:** `assets/renders/outpost42/`:
+  - `00_overview_map.png`, the top-down map;
+  - `01`–`15`, a hero shot per district plus the views from the dome and the Observation Lounge;
+  - `15_aerial`, an aerial view.
+
+## How it reads as the same station
+
+It reuses the title screen exterior's look (`outpost42_exterior`, `tools/blender/outpost42_build.py`):
+
+- **Materials:** the same palette (pale hull plating, gunmetal, bronze belts and ribs, cyan light strips with magenta
+  accents, warm windows).
+- **Shape:** the same plan, seen from inside:
+  - the **Grand Concourse** is the hub under a glass dome ringed with two cyan bands, like the exterior's crown;
+  - four **spokes** run out to a **ring**, as RingA has four spokes;
+  - the **Kessler Spire** repeats the exterior's executive crown: a drum, a glass dome, a needle with bronze rings and a
+    red beacon, and masts;
+  - the **Arrival Docks** look out on docking cradles with red and green harbour lights.
+- **The views:** the windows show the station's own outer habitat ring at r 1500 m with lit windows, its spokes, and
+  the city's hull below (`O42_Views`).
+
+## Scale and levels
+
+Blender metres, +Z up, +Y north (Godot: +Y up, −Z north).
+
+- **Footprint:** about 1.3 km north–south (the hangar's window wall at y 600 to the lounge glass at y −600) and 1 km
+  east–west.
+  - Walking it end to end takes about 3½ minutes at a run (5–6 m/s), longer on foot.
+- **Levels:**
+
+| level | z |
+|---|---|
+| City deck | 0 |
+| Galleries (Concourse ring and spoke galleries) | 9 |
+| Concourse upper terrace | 18 |
+| Tram deck | 11 |
+| Underdecks floor | −12 (ceiling −2.5) |
+
+- **Ceilings:** the inner quadrants are 30 m high, the spoke vaults 18–26 m, the ring's vault 26 m, the hangar 56 m.
+- **Doors and gates:** the pack's doors are 3.5–3.9 m tall. Quadrant gates are 8 × 7 m, ring gates 12 × 8 m, and the
+  spokes 24 m across (40 m with their arcades).
+- **Connections:**
+  - **Stairs:** four 10 m grand staircases from the Concourse floor to its gallery; 6 m stairs at the ring end of every
+    spoke gallery; tram platform stairs.
+  - **Lifts:** four glass lifts serving both Concourse galleries; one at every tram station; the Underdecks freight
+    lift.
+  - **Ramps:** the Homestead Terraces ramp.
+
+## Layout
+
+Positions are given as polar coordinates round the Concourse at the origin (0° = east, 90° = north).
+
+| # | District | Where | Look | Landmarks |
+|---|---|---|---|---|
+| 1 | **Arrival Docks** | north module, y 316–600 | Industrial-clean: a 240 × 228 × 56 m hangar, hazard lanes, skylight bands | The **window wall** onto the docking cradles (ships docked, red / green harbour lights); the **hangar mouth**, a cyan force field; the landing pad "42" with the **Ashfall shuttle's spot**; the **customs gate** (4 scanner arches, barriers); the **ceremony stage** (east: podium, Kessler banners, "IN HONOR OF ASHFALL", 30 benches); the **ship terminal** (west: departure board, gates 1–3, seating, a gangway to a docked ship) |
+| 2 | **The Grand Concourse** | r < 72 | Polished floor with a bronze compass inlay, a glass dome on bronze ribs (z 26–70) | **The Orrery** (a pool, a stepped plinth, a 26 m bronze spire, glowing Ashfall in three tilted orbits); OUTPOST-42 over the north arch; two galleries; 4 grand stairs; 4 glass lifts; notice boards at every spoke mouth; reserved **bank** (67.5°), **auction house** (112.5°), **mail** (22.5°), the concierge and the Orbit Cafe under the gallery |
+| — | **the spokes** | r 72–290 | 24 m boulevards under glass barrel vaults, galleried shopfronts, a gate (8 m) into each quadrant | **Arrival Way** (N): hanging banners. **Meridian Avenue** (E): bronze obelisks lit cyan, aimed at the Spire. **Horizon Walk** (S): a water channel and trees. **Hearth Row** (W): planters and benches |
+| — | **Ring Promenade** | r 290–320 | 30 m wide under a glass vault; floor-to-ceiling windows onto space between the modules | The **maglev** (deck z 11 on pylons, 8 stations); benches facing the windows; palms; vending machines; gates into the quadrants |
+| 3 | **Commerce Ring** | NE quadrant | Shopfronts, awnings, holo signs, market stalls | The **Market Arc** (r 150): Aegis Outfitters (armour), Kessler Arms Exchange (weapons), Starlight Provisions (consumables), Guildsmith Supply Co. (profession supplies), Orbital Sundries (general goods); 9 market stalls; the **Artisans' Court** (8 crafting stations round a bronze court); the **Exchange Tower** (monitor tower) |
+| 4 | **Academy Wing** | SE quadrant | Military / institutional | **Soldier Barracks** (4 barracks round a drill yard, dummies, weapon racks); **Corpsman Medical Institute** (a white hall with a cyan cross, beds); **Operator Tactical Range** (70 m hall, 8 booths, ring targets at 15 m); 5 guild workshops: Salvagers, Botany Conservatory (glass), Chemists, Field Engineers, Culinary; the **Academy Tower** |
+| 5 | **Leisure Deck** | south module, y −316 to −600 | Warm, glass-roofed | The **Observation Lounge** (a half-ring of floor-to-ceiling glass, 130 m radius, onto Ashfall; two carpeted tiers of sofas; telescopes); **The Event Horizon** (east: bar with a magenta-lit counter, bottle wall, stools, booths, the **stage** reserved for Kassius, a back room); **The Gambit Lounge** game room (west: 6 chess tables, 4 holo-card tables, 10 arcade cabinets); **The Arboretum** (a 46 m grass island, 26 trees and alien plants, paths, benches, a fishing pond) |
+| 6 | **The Kessler Spire** | east module | Sleek corporate: dark marble, gold inlay, its own glass pressure dome | A 200 m tower (octagonal shaft, bronze rings, cyan / magenta strips, the crown dome, the needle); the public **forecourt** ends at the **sealed gate** ("KESSLER DEEPWORKS – AUTHORIZED PERSONNEL ONLY"), with 4 guard posts and a receptionist; the sanctum behind is walled off for later story |
+| 7 | **The Underdecks** | below the south spoke, the ring's SW quarter and the Residential Ring, z −12 | Grimy, weathered (`O42G_` pack variants, rust, grates, pipes, steam, dim amber lamps) | The **Steamworks** (boilers); the south corridor; **the Pipeway** (under the ring, 178°–272°); 3 **smugglers' nooks**; **The Backwash** black market (8 stalls under tarps); a hidden **vault** |
+| 8 | **Residential Ring** | SW quadrant + the west module | Apartment towers (20–27 m) with balconies and lit windows | A pocket **park**; the **Homestead Terraces** (west module): 8 reserved **housing plots** on two terraces (z 0 / 4) with a ramp, under a glass vault, with a window wall |
+| 9 | **Civic Quarter** | NW quadrant | Civic / official | **Security HQ** (the control tower in a walled compound with a gate and a comms mast); **Med Bay** (clinic, green cross; also the graveyard spawn); **Embassy Hall** (white, a gold roof, 8 columns, faction banners, 5 reserved embassy spots) |
+
+Underdecks entrances:
+
+- **Public:** a maintenance stairwell in Horizon Walk's west arcade, and the freight lift at 225° on the ring.
+- **Secret:** see `Secret_n`.
+
+Every district has at least one lit name sign at its entrance. Spokes have street signs at both ends, the ring has
+signs over its quadrant gates, and every tram station is signed. From any open space you can find your way by these
+landmarks:
+
+- the dome and the Orrery (centre);
+- the Spire (east, 200 m, seen through the glass roofs);
+- the hangar (north);
+- the lounge glass (south).
+
+## The views
+
+Everything outside is placed now; the motion comes later.
+
+- **In the .blend:**
+  - the station's outer ring, its spokes and the city's hull below (`O42_Views`);
+  - frozen traffic along the ship paths: pack drop ships and hull blocks, plus our courier and hauler (the title
+    screen's).
+- **In the game:**
+  - the sky is the game's own: `assets/shaders/space_sky`, `ashfall_planet`, `ashfall_atmosphere`, as on the title
+    screen;
+  - `O42_RenderOnly` holds the review renders' planet, ringed gas giant, star / nebula world and sun. It is not for
+    the game.
+- **Ship paths:** `ShipPath_<n>` is an empty; its children `ShipPath_<n>_<kk>` are the points in order. Its
+  `description` says what it is, and `loop` marks the orbit.
+
+| path | what |
+|---|---|
+| 1 | Approach to the hangar mouth, landing on the pad (the Ashfall shuttle's arrival) |
+| 2 | Departure from the docks |
+| 3 | Orbit round the station (loop) |
+| 4 | Lane past the Observation Lounge |
+| 5 | Lane past the Spire |
+| 6 | Lane in the west |
+| 7 | High lane over the dome |
+| 8 | Shuttle lane down to Ashfall |
+
+## Markers (empties; +Y is the way a marker faces, i.e. Godot −Z)
+
+| pattern | where / what |
+|---|---|
+| `District_<Name>` | One per district (`display` = its name) |
+| `Discovery_<Name>` | Discovery spheres (`radius`): every district plus the Orrery, Artisans' Court, the Arboretum, the Event Horizon, the Gambit Lounge, the Observation Lounge, the Steamworks, the Pipeway, the Backwash, the boulevards |
+| `Spawn_Arrival` | By the shuttle pad, facing customs. `Spawn_Graveyard`: the Med Bay |
+| `Tram_Station_1..8` | Platforms (`station`, `track_angle`): 1 Docks, 2 Commerce, 3 Spire Gate, 4 Academy, 5 Leisure, 6 Residential, 7 Homestead, 8 Civic |
+| `Elevator_*` | Lifts (`levels`): Concourse 1–4, Tram 1–8, Freight (Underdecks) |
+| `NPC_Trainer_Soldier / Corpsman / Operator` | Class trainers |
+| `NPC_ProfTrainer_<Profession>` | Salvaging, Botany, Chemistry, FieldEngineering, Cooking |
+| `NPC_Vendor_Armor / Weapons / Consumables / ProfessionSupplies / General`, `NPC_Vendor_Stall_1..9` | Commerce Ring |
+| `NPC_Bartender`, `NPC_Kassius_EventHorizon` (reserved), `Stage_EventHorizon` | The Event Horizon |
+| `NPC_CeremonySpeaker`, `Ceremony_HonoreeSpot` | The ceremony stage |
+| `NPC_ShipTerminalAttendant`, `Reserved_ShipTerminal_Gate_1..3` | The ship terminal |
+| `NPC_CustomsOfficer_1..4` | Customs |
+| `NPC_Guard_*` | Concourse, spokes, Docks, Spire (4), Commerce, Residential, Security HQ; `NPC_Guard_Captain` |
+| Other NPCs | `NPC_Concierge`, `NPC_TownCrier`, `NPC_Medic`, `NPC_Ambassador_Kessler`, `NPC_Kessler_Receptionist`, `NPC_BlackMarket_Vendor_1..8`, `NPC_BlackMarket_Boss`, `NPC_Smuggler_1..3` |
+| `Reserved_Bank / AuctionHouse / Mail`, `Reserved_Embassy_1..5`, `Reserved_Housing_01..08` | Future systems |
+| `Craft_<Station>` | Artisans' Court: Forge, Workbench, ChemLab, CookingRange, EngineeringBench, SalvagePress, Loom, Workbench2 |
+| `Fishing_Spot_1..4` | Round the Arboretum pond (`pool` = arboretum_pond) |
+| `Chess_Table_1..6`, `HoloCard_Table_1..4`, `Arcade_Cabinet_1..10`, `Telescope_1..3`, `TrainingDummy_1..6`, `RangeTarget_1..8` | Props to interact with |
+| `Sit_*` | Seats: benches, sofas, stools, booths, chess / card chairs, ceremony and terminal seating (the seat surface, facing the way a sitter faces) |
+| `Secret_1` | Event Horizon back-room hatch → stair → crawlway → the Pipeway's south end (`Secret_1_Exit`) |
+| `Secret_2` | Loose panel in the Pipeway (210°) → the Backwash's west door |
+| `Secret_3` | The Backwash's back door → the smugglers' vault |
+| `Secret_4` | Homestead Terraces hatch → the Pipeway's west end |
+| `Cache_1..7` | Smugglers' nooks (1–3), the vault (4), behind the Pipeway's pipes (5, 6), the Steamworks (7) |
+| `Steam_*` | Steam vents (particles later) |
+| `NoticeBoard_N/E/S/W`, `Spire_SealedGate` (`sealed`), `ShuttlePad_Ashfall`, `View_ObservationLounge` | Misc |
+
+## Collections: chunks for streaming
+
+`Outpost42_City` holds one collection per district:
+
+- the nine districts: `O42_ArrivalDocks`, `O42_GrandConcourse`, `O42_CommerceRing`, `O42_AcademyWing`,
+  `O42_LeisureDeck`, `O42_KesslerSpire`, `O42_Underdecks`, `O42_ResidentialRing` (with the Homestead Terraces),
+  `O42_CivicQuarter`;
+- plus `O42_RingPromenade` (with the tram) and `O42_Boulevards`.
+
+Each district collection has four parts:
+
+- `_Arch`: shells, floors, walls, roofs, glass; collides;
+- `_Dress`: pack props and signs; `_NoCol`;
+- `_Lights`: `Light_O42_*` lamps;
+- `_Markers`.
+
+Besides them, `O42_Views` holds the scenery outside, and `O42_RenderOnly` the review-render backdrop (not for the
+game).
+
+Naming follows the station's:
+
+- `_NoCol` objects never collide;
+- the `o42_roof` property marks ceilings and roofs (the map hides them);
+- glass casts no shadow.
+
+## Assets
+
+**Pack pieces** (`tools/blender/o42_lib.py` `pack()`):
+
+- These are POLYGON Sci-Fi Worlds models, mostly from the Outpost-42 set reserved in `docs/SCIFI_WORLDS_ASSETS.md`:
+  doors, portals, corporate walls / gate / barracks / control tower / comms tower, research tower, monitor tower,
+  billboards, lights, vending machines, sofas, benches, chairs, tables, beds, lockers, projection table, hydroponic
+  planters, trees and alien plants, crates, greebles, the drop ship, hull blocks, the hover craft.
+- They are converted **clean**:
+  - each face keeps the pack's own swatch colour, sampled from its atlas into a colour attribute `Col`;
+  - their emissive faces glow our cyan (cool) or amber (warm);
+  - no Ashfall recolouring or weathering;
+  - no pack texture enters the repo: the colours live in the mesh.
+- The Underdecks use `pack(name, grime=True)` (`O42G_*`): darker, browner, dirtier.
+- The raw pack stays in `assets/packs/synty/` (git-ignored).
+- 99 models are converted, with one shared mesh per model.
+
+**Our own pieces:** the low-poly flat-shaded architecture the pack has no kit for:
+
+- the Concourse drum, dome and Orrery;
+- the vaults and gallery decks;
+- the ring and its window walls;
+- the tram (track, platforms, cars);
+- the hangar, the Spire tower and its dome;
+- the arcade cabinets, chess and card tables, the bar, the targets;
+- the Underdecks' pipes and steam.
+
+All of these use the `O42_*` palette in `o42_lib.py`.
+
+**Ships:** the courier and the hauler come from `assets/models/ships` (the title screen's).
+
+**Lighting:** warm city light (3000 K-ish point lights, `Light_O42_*`), amber and cyan emissive strips, cool tram and
+customs light, dim amber in the Underdecks.
+
+## Performance notes (for stage 2)
+
+- **Triangles:** about 1.35M in the whole city, views included.
+  - Most of them are shared pack meshes repeated: drop ships 78k, benches 87k, sofas 46k, doors 112k, planters 61k.
+  - Each chunk is a few hundred thousand triangles at most.
+- **Before import, plan to:**
+  - turn repeated props into MultiMeshes;
+  - give doors and small props the station's size-based visibility ranges (PerfManager);
+  - swap the hover craft and drop ships for lighter LODs;
+  - stream the four outer modules and the Underdecks by chunk.
+- **Lights:** about 190 `Light_O42_*` lamps. They need PerfManager's light budget and shadows only near the player,
+  as at Ashfall.
+
+## Rebuild / renders
+
+```
+blender -b --factory-startup --python tools/blender/outpost42_city_build.py -- --force   (ONLY to start over: the .blend is hand-edited now)
+blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_city_render.py [-- map 02_grand ...]
+```
+
+The render opens the .blend, adds its cameras and map labels, and never saves.
+
+## Not yet (stage 2+)
+
+- GLB export and the Godot zone scene: collision, navmesh, streaming by collection, the sky shaders, ship traffic on
+  the paths, the tram's motion.
+- NPCs on their markers.
+- The ceremony.
+- The bank, auction house and mail.
+- Housing.
+- The embassies.
+- The Spire's interior.
