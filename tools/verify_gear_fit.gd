@@ -101,7 +101,9 @@ func _run() -> void:
 				var p := CharacterParts.part(id)
 				var slot := String(p.slot)
 				# (class "gear", and any part a gear item wears: v7's pack pieces are npc_only parts the pack families use)
-				if p.body != body or not (p.get("class") == "gear" or worn.has(id)) or not slot in SLOTS or (_only != "" and not id.contains(_only)):
+				# (and the named NPCs' own garments, made region pieces the slim way: tools/v7_slim_npc_gear.gd)
+				var npc_region: bool = p.get("class") == "npc_gear" and p.get("slim", false) and slot in CharacterParts.BASE_SLOTS
+				if p.body != body or not (p.get("class") == "gear" or worn.has(id) or npc_region) or not slot in SLOTS or (_only != "" and not id.contains(_only)):
 					continue
 				var look := CharacterAppearance.default_for(body)
 				look.set(slot, id)
@@ -124,7 +126,7 @@ func _run() -> void:
 				# trousers' waistband under a hem -- is the neighbouring region, not a hole: no hole test. A real hole in the
 				# piece's own closed surface shows its back faces, which the inverted-face test still counts, as it does
 				# spikes; the joins between regions are verify_creator's seam check.
-				var synty: bool = slot in CharacterParts.BASE_SLOTS and (p.has("slim_from") or (p.get("pack_outfit", false) and not p.has("refit_from")))
+				var synty: bool = slot in CharacterParts.BASE_SLOTS and (p.has("slim_from") or npc_region or (p.get("pack_outfit", false) and not p.has("refit_from")))
 				if synty:
 					for m in garment.keys():
 						if _is_body(String(m)):

@@ -69,9 +69,29 @@ Silhouettes at rest, width × depth in cm (Frame A):
 
 ## Rebuild chain
 
-`tools/v7_build_parts.gd` → `tools/v7_refit_gear.gd` → `tools/v7_slim_gear.gd` → `python tools/v7_pack_families.py` →
+`tools/v7_build_parts.gd` → `tools/v7_refit_gear.gd` → `tools/v7_slim_gear.gd` → `tools/v7_slim_npc_gear.gd` →
+`python tools/v7_pack_families.py` →
 `tools/build_gear_icons.gd -- <ids>` (then `git checkout assets/renders/gear/icons.png` and `--import`). Renders:
 `tools/v7_shots.gd starters|families|pack <dir>`, then `python tools/v7_sheet.py --slim`.
 
-**Not changed:** the named NPCs' own garments (`npc_gear`: Kael's coat, Hollis's vest, …) are still v4 refits with
-the undersuit inside. Most NPCs wear pack outfits on v7 (`appearance_v7`), so they're slim.
+## The named NPCs' own garments
+
+`tools/v7_slim_npc_gear.gd` makes the `npc_gear` torso / legs pieces slim region pieces too. These are Kael's coat,
+Hollis's vest, Mira's jacket, Iri's and Sol's coats, Tamsin's blouse, Pip's coveralls, Cyrus's shirt, Kassius's coat,
+the Ashfall Security uniform, and each one's trousers. They keep their own cut, colours and weights, so each NPC is still
+recognisably themselves:
+
+- **No undersuit inside.** The undersuit faces a garment covers are dropped. The ones it leaves bare stay, such as a
+  vest's arms.
+- **The lift goes.** The garment's base layer comes down to 4 mm + 20% of its old height off the body. Detail above that
+  layer (bands, scarves, the shell over its lining, collars, plates) keeps its first 8 mm and 75% of the rest. The moves
+  are smoothed over 3 cm, so stacked layers move together. Squeezing everything evenly made Sol's sash fight with
+  her coat.
+- **Accessories on a garment move with it.** Aprons, coat tails, harnesses, belts and pouches follow the garment's
+  smoothed move. Pieces riding the head or a hand (helmets, goggles, the ladle) stay as they are.
+- Each slimmed part is flagged `"slim"`, and the tool skips groups that already carry the flag. Re-run
+  `tools/v7_refit_gear.gd` first to rebuild from v4.
+- `verify_gear_fit` now covers these garments as well, judged as Synty-shaped region pieces.
+
+Torso pieces went from 20 to 15–16 mm median standoff (nearest body surface) and trousers from 11–13 to about 9 mm. The
+chest depth is now about 30–31 cm, down from 34–37 cm.

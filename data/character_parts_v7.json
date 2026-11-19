@@ -1285,6 +1285,7 @@
 			"name": "Ashfall Security Armour",
 			"scene": "res://assets/characters/v7/feminine/f_npc_guard_armor.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"f_npc_guard_belt": {
@@ -1294,6 +1295,7 @@
 			"name": "Duty Belt",
 			"scene": "res://assets/characters/v7/feminine/f_npc_guard_belt.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_guard_helmet": {
@@ -1321,6 +1323,7 @@
 			"name": "Radio Pack",
 			"scene": "res://assets/characters/v7/feminine/f_npc_guard_radio.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_guard_trousers": {
@@ -1330,6 +1333,7 @@
 			"name": "Ashfall Security Trousers",
 			"scene": "res://assets/characters/v7/feminine/f_npc_guard_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"f_npc_iri_coat": {
@@ -1339,6 +1343,7 @@
 			"name": "Field-Medic Coat",
 			"scene": "res://assets/characters/v7/feminine/f_npc_iri_coat.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"f_npc_iri_coat_tails": {
@@ -1348,6 +1353,7 @@
 			"name": "Field-Medic Coat (tails)",
 			"scene": "res://assets/characters/v7/feminine/f_npc_iri_coat_tails.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_iri_medpouch": {
@@ -1357,6 +1363,7 @@
 			"name": "Med Pouch",
 			"scene": "res://assets/characters/v7/feminine/f_npc_iri_medpouch.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_iri_trousers": {
@@ -1366,6 +1373,7 @@
 			"name": "Scrub Trousers",
 			"scene": "res://assets/characters/v7/feminine/f_npc_iri_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"f_npc_mira_headset": {
@@ -1384,6 +1392,7 @@
 			"name": "Technician Jacket",
 			"scene": "res://assets/characters/v7/feminine/f_npc_mira_jacket.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"f_npc_mira_tablet": {
@@ -1402,6 +1411,7 @@
 			"name": "Tool Belt",
 			"scene": "res://assets/characters/v7/feminine/f_npc_mira_toolbelt.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_mira_trousers": {
@@ -1411,6 +1421,7 @@
 			"name": "Work Trousers",
 			"scene": "res://assets/characters/v7/feminine/f_npc_mira_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"f_npc_sol_coat": {
@@ -1420,6 +1431,7 @@
 			"name": "Layered Trader Coat",
 			"scene": "res://assets/characters/v7/feminine/f_npc_sol_coat.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"f_npc_sol_coat_tails": {
@@ -1429,6 +1441,7 @@
 			"name": "Layered Trader Coat (tails)",
 			"scene": "res://assets/characters/v7/feminine/f_npc_sol_coat_tails.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_sol_goggles": {
@@ -1447,6 +1460,7 @@
 			"name": "Trader's Frame Pack",
 			"scene": "res://assets/characters/v7/feminine/f_npc_sol_pack.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_sol_trousers": {
@@ -1456,6 +1470,7 @@
 			"name": "Trader Trousers",
 			"scene": "res://assets/characters/v7/feminine/f_npc_sol_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"f_npc_tamsin_apron": {
@@ -1465,6 +1480,7 @@
 			"name": "Apron",
 			"scene": "res://assets/characters/v7/feminine/f_npc_tamsin_apron.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_tamsin_blouse": {
@@ -1474,6 +1490,7 @@
 			"name": "Cook's Blouse and Apron",
 			"scene": "res://assets/characters/v7/feminine/f_npc_tamsin_blouse.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"f_npc_tamsin_bun": {
@@ -1492,6 +1509,7 @@
 			"name": "Ladle",
 			"scene": "res://assets/characters/v7/feminine/f_npc_tamsin_ladle.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"f_npc_tamsin_trousers": {
@@ -1501,6 +1519,7 @@
 			"name": "Cook's Trousers",
 			"scene": "res://assets/characters/v7/feminine/f_npc_tamsin_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"f_peaked_cap": {
@@ -3010,6 +3029,7 @@
 			"name": "Long Rifle",
 			"scene": "res://assets/characters/v7/masculine/m_npc_cyrus_rifle.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_cyrus_shirt": {
@@ -3019,6 +3039,7 @@
 			"name": "Recon Shirt",
 			"scene": "res://assets/characters/v7/masculine/m_npc_cyrus_shirt.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_cyrus_trousers": {
@@ -3028,6 +3049,7 @@
 			"name": "Recon Trousers",
 			"scene": "res://assets/characters/v7/masculine/m_npc_cyrus_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_cyrus_visor": {
@@ -3046,6 +3068,7 @@
 			"name": "Ashfall Security Armour",
 			"scene": "res://assets/characters/v7/masculine/m_npc_guard_armor.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_guard_belt": {
@@ -3055,6 +3078,7 @@
 			"name": "Duty Belt",
 			"scene": "res://assets/characters/v7/masculine/m_npc_guard_belt.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_guard_helmet": {
@@ -3082,6 +3106,7 @@
 			"name": "Radio Pack",
 			"scene": "res://assets/characters/v7/masculine/m_npc_guard_radio.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_guard_trousers": {
@@ -3091,6 +3116,7 @@
 			"name": "Ashfall Security Trousers",
 			"scene": "res://assets/characters/v7/masculine/m_npc_guard_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_hollis_apron": {
@@ -3100,6 +3126,7 @@
 			"name": "Bar Apron",
 			"scene": "res://assets/characters/v7/masculine/m_npc_hollis_apron.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_hollis_towel": {
@@ -3109,6 +3136,7 @@
 			"name": "Bar Towel",
 			"scene": "res://assets/characters/v7/masculine/m_npc_hollis_towel.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_hollis_trousers": {
@@ -3118,6 +3146,7 @@
 			"name": "Bar Trousers",
 			"scene": "res://assets/characters/v7/masculine/m_npc_hollis_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_hollis_vest": {
@@ -3127,6 +3156,7 @@
 			"name": "Bar Vest",
 			"scene": "res://assets/characters/v7/masculine/m_npc_hollis_vest.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_kael_coat": {
@@ -3136,6 +3166,7 @@
 			"name": "Warden Coat",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kael_coat.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_kael_holster": {
@@ -3145,6 +3176,7 @@
 			"name": "Holstered Sidearm",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kael_holster.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_kael_pauldron": {
@@ -3154,6 +3186,7 @@
 			"name": "Warden Pauldron",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kael_pauldron.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_kael_trousers": {
@@ -3163,6 +3196,7 @@
 			"name": "Warden Trousers",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kael_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_kassius_coat": {
@@ -3172,6 +3206,7 @@
 			"name": "Long Signal Coat",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kassius_coat.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_kassius_coat_tails": {
@@ -3181,6 +3216,7 @@
 			"name": "Long Signal Coat (tails)",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kassius_coat_tails.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_kassius_harness": {
@@ -3190,6 +3226,7 @@
 			"name": "Signal Harness",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kassius_harness.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_kassius_mane": {
@@ -3208,6 +3245,7 @@
 			"name": "Worn Trousers",
 			"scene": "res://assets/characters/v7/masculine/m_npc_kassius_trousers.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_pip_coverall_legs": {
@@ -3217,6 +3255,7 @@
 			"name": "Patched Coolant Coveralls (legs)",
 			"scene": "res://assets/characters/v7/masculine/m_npc_pip_coverall_legs.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "legs"
 		},
 		"m_npc_pip_coveralls": {
@@ -3226,6 +3265,7 @@
 			"name": "Patched Coolant Coveralls",
 			"scene": "res://assets/characters/v7/masculine/m_npc_pip_coveralls.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "torso"
 		},
 		"m_npc_pip_goggles": {
@@ -3244,6 +3284,7 @@
 			"name": "Tool Harness",
 			"scene": "res://assets/characters/v7/masculine/m_npc_pip_harness.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_pip_rebreather": {
@@ -3253,6 +3294,7 @@
 			"name": "Rebreather",
 			"scene": "res://assets/characters/v7/masculine/m_npc_pip_rebreather.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_npc_pip_toolbelt": {
@@ -3262,6 +3304,7 @@
 			"name": "Tool Belt",
 			"scene": "res://assets/characters/v7/masculine/m_npc_pip_toolbelt.scn",
 			"set": "npc",
+			"slim": true,
 			"slot": "accessory"
 		},
 		"m_peaked_cap": {
