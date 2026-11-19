@@ -109,6 +109,20 @@ func _stage() -> void:
 			var face := spot - at
 			w.rotation.y = atan2(-face.x, -face.z)
 			_guests.append(w)
+	for i in 2:                                   # the stage lit warm: the podium and the honoree's spot
+		var sl := SpotLight3D.new()
+		sl.name = "StageLight_%d" % i
+		sl.light_color = Color(1.0, 0.86, 0.62)
+		sl.light_energy = 6.0
+		sl.spot_range = 22.0
+		sl.spot_angle = 24.0
+		sl.spot_attenuation = 0.8
+		sl.shadow_enabled = false
+		city.add_child(sl)
+		var target := spot if i == 0 else speaker.origin
+		sl.position = target + to_honoree.normalized() * 9.0 + Vector3.UP * 11.0 + side * (3.0 if i == 0 else -3.0)
+		sl.look_at(city.to_global(target + Vector3.UP * 1.0), Vector3.UP)
+		_guests.append(sl)
 	_applause = AudioStreamPlayer3D.new()
 	_applause.stream = Synth.applause(5.5, 50, 0.6)
 	_applause.max_distance = 80.0

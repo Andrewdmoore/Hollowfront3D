@@ -439,6 +439,10 @@ godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd               
 - **Streaming:** a chunk loads in the background when the player is within `LOAD_DIST` (70 m) of one of its cells, and
   goes past `UNLOAD_DIST` (110 m). `LOAD_DIST_BY` overrides this: the Spire, the city's landmark, loads from 520 m, the
   Docks from 140 m.
+- **Threads:** a chunk is built on a worker thread (instanced, its materials, its MultiMeshes, their collision), so
+  adding it to the tree is all the main thread does. The library's collision shapes are made up front.
+- **Floor tiles:** the pack's floor tiles (`Bld_Platform_Large_*`) wear our deck texture in world space
+  (`O42Materials.tile_material`, triplanar).
 - **People:** each chunk's people come and go with it.
 - **Shadows:** at most `SHADOW_BUDGET` (4) lights cast shadows: the nearest ones.
 - **Fog:** each `FogVolume_<District>` marker becomes a real `FogVolume` (volumetric fog).

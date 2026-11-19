@@ -110,18 +110,21 @@ const FLOORS := ["Floor", "Deck", "DeckBlue", "FloorInlay", "White", "MedWhite"]
 const FLOOR_TONE := 0.62
 
 static var _cache := {}
+static var _lock := Mutex.new()
 
 
 ## The game's material for Blender's O42_<name> (null for a name that isn't ours).
 static func get_material(blender_name: String) -> Material:
 	var n := blender_name.trim_prefix("O42_")
 	n = n.get_slice(".", 0)                              # (Blender's duplicates: O42_Hull.001)
-	if _cache.has(n):
-		return _cache[n]
-	var m := _build(n)
-	if m:
-		m.resource_name = "O42_" + n
+	_lock.lock()                                         # (chunks are built on worker threads: Outpost42City)
+	var m: Material = _cache.get(n)
+	if m == null and not _cache.has(n):
+		m = _build(n)
+		if m:
+			m.resource_name = "O42_" + n
 		_cache[n] = m
+	_lock.unlock()
 	return m
 
 
@@ -196,6 +199,33 @@ static func _build(n: String) -> Material:
 	return m
 
 
+## The pack's floor tiles (the MultiMesh of every Bld_Platform_*: flat slabs with one colour each): our deck texture
+## laid over them in world space (triplanar, a panel every DECK_TILE m), in the tile's own colour.
+const DECK_TILE := 4.0
+
+
+static func tile_material() -> Material:
+	_lock.lock()
+	var m: Material = _cache.get("__tiles")
+	if m == null:
+		var sm := StandardMaterial3D.new()
+		sm.resource_name = "O42_PackTiles"
+		sm.albedo_texture = load(TEX + "T_O42_Deck.png")
+		sm.albedo_color = Color(0.82, 0.84, 0.88)
+		sm.vertex_color_use_as_albedo = true
+		sm.vertex_color_is_srgb = true
+		sm.uv1_triplanar = true
+		sm.uv1_world_triplanar = true
+		sm.uv1_scale = Vector3.ONE / DECK_TILE
+		sm.roughness = 0.4
+		sm.metallic = 0.1
+		sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_cache["__tiles"] = sm
+		m = sm
+	_lock.unlock()
+	return m
+
+
 ## Swaps every O42_* surface material under `root` for the game's (meshes are shared resources: done once per mesh).
 static func apply(root: Node) -> int:
 	var n := 0
@@ -205,9 +235,15 @@ static func apply(root: Node) -> int:
 
 
 static func apply_mesh(mesh: Mesh) -> int:
-	if mesh == null or mesh.has_meta(&"o42_mats"):
+	if mesh == null:
 		return 0
-	mesh.set_meta(&"o42_mats", true)
+	_lock.lock()
+	var done := mesh.has_meta(&"o42_mats")
+	if not done:
+		mesh.set_meta(&"o42_mats", true)
+	_lock.unlock()
+	if done:
+		return 0
 	var n := 0
 	for i in mesh.get_surface_count():
 		var cur := mesh.surface_get_material(i)

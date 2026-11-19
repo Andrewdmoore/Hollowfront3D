@@ -16,11 +16,11 @@ const OUT := "res://assets/renders/outpost42/ingame"
 const SHOTS := {
 	"arrival": [Vector3(-14.0, 6.5, -404.0), Vector3(2.0, 7.0, -484.0), 62.0],
 	"ceremony": [Vector3(73.0, 4.4, -416.0), Vector3(84.0, 2.4, -396.0), 60.0],
-	"concourse": [Vector3(0.0, 3.0, 50.0), Vector3(0.0, 9.0, 0.0), 70.0],
-	"commerce": [Vector3(134.0, 2.3, -70.0), Vector3(78.0, 3.5, -128.0), 66.0],
+	"concourse": [Vector3(14.0, 3.2, 50.0), Vector3(0.0, 9.0, 0.0), 70.0],
+	"commerce": [Vector3(148.0, 2.6, -82.0), Vector3(186.0, 1.6, -126.0), 64.0],
 	"bar": [Vector3(100.0, 2.4, 368.0), Vector3(118.0, 1.4, 392.0), 70.0],
-	"tram": [Vector3(-24.0, 13.6, -300.0), Vector3(12.0, 12.0, -311.0), 64.0],
-	"lounge": [Vector3(0.0, 3.5, 515.0), Vector3(0.0, -4.0, 640.0), 72.0],
+	"tram": [Vector3(-38.0, 15.5, -318.0), Vector3(6.0, 12.4, -305.0), 58.0],
+	"lounge": [Vector3(7.0, 1.7, 590.0), Vector3(14.0, -80.0, 650.0), 74.0],
 }
 
 const TestEnv := preload("res://tools/test_env.gd")
@@ -52,6 +52,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	names = args if not args.is_empty() else SHOTS.keys()
 	for n: String in names:
+		if n == "flight":                       # (the shuttle's flight up, two frames: assets/renders/outpost42/ingame/flight_*.png)
+			await _flight()
+			continue
 		var s: Array
 		if SHOTS.has(n):
 			s = SHOTS[n]
@@ -82,6 +85,8 @@ func _run() -> void:
 					_city.tram._place(tr)
 		await create_timer(1.5).timeout
 		await _shot(OUT.path_join(n + ".png"), from, at, float(s[2]))
+		if n == "ceremony" and _city.ceremony and _city.ceremony.running:
+			_city.ceremony.skip()
 	print("[o42_shots] chunks loaded at the end: %s" % [_city.loaded_chunks()])
 	quit()
 
@@ -107,3 +112,21 @@ func _shot(path: String, from: Vector3, at: Vector3, fov: float) -> void:
 	root.get_texture().get_image().save_png(path)
 	print("[o42_shots] ", path)
 	cam.queue_free()
+
+
+func _flight() -> void:
+	var f := ShuttleFlight.new()
+	f.up = true
+	_scene.add_child(f)
+	f.play(null)
+	await create_timer(5.0).timeout
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OUT.path_join("flight_climb.png"))
+	await create_timer(5.5).timeout
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OUT.path_join("flight_approach.png"))
+	print("[o42_shots] flight frames")
+	f.queue_free()
+

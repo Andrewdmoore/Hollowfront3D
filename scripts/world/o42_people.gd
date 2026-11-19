@@ -30,6 +30,7 @@ var crowd := {}                # chunk -> [O42Walker]
 var _queue: Array = []         # [kind, chunk, data]
 var _tick := 0.0
 var _seed := 900
+var _seats_by_chunk := {}      # chunk -> [Sit_ marker names] (not the ceremony's)
 
 
 func _ready() -> void:
@@ -47,6 +48,9 @@ func _ready() -> void:
 			cfg.set_value(section, "appearance", look(section))
 		var at: Vector3 = (city.markers[marker].xform as Transform3D).origin
 		named[section] = {"marker": marker, "chunk": city.chunk_at(at, true), "node": null}
+	for n in city.marker_names("Sit_"):
+		if not n.begins_with("Sit_Ceremony"):
+			(_seats_by_chunk.get_or_add(city.chunk_at((city.markers[n].xform as Transform3D).origin, true), []) as Array).append(n)
 	city.chunk_loaded.connect(_on_loaded)
 	city.chunk_unloaded.connect(_on_unloaded)
 	Interaction.instance().npc_interacted.connect(_on_talk)
@@ -103,10 +107,7 @@ func _on_loaded(k: String, _node: Node3D) -> void:
 	for r: Dictionary in routes.get(k, []):
 		for i in CROWD_PER_ROUTE:
 			_queue.append(["route", k, r])
-	var seats: Array[String] = []
-	for n in city.marker_names("Sit_"):
-		if not n.begins_with("Sit_Ceremony") and city.chunk_at((city.markers[n].xform as Transform3D).origin, true) == k:
-			seats.append(n)
+	var seats: Array = _seats_by_chunk.get(k, [])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(k)
 	for n in seats:
@@ -144,12 +145,15 @@ func _process(delta: float) -> void:
 		var q: Array = _queue.pop_front()
 		if not city.is_loaded(String(q[1])):
 			continue
+		var t0 := Time.get_ticks_usec()
 		match String(q[0]):
 			"named":
 				_spawn_named(String(q[2]))
 			"route", "sit", "patrol":
 				if crowd_count() < MAX_CROWD:
 					_spawn_walker(String(q[0]), String(q[1]), q[2])
+		if Outpost42City.debug_timing and Time.get_ticks_usec() - t0 > 20000:
+			print("[o42 timing] spawned %s in %.1f ms" % [q[0], (Time.get_ticks_usec() - t0) / 1000.0])
 	_tick -= delta
 	if _tick <= 0.0 and city.inside:
 		_tick = TICK

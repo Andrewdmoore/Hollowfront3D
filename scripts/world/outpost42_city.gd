@@ -58,6 +58,8 @@ const SUN_DIR := Vector3(0.62, 0.28, -0.73)
 const CAMERA_FAR := 120000.0
 
 static var _busy := false
+## Tests / profiling: print what took longer than 20 ms on the main thread (a chunk built, someone spawned).
+static var debug_timing := false
 
 var inside := false
 var is_prepared := false
@@ -121,6 +123,8 @@ func _ready() -> void:
 	for c: Dictionary in manifest.get("chunks", []):
 		chunks[String(c.name)] = {"spec": c, "state": "out", "node": null}
 	_load_lib()
+	for key: String in lib:                     # (every placement's shape made now: the chunk builders only read them)
+		_lib_shape(key)
 	_build_sky()
 	_build_fog()
 	visible = false
@@ -140,6 +144,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_dummy_env) and _dummy_env.get_parent() == null:
 		_dummy_env.free()
+	for k: String in chunks:                    # (a chunk still building: wait for it, then drop it)
+		var c: Dictionary = chunks[k]
+		if c.has("task"):
+			WorkerThreadPool.wait_for_task_completion(int(c.task))
+			c.erase("task")
+			if c.get("built") is Node:
+				(c.built as Node).free()
+			c.built = null
 
 
 static func _json(path: String) -> Dictionary:
@@ -255,7 +267,7 @@ func _poll(k: String) -> void:
 	if c.state != "loading":
 		return
 	var path := String(c.spec.glb)
-	var st := ResourceLoader.load_threaded_get_status(path)
+	var st := ResourceLoader.THREAD_LOAD_LOADED if c.has("task") else ResourceLoader.load_threaded_get_status(path)
 	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return
 	if st != ResourceLoader.THREAD_LOAD_LOADED:
@@ -263,25 +275,48 @@ func _poll(k: String) -> void:
 		c.state = "out"
 		c.failed = true                             # (prepare() stops waiting for it; streaming won't retry it)
 		return
-	var packed := ResourceLoader.load_threaded_get(path) as PackedScene
-	if c.get("want_out", false):                # (it went out of range while loading)
+	if not c.has("task"):
+		# built off the main thread (instanced, materials, MultiMesh, collision nodes: nothing in the tree yet);
+		# only adding it to the tree happens here (no hitch when a district streams in)
+		var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+		c.built = null
+		c.task = WorkerThreadPool.add_task(_build_chunk.bind(k, packed), true, "o42 chunk " + k)
+		return
+	if not WorkerThreadPool.is_task_completed(int(c.task)):
+		return
+	WorkerThreadPool.wait_for_task_completion(int(c.task))
+	c.erase("task")
+	var node := c.built as Node3D
+	c.built = null
+	if c.get("want_out", false) or node == null:      # (it went out of range while loading)
+		if node:
+			node.free()
 		c.state = "out"
 		c.want_out = false
 		return
-	var node := packed.instantiate() as Node3D
-	node.name = "Chunk_" + k
+	var t0 := Time.get_ticks_usec()
 	add_child(node)
-	O42Materials.apply(node)
-	_build_instances(k, node)
 	_register(node)
 	c.node = node
 	c.state = "in"
+	var t1 := Time.get_ticks_usec()
 	chunk_loaded.emit(k, node)
+	if debug_timing:
+		print("[o42 timing] chunk %s added in %.1f ms (+%.1f ms its listeners)" % [k, (t1 - t0) / 1000.0, (Time.get_ticks_usec() - t1) / 1000.0])
+
+
+## A worker thread's part: the chunk instanced, its materials, its MultiMeshes and their collision, out of the tree.
+func _build_chunk(k: String, packed: PackedScene) -> void:
+	var node := packed.instantiate() as Node3D
+	node.name = "Chunk_" + k
+	O42Materials.apply(node)
+	_build_instances(k, node)
+	chunks[k].built = node
 
 
 func _unload(k: String) -> void:
 	var c: Dictionary = chunks[k]
-	if c.state == "loading":
+	if c.state == "loading":                    # (dropped when it's done loading / building)
 		c.want_out = true
 		return
 	if c.state != "in":
@@ -365,8 +400,13 @@ func _build_instances(k: String, node: Node3D) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
 		mm.instance_count = list.size()
+		var box := AABB()
+		var maabb := mesh.get_aabb()
 		for i in list.size():
-			mm.set_instance_transform(i, _xf(list[i]))
+			var x := _xf(list[i])
+			mm.set_instance_transform(i, x)
+			box = (x * maabb) if i == 0 else box.merge(x * maabb)
+		mm.custom_aabb = box                      # (its bounds stated: culling never has to guess them)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key
 		mmi.multimesh = mm
@@ -374,6 +414,8 @@ func _build_instances(k: String, node: Node3D) -> void:
 		var size := maxf(s.x, maxf(s.y, s.z))
 		if key.contains("Platform"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if key.contains("Platform_Large"):
+				mmi.material_override = O42Materials.tile_material()   # (the deck's panels on the pack's plain slabs)
 		elif size < 2.0:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)

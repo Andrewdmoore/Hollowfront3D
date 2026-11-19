@@ -162,6 +162,7 @@ func _outpost42() -> void:
 	var player := _scene.get_node("TestPlayer3D") as CharacterBody3D
 	var pivot := player.get("_pivot") as Node3D
 	ShuttleFlight.skip_cutscene = true
+	Outpost42City.debug_timing = "city" in OS.get_cmdline_user_args()
 	await ShuttleFlight.fly_up(self, player)
 	ShuttleFlight.skip_cutscene = false
 	var city := Outpost42City.current(self)
@@ -215,8 +216,11 @@ func _outpost42() -> void:
 			var dt := minf((now - last) / 1e6, 0.5)
 			last = now
 			frames.append(dt)
-			(by.get_or_add(stretch, PackedFloat32Array()) as PackedFloat32Array).append(dt)
-			by[stretch] = (by[stretch] as PackedFloat32Array)
+			var fs: PackedFloat32Array = by.get(stretch, PackedFloat32Array())
+			fs.append(dt)
+			by[stretch] = fs                    # (packed arrays are values: put it back)
+			if dt * 1000.0 > O42_HITCH_MS and Outpost42City.debug_timing:
+				print("[o42 timing] HITCH %.0f ms at %s" % [dt * 1000.0, stretch])
 			if dt * 1000.0 > O42_HITCH_MS:
 				hitches.append("%s %.0f ms (%s)" % [stretch, dt * 1000.0, ", ".join(city.chunks.keys().filter(func(k: String) -> bool: return city.chunks[k].state == "loading"))])
 			var to: Vector3 = path[seg + 1] - pos
