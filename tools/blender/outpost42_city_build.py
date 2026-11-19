@@ -25,7 +25,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 BLEND = os.path.join(REPO, "assets", "models", "zones", "outpost42.blend")
 SHIPS = os.path.join(REPO, "assets", "models", "ships")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if os.path.exists(BLEND) and "--force" not in ARGS:
+if os.path.exists(BLEND) and "--force" not in ARGS and "--nosave" not in ARGS:
     raise SystemExit("outpost42.blend exists: it is the hand-edited source now (pass -- --force to rebuild it)")
 rng = random.Random(42)
 
@@ -284,13 +284,24 @@ def concourse():
     A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
     arch, lit, glass = Part("Concourse_Shell"), Part("Concourse_Lit"), Part("Concourse_Glass")
     # floor: polished plating, bronze inlay rings and a compass star pointing down the four spokes
-    arch.sector((0, 0), 0.0, R_CON + 1.0, 0, 2 * math.pi, -1.0, 0.0, "FloorDark", m_top="Floor", seg=72, inner=False, ends=False)
-    for r in (24.0, 44.0):
+    # (from the drum in to r 24; inside it THE OCULUS -- a ring of walkable glass looking straight down the city's open
+    # core at Ashfall -- round the Orrery's island, r < 15.5)
+    arch.sector((0, 0), 24.0, R_CON + 1.0, 0, 2 * math.pi, -1.0, 0.0, "FloorDark", m_top="Floor", seg=72, ends=False)
+    arch.sector((0, 0), 0.0, 15.5, 0, 2 * math.pi, -1.0, 0.0, "FloorDark", m_top="Floor", seg=36, inner=False, ends=False)
+    glass.sector((0, 0), 15.5, 24.0, 0, 2 * math.pi, -0.08, 0.0, "Porthole", seg=48, inner=False, outer=False, ends=False)
+    for k in range(16):
+        a = k * 22.5
+        arch.box(polar(19.75, a, -0.2).to_tuple(), (8.5, 0.5, 0.4), "Bronze", yaw=math.radians(a))
+        lit.box(polar(19.75, a, -0.05).to_tuple(), (8.5, 0.12, 0.12), "Strip_Cyan", yaw=math.radians(a))
+    arch.sector((0, 0), 23.6, 24.4, 0, 2 * math.pi, -0.2, 0.04, "Bronze", seg=48)
+    arch.sector((0, 0), 15.1, 15.9, 0, 2 * math.pi, -0.2, 0.04, "Bronze", seg=48)
+    marker(M, "View_ConcourseOculus", (0.0, -19.75, 0.0), 180.0, size=2.0)
+    for r in (25.0, 44.0):
         arch.sector((0, 0), r, r + 1.2, 0, 2 * math.pi, 0.0, 0.02, "FloorInlay", seg=64, inner=False, outer=False, ends=False, bottom=False)
     for k in range(8):
         a = math.radians(45 * k)
-        tip = 44.0 if k % 2 == 0 else 30.0
-        arch.poly([polar(14.5, math.degrees(a) - 6, 0.03), polar(tip, math.degrees(a), 0.03), polar(14.5, math.degrees(a) + 6, 0.03)], "FloorInlay")
+        tip = 44.0 if k % 2 == 0 else 34.0
+        arch.poly([polar(26.5, math.degrees(a) - 4, 0.03), polar(tip, math.degrees(a), 0.03), polar(26.5, math.degrees(a) + 4, 0.03)], "FloorInlay")
     # the drum: spokes' openings (ground and gallery) 0..16, closed above to the dome's springing line at 26
     opens = [(SPOKES[k] - 16.2, SPOKES[k] + 16.2) for k in SPOKES]
     opens = [(a % 360, b % 360) if a >= 0 else (a + 360, b + 360) for a, b in opens]
@@ -478,9 +489,12 @@ def boulevards():
                 f = sp(k, along, side * (FAC - 0.55))
                 yaw = math.degrees(math.atan2(-(-side * pp).x, (-side * pp).y))
                 YA = math.radians(SPOKES[k])     # (boxes along the wall: local x = the spoke's axis)
-                lit.box((f + Vector((0, 0, 2.2))).to_tuple(), (10.0, 0.1, 3.2), rng.choice(("Window_Warm", "Window_Warm", "Window_Cool")), yaw=YA)
+                inward = -side * pp                      # (the shop's front faces the boulevard)
+                lit.screen((f + Vector((0, 0, 2.2)) + inward * 0.02).to_tuple(), inward, 10.0, 3.2, rng.choice(("shop_armor", "shop_goods", "shop_food", "shop_tech")), m="ShopGlow")
                 glass.box((f + Vector((0, 0, 2.2)) - side * pp * 0.1).to_tuple(), (11.0, 0.08, 3.8), "Glass", yaw=YA)
-                lit.box((f + Vector((0, 0, 12.2))).to_tuple(), (9.0, 0.1, 1.2), rng.choice(("Window_Warm", "Window_Cool")), yaw=YA)
+                lit.screen((f + Vector((0, 0, 12.6)) + inward * 0.02).to_tuple(), inward, 4.8, 2.7, rng.choice(screen_cells("ad_") + screen_cells("kessler_")))
+                if n % 2 == 0:
+                    lamp(L, "Light_O42_Spoke_%s_Shop_%d_%d" % (k, side, n), (f + inward * 2.5 + Vector((0, 0, 3.4))).to_tuple(), 1500, (1.0, 0.72, 0.45), radius=0.6)
                 place(rng.choice(("Bld_Door_Double_01", "Bld_Door_Double_02", "Bld_Door_Double_04")), X, (f - side * pp * 0.3).to_tuple(), yaw + 180.0, label="Spoke_%s_ShopDoor_%d_%d" % (k, side, n))
                 if n % 2 == 0:
                     place("Bld_Billboard_0%d" % (7 + n % 3), X, (f + Vector((0, 0, 5.4)) - side * pp * 0.5).to_tuple(), yaw + 180.0, scale=1.6, label="Spoke_%s_Holo_%d_%d" % (k, side, n))
@@ -554,7 +568,14 @@ def promenade():
         b0, b1 = math.radians(i), math.radians(i + 1)
         arch.sector((0, 0), R_IN - 1.0, 305.0, b0, b1, -1.0, 0.0, "FloorDark", m_top="Floor", seg=1, inner=False, outer=False, ends=False) \
             if not (222 <= i < 228) else None
-        arch.sector((0, 0), 305.0, R_OUT + 1.0, b0, b1, -1.0, 0.0, "FloorDark", m_top="Floor" if i % 6 else "FloorInlay", seg=1, inner=False, outer=False, ends=False)
+        # (a glass viewing ledge along the windows -- the planet straight below -- except over the Underdecks' Pipeway)
+        ledge = not (176 <= i < 274)
+        arch.sector((0, 0), 305.0, 313.0 if ledge else R_OUT + 1.0, b0, b1, -1.0, 0.0, "FloorDark", m_top="Floor" if i % 6 else "FloorInlay", seg=1, inner=False, outer=False, ends=False)
+        if ledge:
+            glass.sector((0, 0), 313.0, R_OUT + 1.0, b0, b1, -0.1, 0.0, "Porthole", seg=1, inner=False, outer=False, ends=False)
+            if i % 3 == 0:
+                arch.beam(polar(313.0, i, -0.25), polar(R_OUT + 1.0, i, -0.25), 0.4, "Bronze")
+            lit.sector((0, 0), 312.8, 313.2, b0, b1, -0.02, 0.06, "Strip_Cyan", seg=1, inner=False, outer=False, ends=False, bottom=False)
     # the freight lift down to the Underdecks (its cage)
     for a in (222.0, 228.0):
         arch.box(polar(297.5, a, 5.0).to_tuple(), (15.0, 0.4, 10.0), "HullDark", yaw=math.radians(a))
@@ -706,299 +727,8 @@ def quadrant_shell(K, name, a_from, a_to, floor_m="Floor"):
     return ob
 
 
-def roofpart(K, name):
-    return Part(name)
-
-
-def commerce():
-    K = D["CommerceRing"]
-    A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
-    quadrant_shell(K, "Commerce", 0.0, 90.0)
-    arch, lit, glass = Part("Commerce_Buildings"), Part("Commerce_Lit"), Part("Commerce_Glass")
-    roof = Part("Commerce_Roofs")
-    # the Market Arc: shops facing a curved lane at r ~140, the lane paved in inlay
-    for i in range(14):
-        a0, a1 = math.radians(14 + i * 4.5), math.radians(14 + (i + 1) * 4.5)
-        arch.sector((0, 0), 132.0, 148.0, a0, a1, 0.0, 0.03, "FloorInlay" if i % 2 else "FloorDark", seg=1, inner=False, outer=False, ends=False, bottom=False)
-    shops = [("Commerce_Armorer", "AEGIS OUTFITTERS", "ARMOR", "NPC_Vendor_Armor", 22.0),
-             ("Commerce_Weapons", "KESSLER ARMS EXCHANGE", "WEAPONS", "NPC_Vendor_Weapons", 34.0),
-             ("Commerce_Provisions", "STARLIGHT PROVISIONS", "FOOD - MEDICINE - CONSUMABLES", "NPC_Vendor_Consumables", 46.0),
-             ("Commerce_Supplies", "GUILDSMITH SUPPLY CO.", "PROFESSION SUPPLIES", "NPC_Vendor_ProfessionSupplies", 58.0),
-             ("Commerce_Sundries", "ORBITAL SUNDRIES", "GENERAL GOODS", "NPC_Vendor_General", 70.0)]
-    for nm, title, sub, npc, a in shops:
-        front = polar(150.0, a)
-        face = yaw_to(front, (0, 0)) + 0.0
-        spot = shopfront(arch, lit, glass, X, nm, title, front.to_tuple(), face, w=16.0, d=14.0, h=10.0, sub=sub)
-        marker(M, npc, (front + (Vector((0, 0, 0)) - front).normalized() * -4.0).to_tuple(), face + 180.0)
-        roof.box((front - front.normalized() * -7.0 + Vector((0, 0, 10.3))).to_tuple(), (16.6, 14.6, 0.6), "HullDark", yaw=math.radians(face))
-    # the inner side of the arc: market stalls under canopies (clean, colourful) and a crafting court behind
-    for i in range(9):
-        a = 18 + i * 6.5
-        c = polar(126.0, a)
-        yaw = math.radians(a + 90)
-        arch.box((c.x, c.y, 0.55), (5.0, 2.0, 1.1), "Wood", yaw=yaw)
-        for sx in (-1, 1):
-            q = c + polar(2.3, a + 90) * sx - polar(0, 0)
-            arch.cyl((q.x, q.y, 0), 0.1, 0.1, 3.4, "Bronze", seg=6)
-        arch.box((c.x, c.y, 3.5), (5.6, 3.0, 0.12), rng.choice(("Cloth_Kessler", "Cloth_Blue", "Cloth_Red")), yaw=yaw)
-        place("Prop_Crate_0%d" % (1 + i % 9), X, (c + polar(1.6, a)).to_tuple(), a, scale=0.6, label="Commerce_Stall_Crate_%d" % i)
-        marker(M, "NPC_Vendor_Stall_%d" % (i + 1), (c + polar(-1.4, a)).to_tuple(), a)
-    # the Artisans' Court: crafting stations round a court at r ~220
-    cc = polar(222.0, 45.0)
-    arch.sector(cc.to_tuple()[:2], 0.0, 26.0, 0, 2 * math.pi, 0.0, 0.04, "FloorInlay", seg=32, inner=False, outer=False, ends=False, bottom=False)
-    sign_facing(X, "Commerce_ArtisansCourt_Sign", "ARTISANS' COURT", (cc + Vector((0, 0, 9.0))).to_tuple(), (0, 0, 9.0), size=1.6, sub="CRAFTING STATIONS")
-    stations = [("Forge", "Strip_Amber"), ("Workbench", None), ("ChemLab", "Strip_Cyan"), ("CookingRange", "Strip_Amber"),
-                ("EngineeringBench", "Strip_Cyan"), ("SalvagePress", None), ("Loom", None), ("Workbench2", None)]
-    for i, (st, glow) in enumerate(stations):
-        a = i * 45.0
-        q = cc + polar(17.0, a)
-        yaw = yaw_to(q, cc)
-        if st == "Forge":
-            arch.box((q.x, q.y, 1.2), (3.0, 2.4, 2.4), "HullDark", yaw=math.radians(yaw))
-            lit.box((q.x, q.y, 1.6), (1.6, 2.5, 0.8), "Strip_Amber", yaw=math.radians(yaw))
-            arch.cyl((q.x, q.y, 2.4), 0.6, 0.4, 6.0, "HullMid", seg=6)
-        elif st == "ChemLab":
-            place("Prop_Projection_Table_01", X, q.to_tuple(), yaw, scale=0.8, label="Commerce_Craft_ChemLab")
-        elif st == "CookingRange":
-            arch.box((q.x, q.y, 0.5), (3.2, 1.4, 1.0), "Hull", yaw=math.radians(yaw))
-            for sx in (-1, 0, 1):
-                lit.cyl((q + polar(sx * 0.9, yaw)).to_tuple()[:2] + (1.0,), 0.3, 0.3, 0.04, "Strip_Amber", seg=8)
-        else:
-            place("Prop_Table_Large_01", X, q.to_tuple(), yaw + 90, label="Commerce_Craft_%s" % st)
-        marker(M, "Craft_%s" % st, q.to_tuple(), yaw)
-        if glow:
-            lamp(L, "Light_O42_Craft_%s" % st, (q.x, q.y, 3.0), 800, AMBER if glow == "Strip_Amber" else CYAN, radius=0.5)
-    # the landmark: the Exchange Tower (monitor tower), lit billboards on the walls behind the shops
-    place("Bld_Tower_Monitors_01", X, polar(108.0, 45.0).to_tuple(), 225.0, fit=(2, 26.0), label="Commerce_ExchangeTower", nocol=False)
-    for i, a in enumerate((26, 40, 54, 68)):
-        place("Prop_Billboard_Large_01", X, polar(178.0, a, 12.0).to_tuple(), a + 90, scale=0.7, label="Commerce_Billboard_%d" % i)
-    for i in range(6):
-        b = polar(184.0, 20 + i * 10)
-        building(arch, lit, (b.x, b.y, 0.0), 18.0, 12.0, rng.uniform(16, 26), 20 + i * 10 + 90, m=rng.choice(("Hull", "HullWarm")))
-    for i in range(10):
-        q = polar(100.0 + (i % 2) * 70.0, 16 + i * 7.5)
-        lamp(L, "Light_O42_Commerce_%d" % i, (q.x, q.y, 14.0), 14000, (1.0, 0.8, 0.58), radius=1.5)
-    for i in range(6):
-        q = polar(138.0, 20 + i * 10)
-        place("Bld_Light_0%d" % (1 + i % 2), X, q.to_tuple(), 0, scale=2.0, label="Commerce_LampPost_%d" % i)
-        place("Prop_Vending_Machine_0%d" % (1 + i % 5), X, polar(160.0, 23 + i * 10).to_tuple(), 20 + i * 10 + 90, label="Commerce_Vending_%d" % i)
-    arch.finish(A)
-    lit.finish(A, nocol=True)
-    glass.finish(A, glass=True)
-    roof.finish(A, roof=True)
-    sign_facing(X, "Commerce_District_Sign", "COMMERCE RING", polar(96.0, 45.0, 18.0).to_tuple(), (0, 0, 18.0), size=3.0, sub="SHOPS - TRADERS - ARTISANS")
-    marker(M, "District_CommerceRing", polar(150.0, 45.0).to_tuple(), 225.0, size=8.0, display="The Commerce Ring")
-    marker(M, "Discovery_CommerceRing", polar(140.0, 45.0).to_tuple(), 0.0, kind="SPHERE", size=3.0, radius=50.0)
-    marker(M, "Discovery_ArtisansCourt", cc.to_tuple(), 0.0, kind="SPHERE", size=2.0, radius=26.0)
-    marker(M, "NPC_Guard_Commerce_1", polar(120.0, 30.0).to_tuple(), 210.0)
-    marker(M, "NPC_Guard_Commerce_2", polar(200.0, 60.0).to_tuple(), 240.0)
-
-
-def academy():
-    K = D["AcademyWing"]
-    A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
-    quadrant_shell(K, "Academy", 270.0, 360.0)
-    arch, lit, glass = Part("Academy_Buildings"), Part("Academy_Lit"), Part("Academy_Glass")
-    roof = Part("Academy_Roofs")
-    # SOLDIER BARRACKS: four barrack blocks round a drill yard
-    yard = polar(150.0, 340.0)
-    arch.box((yard.x, yard.y, 0.03), (44.0, 32.0, 0.06), "FloorDark", yaw=math.radians(340))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            lit.box((yard + Vector(Matrix.Rotation(math.radians(340), 3, "Z") @ Vector((sx * 20.0, sy * 14.0, 0)))).to_tuple()[:2] + (0.07,), (2.0, 2.0, 0.02), "Hazard")
-    for i, (dx, dy, yw) in enumerate(((-30, 0, 90), (30, 0, 270), (0, 24, 180), (-14, -26, 0))):
-        q = yard + Vector(Matrix.Rotation(math.radians(340), 3, "Z") @ Vector((dx, dy, 0)))
-        place("Bld_Corp_Barracks_01", X, q.to_tuple(), 340 + yw, scale=1.4, label="Academy_Barracks_%d" % i, nocol=False)
-    for i in range(6):
-        q = yard + Vector(Matrix.Rotation(math.radians(340), 3, "Z") @ Vector((-12 + i * 5.0, -8.0, 0)))
-        arch.cyl((q.x, q.y, 0), 0.12, 0.12, 1.2, "Wood", seg=6)                          # training dummies
-        arch.box((q.x, q.y, 1.6), (0.6, 0.4, 0.8), "Cloth_Kessler")
-        arch.ball((q.x, q.y, 2.25), 0.25, "Cloth_Kessler", subd=1)
-        marker(M, "TrainingDummy_%d" % (i + 1), q.to_tuple(), 160.0)
-    for i in range(4):
-        place("Prop_Locker_01", X, (yard + Vector(Matrix.Rotation(math.radians(340), 3, "Z") @ Vector((14 + i * 0.8, 10.0, 0)))).to_tuple(), 160, label="Academy_WeaponRack_%d" % i)
-    sign_facing(X, "Academy_Barracks_Sign", "SOLDIER BARRACKS", (yard + Vector((0, 0, 7.0)) + polar(-18.0, 340.0 - 90.0) * 0).to_tuple(), (0, 0, 7.0), size=1.6, posts=4.0)
-    marker(M, "NPC_Trainer_Soldier", (yard + Vector(Matrix.Rotation(math.radians(340), 3, "Z") @ Vector((0, 10, 0)))).to_tuple(), 160.0)
-    # CORPSMAN MEDICAL INSTITUTE: a white hall with a green cross, beds inside, a glass front
-    mi = polar(150.0, 300.0)
-    myaw = yaw_to(mi, (0, 0))
-    R = Matrix.Rotation(math.radians(myaw), 3, "Z")
-    fwd = R @ Vector((0, 1, 0))
-    arch.box((mi.x, mi.y, 7.0), (40.0, 24.0, 14.0), "MedWhite", yaw=math.radians(myaw))
-    roof.box((mi.x, mi.y, 14.3), (40.6, 24.6, 0.6), "MedGreen", yaw=math.radians(myaw))
-    cross = mi + fwd * 12.1 + Vector((0, 0, 10.0))
-    lit.box(cross.to_tuple(), (5.0, 0.2, 1.4), "Strip_Cyan", yaw=math.radians(myaw))
-    lit.box(cross.to_tuple(), (1.4, 0.2, 5.0), "Strip_Cyan", yaw=math.radians(myaw))
-    glass.box((mi + fwd * 12.1 + Vector((0, 0, 3.0))).to_tuple(), (20.0, 0.1, 5.0), "Glass", yaw=math.radians(myaw))
-    lit.box((mi + fwd * 12.05 + Vector((0, 0, 3.0))).to_tuple(), (19.0, 0.05, 4.4), "Window_Cool", yaw=math.radians(myaw))
-    place("Bld_Door_Double_03", X, (mi + fwd * 12.3).to_tuple(), myaw, label="Academy_Medical_Door")
-    for i in range(6):
-        q = mi + fwd * 16.0 + (R @ Vector((-14 + i * 5.6, 0, 0)))
-        place("Prop_Bed_Single_01", X, q.to_tuple(), myaw, label="Academy_Medical_Bed_%d" % i)
-    sign_facing(X, "Academy_Medical_Sign", "CORPSMAN MEDICAL INSTITUTE", (mi + fwd * 12.4 + Vector((0, 0, 15.5))).to_tuple(), (mi + fwd * 40).to_tuple(), size=1.3)
-    marker(M, "NPC_Trainer_Corpsman", (mi + fwd * 15.0).to_tuple(), myaw + 180.0)
-    # OPERATOR TACTICAL RANGE: a long hall open on its long side, firing booths, targets at 50 m
-    rg = polar(225.0, 320.0)
-    ryaw = 320.0 + 90.0
-    R = Matrix.Rotation(math.radians(ryaw), 3, "Z")
-    ex, ey = R @ Vector((1, 0, 0)), R @ Vector((0, 1, 0))
-    arch.box((rg - ey * 9.0 + Vector((0, 0, 5.0))).to_tuple(), (70.0, 1.0, 10.0), "HullDark", yaw=math.radians(ryaw))
-    for s in (-1, 1):
-        arch.box((rg + ex * s * 35.0 + Vector((0, 0, 5.0))).to_tuple(), (1.0, 18.0, 10.0), "HullDark", yaw=math.radians(ryaw))
-    roof.box((rg + Vector((0, 0, 10.3))).to_tuple(), (71.0, 19.0, 0.6), "HullMid", yaw=math.radians(ryaw))
-    for i in range(8):
-        lane = -28.0 + i * 8.0
-        q = rg + ex * lane
-        arch.box((q + ey * 6.0 + Vector((0, 0, 0.55))).to_tuple(), (6.0, 1.0, 1.1), "Wood", yaw=math.radians(ryaw))           # booth counter
-        arch.box((q + ex * 4.0 + ey * 6.5 + Vector((0, 0, 1.2))).to_tuple(), (0.2, 3.0, 2.4), "HullMid", yaw=math.radians(ryaw))
-        t = q - ey * 7.6
-        arch.box((t + Vector((0, 0, 1.6))).to_tuple(), (1.8, 0.1, 2.4), "Target", yaw=math.radians(ryaw))
-        for rr, mm in ((0.7, "TargetRed"), (0.45, "Target"), (0.2, "TargetRed")):
-            arch.cyl((t + ey * 0.06 + Vector((0, 0, 1.9))).to_tuple(), rr, rr, 0.02, mm, seg=12, axis=tuple(ey))
-        marker(M, "RangeTarget_%d" % (i + 1), t.to_tuple(), ryaw)
-        lit.box((q + ey * 8.6 + Vector((0, 0, 9.0))).to_tuple(), (5.0, 0.2, 0.2), "Strip_Amber", yaw=math.radians(ryaw))
-    sign_facing(X, "Academy_Range_Sign", "OPERATOR TACTICAL RANGE", (rg + ey * 9.6 + Vector((0, 0, 11.6))).to_tuple(), (rg + ey * 40).to_tuple(), size=1.3)
-    marker(M, "NPC_Trainer_Operator", (rg + ey * 10.0).to_tuple(), ryaw + 180.0)
-    # profession guild workshops along the ring side
-    guilds = [("Salvaging", "SALVAGERS' GUILD", "HullMid"), ("Botany", "BOTANY CONSERVATORY", "MedGreen"), ("Chemistry", "CHEMISTS' HALL", "White"),
-              ("FieldEngineering", "FIELD ENGINEERS' WORKSHOP", "HullWarm"), ("Cooking", "CULINARY HALL", "Wood")]
-    for i, (key, title, m) in enumerate(guilds):
-        a = 282.0 + i * 15.5
-        c = polar(258.0, a)
-        yaw = yaw_to(c, (0, 0))
-        if key == "Botany":
-            glass.box((c.x, c.y, 4.5), (16.0, 12.0, 9.0), "Glass", yaw=math.radians(yaw))
-            arch.box((c.x, c.y, 0.2), (16.4, 12.4, 0.4), "HullDark", yaw=math.radians(yaw))
-            for j in range(4):
-                place("Prop_Hydroponic_Planter_0%d" % (1 + j % 2), X, (c + polar(-4.5 + j * 3.0, yaw)).to_tuple(), yaw, label="Academy_Botany_Planter_%d" % j)
-        else:
-            building(arch, lit, (c.x, c.y, 0.0), 16.0, 12.0, 9.0, yaw, m=m, strips="Strip_Amber", fill=0.5)
-        front = c + polar(6.4, yaw + 90.0)
-        sign_facing(X, "Academy_Guild_%s_Sign" % key, title, (front + Vector((0, 0, 10.6))).to_tuple(), (0, 0, 10.6), size=0.9)
-        marker(M, "NPC_ProfTrainer_%s" % key, (c + polar(8.5, yaw + 90.0)).to_tuple(), yaw + 180.0)
-    # the landmark: the Academy Spire (research tower) in the middle of the wing
-    place("Bld_Pod_Research_01", X, polar(205.0, 300.0).to_tuple(), 120.0, fit=(2, 28.0), label="Academy_Tower", nocol=False)
-    sign_facing(X, "Academy_District_Sign", "ACADEMY WING", polar(96.0, 315.0, 18.0).to_tuple(), (0, 0, 18.0), size=3.0, sub="SOLDIER - CORPSMAN - OPERATOR - GUILDS")
-    for i in range(10):
-        q = polar(110.0 + (i % 2) * 90.0, 278 + i * 8)
-        lamp(L, "Light_O42_Academy_%d" % i, (q.x, q.y, 14.0), 14000, (1.0, 0.82, 0.62), radius=1.5)
-    arch.finish(A)
-    lit.finish(A, nocol=True)
-    glass.finish(A, glass=True)
-    roof.finish(A, roof=True)
-    marker(M, "District_AcademyWing", polar(170.0, 315.0).to_tuple(), 135.0, size=8.0, display="The Academy Wing")
-    marker(M, "Discovery_AcademyWing", polar(170.0, 315.0).to_tuple(), 0.0, kind="SPHERE", size=3.0, radius=60.0)
-
-
-def residential():
-    K = D["ResidentialRing"]
-    A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
-    quadrant_shell(K, "Residential", 180.0, 270.0)
-    arch, lit, glass = Part("Residential_Buildings"), Part("Residential_Lit"), Part("Residential_Glass")
-    # apartment towers along two curved streets, balconies, roof gardens; a pocket park between
-    n = 0
-    for r in (130.0, 215.0):
-        for a in range(196, 262, 13 if r < 200 else 10):
-            c = polar(r + rng.uniform(-6, 6), a + rng.uniform(-2, 2))
-            if math.hypot(c.x + 150, c.y + 150) < 26:
-                continue                       # (the park)
-            h = rng.uniform(20.0, 27.0)
-            yaw = yaw_to(c, (0, 0))
-            building(arch, lit, (c.x, c.y, 0.0), 16.0, 14.0, h, yaw, m=rng.choice(("HullWarm", "Hull", "White")), fill=0.55, floors=3.2,
-                     strips=rng.choice(("Strip_Cyan", "Strip_Amber", "Strip_Magenta")))
-            fwd = polar(1.0, yaw + 90.0)
-            for z in range(4, int(h) - 2, 6):
-                arch.box((c + fwd * 7.6 + Vector((0, 0, z))).to_tuple(), (10.0, 1.6, 0.25), "HullDark", yaw=math.radians(yaw))
-            place("Bld_Door_Single_0%d" % (1 + n % 5), X, (c + fwd * 7.1).to_tuple(), yaw, label="Residential_Door_%02d" % n)
-            n += 1
-    park = Vector((-150.0, -150.0, 0.0))
-    arch.sector(park.to_tuple()[:2], 0.0, 24.0, 0, 2 * math.pi, 0.0, 0.25, "Soil", m_top="Grass", seg=24, inner=False, ends=False)
-    for i in range(7):
-        q = park + polar(rng.uniform(5, 19), i * 51.0)
-        place("Generic_Tree_0%d" % (1 + i % 4), X, (q.x, q.y, 0.25), rng.uniform(0, 360), scale=2.2, label="Residential_Park_Tree_%d" % i)
-    for i in range(6):
-        b = park + polar(21.0, i * 60 + 30)
-        place("Prop_Bench_Seat_01", X, (b.x, b.y, 0.25), yaw_to(b, park) + 180, label="Residential_Park_Bench_%d" % i)
-        marker(M, "Sit_ResidentialPark_%d" % i, (b.x, b.y, 0.73), yaw_to(b, park) + 180)
-    lamp(L, "Light_O42_Residential_Park", (park.x, park.y, 16.0), 16000, (1.0, 0.82, 0.62), radius=2.0)
-    for i in range(10):
-        q = polar(170.0, 186 + i * 9)
-        lamp(L, "Light_O42_Residential_%d" % i, (q.x, q.y, 12.0), 9000, (1.0, 0.78, 0.55), radius=1.0)
-        place("Bld_Light_01", X, q.to_tuple(), 0, scale=2.0, label="Residential_LampPost_%d" % i)
-    sign_facing(X, "Residential_District_Sign", "RESIDENTIAL RING", polar(96.0, 225.0, 18.0).to_tuple(), (0, 0, 18.0), size=3.0, sub="HOMES OF OUTPOST-42")
-    arch.finish(A)
-    lit.finish(A, nocol=True)
-    glass.finish(A, glass=True)
-    marker(M, "District_ResidentialRing", polar(170.0, 225.0).to_tuple(), 45.0, size=8.0, display="The Residential Ring")
-    marker(M, "Discovery_ResidentialRing", polar(170.0, 225.0).to_tuple(), 0.0, kind="SPHERE", size=3.0, radius=60.0)
-    marker(M, "NPC_Guard_Residential_1", polar(150.0, 240.0).to_tuple(), 60.0)
-
-
-def civic():
-    K = D["CivicQuarter"]
-    A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
-    quadrant_shell(K, "Civic", 90.0, 180.0)
-    arch, lit, glass = Part("Civic_Buildings"), Part("Civic_Lit"), Part("Civic_Glass")
-    roof = Part("Civic_Roofs")
-    # SECURITY HQ: the control tower inside a walled compound with a gate
-    hq = polar(200.0, 150.0)
-    hyaw = yaw_to(hq, (0, 0))
-    place("Bld_Corp_Control_Tower_01", X, hq.to_tuple(), hyaw + 180.0, label="Civic_SecurityHQ_Tower", nocol=False)
-    R = Matrix.Rotation(math.radians(hyaw), 3, "Z")
-    for i, (dx, dy, yw) in enumerate(((-26, 0, 90), (26, 0, 90), (0, -28, 0))):
-        place("Bld_Corp_Wall_01", X, (hq + R @ Vector((dx, dy, 0))).to_tuple(), hyaw + yw, fit=(2, 8.0), label="Civic_SecurityHQ_Wall_%d" % i, nocol=False)
-    place("Bld_Corp_Wall_Gate_01", X, (hq + R @ Vector((0, 26, 0))).to_tuple(), hyaw, fit=(2, 12.0), label="Civic_SecurityHQ_Gate", nocol=False)
-    place("Bld_Corp_Comms_Tower_01", X, (hq + R @ Vector((-16, -16, 0))).to_tuple(), hyaw, fit=(2, 27.0), label="Civic_SecurityHQ_Comms", nocol=False)
-    sign_facing(X, "Civic_SecurityHQ_Sign", "SECURITY HQ", (hq + R @ Vector((0, 30, 0)) + Vector((0, 0, 13.5))).to_tuple(), (0, 0, 13.5), size=1.6, sub="OUTPOST-42 STATION SECURITY")
-    marker(M, "NPC_Guard_Captain", (hq + R @ Vector((0, 14, 0))).to_tuple(), hyaw)
-    for i in range(2):
-        marker(M, "NPC_Guard_SecurityHQ_%d" % (i + 1), (hq + R @ Vector((-7 + 14 * i, 30, 0))).to_tuple(), hyaw)
-    # MED BAY: a clinic, green strips, a cross, beds behind the glass front
-    mb = polar(130.0, 115.0)
-    myaw = yaw_to(mb, (0, 0))
-    R = Matrix.Rotation(math.radians(myaw), 3, "Z")
-    fwd = R @ Vector((0, 1, 0))
-    arch.box((mb.x, mb.y, 5.0), (30.0, 20.0, 10.0), "MedWhite", yaw=math.radians(myaw))
-    roof.box((mb.x, mb.y, 10.3), (30.6, 20.6, 0.6), "MedGreen", yaw=math.radians(myaw))
-    glass.box((mb + fwd * 10.1 + Vector((0, 0, 2.6))).to_tuple(), (16.0, 0.1, 4.2), "Glass", yaw=math.radians(myaw))
-    lit.box((mb + fwd * 10.05 + Vector((0, 0, 2.6))).to_tuple(), (15.0, 0.05, 3.8), "Window_Cool", yaw=math.radians(myaw))
-    lit.box((mb + fwd * 10.12 + Vector((0, 0, 7.6))).to_tuple(), (3.6, 0.1, 1.0), "MedGreen", yaw=math.radians(myaw))
-    lit.box((mb + fwd * 10.12 + Vector((0, 0, 7.6))).to_tuple(), (1.0, 0.1, 3.6), "MedGreen", yaw=math.radians(myaw))
-    place("Bld_Door_Double_05", X, (mb + fwd * 10.3).to_tuple(), myaw, label="Civic_MedBay_Door")
-    sign_facing(X, "Civic_MedBay_Sign", "MED BAY", (mb + fwd * 10.4 + Vector((0, 0, 11.4))).to_tuple(), (mb + fwd * 40).to_tuple(), size=1.5)
-    marker(M, "NPC_Medic", (mb + fwd * 13.0).to_tuple(), myaw + 180.0)
-    marker(M, "Spawn_Graveyard", (mb + fwd * 18.0).to_tuple(), myaw + 180.0)
-    # EMBASSY HALL: a colonnaded hall, the factions' banners (reserved for the alien embassies to come)
-    eh = polar(215.0, 112.0)
-    eyaw = yaw_to(eh, (0, 0))
-    R = Matrix.Rotation(math.radians(eyaw), 3, "Z")
-    fwd = R @ Vector((0, 1, 0))
-    rt = R @ Vector((1, 0, 0))
-    arch.box((eh.x, eh.y, 8.0), (50.0, 30.0, 16.0), "White", yaw=math.radians(eyaw))
-    roof.box((eh.x, eh.y, 16.4), (54.0, 34.0, 0.8), "Gold", yaw=math.radians(eyaw))
-    arch.box((eh + fwd * 19.0 + Vector((0, 0, 0.4))).to_tuple(), (52.0, 8.0, 0.8), "Floor", yaw=math.radians(eyaw))
-    arch.box((eh + fwd * 19.0 + Vector((0, 0, 15.6))).to_tuple(), (52.0, 8.0, 1.2), "White", yaw=math.radians(eyaw))
-    for i in range(8):
-        q = eh + fwd * 21.5 + rt * (-21.0 + i * 6.0)
-        arch.cyl((q.x, q.y, 0.8), 1.0, 0.85, 14.2, "White", seg=10)
-        arch.cyl((q.x, q.y, 14.2), 1.3, 1.3, 0.8, "Gold", seg=10)
-    for i, cm in enumerate(("Cloth_Blue", "Cloth_Red", "Cloth_Kessler", "Cloth_Blue", "Cloth_Red")):
-        q = eh + fwd * 15.2 + rt * (-16.0 + i * 8.0)
-        arch.box((q + Vector((0, 0, 9.0))).to_tuple(), (2.6, 0.1, 8.0), cm, yaw=math.radians(eyaw))
-        marker(M, "Reserved_Embassy_%d" % (i + 1), (eh + fwd * 8.0 + rt * (-16.0 + i * 8.0)).to_tuple(), eyaw)
-    place("Bld_Door_Double_01", X, (eh + fwd * 15.1).to_tuple(), eyaw, scale=1.4, label="Civic_Embassy_Door")
-    sign_facing(X, "Civic_Embassy_Sign", "EMBASSY HALL", (eh + fwd * 23.2 + Vector((0, 0, 17.8))).to_tuple(), (eh + fwd * 60).to_tuple(), size=2.0, sub="OF THE OUTER WORLDS")
-    marker(M, "NPC_Ambassador_Kessler", (eh + fwd * 18.0).to_tuple(), eyaw)
-    sign_facing(X, "Civic_District_Sign", "CIVIC QUARTER", polar(96.0, 135.0, 18.0).to_tuple(), (0, 0, 18.0), size=3.0, sub="SECURITY HQ - MED BAY - EMBASSY HALL")
-    for i in range(10):
-        q = polar(110.0 + (i % 2) * 90.0, 98 + i * 8)
-        lamp(L, "Light_O42_Civic_%d" % i, (q.x, q.y, 14.0), 14000, (1.0, 0.82, 0.62), radius=1.5)
-    arch.finish(A)
-    lit.finish(A, nocol=True)
-    glass.finish(A, glass=True)
-    roof.finish(A, roof=True)
-    marker(M, "District_CivicQuarter", polar(170.0, 135.0).to_tuple(), 315.0, size=8.0, display="The Civic Quarter")
-    marker(M, "Discovery_CivicQuarter", polar(170.0, 135.0).to_tuple(), 0.0, kind="SPHERE", size=3.0, radius=60.0)
+# ====================================================================== THE INNER DISTRICTS: streets and buildings
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_blocks.py")).read())
 
 
 # ====================================================================== THE OUTER MODULES
@@ -1039,140 +769,7 @@ def glass_wall(arch, glass, a, b, z0, z1, bay=6.0, transoms=(), m_frame="HullMid
         arch.box((c.x, c.y, z), (L, 0.8, 0.5), m_frame, yaw=yaw)
 
 
-def docks():
-    K = D["ArrivalDocks"]
-    A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
-    arch, lit, glass, roof = Part("Docks_Shell"), Part("Docks_Lit"), Part("Docks_Glass"), Part("Docks_Roof")
-    k = "N"
-    HW, H0, H1 = 120.0, 372.0, 600.0               # the hangar: |x| < 120, y 372..600, 56 m high
-    # customs hall (the neck): |x| < 44, from the ring to y 372, 18 m high
-    neck_floor(arch, k, MODULE_HALF[k], H0, m="Floor")
-    for s in (-1, 1):
-        wall_seg(arch, (s * 44.5, 316.0), (s * 44.5, H0), 0.0, 18.0, 1.0, "Hull")
-        glass_wall(arch, glass, (s * 45.2, 326.0), (s * 45.2, 366.0), 4.0, 14.0, bay=5.0, transoms=(9.0,))
-    roof.slab(-45.0, 316.0, 45.0, H0, 18.0, 19.0, "HullMid")
-    for i in range(6):
-        lit.box((0, 322.0 + i * 9.0, 17.8), (60.0, 0.4, 0.2), "Strip_Cyan")
-    for i, x in enumerate((-27.0, -9.0, 9.0, 27.0)):
-        place("Bld_Portal_01", X, (x, 344.0, 0.0), 0.0, label="Docks_Customs_Scanner_%d" % (i + 1), nocol=False)
-        marker(M, "NPC_CustomsOfficer_%d" % (i + 1), (x + 5.0, 350.0, 0.0), 180.0)
-    for x in (-36.0, -18.0, 0.0, 18.0, 36.0):
-        place("Bld_Platform_Barrier_Long_01", X, (x, 336.0, 0.0), 90.0, label="Docks_Customs_Barrier_%d" % int(x + 50))
-    sign(X, "Docks_Customs_Sign", "CUSTOMS", (0.0, 330.0, 12.0), 180.0, size=2.2, sub="ARRIVALS - PLEASE PRESENT YOUR PAPERS", m="SignCyan")
-    # the hangar
-    floor_tiles(arch, -HW, H0, HW, H1, 0.0, "FloorDark", tile=12.0, m_alt="HullMid")
-    for x in range(-108, 109, 24):              # painted lane lines
-        lit.box((x, (H0 + H1) / 2, 0.02), (0.4, H1 - H0 - 20, 0.02), "Hazard")
-    for s in (-1, 1):
-        wall_seg(arch, (s * (HW + 0.5), H0), (s * (HW + 0.5), H1), 0.0, 56.0, 1.0, "Hull")
-        glass_wall(arch, glass, (s * (HW + 1.2), H0 + 14.0), (s * (HW + 1.2), H1 - 14.0), 22.0, 50.0, bay=10.0, transoms=(36.0,))
-        wall_seg(arch, (s * 44.0, H0), (s * HW, H0), 0.0, 56.0, 1.0, "Hull")
-    wall_seg(arch, (-44.0, H0), (44.0, H0), 18.0, 56.0, 1.0, "Hull")
-    # the north wall: a window wall onto the docking cradles, the hangar mouth (a cyan force field) in the middle
-    glass_wall(arch, glass, (-HW, H1 + 0.5), (-42.0, H1 + 0.5), 0.0, 54.0, bay=9.75, transoms=(18.0, 36.0))
-    glass_wall(arch, glass, (42.0, H1 + 0.5), (HW, H1 + 0.5), 0.0, 54.0, bay=9.75, transoms=(18.0, 36.0))
-    glass_wall(arch, glass, (-42.0, H1 + 0.5), (42.0, H1 + 0.5), 32.0, 54.0, bay=8.4, transoms=(43.0,))
-    arch.box((0.0, H1 + 0.5, 31.0), (86.0, 3.0, 2.0), "HullDark")
-    for s in (-1, 1):
-        arch.box((s * 42.0, H1 + 0.5, 15.5), (3.0, 3.0, 31.0), "HullDark")
-        for z in range(2, 30, 4):
-            lit.box((s * 40.4, H1 + 0.5, z), (0.2, 3.1, 1.2), "Light_Red" if s > 0 else "Light_Green")
-    field = Part("Docks_ForceField")
-    field.box((0.0, H1 + 0.6, 15.0), (82.0, 0.1, 30.0), "Hologram")
-    field.finish(A, nocol=True).visible_shadow = False
-    arch.box((0.0, H1 + 0.5, 55.0), (2 * HW + 2, 1.0, 2.0), "HullDark")
-    # roof: hull with skylight strips; gantries and a crane under it
-    for i in range(8):
-        y0 = H0 + i * (H1 - H0) / 8
-        y1 = y0 + (H1 - H0) / 8
-        if i % 2:
-            glass.box((0.0, (y0 + y1) / 2, 56.4), (2 * HW, y1 - y0, 0.1), "GlassDome")
-        else:
-            roof.slab(-HW - 1, y0, HW + 1, y1, 56.0, 57.0, "HullMid")
-        arch.box((0.0, y0, 54.5), (2 * HW, 1.6, 3.0), "HullDark")
-    arch.box((0.0, 430.0, 46.0), (2 * HW, 3.0, 3.0), "Hazard")
-    arch.box((30.0, 430.0, 43.0), (6.0, 6.0, 3.0), "HullMid")
-    arch.beam((30.0, 430.0, 41.5), (30.0, 430.0, 20.0), 0.15, "Rail")
-    # the landing pad and the Ashfall shuttle on it
-    pad = Vector((0.0, 480.0, 0.0))
-    arch.cyl(pad.to_tuple(), 26.0, 26.0, 0.4, "HullDark", seg=24)
-    arch.sector(pad.to_tuple()[:2], 21.5, 23.0, 0, 2 * math.pi, 0.4, 0.43, "Hazard", seg=24, inner=False, outer=False, ends=False, bottom=False)
-    for i in range(24):
-        lit.box((pad + polar(24.6, i * 15, 0.5)).to_tuple(), (0.6, 0.6, 0.15), "Strip_Cyan")
-    t = text_mesh("42", 9.0, X, "Docks_Pad_Number", (pad.x, pad.y - 10.0, 0.45), yaw=0.0, m="Hazard", extrude=0.02, rot_x=0.0)
-    marker(M, "Spawn_Arrival", (0.0, 452.0, 0.4), 180.0, size=2.0)
-    marker(M, "ShuttlePad_Ashfall", (pad.x, pad.y, 0.4), 180.0, size=4.0)
-    # the ceremony stage (east side): a raised stage, a podium, Kessler banners, benches for the crowd
-    st = Vector((96.0, 445.0, 0.0))
-    arch.box((st.x, st.y, 0.8), (30.0, 46.0, 1.6), "Wood")
-    arch.box((st.x - 15.2, st.y, 0.8), (0.4, 46.4, 1.7), "Gold")
-    stairs(arch, (st.x - 19.0, st.y, 0.0), (1, 0, 0), 16.0, 1.6, 3.6, "Floor", steps=5)
-    arch.box((st.x + 4.0, st.y, 2.4), (1.6, 2.4, 1.6), "Bronze")                               # the podium
-    lit.box((st.x + 3.15, st.y, 3.0), (0.1, 1.8, 0.2), "Strip_Amber")
-    arch.box((st.x + 14.6, st.y, 14.0), (0.6, 46.0, 28.0), "HullDark")                          # the backdrop
-    for i, cm in enumerate(("Cloth_Kessler", "Cloth_Blue", "Cloth_Kessler", "Cloth_Blue", "Cloth_Kessler")):
-        arch.box((st.x + 14.2, st.y - 18.0 + i * 9.0, 15.0), (0.12, 4.0, 18.0), cm)
-    sign(X, "Docks_Ceremony_Sign", "IN HONOR OF ASHFALL", (st.x + 13.9, st.y, 26.0), 270.0, size=2.4, sub="OUTPOST-42 THANKS ITS DEFENDERS")
-    marker(M, "NPC_CeremonySpeaker", (st.x + 5.6, st.y, 1.6), 90.0)
-    marker(M, "Ceremony_HonoreeSpot", (st.x - 4.0, st.y, 1.6), 270.0)
-    for row in range(5):
-        for j in range(6):
-            b = (st.x - 32.0 - row * 3.0, st.y - 16.0 + j * 6.4, 0.0)
-            place("Prop_Bench_Seat_01", X, b, 90.0, label="Docks_Ceremony_Bench_%d_%d" % (row, j))
-            marker(M, "Sit_Ceremony_%d_%d" % (row, j), (b[0], b[1], 0.48), 270.0)
-    # the ship terminal (west side): gate desks, the departure board, seating, a gangway to a docked ship outside
-    tx = -98.0
-    arch.box((tx, 460.0, 0.03), (40.0, 90.0, 0.06), "CarpetBlue")
-    place("Prop_Billboard_Large_01", X, (-HW + 1.5, 460.0, 6.0), 270.0, scale=0.9, label="Docks_Terminal_DepartureBoard")
-    for i in range(3):
-        y = 425.0 + i * 35.0
-        arch.box((tx + 6.0, y, 0.55), (2.0, 8.0, 1.1), "Wood")
-        lit.box((tx + 6.0, y, 1.12), (2.0, 8.0, 0.05), "Strip_Cyan")
-        sign(X, "Docks_Terminal_Gate_%d_Sign" % (i + 1), "GATE %d" % (i + 1), (tx + 4.0, y, 5.5), 270.0, size=1.2, m="SignCyan", posts=3.0)
-        marker(M, "Reserved_ShipTerminal_Gate_%d" % (i + 1), (tx + 8.0, y, 0.0), 90.0)
-        for r in range(2):
-            for j in range(4):
-                b = (tx - 6.0 - r * 4.0, y - 6.0 + j * 4.0, 0.0)
-                place("Prop_Sofa_01", X, b, 90.0, label="Docks_Terminal_Seat_%d_%d_%d" % (i, r, j))
-                marker(M, "Sit_Terminal_%d_%d_%d" % (i, r, j), (b[0], b[1], 0.45), 90.0)
-    marker(M, "NPC_ShipTerminalAttendant", (tx + 7.5, 460.0, 0.0), 90.0)
-    sign(X, "Docks_Terminal_Sign", "SHIP TERMINAL", (tx, 508.0, 14.0), 0.0, size=2.4, sub="DEPARTURES TO OTHER WORLDS", m="SignCyan")
-    wall_seg(arch, (-HW - 1.5, 486.0), (-150.0, 486.0), 0.0, 6.0, 0.4, "HullMid")              # the gangway tube
-    wall_seg(arch, (-HW - 1.5, 494.0), (-150.0, 494.0), 0.0, 6.0, 0.4, "HullMid")
-    glass.box((-136.0, 490.0, 6.2), (30.0, 8.4, 0.2), "Glass")
-    arch.box((-136.0, 490.0, -0.2), (30.0, 8.4, 0.4), "HullDark")
-    place("Veh_DropShip_01", X, (-172.0, 490.0, -6.0), 90.0, scale=1.3, label="Docks_Terminal_DockedShip")
-    # cargo: crates, loaders, hover craft parked by the walls
-    for i in range(14):
-        q = (rng.uniform(-110, -60) if i % 2 else rng.uniform(55, 110), rng.uniform(380, 410) if i < 7 else rng.uniform(560, 590), 0.0)
-        place("Prop_Crate_%02d" % (1 + i % 15), X, q, rng.choice((0, 90)), scale=1.4, label="Docks_Cargo_%02d" % i)
-    for i, q in enumerate(((60.0, 560.0), (-60.0, 560.0), (100.0, 390.0))):
-        place("Veh_HoverCraft_01", X, (q[0], q[1], 0.0), rng.uniform(0, 360), label="Docks_Hovercraft_%d" % i)
-    # outside: the docking cradles and ships beyond the window wall (the exterior's docking arms)
-    out = Part("Docks_Cradles")
-    for i, x in enumerate((-160.0, -60.0, 60.0, 160.0)):
-        out.box((x, 690.0, -20.0), (40.0, 30.0, 18.0), "HullMid")
-        out.box((x, 690.0, -10.4), (36.0, 26.0, 1.0), "HullDark")
-        out.beam((x, 620.0, -30.0), (x, 690.0, -30.0), 4.0, "HullDark")
-        lit.box((x - 18.0, 676.0, -10.0), (1.2, 1.2, 1.2), "Light_Red")
-        lit.box((x + 18.0, 676.0, -10.0), (1.2, 1.2, 1.2), "Light_Green")
-    out.beam((-200.0, 620.0, -30.0), (200.0, 620.0, -30.0), 6.0, "HullDark")
-    out.finish(A, nocol=True)
-    place("Veh_DropShip_01", X, (-160.0, 690.0, -9.9), 180.0, scale=1.5, label="Docks_Cradle_Ship_1")
-    place("Ship_Block_02", X, (160.0, 690.0, -9.9), 0.0, scale=1.2, label="Docks_Cradle_Ship_2")
-    for i in range(6):
-        lamp(L, "Light_O42_Docks_Hangar_%d" % i, ((i % 3 - 1) * 70.0, 420.0 + (i // 3) * 120.0, 48.0), 120000, (1.0, 0.9, 0.78), radius=4.0)
-    lamp(L, "Light_O42_Docks_Customs", (0.0, 344.0, 15.0), 25000, (0.85, 0.95, 1.0), radius=2.0)
-    lamp(L, "Light_O42_Docks_Stage", (st.x - 6.0, st.y, 12.0), 30000, AMBER, radius=2.0)
-    arch.finish(A)
-    lit.finish(A, nocol=True)
-    glass.finish(A, glass=True)
-    roof.finish(A, roof=True)
-    sign(X, "Docks_District_Sign", "ARRIVAL DOCKS", (0.0, 371.0, 30.0), 180.0, size=4.0, sub="WELCOME TO OUTPOST-42")
-    marker(M, "District_ArrivalDocks", (0.0, 470.0, 0.0), 180.0, size=8.0, display="The Arrival Docks")
-    marker(M, "Discovery_ArrivalDocks", (0.0, 470.0, 0.0), 0.0, kind="SPHERE", size=3.0, radius=90.0)
-    for i, q in enumerate(((-40.0, 378.0), (40.0, 378.0), (-30.0, 322.0), (30.0, 322.0))):
-        marker(M, "NPC_Guard_Docks_%d" % (i + 1), (q[0], q[1], 0.0), 180.0)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_docks.py")).read())
 
 
 def spire():
@@ -1183,7 +780,7 @@ def spire():
     TX = 430.0                                     # the tower's axis (x)
     # the forecourt (open to the public) up to the sealed gate at x 352; the sanctum behind it
     neck_floor(arch, k, MODULE_HALF[k], 352.0, m="FloorDark")
-    floor_tiles(arch, 352.0, -70.0, 510.0, 70.0, 0.0, "FloorDark", tile=10.0, m_alt="Floor")
+    floor_tiles(arch, 352.0, -70.0, 510.0, 70.0, 0.0, "DeckMarble", tile=10.0)
     for i in range(16):
         a = i * 22.5
         arch.box((polar(36.0, a, 0.03, (TX, 0.0))).to_tuple(), (40.0, 0.6, 0.06), "Gold", yaw=math.radians(a))
@@ -1261,7 +858,15 @@ def leisure():
     SEC1 = (114.0, -356.0, 124.0, -346.0)          # the Event Horizon's back-room hatch (Secret_1)
     neck_floor(arch, k, MODULE_HALF[k], -Y0, m="Floor")
     floor_tiles(arch, -HW, YC, HW, Y0, 0.0, "Floor", holes=[SEC1], tile=10.0)
-    arch.sector((0.0, YC), 0.0, HW, math.pi, 2 * math.pi, -1.0, 0.0, "FloorDark", m_top="Floor", seg=36, inner=False, ends=False)
+    arch.sector((0.0, YC), 0.0, HW - 14.0, math.pi, 2 * math.pi, -1.0, 0.0, "FloorDark", m_top="Floor", seg=36, inner=False, ends=False)
+    # the viewing ledge: the last 14 m before the glass is a glass floor -- you look straight down at Ashfall
+    glass.sector((0.0, YC), HW - 14.0, HW, math.pi, 2 * math.pi, -0.1, 0.0, "Porthole", seg=36, inner=False, outer=False, ends=False)
+    for i in range(37):
+        a = 180.0 + i * 5.0
+        arch.beam(polar(HW - 14.0, a, -0.25, (0.0, YC)), polar(HW, a, -0.25, (0.0, YC)), 0.4, "Bronze")
+    arch.sector((0.0, YC), HW - 14.4, HW - 13.6, math.pi, 2 * math.pi, -0.3, 0.05, "Bronze", seg=36)
+    lit.sector((0.0, YC), HW - 13.9, HW - 13.7, math.pi, 2 * math.pi, 0.05, 0.08, "Strip_Cyan", seg=36, inner=False, outer=False, ends=False, bottom=False)
+    marker(M, "View_ObservationLedge", (0.0, YC - HW + 7.0, 0.0), 180.0, size=2.0)
     for s in (-1, 1):
         wall_seg(arch, (s * 52.5, -316.0), (s * 52.5, Y0), 0.0, 30.0, 1.0, "HullWarm")
         wall_seg(arch, (s * 52.0, Y0 - 0.5), (s * HW, Y0 - 0.5), 0.0, 30.0, 1.0, "HullWarm")
@@ -1283,7 +888,7 @@ def leisure():
             marker(M, "Sit_Lounge_%02d_%d" % (i, int(r)), (b.x, b.y, z + 0.45), a - 90.0 + 180.0)
         if i % 3 == 1:
             place("Prop_Table_Small_01", X, polar(96.0, a + 5.0, 0.0, (0.0, YC)).to_tuple(), a, label="Leisure_Lounge_Table_%d" % i)
-    for i, a in enumerate((230.0, 270.0, 310.0)):                                       # telescopes at the glass
+    for i, a in enumerate((222.0, 252.0, 318.0)):                                       # telescopes at the glass
         q = polar(HW - 6.0, a, 0.0, (0.0, YC))
         arch.cyl(q.to_tuple(), 0.15, 0.15, 1.4, "Bronze", seg=6)
         arch.cyl((q + Vector((0, 0, 1.4))).to_tuple(), 0.22, 0.18, 1.6, "HullDark", seg=8, axis=tuple(polar(1.0, a, 0.5)))
@@ -1395,7 +1000,7 @@ def leisure():
         yaw = 90.0 if i < 6 else 180.0
         arch.box((q.x, q.y, 1.0), (1.0, 1.0, 2.0), "HullDark", yaw=math.radians(yaw))
         fwd = polar(1.0, yaw + 90.0)
-        lit.box((q + fwd * 0.52 + Vector((0, 0, 1.35))).to_tuple(), (0.75, 0.04, 0.55), rng.choice(("Window_Cool", "Strip_Magenta", "Strip_Cyan")), yaw=math.radians(yaw))
+        lit.screen((q + fwd * 0.53 + Vector((0, 0, 1.35))).to_tuple(), fwd, 0.8, 0.55, "arcade_%d" % (1 + i % 3))
         lit.box((q + fwd * 0.45 + Vector((0, 0, 1.92))).to_tuple(), (0.9, 0.04, 0.16), rng.choice(("Strip_Amber", "Strip_Magenta")), yaw=math.radians(yaw))
         marker(M, "Arcade_Cabinet_%d" % (i + 1), (q + fwd * 0.9).to_tuple(), yaw + 180.0)
     sign(X, "Leisure_GameRoom_Sign", "THE GAMBIT LOUNGE", (gx1 + 0.6, -376.0, 7.6), 90.0, size=1.4, sub="GAME ROOM", m="SignCyan")
@@ -1503,6 +1108,7 @@ def underdecks():
     K = D["Underdecks"]
     A, L, M, X = K["Arch"], K["Lights"], K["Markers"], K["Dress"]
     arch, lit, dress = Part("Underdecks_Shell"), Part("Underdecks_Lit"), Part("Underdecks_Pipes")
+    glass = Part("Underdecks_Portholes")
     ZM = (UD + UD_TOP) / 2
     # 1. the public stairwell from Horizon Walk (the south spoke's west arcade) down to the south corridor
     stairs(arch, sp("S", 128.5, -16.5, UD), -spoke_frame("S")[0], 5.6, -UD, 20.0, "Grate", steps=40, m_side="Hazard")
@@ -1539,7 +1145,28 @@ def underdecks():
     inner_gaps = [(266.0, 271.0), (223.5, 226.5), (209.0, 211.0)]                # corridor, market passage, secret 2
     outer_gaps = [(194.0, 195.6), (244.0, 245.6), (257.0, 258.6), (181.0, 182.4), (269.2, 270.8)]
     arc_wall(arch, (0, 0), 291.7, PW0, PW1, UD, UD_TOP, 0.6, "GrimeWall", gaps=inner_gaps)
-    arc_wall(arch, (0, 0), 318.3, PW0, PW1, UD, UD_TOP, 0.6, "GrimeWall", gaps=outer_gaps)
+    # the outer wall, with small grimy portholes onto space every 4 degrees (the open ones: tunnel mouths, nooks)
+    holes = []
+    a = PW0 + 3.0
+    while a < PW1 - 2.0:
+        if not any(g0 - 1.0 <= a <= g1 + 1.0 for g0, g1 in outer_gaps):
+            holes.append(a)
+        a += 4.0
+    ph = math.degrees(1.0 / 318.3)                                   # (a 2 m opening)
+    arc_wall(arch, (0, 0), 318.3, PW0, PW1, UD, UD_TOP, 0.6, "GrimeWall", gaps=outer_gaps + [(h - ph, h + ph) for h in holes])
+    for h in holes:
+        b0, b1 = math.radians(h - ph), math.radians(h + ph)
+        arch.sector((0, 0), 318.0, 318.6, b0, b1, UD, -8.2, "GrimeWall", seg=1)
+        arch.sector((0, 0), 318.0, 318.6, b0, b1, -6.0, UD_TOP, "GrimeWall", seg=1)
+        c = polar(318.3, h, -7.1)
+        n = polar(1.0, h)
+        t = polar(1.0, h + 90)
+        ring = [c - n * 0.35 + t * (1.05 * math.cos(k * math.pi / 4 + math.pi / 8)) + Vector((0, 0, 1.05 * math.sin(k * math.pi / 4 + math.pi / 8))) for k in range(8)]
+        for k in range(8):                                            # the porthole's octagonal frame
+            dress.beam(ring[k], ring[(k + 1) % 8], 0.32, "Rust", t2=0.7)
+        pane = [c - n * 0.2 + t * (0.95 * math.cos(k * math.pi / 4 + math.pi / 8)) + Vector((0, 0, 0.95 * math.sin(k * math.pi / 4 + math.pi / 8))) for k in range(8)]
+        glass.poly(pane, "Porthole")
+    marker(M, "Portholes_Pipeway", polar(318.3, (PW0 + PW1) / 2, -7.1).to_tuple(), 0.0, count=len(holes))
     for a in (PW0, PW1):
         arch.box(polar(305.0, a, ZM).to_tuple(), (26.0, 0.6, UD_TOP - UD), "GrimeWall", yaw=math.radians(a))
     for i in range(int(PW0), int(PW1), 2):                                      # pipes along the Pipeway's walls
@@ -1647,6 +1274,7 @@ def underdecks():
     arch.finish(A)
     lit.finish(A, nocol=True)
     dress.finish(A, nocol=True)
+    glass.finish(A, glass=True)
     marker(M, "District_Underdecks", (-175.0, -175.0, UD), 0.0, size=8.0, display="The Underdecks")
     marker(M, "Discovery_Underdecks", (-8.0, -140.0, UD), 0.0, kind="SPHERE", size=3.0, radius=30.0)
 
@@ -1685,26 +1313,31 @@ def views():
     V = VIEWS
     ext, lit = Part("Station_OuterRing"), Part("Station_OuterRing_Lit")
     # the station's habitat ring round the city (the title screen exterior's RingA), its spokes, the city's underside
-    RR = 1500.0
-    ext.sector((0, 0), RR - 40.0, RR + 40.0, 0, 2 * math.pi, -160.0, 40.0, "Hull", m_top="HullMid", m_side="HullWarm", seg=144)
-    ext.sector((0, 0), RR + 40.0, RR + 44.0, 0, 2 * math.pi, -64.0, -56.0, "Bronze", seg=144)
+    RR = 2600.0
+    ext.sector((0, 0), RR - 40.0, RR + 40.0, 0, 2 * math.pi, -60.0, 40.0, "Hull", m_top="HullMid", m_side="HullWarm", seg=144)
+    ext.sector((0, 0), RR + 40.0, RR + 44.0, 0, 2 * math.pi, -14.0, -8.0, "Bronze", seg=144)
     for i in range(144):
         a = i * 2.5 + 1.25
-        for z in (-140.0, -110.0, -80.0, -30.0, 0.0, 25.0):
-            if rng.random() < 0.55:
-                lit.box(polar(RR - 40.3, a, z).to_tuple(), (18.0, 0.3, 6.0), rng.choice(("Window_Warm", "Window_Warm", "Window_Cool")), yaw=math.radians(a + 90))
+        a0, a1 = polar(RR - 40.3, i * 2.5), polar(RR - 40.3, (i + 1) * 2.5)
+        lit.facade(a0, a1, -55.0, 28.0, -polar(1.0, a), m="FacadeA", uoff=(i % 4) * 0.25, bay=40.0, storey=28.0)
         if i % 6 == 0:
             lit.box(polar(RR - 40.4, a, 34.0).to_tuple(), (50.0, 0.3, 1.5), "Strip_Magenta" if i % 24 == 0 else "Strip_Cyan", yaw=math.radians(a + 90))
     for a in (45.0, 135.0, 225.0, 315.0):
-        ext.beam(polar(340.0, a, -90.0), polar(RR - 40.0, a, -90.0), 40.0, "HullMid")
-        ext.box(polar(900.0, a, -90.0).to_tuple(), (60.0, 60.0, 60.0), "HullDark", yaw=math.radians(a))
-    ext.cyl((0, 0, -140.0), 260.0, 330.0, 124.0, "HullMid", seg=48)
-    ext.cyl((0, 0, -220.0), 120.0, 260.0, 80.0, "HullDark", seg=32)
-    ext.cyl((0, 0, -420.0), 30.0, 120.0, 200.0, "HullMid", seg=16)
+        ext.beam(polar(340.0, a, -30.0), polar(RR - 40.0, a, -30.0), 30.0, "HullMid")
+        ext.box(polar(1400.0, a, -30.0).to_tuple(), (50.0, 50.0, 50.0), "HullDark", yaw=math.radians(a))
+    # the city's underside: stepped rings round an open core (the Concourse's floor oculus looks down it at Ashfall)
+    for r0, r1, z0, z1, m in ((40.0, 300.0, -40.0, -16.0, "HullMid"), (40.0, 270.0, -90.0, -40.0, "HullDark"),
+                              (40.0, 230.0, -140.0, -90.0, "HullMid"), (60.0, 180.0, -200.0, -140.0, "HullDark")):
+        ext.sector((0, 0), r0, r1, 0, 2 * math.pi, z0, z1, m, seg=48)
     for i in range(24):
-        lit.box(polar(300.0, i * 15.0, -60.0).to_tuple(), (30.0, 0.5, 2.0), "Strip_Cyan", yaw=math.radians(i * 15.0 + 90))
+        lit.box(polar(300.5, i * 15.0, -60.0).to_tuple(), (30.0, 0.5, 2.0), "Strip_Cyan", yaw=math.radians(i * 15.0 + 90))
+        lit.box(polar(39.5, i * 15.0, -60.0).to_tuple(), (6.0, 0.3, 1.0), "Strip_Cyan", yaw=math.radians(i * 15.0 + 90))
     ext.finish(V, nocol=True)
     lit.finish(V, nocol=True)
+    # the light from outside: Ashfall's orange glow from below, cool starlight from above (they reach in through the
+    # windows, the glass roofs and the shield; the game's sky shaders draw what makes them)
+    lamp(V, "Light_O42_PlanetGlow", (0.0, 0.0, -100.0), 1.6, (1.0, 0.58, 0.32), kind="SUN", rot=(math.radians(150), 0, math.radians(10)))
+    lamp(V, "Light_O42_Starlight", (0.0, 0.0, 400.0), 0.35, (0.70, 0.80, 1.0), kind="SUN", rot=(math.radians(25), 0, math.radians(200)))
     # ship paths: ShipPath_<n> (an empty) and its points ShipPath_<n>_<k>, in order; Godot flies traffic along them
     paths = {
         1: ("approach to the Arrival Docks (the Ashfall shuttle lands here)", [(0, 2400, 260), (0, 1500, 120), (0, 950, 50), (0, 700, 22), (0, 612, 16), (0, 540, 8), (0, 480, 2)]),
@@ -1743,11 +1376,15 @@ def _shade(mat_name, base):
     return m
 
 
+PLANET_R = 60000.0
+PLANET_C = (0.0, -3000.0, -PLANET_R - 7000.0)      # Ashfall: 7 km under the city (as on the title screen), 60 km radius
+
+
 def backdrop():
     R = RENDER
     # Ashfall below (south and down: its limb rises just over the horizon seen from the lounge)
     pl = Part("Backdrop_Ashfall")
-    pl.ball((0.0, -6000.0, -9200.0), 9500.0, "Planet", subd=5)
+    pl.ball(PLANET_C, PLANET_R, "Planet", subd=6)
     ob = pl.finish(R, nocol=True)
     m = _shade("RO_Ashfall", "Planet")
     nt = m.node_tree
@@ -1757,18 +1394,35 @@ def backdrop():
     nz.inputs["Scale"].default_value = 3.0
     nz.inputs["Detail"].default_value = 8.0
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.16, 0.08, 0.04, 1)
-    ramp.color_ramp.elements[1].color = (0.62, 0.42, 0.24, 1)
+    ramp.color_ramp.elements[0].color = (0.020, 0.008, 0.004, 1)
+    ramp.color_ramp.elements[1].color = (0.30, 0.13, 0.05, 1)
+    e = ramp.color_ramp.elements.new(0.45)
+    e.color = (0.07, 0.030, 0.012, 1)
     e = ramp.color_ramp.elements.new(0.62)
-    e.color = (0.85, 0.80, 0.70, 1)
-    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    e.color = (0.16, 0.065, 0.025, 1)
+    nz.inputs["Roughness"].default_value = 0.65
+    nz.inputs["Scale"].default_value = 40.0
+    nt.links.new(tc.outputs["Generated"], nz.inputs["Vector"])
     nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    cl = nt.nodes.new("ShaderNodeTexNoise")                      # dust storms / clouds
+    cl.inputs["Scale"].default_value = 18.0
+    cl.inputs["Detail"].default_value = 4.0
+    cr = nt.nodes.new("ShaderNodeMapRange")
+    cr.inputs["From Min"].default_value = 0.55
+    cr.inputs["From Max"].default_value = 0.75
+    mixc = nt.nodes.new("ShaderNodeMix")
+    mixc.data_type = "RGBA"
+    mixc.inputs[7].default_value = (0.40, 0.30, 0.22, 1)
+    nt.links.new(tc.outputs["Generated"], cl.inputs["Vector"])
+    nt.links.new(cl.outputs["Fac"], cr.inputs["Value"])
+    nt.links.new(cr.outputs["Result"], mixc.inputs[0])
+    nt.links.new(ramp.outputs["Color"], mixc.inputs[6])
+    nt.links.new(mixc.outputs[2], bsdf.inputs["Base Color"])
     ob.data.materials[0] = m
     for p in ob.data.polygons:
         p.use_smooth = True
     at = Part("Backdrop_Ashfall_Atmosphere")
-    at.ball((0.0, -6000.0, -9200.0), 9680.0, "Planet", subd=5)
+    at.ball(PLANET_C, PLANET_R + 900.0, "Planet", subd=6)
     ob2 = at.finish(R, nocol=True)
     ma = bpy.data.materials.new("RO_Atmosphere")
     ma.use_nodes = True
@@ -1781,8 +1435,8 @@ def backdrop():
     mix = nt.nodes.new("ShaderNodeMixShader")
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.25
-    em.inputs["Color"].default_value = (1.0, 0.55, 0.30, 1)
-    em.inputs["Strength"].default_value = 3.0
+    em.inputs["Color"].default_value = (1.0, 0.45, 0.18, 1)
+    em.inputs["Strength"].default_value = 6.0
     nt.links.new(lw.outputs["Facing"], mix.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
     nt.links.new(em.outputs["Emission"], mix.inputs[2])
@@ -1811,7 +1465,8 @@ def backdrop():
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].color = (0.45, 0.30, 0.18, 1)
     ramp.color_ramp.elements[1].color = (0.92, 0.82, 0.62, 1)
-    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    wv.inputs["Scale"].default_value = 5.0
+    nt.links.new(tc.outputs["Generated"], wv.inputs["Vector"])
     nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     ob3.data.materials[0] = mg
@@ -1834,22 +1489,22 @@ def backdrop():
     bg = nt.nodes.new("ShaderNodeBackground")
     tc = nt.nodes.new("ShaderNodeTexCoord")
     vo = nt.nodes.new("ShaderNodeTexVoronoi")
-    vo.inputs["Scale"].default_value = 420.0
+    vo.inputs["Scale"].default_value = 1400.0
     star = nt.nodes.new("ShaderNodeMapRange")
-    star.inputs["From Min"].default_value = 0.035
+    star.inputs["From Min"].default_value = 0.012
     star.inputs["From Max"].default_value = 0.0
     star.inputs["To Min"].default_value = 0.0
-    star.inputs["To Max"].default_value = 4.0
+    star.inputs["To Max"].default_value = 6.0
     nz = nt.nodes.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 1.6
     nz.inputs["Detail"].default_value = 6.0
     neb = nt.nodes.new("ShaderNodeValToRGB")
-    neb.color_ramp.elements[0].position = 0.45
-    neb.color_ramp.elements[0].color = (0.004, 0.006, 0.014, 1)
-    neb.color_ramp.elements[1].position = 0.8
-    neb.color_ramp.elements[1].color = (0.10, 0.03, 0.12, 1)
-    e2 = neb.color_ramp.elements.new(0.65)
-    e2.color = (0.02, 0.06, 0.10, 1)
+    neb.color_ramp.elements[0].position = 0.5
+    neb.color_ramp.elements[0].color = (0.0006, 0.0008, 0.0018, 1)
+    neb.color_ramp.elements[1].position = 0.85
+    neb.color_ramp.elements[1].color = (0.030, 0.008, 0.036, 1)
+    e2 = neb.color_ramp.elements.new(0.7)
+    e2.color = (0.004, 0.012, 0.022, 1)
     add = nt.nodes.new("ShaderNodeMix")
     add.data_type = "RGBA"
     add.blend_type = "ADD"
@@ -1864,15 +1519,16 @@ def backdrop():
     bg.inputs["Strength"].default_value = 1.0
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
     sd = bpy.data.lights.new("RO_Sun", "SUN")
-    sd.energy = 3.0
-    sd.color = (1.0, 0.92, 0.82)
+    sd.energy = 1.6
+    sd.color = (1.0, 0.90, 0.78)
     so = bpy.data.objects.new("RO_Sun", sd)
-    so.rotation_euler = (math.radians(55), 0, math.radians(150))
+    so.rotation_euler = (math.radians(72), 0, math.radians(70))                 # (low, from the west: a terminator on Ashfall)
     R.objects.link(so)
 
 
 # ====================================================================== build
-STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, backdrop]
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_extras.py")).read())
+STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, extras, backdrop]
 ONLY = [a for a in ARGS if not a.startswith("--")]
 for fn in STEPS:
     if ONLY and fn.__name__ not in ONLY:

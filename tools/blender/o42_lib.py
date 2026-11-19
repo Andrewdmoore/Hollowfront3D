@@ -42,8 +42,8 @@ PALETTE = {
     "Grass": ((0.20, 0.42, 0.16), 0, 1, 0.9, 0.0),
     "Soil": ((0.24, 0.17, 0.11), 0, 1, 0.95, 0.0),
     "Water": ((0.06, 0.22, 0.30), 0.15, 0.85, 0.05, 0.0),
-    "Glass": ((0.55, 0.80, 0.95), 0, 0.18, 0.05, 0.0),
-    "GlassDome": ((0.45, 0.70, 0.90), 0, 0.12, 0.05, 0.0),
+    "Glass": ((0.30, 0.45, 0.55), 0, 0.05, 0.15, 0.0),
+    "GlassDome": ((0.25, 0.40, 0.50), 0, 0.03, 0.15, 0.0),
     "Hologram": ((0.30, 0.85, 1.0), 3.0, 0.45, 0.2, 0.0),
     "Strip_Cyan": (CYAN, 6.0, 1, 0.5, 0.0),
     "Strip_Amber": (AMBER, 6.0, 1, 0.5, 0.0),
@@ -80,6 +80,29 @@ PALETTE = {
     "GasGiant": ((0.72, 0.58, 0.40), 0, 1, 0.9, 0.0),
     "GasRing": ((0.80, 0.72, 0.58), 0, 0.6, 0.9, 0.0),
 }
+PALETTE.update({
+    # our own textures (tools/outpost42_textures.py): deck plating and wall panels tinted, facades and screens lit
+    "Deck": ((0.78, 0.80, 0.82), 0, 1, 0.35, 0.1),                 # the city's deck (Synty platform grey-white)
+    "DeckBlue": ((0.46, 0.55, 0.64), 0, 1, 0.35, 0.2),             # the hangar's (Synty platform blue-grey)
+    "DeckMarble": ((0.24, 0.24, 0.27), 0, 1, 0.15, 0.2),           # the Spire's polished dark
+    "FacadeA": ((1.0, 1.0, 1.0), 1.6, 1, 0.3, 0.0),
+    "FacadeB": ((1.0, 1.0, 1.0), 1.4, 1, 0.4, 0.0),
+    "Screen": ((1.0, 1.0, 1.0), 2.2, 1, 0.2, 0.0),
+    "ShopGlow": ((1.0, 1.0, 1.0), 1.2, 1, 0.4, 0.0),
+    "ForceField": ((0.25, 0.55, 1.0), 0.35, 0.06, 0.05, 0.0),
+    "Porthole": ((0.55, 0.80, 0.95), 0, 0.10, 0.02, 0.0),
+})
+TEXDIR =r"C:\Dev\hollowfront3d\assets\models\zones\outpost42"
+# material -> (texture, metres per tile (box-mapped faces), lit by the texture?)
+TEXTURED = {
+    "Floor": ("T_O42_Deck.png", 4.0, False), "FloorDark": ("T_O42_Deck.png", 4.0, False), "Deck": ("T_O42_Deck.png", 4.0, False),
+    "DeckBlue": ("T_O42_Deck.png", 5.0, False), "DeckMarble": ("T_O42_Deck.png", 6.0, False),
+    "Hull": ("T_O42_Hull.png", 4.0, False), "HullWarm": ("T_O42_Hull.png", 4.0, False), "HullMid": ("T_O42_Hull.png", 4.0, False),
+    "HullDark": ("T_O42_Hull.png", 4.0, False), "White": ("T_O42_Hull.png", 4.0, False), "MedWhite": ("T_O42_Hull.png", 4.0, False),
+    "GrimeWall": ("T_O42_Hull.png", 3.0, False), "Grime": ("T_O42_Deck.png", 3.0, False),
+    "FacadeA": ("T_O42_FacadeA.png", None, True), "FacadeB": ("T_O42_FacadeB.png", None, True),
+    "Screen": ("T_O42_Screens.png", None, True), "ShopGlow": ("T_O42_Screens.png", None, True),
+}
 MATS = {}
 
 
@@ -87,8 +110,16 @@ def _lin(c):
     return tuple(x ** 2.2 for x in c)
 
 
+def _image_node(nt, fname):
+    img = bpy.data.images.load(os.path.join(TEXDIR, fname), check_existing=True)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Linear"
+    return tex
+
+
 def mat(name):
-    """Our flat material `name` (O42_<name>)."""
+    """Our material `name` (O42_<name>): a flat colour, or one of our textures (tinted, or lit for facades / screens)."""
     if name in MATS:
         return MATS[name]
     have = bpy.data.materials.get("O42_" + name)
@@ -98,10 +129,27 @@ def mat(name):
     col, emit, alpha, rough, metal = PALETTE[name]
     m = bpy.data.materials.new("O42_" + name)
     m.use_nodes = True
-    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = (*_lin(col), 1.0)
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
+    if name in TEXTURED:
+        fname, _, lit = TEXTURED[name]
+        tex = _image_node(nt, fname)
+        if lit:
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = emit
+            emit = 0
+        else:
+            mul = nt.nodes.new("ShaderNodeMix")
+            mul.data_type = "RGBA"
+            mul.blend_type = "MULTIPLY"
+            mul.inputs[0].default_value = 1.0
+            nt.links.new(tex.outputs["Color"], mul.inputs[6])
+            mul.inputs[7].default_value = (*_lin(col), 1.0)
+            nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     if emit > 0:
         bsdf.inputs["Emission Color"].default_value = (*_lin(col), 1.0)
         bsdf.inputs["Emission Strength"].default_value = emit
@@ -144,6 +192,7 @@ class Part:
         self.name = name
         self.bm = bmesh.new()
         self.mats = []
+        self.uvs = {}                    # face -> [(u, v)] per corner (screens, facades); the rest box-mapped
 
     def mi(self, m):
         if m not in self.mats:
@@ -158,10 +207,35 @@ class Part:
             if f not in before:
                 f.material_index = i
 
-    def poly(self, pts, m):
+    def poly(self, pts, m, uv=None):
         f = self.bm.faces.new([self.bm.verts.new(p) for p in pts])
         f.material_index = self.mi(m)
+        if uv is not None:
+            self.uvs[f] = uv
         return f
+
+    def screen(self, c, facing, w, h, cell, m="Screen"):
+        """A screen (w x h) centred at c, facing `facing` (xy or xyz), showing atlas cell `cell` (screens.json)."""
+        f = Vector(facing).normalized()
+        up = Z if abs(f.z) < 0.9 else Vector((0, 1, 0))
+        right = up.cross(f).normalized()
+        up = f.cross(right).normalized()
+        c = Vector(c)
+        pts = [c - right * w / 2 - up * h / 2, c + right * w / 2 - up * h / 2, c + right * w / 2 + up * h / 2, c - right * w / 2 + up * h / 2]
+        u0, v0, u1, v1 = screen_uv(cell)
+        return self.poly(pts, m, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+    def facade(self, a, b, z0, z1, outward, m="FacadeA", uoff=0.0, voff=0.0, bay=12.0, storey=14.4):
+        """A lit facade quad on a wall a..b (xy), z0..z1, facing `outward`: the window texture tiles every `bay`
+        metres along and `storey` up."""
+        a, b = Vector((a[0], a[1], 0)), Vector((b[0], b[1], 0))
+        if (b - a).cross(Z).dot(Vector((outward[0], outward[1], 0))) < 0:
+            a, b = b, a
+        L = (b - a).length
+        pts = [Vector((a.x, a.y, z0)), Vector((b.x, b.y, z0)), Vector((b.x, b.y, z1)), Vector((a.x, a.y, z1))]
+        u1 = uoff + L / bay
+        v1 = voff + (z1 - z0) / storey
+        return self.poly(pts, m, uv=[(uoff, voff), (u1, voff), (u1, v1), (uoff, v1)])
 
     def quad2(self, a, b, z0, z1, m, flip=False):
         """A vertical wall quad from a to b (xy), z0..z1, facing left of a->b (or right with flip)."""
@@ -213,6 +287,26 @@ class Part:
 
     def finish(self, coll, name=None, nocol=False, roof=False, glass=False):
         nm = (name or self.name) + ("_NoCol" if nocol else "")
+        # UVs: the explicit ones (screens, facades); every other face box-mapped in metres (its material's tile size)
+        uvl = self.bm.loops.layers.uv.new("UVMap")
+        self.bm.normal_update()
+        for f in self.bm.faces:
+            if f in self.uvs:
+                for l, uv in zip(f.loops, self.uvs[f]):
+                    l[uvl].uv = uv
+                continue
+            mname = self.mats[f.material_index] if f.material_index < len(self.mats) else ""
+            s = (TEXTURED.get(mname, (None, 4.0, False))[1] or 4.0)
+            n = f.normal
+            ax = max(range(3), key=lambda i: abs(n[i]))
+            for l in f.loops:
+                p = l.vert.co
+                if ax == 2:
+                    l[uvl].uv = (p.x / s, p.y / s)
+                elif ax == 0:
+                    l[uvl].uv = (p.y / s, p.z / s)
+                else:
+                    l[uvl].uv = (p.x / s, p.z / s)
         me = bpy.data.meshes.new(nm)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -295,6 +389,7 @@ def pack(name, grime=False, fix_scale=None):
     uv = bm.loops.layers.uv.active
     col = bm.loops.layers.float_color.new("Col")
     rng = random.Random(hash(name) & 0xFFFF)
+    foliage = any(k in name for k in ("Tree", "Plant", "Palm", "Fern", "Shrub"))
     for f in bm.faces:
         f.smooth = False
         if uv is not None:
@@ -310,6 +405,11 @@ def pack(name, grime=False, fix_scale=None):
         else:
             c = tuple(float(x) for x in rgb[:3])
             f.material_index = 0
+            if foliage and sum(c) / 3 > 0.55:
+                # (the pack's trees and plants: their leaf faces sample near-white from this atlas -- a leaf green,
+                # varied per face)
+                g = rng.uniform(0.75, 1.15)
+                c = (0.06 * g, 0.20 * g, 0.05 * g)
             if grime:
                 # (the Underdecks: darker, browner, dirtier towards the floor, per-face variation)
                 k = rng.uniform(0.45, 0.7) * (0.75 if f.calc_center_median().z < 0.6 else 1.0)
@@ -326,6 +426,73 @@ def pack(name, grime=False, fix_scale=None):
     me["sfw_source"] = name
     me["size"] = [round(c * s, 3) for c in size]
     return me
+
+
+_SCREENS = None
+
+
+def screen_uv(cell):
+    """The atlas rectangle (u0, v0, u1, v1) of screen cell `cell` (a name from screens.json, or an index)."""
+    global _SCREENS
+    if _SCREENS is None:
+        import json
+        with open(os.path.join(TEXDIR, "screens.json")) as fh:
+            _SCREENS = json.load(fh)
+    i = _SCREENS["cells"][cell] if isinstance(cell, str) else int(cell)
+    cols, rows = _SCREENS["cols"], _SCREENS["rows"]
+    c, r = i % cols, i // cols
+    return c / cols, 1.0 - (r + 1) / rows, (c + 1) / cols, 1.0 - r / rows
+
+
+def screen_cells(prefix=""):
+    screen_uv(0)
+    return [k for k in _SCREENS["cells"] if k.startswith(prefix)]
+
+
+_PANEL = {}
+
+
+def pack_panel(name):
+    """The pack model's glowing panel (its largest flat patch of emissive faces), in its own space:
+    (centre, facing, width, height) or None -- where a screen's content goes."""
+    if name in _PANEL:
+        return _PANEL[name]
+    me = pack(name)
+    groups = {}
+    for p in me.polygons:
+        if p.material_index != 1 or p.area < 1e-4:
+            continue
+        k = tuple(round(c, 1) for c in p.normal)
+        groups.setdefault(k, []).append(p)
+    if not groups:
+        _PANEL[name] = None
+        return None
+    k = max(groups, key=lambda g: sum(p.area for p in groups[g]))
+    n = Vector(k).normalized()
+    up = Z if abs(n.z) < 0.9 else Vector((0, 1, 0))
+    right = up.cross(n).normalized()
+    up = n.cross(right).normalized()
+    pts = [me.vertices[v].co for p in groups[k] for v in p.vertices]
+    us = [p.dot(right) for p in pts]
+    vs = [p.dot(up) for p in pts]
+    ds = [p.dot(n) for p in pts]
+    c = right * ((min(us) + max(us)) / 2) + up * ((min(vs) + max(vs)) / 2) + n * (max(ds) + 0.015)
+    _PANEL[name] = (c, n, max(us) - min(us), max(vs) - min(vs))
+    return _PANEL[name]
+
+
+def screen_on(part, ob, cell):
+    """Content on placed pack object `ob`'s glowing panel (into `part`, world space)."""
+    pn = pack_panel(ob.data.get("sfw_source", ""))
+    if pn is None or pn[2] < 0.2 or pn[3] < 0.2:
+        return False
+    M = Matrix.Translation(ob.location) @ Matrix.Rotation(ob.rotation_euler.z, 4, "Z") @ Matrix.Diagonal((*ob.scale, 1.0))
+    c = M @ pn[0]
+    n = (M.to_3x3() @ pn[1]).normalized()
+    s = ob.scale.x
+    part.screen(c, n, pn[2] * s, pn[3] * s, cell)
+    ob["screened"] = True
+    return True
 
 
 def size_of(name, grime=False):
@@ -406,6 +573,8 @@ def lamp(coll, name, at, energy=800.0, color=(1.0, 0.78, 0.55), radius=0.3, kind
     ld = bpy.data.lights.new(name, kind)
     ld.energy = energy
     ld.color = color
+    # (shadows only from the big lights and the suns: small spill lights cast none -- cheaper in the game too)
+    ld.use_shadow = kind == "SUN" or energy >= 20000
     if kind in ("POINT", "SPOT"):
         ld.shadow_soft_size = radius
     if kind == "AREA" and size:
