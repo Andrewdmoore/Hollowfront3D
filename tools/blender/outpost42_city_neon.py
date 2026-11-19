@@ -98,7 +98,7 @@ def stall(p, lit, coll, M, at, facing, cell, name):
     marker(M, "NPC_StreetVendor_%s" % name.split("_")[-1], (c - f * 1.2).to_tuple(), facing)
 
 
-def dress_building(lit, lights, bx, density, cells_h, cells_v, light_cols, flicker=False):
+def dress_building(lit, lights, bx, density, cells_h, cells_v, light_cols, flicker=False, tubes=False):
     """Neon on one building's front: a sign over the shopfront, blade signs, stacked signs higher up."""
     _, c, w, d, h, face, ground = bx
     f = polar(1.0, face + 90.0)
@@ -108,22 +108,30 @@ def dress_building(lit, lights, bx, density, cells_h, cells_v, light_cols, flick
     mv = "NeonFlickerV" if flicker else "NeonV"
     if rng.random() < density:
         lit.neon((front + Vector((0, 0, 5.5))).to_tuple(), f, min(w * 0.55, 7.0), rng.choice(cells_h), m=mh)
-    if rng.random() < density * 0.65 and h > 10:
+    if rng.random() < density * 0.9 and h > 10:
         s = rng.choice((-1, 1))
         q = front + rt * s * (w / 2 - 0.9) + f * 1.0
         z = rng.uniform(6.5, min(h - 6.0, 12.0))
-        lit.neon((q.x, q.y, z + 3.0), rt, rng.uniform(1.1, 1.5), rng.choice(cells_v), m=mv, vertical=True)
+        lit.neon((q.x, q.y, z + 3.0), rt, rng.uniform(1.1, 1.5), rng.choice(cells_v), m=mv, vertical=True, double=True)
         lit.beam((q - f * 1.0 + Vector((0, 0, z + 0.4))).to_tuple(), (q + Vector((0, 0, z + 0.4))).to_tuple(), 0.06, "Rail")
         lit.beam((q - f * 1.0 + Vector((0, 0, z + 5.6))).to_tuple(), (q + Vector((0, 0, z + 5.6))).to_tuple(), 0.06, "Rail")
-    if rng.random() < density * 0.4 and h > 14:
+    if rng.random() < density * 0.7 and h > 14:
         q = front + rt * rng.uniform(-w / 4, w / 4) + f * 0.05
         lit.neon((q.x, q.y, rng.uniform(9.0, h - 3.0)), f, min(w * 0.45, 6.0), rng.choice(cells_h), m=mh)
+    if tubes and rng.random() < density * 0.6:                       # neon tubes up the front corners, along the roofline
+        col = rng.choice(("Strip_Magenta", "Strip_Cyan", "Strip_Amber"))
+        for s in (-1, 1):
+            q = front + rt * s * (w / 2 - 0.1)
+            lit.box((q.x, q.y, (5.0 + h) / 2), (0.12, 0.12, h - 5.0), col)
+        lit.box((front.x, front.y, h - 0.4), (w, 0.12, 0.12), col, yaw=math.radians(face))
     if light_cols and rng.random() < density * 0.4:
         q = front + f * 2.2
         lamp(lights, "Light_O42_Neon_%04d" % rng.randint(0, 9999), (q.x, q.y, 4.4), 700, rng.choice(light_cols), radius=0.4)
 
 
 def neon_pass():
+    for nm in ("HoloAd", "HoloLogo", "Neon", "NeonV", "NeonFlicker", "NeonFlickerV"):
+        mat(nm).use_backface_culling = True         # (each hologram face reads right from its own side only)
     # ---------------------------------------------------------------- night: the light rig, the floors
     for o in list(SC.objects):
         if o.type != "LIGHT":
@@ -143,7 +151,7 @@ def neon_pass():
             o.data.energy = e * 0.75
         elif dist == "Underdecks":
             o.data.color = (1.0, 0.18, 0.22) if hash(o.name) % 2 else (0.62, 0.22, 1.0)
-            o.data.energy = e * 1.3
+            o.data.energy = e * 2.6
         elif dist in ("Boulevards", "RingPromenade"):
             o.data.color = (0.85, 0.45, 1.0) if hash(o.name) % 3 == 0 else (0.45, 0.8, 1.0) if hash(o.name) % 3 == 1 else (1.0, 0.7, 0.45)
             o.data.energy = e * 0.5
@@ -168,7 +176,7 @@ def neon_pass():
         if pre not in parts:
             parts[pre] = (Part(pre + "_Neon"), dname)
         dens, ch, cv, lc = per[pre]
-        dress_building(parts[pre][0], D[dname]["Lights"], bx, dens, ch, cv or VERT, lc)
+        dress_building(parts[pre][0], D[dname]["Lights"], bx, dens, ch, cv or VERT, lc, tubes=pre in ("Commerce", "Residential"))
     # ---------------------------------------------------------------- COMMERCE: holo-ads, cables, stalls, puddles, vending
     K = D["CommerceRing"]
     cp = parts["Commerce"][0]
@@ -240,7 +248,7 @@ def neon_pass():
                 bp.neon((f + inward * 0.05 + Vector((0, 0, 5.4))).to_tuple(), inward, 6.0, rng.choice(FOOD + SHOPS))
                 if n % 2 == 0:
                     q = f + inward * 1.2 + ax * 5.5
-                    bp.neon((q.x, q.y, 11.0), ax, 1.3, rng.choice(VERT), vertical=True)
+                    bp.neon((q.x, q.y, 11.0), ax, 1.3, rng.choice(VERT), vertical=True, double=True)
         for i, along in enumerate(range(int(a0) + 40, int(a1), 60)):
             holo_panel(B["Dress"], "Spoke_%s_HoloAd_%d" % (k, i), sp(k, along, 0.0, 13.0), ax * (1 if i % 2 else -1), 7.0, rng.choice(screen_cells("ad_") + screen_cells("kessler_")))
     bp.finish(B["Dress"], nocol=True)
@@ -305,7 +313,7 @@ def neon_pass():
     for i in range(0, 360, 20):
         if any(abs(((i - a + 180) % 360) - 180) < 7 for a in list(SPOKES.values()) + QUAD_GATES):
             continue
-        rl.neon(polar(R_IN + 1.6, i, 9.0).to_tuple(), polar(1.0, i + 90.0), 1.3, rng.choice(VERT), vertical=True)
+        rl.neon(polar(R_IN + 1.6, i, 9.0).to_tuple(), polar(1.0, i + 90.0), 1.3, rng.choice(VERT), vertical=True, double=True)
         rl.beam(polar(R_IN, i, 6.6), polar(R_IN + 1.6, i, 6.6), 0.06, "Rail")
     rl.finish(R["Dress"], nocol=True)
     # ---------------------------------------------------------------- the city's neon parts

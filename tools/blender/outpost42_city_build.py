@@ -1418,6 +1418,8 @@ def backdrop():
     nt.links.new(cr.outputs["Result"], mixc.inputs[0])
     nt.links.new(ramp.outputs["Color"], mixc.inputs[6])
     nt.links.new(mixc.outputs[2], bsdf.inputs["Base Color"])
+    nt.links.new(mixc.outputs[2], bsdf.inputs["Emission Color"])     # (its dayside glow: the render sun is set for station night)
+    bsdf.inputs["Emission Strength"].default_value = 0.9
     ob.data.materials[0] = m
     for p in ob.data.polygons:
         p.use_smooth = True
@@ -1435,9 +1437,13 @@ def backdrop():
     mix = nt.nodes.new("ShaderNodeMixShader")
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.25
-    em.inputs["Color"].default_value = (1.0, 0.45, 0.18, 1)
-    em.inputs["Strength"].default_value = 6.0
-    nt.links.new(lw.outputs["Facing"], mix.inputs["Fac"])
+    em.inputs["Color"].default_value = (1.0, 0.40, 0.14, 1)
+    em.inputs["Strength"].default_value = 4.0
+    pw = nt.nodes.new("ShaderNodeMath")                       # (a thin rim only: seen nearly edge-on from 7 km up,
+    pw.operation = "POWER"                                      # the whole visible shell faces away a little)
+    pw.inputs[1].default_value = 10.0
+    nt.links.new(lw.outputs["Facing"], pw.inputs[0])
+    nt.links.new(pw.outputs[0], mix.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
     nt.links.new(em.outputs["Emission"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])

@@ -70,7 +70,7 @@ SHOTS = {
     "05_leisure_event_horizon": ((92.0, -352.0, 2.2), (124.0, -390.0, 2.4), 22.0),
     "06_leisure_game_room": ((-76.0, -350.0, 2.4), (-110.0, -392.0, 1.4), 22.0),
     "07_observation_lounge_view": ((6.0, -592.0, 3.4), (300.0, -2600.0, -1300.0), 18.0),
-    "08_ring_promenade_viewport": (tuple(polar(315.5, 302.0, 2.4)), tuple(polar(2300.0, 316.0, -1100.0)), 18.0),
+    "08_ring_promenade_viewport": (tuple(polar(319.6, 298.6, 2.0)), tuple(polar(2400.0, 308.0, -1000.0)), 18.0),
     "09_underdecks_pipeway": (tuple(polar(305.0, 238.0, -10.2)), tuple(polar(312.0, 222.0, -7.6)), 22.0),
     "10_residential_ring": (tuple(polar(183.0, 196.0, 1.8)), tuple(polar(183.0, 216.0, 8.0)), 22.0),
     "11_concourse_oculus": ((-6.0, -30.0, 6.0), (0.0, -18.0, -20.0), 22.0),

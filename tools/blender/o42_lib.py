@@ -95,10 +95,10 @@ PALETTE.update({
 PALETTE.update({
     # stage 1c, neon: sign tubes and holograms on transparency (animate-ready: Godot swaps these materials, by name, for
     # flicker / scroll shaders -- docs/OUTPOST42.md)
-    "Neon": ((1.0, 1.0, 1.0), 5.0, 1, 0.3, 0.0),
-    "NeonV": ((1.0, 1.0, 1.0), 5.0, 1, 0.3, 0.0),
-    "NeonFlicker": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
-    "NeonFlickerV": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
+    "Neon": ((1.0, 1.0, 1.0), 10.0, 1, 0.3, 0.0),
+    "NeonV": ((1.0, 1.0, 1.0), 10.0, 1, 0.3, 0.0),
+    "NeonFlicker": ((1.0, 1.0, 1.0), 8.0, 1, 0.3, 0.0),
+    "NeonFlickerV": ((1.0, 1.0, 1.0), 8.0, 1, 0.3, 0.0),
     "HoloAd": ((1.0, 1.0, 1.0), 2.6, 0.55, 0.3, 0.0),
     "HoloLogo": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
     "FacadeIce": ((0.62, 0.80, 1.15), 1.5, 1, 0.2, 0.1),
@@ -165,7 +165,7 @@ def mat(name):
             m.surface_render_method = "BLENDED"
         except (AttributeError, TypeError):
             m.blend_method = "BLEND"
-        m.use_backface_culling = False
+        m.use_backface_culling = True                       # (one-sided: a two-sided sign is two quads, each reading right)
         m["o42_anim"] = {"Neon": "", "NeonV": "", "NeonFlicker": "flicker", "NeonFlickerV": "flicker", "HoloLogo": "pulse"}[name]
     elif name in TEXTURED:
         fname, _, lit = TEXTURED[name]
@@ -199,6 +199,7 @@ def mat(name):
         bsdf.inputs["Emission Strength"].default_value = emit
     if alpha < 1:
         bsdf.inputs["Alpha"].default_value = alpha
+        m.use_backface_culling = name == "HoloAd"
         try:
             m.surface_render_method = "BLENDED"
         except (AttributeError, TypeError):
@@ -269,7 +270,7 @@ class Part:
         u0, v0, u1, v1 = screen_uv(cell)
         return self.poly(pts, m, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
 
-    def neon(self, c, facing, w, cell, m=None, vertical=False):
+    def neon(self, c, facing, w, cell, m=None, vertical=False, double=False):
         """A neon sign w wide (its height from the cell's aspect: 512 x 192, or 128 x 512 for a vertical one),
         centred at c, facing `facing`, showing neon cell `cell` (neon.json)."""
         m = m or ("NeonV" if vertical else "Neon")
@@ -281,6 +282,8 @@ class Part:
         c = Vector(c)
         pts = [c - right * w / 2 - up * h / 2, c + right * w / 2 - up * h / 2, c + right * w / 2 + up * h / 2, c - right * w / 2 + up * h / 2]
         u0, v0, u1, v1 = neon_uv(cell, vertical)
+        if double:
+            self.neon(c - f * 0.02, -f, w, cell, m, vertical)
         return self.poly(pts, m, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
 
     def facade(self, a, b, z0, z1, outward, m="FacadeA", uoff=0.0, voff=0.0, bay=12.0, storey=14.4):
