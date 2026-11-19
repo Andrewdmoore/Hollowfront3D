@@ -331,5 +331,419 @@
 		"lines": [
 			"Iri trained me, back at the station. Then the east needed a medic more than she did. Sit down if you're bleeding."
 		]
+	},
+	"O42_Trainer_Soldier": {
+		"type": "flavor",
+		"lines": [
+			"Ashfall's drillmasters teach you to survive. I teach you to win.",
+			"Every rank of every Soldier art, from here to the top. If you've the level and the Credits, we train."
+		]
+	},
+	"O42_Trainer_Corpsman": {
+		"type": "flavor",
+		"lines": [
+			"The Concourse is safe. That's exactly why my students practise here.",
+			"Whatever Ashfall's medics couldn't show you, I can. Every rank."
+		]
+	},
+	"O42_Trainer_Operator": {
+		"type": "flavor",
+		"lines": [
+			"The range is booked by Kessler security most mornings. I make exceptions for heroes.",
+			"Every Operator rank there is. Steady hands first."
+		]
+	},
+	"O42_ProfTrainer_Salvaging": {
+		"type": "flavor",
+		"lines": [
+			"Up here we salvage hull plate from ships worth more than your whole town. Respectfully.",
+			"Journeyman's a start. Expert takes a steady hand and a hundred and twenty-five in the trade."
+		]
+	},
+	"O42_ProfTrainer_Botany": {
+		"type": "flavor",
+		"lines": [
+			"Every leaf in the Arboretum was grown from seed on this station. Mind the moss.",
+			"If you've outgrown Ashfall's teachers, I can take you to Expert."
+		]
+	},
+	"O42_ProfTrainer_Chemistry": {
+		"type": "flavor",
+		"lines": [
+			"Chemistry is just cooking with consequences.",
+			"Expert formulae are taught here, and only here."
+		]
+	},
+	"O42_ProfTrainer_FieldEngineering": {
+		"type": "flavor",
+		"lines": [
+			"Half this station is held together by people I trained. The other half worries me.",
+			"Show me a hundred and twenty-five in the trade and I'll show you Expert work."
+		]
+	},
+	"O42_ProfTrainer_Cooking": {
+		"type": "flavor",
+		"lines": [
+			"Ashfish? Charming. Up here we cook with ingredients that were never on fire.",
+			"Expert cookery. Bring your skill and your appetite."
+		]
+	},
+	"O42_Vendor_Armor": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Aegis Outfitters. Plate that's been tested on people who aren't you.",
+			"You look like you've been wearing scrap. Let's fix that."
+		],
+		"lines": [
+			"Armour for the long haul, levels twelve to twenty. Kessler-certified, mostly."
+		]
+	},
+	"O42_Vendor_Weapons": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Kessler Arms Exchange. Every piece serialised, every buyer remembered.",
+			"Looking to upgrade? Kessler likes its heroes well equipped."
+		],
+		"lines": [
+			"Weapons for every discipline, levels twelve to twenty."
+		]
+	},
+	"O42_Vendor_Consumables": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Starlight Provisions! Stims, medkits, rations that taste of something.",
+			"Stock up, dear. Space is long."
+		],
+		"lines": [
+			"Everything you need between here and trouble."
+		]
+	},
+	"O42_Vendor_ProfessionSupplies": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Guildsmith Supply. If you can craft with it, we stock it.",
+			"Wire, solder, coolant, line and lure. Bulk discounts for guild members."
+		],
+		"lines": [
+			"Crafting and fishing supplies, fresh off the freighters."
+		]
+	},
+	"O42_Vendor_General": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Orbital Sundries. A bit of everything, and bags to carry it in.",
+			"Need a bigger pack? Everyone up here needs a bigger pack."
+		],
+		"lines": [
+			"General goods and the best bags this side of the Well."
+		]
+	},
+	"O42_Bartender": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Welcome to the Event Horizon. Past this point, nothing escapes. Especially gossip.",
+			"What'll it be, hero? First one's on the house. Second one's on Kessler, apparently."
+		],
+		"lines": [
+			"The stage is dark tonight. Word is a singer from down the Well might take it one day."
+		]
+	},
+	"O42_Concierge": {
+		"type": "flavor",
+		"lines": [
+			"Welcome to the Grand Concourse. Rooms on the gallery, the tram from the ring, and the Orbit Cafe right behind me.",
+			"Your Recall Beacon can be keyed to the Concourse, if you'd like to wake up somewhere with a view."
+		]
+	},
+	"O42_ShipTerminalAttendant": {
+		"type": "flavor",
+		"lines": [
+			"Gates one to three are company charters. The Ashfall shuttle has its own pad: it goes whenever you're ready.",
+			"Down the Well? Just say the word, or speak to the pad's terminal."
+		]
+	},
+	"O42_CeremonySpeaker": {
+		"type": "flavor",
+		"lines": [
+			"Our hero of Ashfall! Kessler Deepworks will not forget what you did down there.",
+			"Tell me, did anything... unusual survive the Nest? Samples, recordings, anything the company should secure for safety? No? Of course not.",
+			"Do enjoy the city. You'll find our people very attentive."
+		],
+		"optional": [
+			{
+				"flag": "underdeep_maw_slain",
+				"lines": [
+					"That signal you heard, behind the resin. Did you record it? A copy would help our engineers greatly. For safety."
+				]
+			}
+		]
+	},
+	"O42_Ambassador_Kessler": {
+		"type": "flavor",
+		"lines": [
+			"The Embassy speaks for the company in the Council. Everyone else speaks for themselves.",
+			"We were so relieved to hear the Underdeep was... settled. Remarkably thorough work."
+		]
+	},
+	"O42_Kessler_Receptionist": {
+		"type": "flavor",
+		"lines": [
+			"The Spire is closed to visitors. Kessler Deepworks thanks you for your understanding.",
+			"No, I can't tell you who's upstairs. I'm not sure I'd know if I could."
+		]
+	},
+	"O42_Councillor": {
+		"type": "flavor",
+		"lines": [
+			"The Council governs the station. Officially. Kessler owns the air we breathe, unofficially.",
+			"Embassy spots are open for the colonies below. Ashfall could have a voice here, if it wanted one."
+		]
+	},
+	"O42_TownCrier": {
+		"type": "flavor",
+		"lines": [
+			"Hear ye! Maglev service runs all cycle! The Arboretum pond is open for licensed anglers!",
+			"Notice: the Kessler Spire remains closed by order of the Directorate. Thank you for your cooperation."
+		]
+	},
+	"O42_Medic": {
+		"type": "flavor",
+		"lines": [
+			"If you fall up here, security brings you to me. Nobody's died in the Concourse in eleven years. Don't be the first.",
+			"Ash in your lungs? Everyone from below has it. Breathe the good air while you can."
+		]
+	},
+	"O42_Guard_Captain": {
+		"type": "flavor",
+		"lines": [
+			"Outpost Security. Weapons stay holstered from the Docks to the Spire: this is a sanctuary.",
+			"Kessler pays our wages, and the Council signs the orders. Most days they agree."
+		]
+	},
+	"O42_BlackMarket_Boss": {
+		"type": "flavor",
+		"lines": [
+			"The Backwash doesn't exist, love. Neither do I.",
+			"Kessler cores, old survey charts, things that fell off freighters. If it's lost, it ends up here. Eventually.",
+			"Funny thing. Company men have been buying every scrap that comes up from the Underdeep. Paying double."
+		]
+	},
+	"O42_Guard": {
+		"type": "guard",
+		"repeat_one_of": [
+			"Weapons stay holstered. Outpost-42 is a sanctuary.",
+			"Move along, citizen. Enjoy the Concourse.",
+			"The Spire's closed. Don't ask me why: they don't tell me either.",
+			"Keep to the public decks. The Underdecks aren't patrolled, and that's not an invitation.",
+			"You're the one from Ashfall? Huh. Thought you'd be taller."
+		]
+	},
+	"O42_Customs": {
+		"type": "guard",
+		"repeat_one_of": [
+			"Welcome aboard Outpost-42. Anything to declare? No ash, I hope.",
+			"Scanner says you're clean. Mostly. Go on through.",
+			"Customs cleared. Kessler extends its compliments."
+		]
+	},
+	"O42_Docks": {
+		"type": "guard",
+		"repeat_one_of": [
+			"Keep clear of the pads when the shield flickers.",
+			"Bay one's a Kessler freighter. Don't touch anything stencilled.",
+			"Your shuttle's on the pad, refuelled and waiting."
+		]
+	},
+	"O42_Smuggler": {
+		"type": "guard",
+		"repeat_one_of": [
+			"You didn't see me.",
+			"Looking for the Backwash? Follow the pipes and keep your mouth shut.",
+			"Kessler's buying anything from the deep. Anything. Makes you wonder what they've lost."
+		]
+	},
+	"O42_BlackMarket_Vendor_1": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_2": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_3": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_4": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_5": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_6": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_7": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_BlackMarket_Vendor_8": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Quiet now. What are you buying?",
+			"No questions, no receipts."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_1": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_2": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_3": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_4": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_5": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_StreetVendor_6": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Hot noodles! Real broth, real noodles, very real prices!",
+			"Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_1": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_2": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_3": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_4": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_5": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_6": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_7": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_8": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Vendor_Stall_9": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Fresh off the Tuesday freighter. Mostly fresh.",
+			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
 	}
 }

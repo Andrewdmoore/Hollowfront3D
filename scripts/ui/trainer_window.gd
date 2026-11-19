@@ -15,6 +15,10 @@ extends CanvasLayer
 ## conversation. Group "trainer_window".
 
 const ROW_H := 60.0
+## Ashfall's trainers teach the ranks up to this level; the master trainers of Outpost-42 (Talents.is_master) all of them.
+const ASHFALL_CAP := 20
+## The open trainer's cap (0: none -- a master, or no window: tests training directly).
+static var rank_cap := 0
 
 var panel: Control
 var npc: Node
@@ -110,6 +114,7 @@ func open(who: Node, greeting := "") -> bool:
 		return false
 	npc = who
 	class_id = cls
+	rank_cap = 0 if Talents.is_master(String(who.npc_id)) else ASHFALL_CAP
 	_window.set_title(String(who.display_name).to_upper())
 	_greeting.text = greeting
 	_greeting.visible = greeting != ""
@@ -148,6 +153,8 @@ static func train_problem(a: Ability, player_class: String, level: int, credits:
 	var ql := QuestLog.instance()
 	if ql.has_trained(player_class, a.train_key()):
 		return "Already learned"
+	if rank_cap > 0 and a.unlock_level > rank_cap:
+		return "Taught by the master trainers of Outpost-42"
 	if level < a.unlock_level:
 		return "Requires level %d" % a.unlock_level
 	if a.spec_id != "" and not ql.talents_for(player_class).invested(a.spec_id):

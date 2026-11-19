@@ -76,6 +76,7 @@ func open(who: Node, greeting := "") -> bool:
 	if Professions.taught_by(String(who.npc_id)).is_empty():
 		return false
 	npc = who
+	Professions.teaching_master = Professions.ids().any(func(p: String) -> bool: return Professions.master_of(p) == String(who.npc_id))
 	_window.set_title(String(who.display_name).to_upper())
 	_greeting.text = greeting
 	_greeting.visible = greeting != ""

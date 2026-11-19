@@ -178,13 +178,13 @@ static func bite_wait(wraith := false) -> Vector2:
 
 ## A weighted catch for the player's Angling level (2D _roll_catch: junk thins out, field-tested and reclaimed catches
 ## grow with level; the rod's rare bonus adds to reclaimed ones). Entries above the level or with weight 0 never come.
-static func roll(rng: RandomNumberGenerator = null, lvl := -1) -> Dictionary:
+static func roll(rng: RandomNumberGenerator = null, lvl := -1, pool := "pips_pool") -> Dictionary:
 	var l := level() if lvl < 0 else lvl
 	var rare_bonus := float(rod_bonus(rod()).get("rare", 0.0))
-	var pool: Array = []
+	var picks: Array = []
 	var total := 0.0
 	for c: Dictionary in catches():
-		if float(c.get("weight", 0)) <= 0.0 or l < int(c.get("min_level", 1)):
+		if float(c.get("weight", 0)) <= 0.0 or l < int(c.get("min_level", 1)) or String(c.get("pool", "pips_pool")) != pool:
 			continue
 		var w := float(c.weight)
 		match String(c.rarity):
@@ -194,14 +194,14 @@ static func roll(rng: RandomNumberGenerator = null, lvl := -1) -> Dictionary:
 				w += l * 0.5
 		if String(c.kind) == "junk":
 			w = maxf(w - l * 1.5, 1.0)
-		pool.append([c, w])
+		picks.append([c, w])
 		total += w
 	var r := (rng.randf() if rng else randf()) * total
-	for p: Array in pool:
+	for p: Array in picks:
 		r -= float(p[1])
 		if r < 0.0:
 			return p[0]
-	return pool[0][0] if not pool.is_empty() else {}
+	return picks[0][0] if not picks.is_empty() else {}
 
 
 ## The bag item for a catch entry.
@@ -211,6 +211,9 @@ static func make_item(c: Dictionary) -> Item:
 	it.rarity = Item.rarity_from(String(c.rarity))
 	it.slot_type = String(c.get("slot", "fish"))
 	it.sell_value = int(c.get("sell", 0))
+	if c.has("desc"):
+		it.description = String(c.desc)
+		return it
 	match String(c.get("kind", "fish")):
 		"fish":
 			it.description = "Fresh from Pip's pool. Sol buys it; Tamsin cooks it."

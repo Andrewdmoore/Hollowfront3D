@@ -177,6 +177,7 @@ const SEATED_POSTURE := 0.6
 
 func _ready() -> void:
 	add_to_group(&"player")
+	ShuttleTerminal.ensure_ashfall.call_deferred(get_tree())     # (the shuttle up to Outpost-42, the Recall Beacon's innkeepers)
 	Telegraph.keep_off(self)                          # (ground telegraphs paint the floor under you, not your legs)
 	collision_layer |= PLAYER_LAYER    # layer 1 (world) as before, plus its own for trigger / pickup / interior areas
 	_camera.current = true

@@ -243,7 +243,9 @@ def main():
                     and not o.get("o42_anim") and not o.children:
                 key = "LIB__" + o.data.name.replace(".", "_")
                 lib_meshes.add(o.data.name)
-                ci.setdefault(key, {"col": [], "nocol": []})["nocol" if "NoCol" in o.name else "col"].append(gx(o.matrix_world))
+                # (doors are the pack's closed models: walked through, not into)
+                nocol = "NoCol" in o.name or "Door" in o.data.name
+                ci.setdefault(key, {"col": [], "nocol": []})["nocol" if nocol else "col"].append(gx(o.matrix_world))
                 total_inst += 1
             else:
                 glb_objs.append(o)

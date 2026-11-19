@@ -534,6 +534,7 @@ func enter(player: Node3D, at: String = "Spawn_Arrival") -> void:
 	visible = true
 	key_light.visible = true
 	inside = true
+	add_to_group(&"respawn_override")
 	_put(player, marker_xform(at))
 	stream(to_local(player.global_position))
 	_update_lights(player.global_position)
@@ -546,6 +547,7 @@ func enter(player: Node3D, at: String = "Spawn_Arrival") -> void:
 ## The player leaves for `back_to` (world): everything below as it was; the city freed (a fresh one next time).
 func leave(player: Node3D, back_to: Transform3D, free_city := true) -> void:
 	inside = false
+	remove_from_group(&"respawn_override")
 	var scene := get_tree().current_scene
 	for n in ["Terrain", "Outpost", "Zone", "Atmosphere", "Sun"]:
 		var node := scene.get_node_or_null(n) as Node3D

@@ -11,7 +11,7 @@ extends EditorScenePostImport
 ## Materials are swapped at runtime (O42Materials.apply), one shared material per name across the chunks.
 
 const NO_COLLISION := ["NoCol", "Holo", "Neon", "Steam", "Strip", "Sign_Text", "Sign_Sub", "Lit_", "Screens", "Shield",
-	"Hologram", "Banner", "Beam", "Light_", "Lamp", "Drone", "Tree", "Plant", "Palm", "Flower", "Glow"]
+	"Hologram", "Banner", "Beam", "Light_", "Lamp", "Drone", "Tree", "Plant", "Palm", "Flower", "Glow", "Door"]
 ## [largest size below (m), draw range (m)]; bigger than the last draws always.
 const RANGES := [[1.2, 45.0], [3.5, 90.0], [9.0, 170.0], [24.0, 320.0]]
 const NO_SHADOW_BELOW := 2.0

@@ -82,9 +82,17 @@ static func respec_cost(level: int) -> int:
 ## The class a trainer NPC (roster id) teaches ("" if none).
 static func trainer_class(npc_id: String) -> String:
 	for spec: String in data().get("trees", {}):
-		if String(tree(spec).get("trainer", "")) == npc_id:
+		if String(tree(spec).get("trainer", "")) == npc_id or String(tree(spec).get("master_trainer", "")) == npc_id:
 			return String(tree(spec).get("class", ""))
 	return ""
+
+
+## Is `npc_id` a master trainer (Outpost-42's: every rank; data/talents.json master_trainer)?
+static func is_master(npc_id: String) -> bool:
+	for spec: String in data().get("trees", {}):
+		if String(tree(spec).get("master_trainer", "")) == npc_id:
+			return true
+	return false
 
 
 ## The trainer NPC (roster id) of a class ("" if none): the trainer of its spec trees.

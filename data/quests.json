@@ -2443,7 +2443,7 @@
 			"title": "Up the Well",
 			"giver": "Tech-Adept Mira Sennit",
 			"turn_in_to": "Hangar Tech Milo Reyes",
-			"description": "The signal from behind the Nest carries a Kessler routing stamp: OUTPOST-42, the company station in orbit. Mira wants you on the shuttle. Find Milo at the landing pad.",
+			"description": "The signal from behind the Nest carries a Kessler routing stamp: OUTPOST-42, the company station in orbit. Mira wants you on the shuttle. Find Milo at the landing pad: he's the only one who can get it off the ground.",
 			"prerequisite": "into_the_underdeep",
 			"level": 14,
 			"min_level": 12,
@@ -2459,7 +2459,7 @@
 				"complete_text": "Milo's the one who can get the shuttle up.",
 				"lines": [
 					"Outpost-42? In orbit? You want to take the shuttle UP?",
-					"She's not flight-ready. Not even close. Give me time and parts -- I'll get her there."
+					"...Fine. Give me a minute with the coupling. She'll fly."
 				]
 			},
 			"rewards": {
@@ -2476,11 +2476,48 @@
 					"Milo, at the landing pad. The shuttle is the only way up to Outpost-42."
 				],
 				"ready": [
-					"(Milo pats the shuttle's scorched hull.) \"She'll fly. Not today. But she'll fly.\"",
-					"\"When she does, you're in the first seat. Outpost-42.\""
+					"(Milo pats the shuttle's scorched hull.) \"She's patched, fuelled and mostly airtight. Mostly.\"",
+					"\"Outpost-42's expecting you. Word got up the Well about the Maw -- they're throwing you a ceremony. Strap in.\""
 				]
+			}
+		},
+		{
+			"id": "a_heros_welcome",
+			"title": "A Hero's Welcome",
+			"giver": "Hangar Tech Milo Reyes",
+			"description": "Outpost-42 has heard what you did in the Underdeep. Kessler Deepworks is honouring you on the Arrival Docks' stage. Step up when you're ready -- and keep your eyes open: the company's very keen to hear what you found down there.",
+			"prerequisite": "up_the_well",
+			"level": 14,
+			"min_level": 12,
+			"area": "ashfall_station",
+			"xp_kills": 10,
+			"quest_type": "main",
+			"dungeon": "outpost42",
+			"auto_accept": true,
+			"auto_turn_in": true,
+			"objective": {
+				"type": "talk",
+				"npc": "Director Halvard Crane",
+				"label": "Step onto the ceremony stage on the Arrival Docks of Outpost-42.",
+				"complete_text": "Outpost-42 has thanked its hero. Now it's yours to explore.",
+				"lines": []
 			},
-			"turn_in_note": "Travel to Outpost-42: coming soon."
+			"rewards": {
+				"xp": 1200.0,
+				"credits": 150,
+				"item": {}
+			},
+			"dialogue": {
+				"available": [
+					"(Milo, over the comm as the shuttle settles:) \"They've rolled out a stage for you. Kessler banners and everything. Go on, hero.\""
+				],
+				"in_progress": [
+					"The ceremony stage, on the east side of the Arrival Docks."
+				],
+				"ready": [
+					"(The applause dies down. The city is yours.)"
+				]
+			}
 		},
 		{
 			"id": "bounty_warden_7",

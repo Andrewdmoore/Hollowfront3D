@@ -1,0 +1,232 @@
+extends Node
+## Outpost-42's people (Outpost42City):
+##   named      every [O42_*] section of data/npc_roster.cfg (tools/o42_people.py: trainers, vendors, the bartender, the
+##              concierge-innkeeper, the ship terminal attendant, customs, Kessler's people, Outpost Security at their
+##              posts, the Backwash's traders...) as an Npc3D at its NPC_* marker, while the marker's chunk is in. Their
+##              look is built here from the section's look_* keys: a face and body from look_seed
+##              (CharacterAppearance.random), the outfit family's pieces (look_families: trooper, envoy, vacsuit...),
+##              the colours (look_colors)
+##   crowd      CROWD_PER_ROUTE walkers (O42Walker) on each of the chunk's baked routes, citizens in the pack's outfits;
+##              SITTERS of the chunk's seats with someone on them (the lounges, the bar, the benches)
+##   security   a patrol (O42Walker "patrol") on each of security's beats, in corporate uniform
+## Everyone beyond NPC_FAR sleeps (PerfManager.set_asleep); MAX_CROWD caps the walkers and sitters at once. Spawning is
+## spread over frames (SPAWN_PER_FRAME) so a chunk coming in doesn't hitch.
+
+const CROWD_PER_ROUTE := 2
+const SITTERS := 0.22
+const MAX_CROWD := 64
+const SPAWN_PER_FRAME := 1
+const NPC_FAR := 45.0
+const NPC_NEAR := 38.0
+const TICK := 0.5
+## Citizens' outfit families.
+const CITIZEN_FAMILIES := ["strider", "envoy", "scav_jacket", "vacsuit", "vacsuit2", "scav_vest"]
+const SECURITY := [[0.20, 0.22, 0.27, 0.85], [0.62, 0.64, 0.68, 0.85], [0.80, 0.56, 0.18, 0.85]]
+
+var city: Outpost42City
+var routes := {}
+var named := {}                # section -> {marker, chunk, node}
+var crowd := {}                # chunk -> [O42Walker]
+var _queue: Array = []         # [kind, chunk, data]
+var _tick := 0.0
+var _seed := 900
+
+
+func _ready() -> void:
+	name = "O42People"
+	city = get_parent() as Outpost42City
+	routes = Outpost42City._json(Outpost42City.DIR + "routes.json")
+	var cfg := CharacterCatalog.config()
+	for section in cfg.get_sections():
+		if not section.begins_with("O42_"):
+			continue
+		var marker := String(cfg.get_value(section, "marker", ""))
+		if not city.has_marker(marker):
+			continue
+		if not cfg.has_section_key(section, "appearance"):
+			cfg.set_value(section, "appearance", look(section))
+		var at: Vector3 = (city.markers[marker].xform as Transform3D).origin
+		named[section] = {"marker": marker, "chunk": city.chunk_at(at, true), "node": null}
+	city.chunk_loaded.connect(_on_loaded)
+	city.chunk_unloaded.connect(_on_unloaded)
+	Interaction.instance().npc_interacted.connect(_on_talk)
+
+
+## A roster section's look: a random face and body (look_seed), its outfit family's pieces, its colours.
+static func look(section: String) -> Dictionary:
+	var cfg := CharacterCatalog.config()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(cfg.get_value(section, "look_seed", 1))
+	var fams: Array = cfg.get_value(section, "look_families", ["strider"])
+	var body := String(cfg.get_value(section, "look_body", ""))
+	var cols: Variant = cfg.get_value(section, "look_colors", [])
+	if (cols as Array).is_empty():
+		cols = null
+	return dress(rng, String(fams[rng.randi() % fams.size()]), body, cols)
+
+
+## A random citizen (face, hair, skin from `rng`) in outfit `family`; body "m" / "f" / "" (either); colours: three
+## [r, g, b, a] tints or null (the pack's own colours, or random tints half the time).
+static func dress(rng: RandomNumberGenerator, family: String, body := "", cols: Variant = null) -> Dictionary:
+	var a := CharacterAppearance.random(rng, ["npc_only"])
+	if body != "":
+		var want := "masculine" if body == "m" else "feminine"
+		var tries := 0
+		while a.body_type != want and tries < 12:
+			a = CharacterAppearance.random(rng, ["npc_only"])
+			tries += 1
+	var b := "m" if a.body_type == "masculine" else "f"
+	for slot in ["torso", "legs", "feet", "hands", "waist"]:
+		var id := "%s_%s_%s" % [b, family, slot]
+		if CharacterParts.has_part(id):
+			a.set(slot, id)
+		elif slot in ["hands", "waist"]:
+			a.set(slot, "")
+	if family == "trooper":
+		var kit := "%s_trooper_kit" % b
+		if CharacterParts.has_part(kit) and CharacterParts.part(kit).get("slot", "") == "back":
+			a.back = kit
+	a.headwear = ""
+	a.back = a.back if family == "trooper" else ""
+	if cols is Array:
+		var keys := ["outfit_primary", "outfit_secondary", "outfit_accent"]
+		for i in mini(3, (cols as Array).size()):
+			var c: Array = cols[i]
+			a.set(keys[i], Color(c[0], c[1], c[2], c[3]))
+	return a.to_dict()
+
+
+func _on_loaded(k: String, _node: Node3D) -> void:
+	for section: String in named:
+		if named[section].chunk == k and named[section].node == null:
+			_queue.append(["named", k, section])
+	for r: Dictionary in routes.get(k, []):
+		for i in CROWD_PER_ROUTE:
+			_queue.append(["route", k, r])
+	var seats: Array[String] = []
+	for n in city.marker_names("Sit_"):
+		if not n.begins_with("Sit_Ceremony") and city.chunk_at((city.markers[n].xform as Transform3D).origin, true) == k:
+			seats.append(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(k)
+	for n in seats:
+		if rng.randf() < SITTERS:
+			_queue.append(["sit", k, n])
+	var beats: Dictionary = routes.get("patrols", {})
+	for b: String in beats:
+		if String(beats[b].chunk) == k:
+			_queue.append(["patrol", k, beats[b].points])
+
+
+func _on_unloaded(k: String) -> void:
+	_queue = _queue.filter(func(q: Array) -> bool: return q[1] != k)
+	for section: String in named:
+		if named[section].chunk == k and named[section].node:
+			(named[section].node as Node).queue_free()
+			named[section].node = null
+	for w in crowd.get(k, []):
+		if is_instance_valid(w):
+			(w as Node).queue_free()
+	crowd.erase(k)
+
+
+func crowd_count() -> int:
+	var n := 0
+	for k: String in crowd:
+		n += (crowd[k] as Array).filter(func(w: Variant) -> bool: return is_instance_valid(w)).size()
+	return n
+
+
+func _process(delta: float) -> void:
+	for i in SPAWN_PER_FRAME:
+		if _queue.is_empty():
+			break
+		var q: Array = _queue.pop_front()
+		if not city.is_loaded(String(q[1])):
+			continue
+		match String(q[0]):
+			"named":
+				_spawn_named(String(q[2]))
+			"route", "sit", "patrol":
+				if crowd_count() < MAX_CROWD:
+					_spawn_walker(String(q[0]), String(q[1]), q[2])
+	_tick -= delta
+	if _tick <= 0.0 and city.inside:
+		_tick = TICK
+		_sleep()
+
+
+func _spawn_named(section: String) -> void:
+	var n := Npc3D.new()
+	if not n.setup(section):
+		n.free()
+		return
+	city.add_child(n)
+	var spot: Array = (routes.get("npc_spots", {}) as Dictionary).get(String(named[section].marker), [])
+	if spot.size() == 4:           # (its marker can't be walked to: tools/bake_o42_nav.gd found it a spot near by)
+		n.transform = Transform3D(Basis(Vector3.UP, float(spot[3])), Vector3(spot[0], spot[1], spot[2]))
+	else:
+		var xf := city.marker_xform(String(named[section].marker)).orthonormalized()
+		var fwd := -xf.basis.z
+		n.global_transform = Transform3D(Basis(Vector3.UP, atan2(-fwd.x, -fwd.z)), xf.origin)
+	n.add_to_group(&"o42_npc")
+	named[section].node = n
+
+
+func _spawn_walker(kind: String, k: String, data: Variant) -> void:
+	_seed += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed * 7919
+	var w := O42Walker.new()
+	w.city = city
+	w.chunk = k
+	var app: Dictionary
+	if kind == "patrol":
+		app = dress(rng, "trooper", "", SECURITY)
+		w.mode = "patrol"
+		var pts := PackedVector3Array()
+		for p: Array in data:
+			pts.append(O42Walker._v(p))
+		w.patrol = pts
+	else:
+		app = dress(rng, CITIZEN_FAMILIES[rng.randi() % CITIZEN_FAMILIES.size()])
+		if kind == "sit":
+			w.mode = "sit"
+			w.seat_marker = String(data)
+		else:
+			w.mode = "route"
+			w.route = data
+	if not w.setup(app, _seed):
+		w.free()
+		return
+	w.name = "Citizen_%d" % _seed if kind != "patrol" else "Patrol_%d" % _seed
+	city.add_child(w)
+	(crowd.get_or_add(k, []) as Array).append(w)
+
+
+## Named NPCs far from the player sleep (no processing, no animation) and wake as they come near.
+func _sleep() -> void:
+	var p := Interaction.instance().get_player()
+	if p == null:
+		return
+	for section: String in named:
+		var n: Node3D = named[section].node
+		if n == null or not is_instance_valid(n):
+			continue
+		var d := n.global_position.distance_to(p.global_position)
+		var asleep := n.process_mode == Node.PROCESS_MODE_DISABLED
+		PerfManager.set_asleep(n, d > NPC_FAR or (asleep and d > NPC_NEAR))
+		n.visible = d < NPC_FAR + 15.0
+
+
+## Talking to the Ship Terminal Attendant offers the shuttle home.
+func _on_talk(npc: Node) -> void:
+	if String(npc.get("npc_id")) == "O42_ShipTerminalAttendant":
+		await get_tree().create_timer(0.2).timeout
+		ShuttleTerminal.offer(get_tree(), "docks", npc as Node3D)
+
+
+## The Npc3D for roster section `section` if it's spawned now (tests).
+func npc(section: String) -> Npc3D:
+	var e: Dictionary = named.get(section, {})
+	return e.get("node") as Npc3D if not e.is_empty() and is_instance_valid(e.get("node")) else null

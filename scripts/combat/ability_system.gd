@@ -685,12 +685,19 @@ func swing_timer() -> Dictionary:
 
 
 func start_auto_attack() -> void:
+	if _in_sanctuary():
+		return
 	if not auto_attack_enabled:
 		auto_attack_enabled = true
 		_out_of_range_notified = false
 		# first shot comes quickly instead of after a full weapon swing
 		var w := weapon()
 		_auto_attack_timer = maxf(_auto_attack_timer, (attack_interval() if w else 2.0) - 0.35)
+
+
+## In a sanctuary (Outpost-42: Outpost42City.in_sanctuary): no hostile ability, no auto-attack.
+func _in_sanctuary() -> bool:
+	return caster != null and caster.is_inside_tree() and Outpost42City.in_sanctuary(caster.get_tree())
 
 
 func stop_auto_attack() -> void:
@@ -805,6 +812,9 @@ func use(ability: Ability) -> bool:
 
 
 func _try_use(ability: Ability, index: int) -> bool:
+	if (ability.type == "auto_attack" or ability.target_type == "enemy") and _in_sanctuary():
+		combat_warning.emit("Outpost-42 is a sanctuary: no fighting here")
+		return false
 	if ability.type == "auto_attack":           # Attack: a toggle, off the GCD, doesn't cancel a cast (WoW)
 		return toggle_auto_attack()
 	ability = effective(ability)

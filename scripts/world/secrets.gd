@@ -163,8 +163,10 @@ static func find_verse(n: int) -> bool:
 
 # ------------------------------------------------------------------ caches and eggs
 
-static func cache_opened(n: int) -> bool:
-	return bool(_ql().flags.get("cache:%d" % n, false))
+## Cache n of `kind` ("cache": the Reaches' six; "o42cache": the Outpost-42 Underdecks' stashes, data/secrets.json
+## o42_caches) opened yet?
+static func cache_opened(n: int, kind := "cache") -> bool:
+	return bool(_ql().flags.get("%s:%d" % [kind, n], false))
 
 
 static func caches_opened() -> int:
@@ -172,11 +174,11 @@ static func caches_opened() -> int:
 
 
 ## Opens Cache_n: Credits and rolled items into the bags, once. Returns what it gave ({} if already open).
-static func open_cache(n: int) -> Dictionary:
-	if cache_opened(n):
+static func open_cache(n: int, kind := "cache") -> Dictionary:
+	if cache_opened(n, kind):
 		return {}
 	var ql := _ql()
-	var spec: Dictionary = data().get("caches", {})
+	var spec: Dictionary = data().get("caches" if kind == "cache" else "o42_caches", {})
 	var cr: Array = spec.get("credits", [40, 90])
 	var credits := randi_range(int(cr[0]), int(cr[1]))
 	var lo := Item.RARITY_IDS.values().find(String(spec.get("min_rarity", "field_tested")))
@@ -185,7 +187,7 @@ static func open_cache(n: int) -> Dictionary:
 	for i in int(spec.get("items", 2)):
 		var rarity: int = Item.RARITY_IDS.keys()[randi_range(lo, hi)]
 		items.append(LootGenerator.generate_item(maxi(int(spec.get("level", 7)), _player_level()), rarity))
-	ql.set_flag("cache:%d" % n)
+	ql.set_flag("%s:%d" % [kind, n])
 	ql.grant(0.0, credits)
 	var names: Array[String] = []
 	for it in items:

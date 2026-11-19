@@ -115,6 +115,53 @@ static func gust(seconds := 2.6, level := 0.7) -> AudioStreamWAV:
 
 
 ## Cross-fades a loop's end into its start (no click at the seam).
+## Applause: `hands` people clapping (each a train of short noise bursts, a little out of time), swelling in and
+## dying away over `seconds` (Outpost-42's ceremony).
+static func applause(seconds := 5.0, hands := 40, level := 0.5) -> AudioStreamWAV:
+	var n := int(RATE * seconds)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for h in hands:
+		var t := rng.randf_range(0.0, 0.4)
+		var period := rng.randf_range(0.17, 0.26)
+		var amp := rng.randf_range(0.4, 1.0) / sqrt(float(hands)) * level * 3.0
+		var tone := rng.randf_range(0.3, 0.8)
+		while t < seconds - 0.05:
+			var i0 := int(t * RATE)
+			var lp := 0.0
+			for j in int(RATE * 0.018):
+				if i0 + j >= n:
+					break
+				lp = lp + tone * (rng.randf_range(-1.0, 1.0) - lp)
+				a[i0 + j] += lp * amp * exp(-float(j) / (RATE * 0.004))
+			t += period * rng.randf_range(0.9, 1.1)
+	for i in n:
+		var k := float(i) / n
+		a[i] *= minf(k / 0.12, 1.0) * minf((1.0 - k) / 0.35, 1.0)
+	return _wav(a, false)
+
+
+## A crowd's murmur: low, shifting babble (band-limited noise with slow swells), looped (Outpost-42's streets).
+static func murmur(seconds := 6.0, level := 0.35) -> AudioStreamWAV:
+	var n := int(RATE * seconds)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var w := rng.randf_range(-1.0, 1.0)
+		lp1 += 0.18 * (w - lp1)
+		lp2 += 0.05 * (lp1 - lp2)
+		var t := float(i) / RATE
+		var swell := 0.6 + 0.25 * sin(t * 1.7) + 0.15 * sin(t * 4.3 + 1.0)
+		a[i] = (lp1 - lp2) * swell * level * 2.5
+	return _wav(_seam(a), true)
+
+
 static func _seam(a: PackedFloat32Array) -> PackedFloat32Array:
 	var n := a.size()
 	var f := mini(int(RATE * 0.15), n / 4)

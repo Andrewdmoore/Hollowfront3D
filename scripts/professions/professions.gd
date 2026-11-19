@@ -61,7 +61,17 @@ static func trainer_of(id: String) -> String:
 
 ## The professions a trainer (roster section) teaches.
 static func taught_by(npc_id: String) -> Array:
-	return ids().filter(func(p: String) -> bool: return trainer_of(p) == npc_id)
+	return ids().filter(func(p: String) -> bool: return trainer_of(p) == npc_id or master_of(p) == npc_id)
+
+
+## Outpost-42's master trainer of `id` (data/professions.json master_trainer): teaches every rank, the master_only ones
+## (Expert) too.
+static func master_of(id: String) -> String:
+	return String(info(id).get("master_trainer", ""))
+
+
+## Is the open trainer window a master's (ProfessionTrainerWindow sets it; true when there's no window: tests)?
+static var teaching_master := true
 
 
 ## A profession prop (assets/props/professions/<id>.glb: build_profession_props.py) with the props' Standard-Issue
@@ -121,6 +131,8 @@ static func learn_problem(id: String, level: int, credits: int) -> String:
 	if r == 0 and is_major(id) and majors_known().size() >= max_major():
 		return "You already know %d major professions (%s): unlearn one first." % [max_major(), ", ".join(majors_known().map(display_name))]
 	var next: Dictionary = ranks()[r]
+	if bool(next.get("master_only", false)) and not teaching_master:
+		return "Only the master trainers of Outpost-42 teach %s %s." % [String(next.name), display_name(id)]
 	if skill(id) < int(next.min_skill):
 		return "Requires %s %d." % [display_name(id), int(next.min_skill)]
 	if level < int(next.min_level):

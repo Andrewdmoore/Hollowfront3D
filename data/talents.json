@@ -370,7 +370,8 @@
 					"description": "Learn Fortress Protocol: you take 80% less damage for 6 seconds and every enemy within 12 m turns on you.",
 					"icon": "ability:Fortress Protocol"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Soldier"
 		},
 		"starblade": {
 			"display_name": "Starblade",
@@ -712,7 +713,8 @@
 					"description": "Learn Ascendant Blade: for 8 seconds every hit crits, you swing 50% faster and move 30% faster.",
 					"icon": "ability:Ascendant Blade"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Soldier"
 		},
 		"marksman": {
 			"display_name": "Marksman",
@@ -1064,7 +1066,8 @@
 					"description": "Learn Perfect Shot: a certain critical hit that pierces the line and marks everything it hits three times.",
 					"icon": "ability:Perfect Shot"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Operator"
 		},
 		"suppressor": {
 			"display_name": "Suppressor",
@@ -1410,7 +1413,8 @@
 					"description": "Learn Absolute Zero: freeze everything within 8 m of your target solid; frozen enemies take 50% more damage from you.",
 					"icon": "ability:Absolute Zero"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Operator"
 		},
 		"biosmith": {
 			"display_name": "Biosmith",
@@ -1756,7 +1760,8 @@
 					"description": "Learn Salvation: heal everyone within 15 m, you included, and shield them (30% less damage for 6 seconds).",
 					"icon": "ability:Salvation"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Corpsman"
 		},
 		"plaguebringer": {
 			"display_name": "Plaguebringer",
@@ -2089,7 +2094,8 @@
 					"description": "Learn Pandemic: blanket every enemy within 15 m with all of your DoTs; for 15 seconds a death spreads the plague to everything near it.",
 					"icon": "ability:Pandemic"
 				}
-			]
+			],
+			"master_trainer": "O42_Trainer_Corpsman"
 		}
 	}
 }

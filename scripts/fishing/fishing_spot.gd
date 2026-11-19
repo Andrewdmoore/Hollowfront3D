@@ -31,6 +31,9 @@ const POOL_GREEN := Color(0.45, 1.0, 0.3)
 
 @export var water_mesh := "Pool_Water"
 @export var display_name := "Pip's Pool"
+## Which catches come here (data/fishing.json catches' "pool", default "pips_pool"; Outpost-42's Arboretum pond:
+## "arboretum_pond"). No water_mesh: the spot keeps the centre and radius it was given (O42Places sets them).
+@export var pool := "pips_pool"
 
 ## Interaction's fields (an interactable): F reaches it within interact_range of the rim (interact_distance()).
 var npc_id := "PipsPool"
@@ -83,7 +86,10 @@ func _ready() -> void:
 	add_to_group(&"interactable")
 	add_to_group(&"fishing_spots")
 	rng.randomize()
-	_find_water()
+	if water_mesh != "":
+		_find_water()
+	else:
+		global_position = centre
 	var area := Area3D.new()                     # a right-click on the water picks the pool (Targeting.pick_any)
 	area.name = "PickArea"
 	area.collision_layer = Targeting.PICK_LAYER
@@ -189,7 +195,7 @@ func begin(player: Node3D) -> bool:
 	_active = self
 	_stand = player.global_position
 	_health = float(player.get("health")) if player.get("health") != null else 0.0
-	wraith = Angling.wraith_ready()
+	wraith = Angling.wraith_ready() and pool == "pips_pool"
 	_bob = _cast_point(player)
 	if player.has_method("face_point"):
 		player.face_point(_bob)
@@ -338,7 +344,7 @@ func _broken_off() -> bool:
 func _bite() -> void:
 	stage = Stage.BITE
 	_timer = BITE_TIME
-	pending = Angling.catch_entry(Angling.WRAITH) if wraith else Angling.roll(rng)
+	pending = Angling.catch_entry(Angling.WRAITH) if wraith else Angling.roll(rng, -1, pool)
 	_splash(_bob, 2.2 if wraith else 1.0)
 	_play("surge" if wraith else "bite")
 	if wraith:

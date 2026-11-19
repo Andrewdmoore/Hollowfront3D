@@ -126,6 +126,8 @@ func use_item(index: int, player: Node) -> bool:
 			QuestLog.instance().notify.emit("Ate %s: health returns over %.0f seconds." % [item.item_name, Item.REGEN_TIME], "system")
 		"bag":
 			return equip_bag(index)
+		"recall":
+			return RecallBeacon.activate(player)        # (never used up: the beacon stays in the bags)
 		_:                                        # (profession products: energy, buffs, food, gadgets, recipes)
 			if not Professions.use(item, player):
 				return false

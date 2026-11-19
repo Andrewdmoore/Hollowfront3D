@@ -192,6 +192,26 @@ const CONSUMABLES: Dictionary = {
 		"item_name": "Glow Lure", "slot_type": "material", "rarity": Rarity.FIELD_TESTED, "sell_value": 4,
 		"description": "Fishing supply. Filter-Eels can't resist it, says Pip.",
 	},
+	"event_horizon": {
+		"item_name": "Event Horizon", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
+		"effect_type": "regen", "effect_amount": 90.0, "sell_value": 6,
+		"description": "Nova Quill's signature: something blue, something burning. Health returns over 12 seconds.",
+	},
+	"orbital_lager": {
+		"item_name": "Orbital Lager", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 50.0, "sell_value": 3,
+		"description": "Brewed in the Underdecks, chilled in vacuum. Health returns over 12 seconds.",
+	},
+	"starlight_tea": {
+		"item_name": "Starlight Tea", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 40.0, "sell_value": 2,
+		"description": "Arboretum leaves, station water. Health returns over 12 seconds.",
+	},
+	"recall_beacon": {
+		"item_name": "Recall Beacon", "slot_type": "consumable", "rarity": Rarity.RECLAIMED,
+		"effect_type": "recall", "effect_amount": 0.0, "sell_value": 0,
+		"description": "A Kessler Deepworks transit beacon. Use: after a 10 second channel, return to where it's keyed (an innkeeper keys it). 15 minute cooldown. It never runs out.",
+	},
 	"bait_grubs": {
 		"item_name": "Bait Grubs", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,
 		"description": "Fishing supply. Still wriggling.",

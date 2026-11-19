@@ -15,7 +15,7 @@ extends Node3D
 
 const MAX_HEIGHT := 1.6
 
-@export_enum("echo", "verse", "cache", "egg", "ledger", "lore") var kind := "echo"
+@export_enum("echo", "verse", "cache", "egg", "ledger", "lore", "o42cache") var kind := "echo"
 @export var index := 0
 @export var key := ""
 ## Dropped onto the ground below at startup (an egg high on a wall: you inspect it from the foot of the wall).
@@ -37,12 +37,12 @@ func _ready() -> void:
 	_hint.render_priority = 10
 	_hint.name = "Hint"
 	_hint.text = {"echo": "[F] Read the datapad", "verse": "[F] Read the scratched plate", "cache": "[F] Open the cache",
-		"egg": "[F] Inspect", "ledger": "[F] Read the ledger", "lore": "[F] Look closer"}[kind]
+		"egg": "[F] Inspect", "ledger": "[F] Read the ledger", "lore": "[F] Look closer", "o42cache": "[F] Open the stash"}[kind]
 	_hint.position.y = 0.9
 	_hint.font_size = 26
 	_hint.outline_size = 10
 	_hint.pixel_size = 0.004
-	_hint.modulate = Color(0.6, 0.9, 1.0) if kind != "cache" else Color(1, 0.85, 0.3)
+	_hint.modulate = Color(0.6, 0.9, 1.0) if not kind in ["cache", "o42cache"] else Color(1, 0.85, 0.3)
 	_hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_hint.visible = false
 	add_child(_hint)
@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 
 ## Done with: an opened cache (the others can be read again).
 func used() -> bool:
-	return kind == "cache" and Secrets.cache_opened(index)
+	return (kind == "cache" and Secrets.cache_opened(index)) or (kind == "o42cache" and Secrets.cache_opened(index, "o42cache"))
 
 
 func interact() -> void:
@@ -95,6 +95,17 @@ func interact() -> void:
 			for it: Item in got.items:
 				lines.append("%s (%s)" % [it.item_name, Item.RARITY_NAMES[it.rarity]])
 			reader.open("Cache %d" % index, "Hidden cache", "Inside, wrapped in oilcloth:\n\n" + "\n".join(lines), self)
+		"o42cache":
+			var got2 := Secrets.open_cache(index, "o42cache")
+			if got2.is_empty():
+				return
+			var lines2: Array[String] = ["%d Credits" % int(got2.credits)]
+			for it: Item in got2.items:
+				lines2.append("%s (%s)" % [it.item_name, Item.RARITY_NAMES[it.rarity]])
+			reader.open("Smuggler's Stash %d" % index, "The Underdecks", "Behind a loose grate, wrapped in a Kessler tarp:
+
+" + "
+".join(lines2), self)
 		"egg":
 			Secrets.inspect_egg(key)
 			var e := Secrets.egg(key)

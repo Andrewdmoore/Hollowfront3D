@@ -3,20 +3,20 @@
 	"max_major": 2,
 	"skill_colors": {"orange": 15, "yellow": 30, "green": 45, "yellow_chance": 0.7, "green_chance": 0.3},
 	"professions": {
-		"salvaging": {"name": "Salvaging", "kind": "gathering", "major": true, "trainer": "NPC_ScrapBoss",
+		"salvaging": {"name": "Salvaging", "kind": "gathering", "major": true, "trainer": "NPC_ScrapBoss", "master_trainer": "O42_ProfTrainer_Salvaging",
 			"verb": "Salvaging...", "blurb": "Strip scrap, ore and drone parts from wrecks, mineral veins and drone corpses."},
-		"botany": {"name": "Botany", "kind": "gathering", "major": true, "trainer": "NPC_Botanist",
+		"botany": {"name": "Botany", "kind": "gathering", "major": true, "trainer": "NPC_Botanist", "master_trainer": "O42_ProfTrainer_Botany",
 			"verb": "Harvesting...", "blurb": "Harvest Sporeleaf and the other alien plants of the Reaches."},
-		"chemistry": {"name": "Chemistry", "kind": "crafting", "major": true, "trainer": "NPC_Botanist",
+		"chemistry": {"name": "Chemistry", "kind": "crafting", "major": true, "trainer": "NPC_Botanist", "master_trainer": "O42_ProfTrainer_Chemistry",
 			"verb": "Mixing...", "blurb": "Turn plants into healing and energy tonics and combat stims."},
-		"field_engineering": {"name": "Field Engineering", "kind": "crafting", "major": true, "trainer": "NPC_Engineer",
+		"field_engineering": {"name": "Field Engineering", "kind": "crafting", "major": true, "trainer": "NPC_Engineer", "master_trainer": "O42_ProfTrainer_FieldEngineering",
 			"verb": "Assembling...", "blurb": "Turn salvage into gear upgrades, consumables, gadgets and field-made armour."},
-		"cooking": {"name": "Cooking", "kind": "crafting", "major": false, "trainer": "NPC_Tamsin",
+		"cooking": {"name": "Cooking", "kind": "crafting", "major": false, "trainer": "NPC_Tamsin", "master_trainer": "O42_ProfTrainer_Cooking",
 			"verb": "Cooking...", "blurb": "Cook fish, meat and plants into food that feeds you between fights and keeps you sharp."}
 	},
 	"ranks": [
 		{"name": "Apprentice", "cap": 75, "min_skill": 0, "min_level": 1, "cost": 10},
-		{"name": "Journeyman", "cap": 150, "min_skill": 50, "min_level": 8, "cost": 60}
+		{"name": "Journeyman", "cap": 150, "min_skill": 50, "min_level": 8, "cost": 60}, {"name": "Expert", "cap": 225, "min_skill": 125, "min_level": 15, "cost": 250, "master_only": true}
 	],
 	"nodes": {
 		"scrap_heap": {"name": "Rusted Scrap Heap", "profession": "salvaging", "skill": 1, "cast": 2.5, "respawn": 90,
