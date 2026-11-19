@@ -39,8 +39,8 @@ const HELP := ["/say <text> (or just type): speak -- a bubble over your head", "
 const PARTY_HELP := ["/party: fill your group with AI companions (Vanguard, Biosmith, damage dealers at your level)",
 	"/party dismiss: send them home; /party focus <enemy name>: they all hit that one (no name: your target again)"]
 ## Dev commands: debug builds only (a release answers "Unknown command", like any other).
-const DEV_HELP := "[dev] /level <n>, /gear, /tp <area>, /god, /credits <n>, /reset confirm, /angling <n>"
-const DEV_COMMANDS := ["level", "gear", "tp", "god", "credits", "reset", "angling"]
+const DEV_HELP := "[dev] /level <n>, /gear, /tp <area> (or /tp outpost42), /god, /credits <n>, /reset confirm, /angling <n>, /quest complete <quest_id>"
+const DEV_COMMANDS := ["level", "gear", "tp", "god", "credits", "reset", "angling", "quest"]
 
 static var _instance: Chat
 static var _count := 0
@@ -259,6 +259,10 @@ func _dev(cmd: String, arg: String) -> void:
 			system("[dev] Equipped %d generated pieces for level %d (filled the empty slots)." % [n, lvl])
 		"tp":
 			var areas := Leveling.areas().keys()
+			if arg == "outpost42":                       # (the city loaded, the player at Spawn_Arrival)
+				if player is Node3D:
+					_tp_outpost42(player as Node3D)
+				return
 			if arg == "" or not Leveling.areas().has(arg):
 				system("[dev] Usage: /tp <area>: %s" % ", ".join(PackedStringArray(areas)))
 				return
@@ -282,6 +286,13 @@ func _dev(cmd: String, arg: String) -> void:
 				return
 			ql.reset()
 			system("[dev] Progress reset.")
+		"quest":
+			var w := arg.split(" ", false)
+			if w.size() != 2 or w[0] != "complete" or QuestData.get_quest_data(w[1]).is_empty():
+				system("[dev] Usage: /quest complete <quest_id>")
+				return
+			var done := complete_quest(w[1])
+			system("[dev] Completed %s." % ", ".join(PackedStringArray(done)))
 		"angling":
 			if not arg.is_valid_int():
 				system("[dev] Usage: /angling <1-%d>" % Angling.max_level())
@@ -306,3 +317,39 @@ func _player() -> Node:
 ## A QuestLog.notify line, into the channel its kind maps to.
 func notify(text: String, kind: String) -> void:
 	post(message(String(NOTIFY_CHANNELS.get(kind, "system")), text))
+
+
+## /quest complete: the quest and every prerequisite before it handed in, in order (follow-ups that come over the radio
+## are taken; handing in Up the Well unlocks -- and launches -- the shuttle). Returns the ids completed.
+func complete_quest(id: String) -> Array[String]:
+	var ql := QuestLog.instance()
+	var chain: Array[String] = []
+	var q := id
+	while q != "" and not QuestData.get_quest_data(q).is_empty() and not q in chain:
+		chain.push_front(q)
+		q = String(QuestData.get_quest_data(q).get("prerequisite", ""))
+	var done: Array[String] = []
+	for c in chain:
+		if ql.get_state(c) == QuestLog.STATE_TURNED_IN:
+			continue
+		ql._set_state(c, QuestLog.STATE_COMPLETE, int(QuestData.get_quest_data(c).get("objective", {}).get("count", 1)))
+		ql.turn_in(c)
+		done.append(c)
+	ql._queue_save()
+	return done
+
+
+## /tp outpost42: the city loaded (behind a loading screen) and the player at Spawn_Arrival.
+func _tp_outpost42(player: Node3D) -> void:
+	var t := get_tree() if is_inside_tree() else (Engine.get_main_loop() as SceneTree)
+	var city := Outpost42City.current(t)
+	if city and city.inside:
+		Outpost42City._put(player, city.marker_xform("Spawn_Arrival"))
+	else:
+		var screen := LoadingScreen.show_for(t, Outpost42City.DISPLAY_NAME, "[dev] teleport", "", "")
+		city = Outpost42City.instance(t)
+		await city.prepare((city.markers["Spawn_Arrival"].xform as Transform3D).origin, func(f: float) -> void: screen.set_progress(f))
+		city.enter(player, "Spawn_Arrival")
+		screen.finish()
+	system("[dev] Teleported to Outpost-42.")
+
