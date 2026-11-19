@@ -14,8 +14,10 @@ SC = bpy.context.scene
 
 SC.render.engine = "BLENDER_EEVEE"
 ee = SC.eevee
-for attr, val in (("taa_render_samples", 32), ("use_shadows", True), ("use_raytracing", False), ("shadow_ray_count", 1),
-                  ("shadow_pool_size", "512"), ("use_gtao", True), ("use_bloom", True)):
+for attr, val in (("taa_render_samples", 32), ("use_shadows", True), ("use_raytracing", True), ("ray_tracing_method", "SCREEN"),
+                  ("shadow_ray_count", 1), ("shadow_pool_size", "512"), ("use_gtao", True), ("use_bloom", True),
+                  ("volumetric_tile_size", "8"), ("volumetric_samples", 48), ("volumetric_start", 0.5), ("volumetric_end", 260.0),
+                  ("use_volumetric_shadows", False), ("volumetric_light_clamp", 8.0)):
     try:
         setattr(ee, attr, val)
     except (AttributeError, TypeError):
@@ -63,7 +65,7 @@ SHOTS = {
     # name: (camera, target, lens)
     "01_arrival_docks_shield": ((-8.0, 438.0, 16.0), (14.0, 660.0, 2.0), 20.0),
     "02_grand_concourse_dome": (tuple(polar(62.0, 250.0, 10.7)), (0.0, 0.0, 24.0), 18.0),
-    "03_commerce_street": (tuple(polar(183.0, 14.0, 1.8)), tuple(polar(183.0, 34.0, 6.0)), 22.0),
+    "03_commerce_neon_street": (tuple(polar(183.0, 14.0, 1.8)), tuple(polar(183.0, 34.0, 6.0)), 22.0),
     "04_academy_wing": (tuple(polar(186.0, 326.0, 2.2)), tuple(polar(140.0, 312.0, 11.0)), 22.0),
     "05_leisure_event_horizon": ((92.0, -352.0, 2.2), (124.0, -390.0, 2.4), 22.0),
     "06_leisure_game_room": ((-76.0, -350.0, 2.4), (-110.0, -392.0, 1.4), 22.0),
@@ -72,7 +74,6 @@ SHOTS = {
     "09_underdecks_pipeway": (tuple(polar(305.0, 238.0, -10.2)), tuple(polar(312.0, 222.0, -7.6)), 22.0),
     "10_residential_ring": (tuple(polar(183.0, 196.0, 1.8)), tuple(polar(183.0, 216.0, 8.0)), 22.0),
     "11_concourse_oculus": ((-6.0, -30.0, 6.0), (0.0, -18.0, -20.0), 22.0),
-    "12_aerial": ((520.0, -760.0, 430.0), (0.0, 0.0, -20.0), 30.0),
 }
 
 

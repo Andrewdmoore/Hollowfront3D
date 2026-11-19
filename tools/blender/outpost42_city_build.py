@@ -1528,7 +1528,9 @@ def backdrop():
 
 # ====================================================================== build
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_extras.py")).read())
-STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, extras, backdrop]
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_neon.py")).read())
+neon = neon_pass
+STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, extras, backdrop, neon]
 ONLY = [a for a in ARGS if not a.startswith("--")]
 for fn in STEPS:
     if ONLY and fn.__name__ not in ONLY:

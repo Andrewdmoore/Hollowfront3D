@@ -92,7 +92,24 @@ PALETTE.update({
     "ForceField": ((0.25, 0.55, 1.0), 0.35, 0.06, 0.05, 0.0),
     "Porthole": ((0.55, 0.80, 0.95), 0, 0.10, 0.02, 0.0),
 })
-TEXDIR =r"C:\Dev\hollowfront3d\assets\models\zones\outpost42"
+PALETTE.update({
+    # stage 1c, neon: sign tubes and holograms on transparency (animate-ready: Godot swaps these materials, by name, for
+    # flicker / scroll shaders -- docs/OUTPOST42.md)
+    "Neon": ((1.0, 1.0, 1.0), 5.0, 1, 0.3, 0.0),
+    "NeonV": ((1.0, 1.0, 1.0), 5.0, 1, 0.3, 0.0),
+    "NeonFlicker": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
+    "NeonFlickerV": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
+    "HoloAd": ((1.0, 1.0, 1.0), 2.6, 0.55, 0.3, 0.0),
+    "HoloLogo": ((1.0, 1.0, 1.0), 4.0, 1, 0.3, 0.0),
+    "FacadeIce": ((0.62, 0.80, 1.15), 1.5, 1, 0.2, 0.1),
+    "FacadeC": ((1.0, 1.0, 1.0), 1.5, 1, 0.4, 0.0),
+    "Puddle": ((0.02, 0.025, 0.035), 0, 1, 0.02, 0.0),
+    "Glow_Bio": ((0.30, 1.0, 0.75), 6.0, 1, 0.5, 0.0),
+    "Drone": ((0.20, 0.22, 0.26), 0, 1, 0.3, 0.7),
+})
+TEXDIR = r"C:\Dev\hollowfront3d\assets\models\zones\outpost42"
+NEON_MATS = {"Neon": ("T_O42_Neon.png", "h"), "NeonFlicker": ("T_O42_Neon.png", "h"), "HoloLogo": ("T_O42_Neon.png", "h"),
+             "NeonV": ("T_O42_NeonV.png", "v"), "NeonFlickerV": ("T_O42_NeonV.png", "v")}
 # material -> (texture, metres per tile (box-mapped faces), lit by the texture?)
 TEXTURED = {
     "Floor": ("T_O42_Deck.png", 4.0, False), "FloorDark": ("T_O42_Deck.png", 4.0, False), "Deck": ("T_O42_Deck.png", 4.0, False),
@@ -102,6 +119,8 @@ TEXTURED = {
     "GrimeWall": ("T_O42_Hull.png", 3.0, False), "Grime": ("T_O42_Deck.png", 3.0, False),
     "FacadeA": ("T_O42_FacadeA.png", None, True), "FacadeB": ("T_O42_FacadeB.png", None, True),
     "Screen": ("T_O42_Screens.png", None, True), "ShopGlow": ("T_O42_Screens.png", None, True),
+    "HoloAd": ("T_O42_Screens.png", None, True), "FacadeC": ("T_O42_FacadeC.png", None, True),
+    "FacadeIce": ("T_O42_FacadeA.png", None, True),
 }
 MATS = {}
 
@@ -134,14 +153,39 @@ def mat(name):
     bsdf.inputs["Base Color"].default_value = (*_lin(col), 1.0)
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
-    if name in TEXTURED:
+    if name in NEON_MATS:
+        # a neon tube / hologram on transparency: the texture's colour glows, its alpha cuts the shape out
+        tex = _image_node(nt, NEON_MATS[name][0])
+        bsdf.inputs["Base Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        bsdf.inputs["Emission Strength"].default_value = emit
+        emit = 0
+        try:
+            m.surface_render_method = "BLENDED"
+        except (AttributeError, TypeError):
+            m.blend_method = "BLEND"
+        m.use_backface_culling = False
+        m["o42_anim"] = {"Neon": "", "NeonV": "", "NeonFlicker": "flicker", "NeonFlickerV": "flicker", "HoloLogo": "pulse"}[name]
+    elif name in TEXTURED:
         fname, _, lit = TEXTURED[name]
         tex = _image_node(nt, fname)
         if lit:
-            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-            nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+            src = tex.outputs["Color"]
+            if col != (1.0, 1.0, 1.0):                       # (a tinted variant: the cold corporate facade)
+                mul = nt.nodes.new("ShaderNodeMix")
+                mul.data_type = "RGBA"
+                mul.blend_type = "MULTIPLY"
+                mul.inputs[0].default_value = 1.0
+                nt.links.new(tex.outputs["Color"], mul.inputs[6])
+                mul.inputs[7].default_value = (*col, 1.0)
+                src = mul.outputs[2]
+            nt.links.new(src, bsdf.inputs["Base Color"])
+            nt.links.new(src, bsdf.inputs["Emission Color"])
             bsdf.inputs["Emission Strength"].default_value = emit
             emit = 0
+            if name == "HoloAd":
+                m["o42_anim"] = "scroll"
         else:
             mul = nt.nodes.new("ShaderNodeMix")
             mul.data_type = "RGBA"
@@ -223,6 +267,20 @@ class Part:
         c = Vector(c)
         pts = [c - right * w / 2 - up * h / 2, c + right * w / 2 - up * h / 2, c + right * w / 2 + up * h / 2, c - right * w / 2 + up * h / 2]
         u0, v0, u1, v1 = screen_uv(cell)
+        return self.poly(pts, m, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+    def neon(self, c, facing, w, cell, m=None, vertical=False):
+        """A neon sign w wide (its height from the cell's aspect: 512 x 192, or 128 x 512 for a vertical one),
+        centred at c, facing `facing`, showing neon cell `cell` (neon.json)."""
+        m = m or ("NeonV" if vertical else "Neon")
+        f = Vector(facing).normalized()
+        up = Z if abs(f.z) < 0.9 else Vector((0, 1, 0))
+        right = up.cross(f).normalized()
+        up = f.cross(right).normalized()
+        h = w * (4.0 if vertical else 192.0 / 512.0)
+        c = Vector(c)
+        pts = [c - right * w / 2 - up * h / 2, c + right * w / 2 - up * h / 2, c + right * w / 2 + up * h / 2, c - right * w / 2 + up * h / 2]
+        u0, v0, u1, v1 = neon_uv(cell, vertical)
         return self.poly(pts, m, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
 
     def facade(self, a, b, z0, z1, outward, m="FacadeA", uoff=0.0, voff=0.0, bay=12.0, storey=14.4):
@@ -442,6 +500,27 @@ def screen_uv(cell):
     cols, rows = _SCREENS["cols"], _SCREENS["rows"]
     c, r = i % cols, i // cols
     return c / cols, 1.0 - (r + 1) / rows, (c + 1) / cols, 1.0 - r / rows
+
+
+_NEON = None
+
+
+def neon_uv(cell, vertical=False):
+    """The neon atlas rectangle of cell `cell` (neon.json: "h" signs, "v" vertical ones)."""
+    global _NEON
+    if _NEON is None:
+        import json
+        with open(os.path.join(TEXDIR, "neon.json")) as fh:
+            _NEON = json.load(fh)
+    t = _NEON["v" if vertical else "h"]
+    i = t["cells"][cell]
+    c, r = i % t["cols"], i // t["cols"]
+    return c / t["cols"], 1.0 - (r + 1) / t["rows"], (c + 1) / t["cols"], 1.0 - r / t["rows"]
+
+
+def neon_cells(vertical=False):
+    neon_uv("v_bar" if vertical else "bar", vertical)
+    return list(_NEON["v" if vertical else "h"]["cells"])
 
 
 def screen_cells(prefix=""):

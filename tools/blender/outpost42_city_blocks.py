@@ -9,6 +9,7 @@
 ## a lobby, a hall), awnings, balconies, trim strips, roof clutter, holo-billboards with content.
 
 ARCS = [(120.0, 12.0), (183.0, 14.0), (245.0, 12.0)]
+BUILDINGS = []          # (district prefix, centre, w, d, h, facing degrees, ground) -- the neon pass dresses them
 BANDS = [(80.0, 114.0), (126.0, 176.0), (190.0, 238.0), (251.0, 284.0)]
 RADIALS = [(-22.0, 10.0), (0.0, 14.0), (22.0, 10.0)]          # (degrees from the quadrant's middle, width)
 SIDEWALK = FAC + 4.0
@@ -74,6 +75,7 @@ class Block:
         """A building: footprint w (along its front) x d, h tall, its front facing `facing_deg` (+Y turned)."""
         self.n += 1
         nm = "%s_B%03d" % (self.prefix, self.n)
+        BUILDINGS.append((self.prefix, Vector((c[0], c[1], 0.0)), w, d, h, facing_deg, ground))
         y = math.radians(facing_deg)
         R = Matrix.Rotation(y, 3, "Z")
         fwd, rt = R @ Vector((0, 1, 0)), R @ Vector((1, 0, 0))
@@ -110,7 +112,7 @@ class Block:
         else:
             self.shell.box((c.x, c.y, h / 2), (w, d, h), wall, yaw=y)
         # lit window facades above the ground floor, a quad a side
-        fm = style["facade"]
+        fm = style["facade"] if isinstance(style["facade"], str) else rng.choice(style["facade"])
         uo = rng.randint(0, 3) * 0.25
         vo = rng.randint(0, 3) * 0.25
         for (dx, dy, n, span) in ((0, d / 2, fwd, w), (0, -d / 2, -fwd, w), (w / 2, 0, rt, d), (-w / 2, 0, -rt, d)):
@@ -530,7 +532,7 @@ def residential():
     quadrant_shell(D["ResidentialRing"], "Residential", a_from, a_to, floor_m="Deck")
     b = Block("ResidentialRing", "Residential")
     cells = quad_cells(a_from, a_to)
-    st = style(walls=["HullWarm", "White", "Hull"], facade="FacadeB", balconies=True, billboards=0.08, holo=0.1, ground_w=(2, 1, 5), max_lights=16,
+    st = style(walls=["HullWarm", "White", "Hull", "HullDark"], facade=["FacadeB", "FacadeC", "FacadeC"], balconies=True, billboards=0.08, holo=0.1, ground_w=(2, 1, 5), max_lights=16,
                strips=["Strip_Amber", "Strip_Cyan", "Strip_Magenta"], ads=["residential_notice", "ad_lumen", "ad_novabrew", "ad_halo", "ad_noodles"])
     # the park (band 2, cells 1 + 2): grass, trees, benches round the middle street
     park = []
@@ -571,7 +573,7 @@ def civic():
     quadrant_shell(D["CivicQuarter"], "Civic", a_from, a_to, floor_m="Deck")
     b = Block("CivicQuarter", "Civic")
     cells = quad_cells(a_from, a_to)
-    st = style(walls=["White", "MedWhite", "Hull"], facade="FacadeA", billboards=0.0, holo=0.05, ground_w=(1, 0, 3), max_lights=10,
+    st = style(walls=["White", "MedWhite", "Hull"], facade="FacadeIce", billboards=0.0, holo=0.05, ground_w=(1, 0, 3), max_lights=10,
                banners=["Cloth_Blue", "Cloth_Kessler"], trim="Gold", columns=("White",), ads=["civic_notice", "warn_security", "kessler_loyal", "logo"])
     # COUNCIL PLAZA: band 1 + band 2, cells 1 + 2 (either side of Market... the r 183 street), flags, a monument, a fountain
     for bi in (1, 2):

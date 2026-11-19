@@ -1,0 +1,60 @@
+{
+ "h": {
+  "cols": 4,
+  "rows": 9,
+  "cells": {
+   "noodles": 0,
+   "ramen": 1,
+   "open": 2,
+   "bar": 3,
+   "hotel": 4,
+   "cyberware": 5,
+   "implants": 6,
+   "pawn": 7,
+   "dumplings": 8,
+   "tattoo": 9,
+   "karaoke": 10,
+   "diner": 11,
+   "lucky": 12,
+   "zerog": 13,
+   "pixel": 14,
+   "void": 15,
+   "repairs": 16,
+   "clinic": 17,
+   "drinks": 18,
+   "arcade": 19,
+   "eventhorizon": 20,
+   "gambit": 21,
+   "backwash": 22,
+   "synthsake": 23,
+   "noodlebar": 24,
+   "rooms": 25,
+   "credits": 26,
+   "arrivals": 27,
+   "outpost": 28,
+   "kessler": 29,
+   "security": 30,
+   "council": 31,
+   "logo_kessler": 32,
+   "logo_outpost": 33
+  }
+ },
+ "v": {
+  "cols": 6,
+  "rows": 2,
+  "cells": {
+   "v_ramen": 0,
+   "v_hotel": 1,
+   "v_bar": 2,
+   "v_noodle": 3,
+   "v_clinic": 4,
+   "v_chrome": 5,
+   "v_lucky": 6,
+   "v_open": 7,
+   "v_dive": 8,
+   "v_sake": 9,
+   "v_pawn": 10,
+   "v_club": 11
+  }
+ }
+}

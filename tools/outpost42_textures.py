@@ -69,7 +69,7 @@ def hull():
     im.convert("RGB").save(os.path.join(OUT, "T_O42_Hull.png"))
 
 
-def facade(name, warm_share, cool_share, frame=(38, 42, 50), slab=(150, 152, 158), small=False):
+def facade(name, warm_share, cool_share, frame=(38, 42, 50), slab=(150, 152, 158), small=False, lit=None):
     S = 512
     im = Image.new("RGB", (S, S), frame)
     d = ImageDraw.Draw(im)
@@ -81,7 +81,10 @@ def facade(name, warm_share, cool_share, frame=(38, 42, 50), slab=(150, 152, 158
             x0 = b * bw
             mx = 18 if small else 8
             r = rng.random()
-            if r < warm_share:
+            if lit and r < warm_share + cool_share:
+                top = rng.choice(lit)
+                bot = tuple(int(c * 0.6) for c in top)
+            elif r < warm_share:
                 top, bot = (255, 196, 120), (220, 140, 70)
             elif r < warm_share + cool_share:
                 top, bot = (200, 230, 255), (120, 170, 220)
@@ -466,6 +469,98 @@ def _(d):
     d.text((182, 190), "AUTHORIZED PERSONNEL ONLY", font=F_HEAD(20), fill=RED)
 
 
+# ------------------------------------------------------------------ neon (stage 1c): glowing signs on transparency
+PINK, VIOLET, LIME, ORANGE, ICE = (255, 60, 170), (170, 80, 255), (150, 255, 90), (255, 130, 30), (170, 220, 255)
+NEON_H = [  # name, text, colour, font -- every brand Outpost-42's own
+    ("noodles", "NOODLES", PINK, "agencyb"), ("ramen", "RAMEN 24/7", AMBER, "agencyb"), ("open", "OPEN", RED, "bahnschrift"),
+    ("bar", "BAR", PINK, "agencyb"), ("hotel", "HOTEL", CYAN, "agencyb"), ("cyberware", "CYBERWARE", CYAN, "bahnschrift"),
+    ("implants", "IMPLANTS", VIOLET, "bahnschrift"), ("pawn", "PAWN & LOAN", AMBER, "bahnschrift"), ("dumplings", "DUMPLINGS", ORANGE, "agencyb"),
+    ("tattoo", "INK & CHROME", PINK, "agencyb"), ("karaoke", "KARAOKE", VIOLET, "agencyb"), ("diner", "ASTRO DINER", RED, "agencyb"),
+    ("lucky", "LUCKY STAR", AMBER, "agencyb"), ("zerog", "ZERO-G CLUB", CYAN, "agencyb"), ("pixel", "PIXEL DEN", LIME, "consolab"),
+    ("void", "VOID LOUNGE", VIOLET, "agencyb"), ("repairs", "REPAIRS", CYAN, "bahnschrift"), ("clinic", "CLINIC", LIME, "bahnschrift"),
+    ("drinks", "DRINKS", PINK, "agencyb"), ("arcade", "ARCADE", MAGENTA, "agencyb"), ("eventhorizon", "EVENT HORIZON", MAGENTA, "agencyb"),
+    ("gambit", "GAMBIT", CYAN, "agencyb"), ("backwash", "BACKWASH", RED, "agencyb"), ("synthsake", "SYNTH-SAKE", PINK, "agencyb"),
+    ("noodlebar", "SLURP STATION", ORANGE, "agencyb"), ("rooms", "ROOMS", ORANGE, "bahnschrift"), ("credits", "CREDITS EXCHANGED", LIME, "bahnschrift"),
+    ("arrivals", "ARRIVALS", CYAN, "bahnschrift"), ("outpost", "OUTPOST-42", ICE, "bahnschrift"), ("kessler", "KESSLER", ICE, "bahnschrift"),
+    ("security", "SECURITY", ICE, "bahnschrift"), ("council", "COUNCIL", ICE, "bahnschrift"),
+]
+NEON_V = [("v_ramen", "RAMEN", AMBER), ("v_hotel", "HOTEL", CYAN), ("v_bar", "BAR", PINK), ("v_noodle", "NOODLE", PINK),
+          ("v_clinic", "CLINIC", LIME), ("v_chrome", "CHROME", VIOLET), ("v_lucky", "LUCKY", AMBER), ("v_open", "OPEN", RED),
+          ("v_dive", "DIVE", MAGENTA), ("v_sake", "SAKE", ORANGE), ("v_pawn", "PAWN", AMBER), ("v_club", "CLUB", CYAN)]
+
+
+def glow_text(size, draw_fn, col):
+    """A neon element: its glow (blurred, wide) under its tube (bright core) -> RGBA."""
+    w, h = size
+    tube = Image.new("L", (w, h), 0)
+    draw_fn(ImageDraw.Draw(tube))
+    halo = tube.filter(ImageFilter.GaussianBlur(9))
+    halo2 = tube.filter(ImageFilter.GaussianBlur(3))
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = out.load()
+    t, a1, a2 = tube.load(), halo.load(), halo2.load()
+    for y in range(h):
+        for x in range(w):
+            g = min(255, int(a1[x, y] * 1.6 + a2[x, y] * 0.8))
+            core = t[x, y] / 255.0
+            if g == 0 and core == 0:
+                continue
+            r = int(col[0] * (1 - core) + 255 * core * 0.85 + col[0] * core * 0.15)
+            gg = int(col[1] * (1 - core) + 255 * core * 0.85 + col[1] * core * 0.15)
+            b = int(col[2] * (1 - core) + 255 * core * 0.85 + col[2] * core * 0.15)
+            px[x, y] = (r, gg, b, max(g, int(core * 255)))
+    return out
+
+
+def neon():
+    NW, NH, NC = 512, 192, 4
+    rows = math.ceil((len(NEON_H) + 2) / NC)
+    atlas = Image.new("RGBA", (NW * NC, NH * rows), (0, 0, 0, 0))
+    index = {}
+    for i, (name, text, col, fnt) in enumerate(NEON_H):
+        fname = {"agencyb": "AGENCYB.TTF", "bahnschrift": "bahnschrift.ttf", "consolab": "consolab.ttf"}[fnt]
+
+        def draw(d, text=text, fname=fname):
+            size = 120
+            while size > 20 and d.textlength(text, font=font(fname, size)) > NW - 60:
+                size -= 4
+            f = font(fname, size)
+            tw = d.textlength(text, font=f)
+            d.text(((NW - tw) / 2, (NH - size * 1.15) / 2), text, font=f, fill=255)
+            d.rounded_rectangle([12, 12, NW - 12, NH - 12], radius=22, outline=170, width=5)    # the sign's tube border
+        atlas.alpha_composite(glow_text((NW, NH), draw, col), ((i % NC) * NW, (i // NC) * NH))
+        index[name] = i
+    # the holo-logos: Kessler's triangle, Outpost-42's ring
+    for j, (name, col, fn) in enumerate((("logo_kessler", ICE, kessler), ("logo_outpost", CYAN, logo))):
+        i = len(NEON_H) + j
+
+        def draw(d, fn=fn):
+            fn(d, NW // 2, NH // 2 + (8 if fn is kessler else 0), 70, 255)
+        atlas.alpha_composite(glow_text((NW, NH), draw, col), ((i % NC) * NW, (i // NC) * NH))
+        index[name] = i
+    atlas.save(os.path.join(OUT, "T_O42_Neon.png"))
+    # vertical signs: letters stacked, 8 per row of 128 x 512
+    VW, VH, VC = 128, 512, 6
+    vrows = math.ceil(len(NEON_V) / VC)
+    vat = Image.new("RGBA", (VW * VC, VH * vrows), (0, 0, 0, 0))
+    vindex = {}
+    for i, (name, text, col) in enumerate(NEON_V):
+        def draw(d, text=text):
+            n = len(text)
+            step = (VH - 40) / n
+            f = font("bahnschrift.ttf", int(min(84, step * 0.9)))
+            for k, ch in enumerate(text):
+                tw = d.textlength(ch, font=f)
+                d.text(((VW - tw) / 2, 20 + k * step), ch, font=f, fill=255)
+            d.rounded_rectangle([8, 8, VW - 8, VH - 8], radius=16, outline=170, width=4)
+        vat.alpha_composite(glow_text((VW, VH), draw, col), ((i % VC) * VW, (i // VC) * VH))
+        vindex[name] = i
+    vat.save(os.path.join(OUT, "T_O42_NeonV.png"))
+    with open(os.path.join(OUT, "neon.json"), "w") as f:
+        json.dump({"h": {"cols": NC, "rows": rows, "cells": index}, "v": {"cols": VC, "rows": vrows, "cells": vindex}}, f, indent=1)
+    print("neon: %d horizontal, %d vertical" % (len(index), len(vindex)))
+
+
 def screens():
     rows = math.ceil(len(CELLS) / COLS)
     atlas = Image.new("RGB", (CW * COLS, CH * rows), (0, 0, 0))
@@ -489,5 +584,8 @@ if __name__ == "__main__":
     hull()
     facade("T_O42_FacadeA.png", 0.40, 0.25)
     facade("T_O42_FacadeB.png", 0.55, 0.10, frame=(70, 58, 50), slab=(170, 160, 146), small=True)
+    facade("T_O42_FacadeC.png", 0.45, 0.25, frame=(30, 28, 40), slab=(90, 86, 104), small=True,
+           lit=[(255, 90, 190), (190, 110, 255), (90, 210, 255), (255, 170, 90), (255, 196, 120), (120, 255, 200)])
     screens()
+    neon()
     print("wrote", OUT)
