@@ -1328,7 +1328,10 @@ def views():
     # the city's underside: stepped rings round an open core (the Concourse's floor oculus looks down it at Ashfall)
     for r0, r1, z0, z1, m in ((40.0, 300.0, -40.0, -16.0, "HullMid"), (40.0, 270.0, -90.0, -40.0, "HullDark"),
                               (40.0, 230.0, -140.0, -90.0, "HullMid"), (60.0, 180.0, -200.0, -140.0, "HullDark")):
-        ext.sector((0, 0), r0, r1, 0, 2 * math.pi, z0, z1, m, seg=48)
+        ext.sector((0, 0), r0, r1, 0, 2 * math.pi, z0, z1, m, m_side="HullDark", seg=48)
+    for z in (-20.0, -45.0, -75.0, -110.0, -150.0, -190.0):         # the core shaft's light rings, down to Ashfall
+        r = 39.4 if z > -140.0 else 59.4
+        lit.sector((0, 0), r - 0.3, r, 0, 2 * math.pi, z - 0.4, z + 0.4, "Strip_Cyan" if z % 2 else "Strip_Amber", seg=48, top=False, bottom=False)
     for i in range(24):
         lit.box(polar(300.5, i * 15.0, -60.0).to_tuple(), (30.0, 0.5, 2.0), "Strip_Cyan", yaw=math.radians(i * 15.0 + 90))
         lit.box(polar(39.5, i * 15.0, -60.0).to_tuple(), (6.0, 0.3, 1.0), "Strip_Cyan", yaw=math.radians(i * 15.0 + 90))

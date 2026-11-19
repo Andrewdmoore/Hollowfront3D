@@ -226,11 +226,83 @@ customs light, dim amber in the Underdecks.
 - **Lights:** about 190 `Light_O42_*` lamps. They need PerfManager's light budget and shadows only near the player,
   as at Ashfall.
 
+## Stage 1b: density, detail and the space feel
+
+- **The inner districts are city streets** (`tools/blender/outpost42_city_blocks.py`). Each quadrant has the same
+  street plan, so the gates and the walk flow are unchanged:
+  - arc streets at r 120, r 183 (the main street, joining both spoke gates) and r 245;
+  - radial streets at the middle (ring gate to Concourse) and ±22°.
+- **The blocks between the streets:**
+  - multi-storey buildings: lit window facades, shopfronts with lit interiors or walk-in open shops, awnings,
+    balconies, roof clutter and holo-billboards;
+  - alleys, skybridges over the main street;
+  - plazas holding the landmarks:
+    - **Commerce:** the named shops on Market Street, the Bazaar, the Artisans' Court, Exchange Plaza.
+    - **Academy:** the Quad, the barracks yard, the Medical Institute, the range, the guild halls.
+    - **Civic:** Council Plaza with Security HQ, the Med Bay, Embassy Hall, Council Hall.
+    - **Residential:** apartment blocks, Hearthside Park.
+- **The Arrival Docks** (`outpost42_city_docks.py`):
+  - **Open to space:** the hangar's whole north side is open behind a blue shield (`Shield_Docks`).
+  - **Bays:** Bay 1 holds a freighter, Bay 2 a drop ship, the pad the Ashfall shuttle.
+  - **Fill:** containers, two overhead cranes (`Crane_n`), loading gantries, fuel lines, catwalks, control booths
+    with live screens, bay and lane markings.
+  - **Moved:** the terminal is now south-west, the ceremony stage south-east.
+- **The space feel** (`outpost42_city_extras.py`):
+  - bulkhead frames with airlock / gravity / atmosphere panels at every gate;
+  - ring viewport frames;
+  - **glass viewing ledges** along the ring windows and the lounge glass, and **the Concourse oculus** round the
+    Orrery, all looking straight down at Ashfall (the city's underside has an open core);
+  - Underdecks portholes;
+  - planet-glow and starlight lights (`Light_O42_PlanetGlow`, `Light_O42_Starlight`).
+- **Our own textures** (`tools/outpost42_textures.py` → `assets/models/zones/outpost42/`): deck plating, hull panels,
+  three window facades, and a 49-cell screen atlas (`screens.json`). Every screen shows content.
+
+## Stage 1c: the neon pass (`outpost42_city_neon.py`)
+
+Cyberpunk under perpetual station night: rich corporate top, sleazy neon underbelly.
+
+- **Corporate top:** the Spire and the Civic Quarter are cold and clean.
+  - Ice-tinted facades (`FacadeIce`) and icy light.
+  - Three giant rotating Kessler holo-logos round the Spire, and Kessler / Outpost-42 logos over Council Plaza.
+  - Ice light beams up the tower.
+  - Security drones (`Drone_*`).
+- **Commerce:** dense neon.
+  - Every building gets signs, blade signs, stacked signs and neon tubes.
+  - Giant holo-ads drift over Market Street, and cables with lanterns are strung across it.
+  - Six street-food stalls (`NPC_StreetVendor_n`, `Steam_*`), vending machines, puddles.
+- **Leisure:** nightlife.
+  - Event Horizon and Gambit Lounge neon, club spots.
+  - The arboretum glows: bioluminescent pods, a lit pond.
+- **Underdecks:** flickering broken neon (`O42_NeonFlicker*`) and red / purple light.
+- **Residential:** coloured window light (`FacadeC`) and small neon at the shops.
+- **Docks:** big ARRIVALS and OUTPOST-42 neon, drones.
+- **Boulevards, ring, Concourse:** neon over the shopfronts and drifting holo-ads.
+- **Everywhere:**
+  - glossy floors;
+  - the light rig re-tinted for night;
+  - haze: `FogVolume_<District>` markers (extents, density, albedo) for Godot fog volumes. The review renders use
+    render-only volumes instead.
+- **Textures:** neon atlases `T_O42_Neon.png` (34 signs and the two logos) and `T_O42_NeonV.png` (12 blade signs).
+  Every name is Outpost-42's own.
+- **Animate-ready:**
+
+| what | how Godot drives it |
+|---|---|
+| `O42_NeonFlicker*` materials | flicker |
+| `O42_HoloAd` material | scroll |
+| `O42_HoloLogo` material | pulse |
+| Holograms and drones | separate objects with `o42_anim` = rotate / scroll / hover |
+
+The materials carry `o42_anim` as a property.
+
+- **Triangles:** about 1.69M with the views; neon is quads, so the whole neon pass added about 48k.
+
 ## Rebuild / renders
 
 ```
-blender -b --factory-startup --python tools/blender/outpost42_city_build.py -- --force   (ONLY to start over: the .blend is hand-edited now)
-blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_city_render.py [-- map 02_grand ...]
+python tools/outpost42_textures.py                                                      (our textures: decks, facades, screens, neon)
+blender -b --factory-startup --python tools/blender/outpost42_city_build.py -- --force   (regenerates the .blend: check git diff for hand edits first)
+blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_city_render.py -- 01_ 02_   (2-3 shots per run: memory)
 ```
 
 The render opens the .blend, adds its cameras and map labels, and never saves.
