@@ -269,3 +269,30 @@ In the game, the portal at Hale's seal in The Breach (`DungeonPortal` at `POI_Un
 at `Underdeep.ORIGIN`, far from the zone, behind a loading screen: its own navigation map, its packs, the three boss
 fights (`scripts/combat/warden_k7_fight.gd`, `brood_matron_fight.gd`, `maw_fight.gd` on `boss_encounter.gd`), the
 chests; leaving frees it. Inside, the sun is off and its shells count as underground for `atmosphere.gd`.
+
+## Outpost-42 (the capital city): edit it by hand -- FROZEN
+
+`assets/models/zones/outpost42.blend` is the hand-editable source of truth (docs/OUTPOST42.md). It is FROZEN as of
+stage 1d: edit the .blend in Blender from now on.
+
+- **Built by:** `outpost42_city_build.py` (with `o42_lib.py`, `outpost42_city_blocks.py`, `outpost42_city_docks.py`,
+  `outpost42_city_extras.py`, `outpost42_city_neon.py`, `outpost42_city_pack.py`).
+- **Never overwrites it:** the build refuses to run while the file exists unless given `-- --force`. `-- --nosave`
+  builds in memory only, for testing changes to the scripts.
+- **Before any `--force` run:**
+  - **check `git diff`/`git log` on the .blend:** a forced rebuild throws away every hand edit;
+  - **port hand edits first:** carry them into the scripts, or don't rebuild.
+- **Textures** come from `tools/outpost42_textures.py` (PIL): `assets/models/zones/outpost42/` (decks, facades, screens,
+  neon). Re-run it only if you mean to change them. The .blend loads them by path.
+- **Pack pieces:**
+  - `o42_lib.pack()` converts POLYGON Sci-Fi Worlds models clean: the pack's swatch colours go into a `Col` attribute,
+    and its emissives glow our cyan or amber.
+  - The raw pack stays in `assets/packs/synty/` (git-ignored).
+  - `FIX_SCALE` lists the models the importer's centimetre rule shrank by mistake.
+- **Instancing:** floor tiles and railings are geometry-node instancers (`*_FloorTiles_*`, `*_Railings`,
+  `*_RailingPosts`) over library objects in `O42_Library`. Export with `export_gpu_instances` so Godot gets MultiMeshes.
+  The library collection itself is hidden and not exported.
+- **Collections:** one per district, chunked for streaming: `O42_<District>` with `_Arch` / `_Dress` / `_Lights` /
+  `_Markers`. `O42_Views` holds the scenery outside the station; `O42_RenderOnly` is for review renders only.
+- **Renders:** `blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_city_render.py -- 01_ 03_`.
+  Render 2–3 shots per run (memory); the render never saves the .blend.

@@ -297,6 +297,81 @@ The materials carry `o42_anim` as a property.
 
 - **Triangles:** about 1.69M with the views; neon is quads, so the whole neon pass added about 48k.
 
+## Stage 1d: the pack's architecture
+
+**The .blend is now FROZEN as the hand-editable source** (`tools/blender/README.md`).
+
+### Pack pieces used
+
+- **Floors:**
+  - **Tiles:** the city's decks are paved with the pack's `Bld_Platform_Large` tiles: 2,065 placed, the 6-face
+    variants. Tile size by area:
+
+| area | tile |
+|---|---|
+| boulevards | 12 m |
+| arcades | 8 m |
+| Concourse, ring | 10 m, in rings that follow the curve |
+| quadrants, hangar, Leisure Deck, Homestead Terraces | 10 m |
+| customs, Spire forecourt | 5 m |
+| round the Spire | `Platform_Large_12` (20 m panels) |
+
+  - **Base deck:** our textured deck stays under the tiles, so curved edges show it as a kerb. The tiles skip
+    buildings, plazas, stairwells, hatches, pads and glass.
+  - **Pads:** the shuttle pad is `Corp_LandingPad_02`, raised, with its ramp toward customs. The bays are 32 m octagon
+    panels (`Platform_Large_12` × 1.6).
+  - **Scale fix:** the `FIX_SCALE` entries correct the pads and big pods that the importer's centimetre rule had shrunk
+    100× (24–96 m pieces).
+- **Buildings:** 28 street lots are pack pods (39 modules), mixed with the custom facade buildings. Street layout and
+  walk flow are unchanged.
+  - **Residential:** `Pod_Hab_Large_01/02` and `Hab_Small_03`, stacked up to two high, turned on alternate levels.
+  - **Commerce:** `Pod_Hub` and `Pod_Research_02/04/08`, with hubs on their roofs.
+  - **Civic:** research pods, plus `Pod_Research_07` as the Hall of Records.
+  - **Neon:** the neon pass dresses the pods like any other building.
+- **Underdecks:** the Backwash passage and the four secret ways are pod-corridor chains (grimy variants: `Square` and
+  `Round` sections with connectors). The module mouths have `Pod_Air_Lock_01` pairs (`Airlock_<k>_<n>` markers). The
+  module necks stay wide for walk flow.
+- **Lifts:**
+  - Concourse: `Elevator_Double_01` at each level.
+  - Tram stations: `Elevator_Single_01`.
+  - Freight lift: `Elevator_Hover_Double_02`.
+- **Railings, bridges, columns:**
+  - **Railings:** every railing is `Bld_Railing_01` (787 sections) with `Railing_Pillar_01` posts.
+  - **Skybridges:** the `Bld_Bridge_01` deck with `Bridge_Rail_01`.
+  - **Docks catwalks and boarding arms:** `Bridge_01` sections.
+  - **Colonnades:** `Bld_Column_02` for the Academy Quad, Embassy Hall and Council Hall.
+- **Corporate and industrial pieces:**
+  - **The Spire's sanctum:** `Corp_Wall_03` sections, `Wall_Tower_Corner` / `Wall_Tower`, generator, radar,
+    containment.
+  - **Security HQ:** corner towers, generator, radar.
+  - **The Docks:** `Door_Garage_02` bay doors, `Corp_Loading_Bay_01`, containment, generator.
+  - **`Bld_Overhang_01`:** it's a pod tower with a bridge arm, not a canopy, so it stands at the ends of the outer
+    docking arms.
+- **Furnishings:**
+  - `Prop_Monitor_05` / `_01` in the control booths, at customs and at the terminal gates.
+  - `Prop_Bed_Single_01` in the Medical Institute's and the Med Bay's new open wards.
+  - `Prop_Cash_Register_01` at shop counters.
+  - Lamps: `Bld_Light_01/02/06/13` on the streets, `Bld_Light_04` under the Concourse gallery.
+  - `Prop_Sign_02` wayfinding posts with the city map on them (`Wayfinding_*`).
+  - `Prop_Symbol` plates by the named shops and guild halls.
+  - The SynKyng brand set is not used.
+
+### Budget
+
+- **Total:** 1,586,244 triangles, every instance counted (`tools/blender/outpost42_audit.py`).
+- **Before:** 1.69M before this pass, whose count missed nothing; a mid-pass count of 1.64M had missed the
+  instancers.
+- **Where the savings came from:**
+  - sign lettering flattened and coarsened (`text_mesh`: resolution 2, no extrusion): about 300k;
+  - drop ships 8 → 2 (distant traffic is now hull blocks);
+  - lighter variants of the heavy repeats (planters, billboards, silos, vending machines, doors);
+  - fewer containers, sofas and hovercraft.
+- **Instancing:** floor tiles, railings and gallery lamps are geometry-node instancers (glTF GPU instancing → Godot
+  MultiMesh).
+- **Pack share:** 91% of placements and 86% of triangles are now pack models: 154 models, 4,571 placements.
+- **Still custom:** shells, walls, vaults, the dome, the ring, the tram, the Spire tower, the custom facade
+  buildings, and our textures, neon and screens.
+
 ## Rebuild / renders
 
 ```

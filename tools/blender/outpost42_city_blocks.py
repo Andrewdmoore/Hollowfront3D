@@ -10,6 +10,12 @@
 
 ARCS = [(120.0, 12.0), (183.0, 14.0), (245.0, 12.0)]
 BUILDINGS = []          # (district prefix, centre, w, d, h, facing degrees, ground) -- the neon pass dresses them
+PLAZAS = []             # (r0, r1, t0, t1) cells with their own floor -- the pack floor tiles skip them
+## Stage 1d: the pack building modules a share of the lots get (stacked pods), by kind
+PACK_SETS = {"hab": ["Bld_Pod_Hab_Large_01", "Bld_Pod_Hab_Large_02", "Bld_Pod_Hab_Small_03", "Bld_Pod_Hab_Large_02"],
+             "hub": ["Bld_Pod_Hub_01", "Bld_Pod_Hub_02", "Bld_Pod_Hub_03", "Bld_Pod_Research_04"],
+             "research": ["Bld_Pod_Research_02", "Bld_Pod_Research_08", "Bld_Pod_Research_04"]}
+LAMPS = [("Bld_Light_01", 2.0), ("Bld_Light_02", 2.0), ("Bld_Light_06", 2.2), ("Bld_Light_13", 1.4), ("Bld_Light_01", 2.0)]
 BANDS = [(80.0, 114.0), (126.0, 176.0), (190.0, 238.0), (251.0, 284.0)]
 RADIALS = [(-22.0, 10.0), (0.0, 14.0), (22.0, 10.0)]          # (degrees from the quadrant's middle, width)
 SIDEWALK = FAC + 4.0
@@ -51,6 +57,7 @@ class Block:
         self.roof = Part(prefix + "_Roofs")
         self.prefix = prefix
         self.n = 0
+        self.npack = 0
         self.lights = 0
 
     def finish(self):
@@ -97,6 +104,7 @@ class Block:
             self.scr.screen((bw.x, bw.y, 2.2), fwd, w - 1.0, 3.6, rng.choice(style["shops"]), m="ShopGlow")
             ct = c + fwd * (d / 2 - 4.2)
             self.shell.box((ct.x, ct.y, 0.55), (w * 0.5, 0.9, 1.1), "Wood", yaw=y)
+            place("Prop_Cash_Register_01", self.X, (ct + rt * (w * 0.15)).to_tuple()[:2] + (1.1,), facing_deg + 180.0, label=nm + "_Register")
             self.lit.box((ct.x, ct.y, 1.12), (w * 0.5, 0.95, 0.05), "Strip_Amber", yaw=y)
             for s in (-1, 1):
                 sh = c + rt * s * (w / 2 - 1.0) + fwd * (d / 2 - 3.0)
@@ -164,7 +172,7 @@ class Block:
         r = rng.random()
         rc = c + rt * rng.uniform(-w / 4, w / 4) - fwd * rng.uniform(0, d / 4)
         if r < 0.3:
-            place("Bld_Pod_Silo_0%d" % rng.randint(1, 4), self.X, (rc.x, rc.y, h + 0.6), facing_deg, scale=0.7, label=nm + "_RoofTank")
+            place("Bld_Pod_Silo_0%d" % rng.choice((1, 3, 4)), self.X, (rc.x, rc.y, h + 0.6), facing_deg, scale=0.7, label=nm + "_RoofTank")
         elif r < 0.55:
             place("Bld_Greeble_%02d" % rng.randint(1, 28), self.X, (rc.x, rc.y, h + 0.6), facing_deg, scale=2.2, label=nm + "_RoofGreeble")
         elif r < 0.7:
@@ -177,7 +185,7 @@ class Block:
         if rng.random() < style.get("holo", 0.2):
             s = rng.choice((-1, 1))
             q = c + fwd * (d / 2 + 0.3) + rt * s * (w / 2 - 1.2)
-            ob = place("Bld_Billboard_0%d" % rng.randint(7, 9), self.X, (q.x, q.y, GF + 2.4), facing_deg + 180.0, scale=1.8, label=nm + "_Holo")
+            ob = place("Bld_Billboard_0%d" % rng.choice((7, 8)), self.X, (q.x, q.y, GF + 2.4), facing_deg + 180.0, scale=1.8, label=nm + "_Holo")
             screen_on(self.scr, ob, rng.choice(style["ads"]))
         return c + fwd * (d / 2 + 2.5)
 
@@ -212,6 +220,9 @@ class Block:
         out = []
         for ctr, ww, dd, face in spots:
             h = rng.uniform(*heights)
+            if style.get("pack") and self.npack < style.get("pack_max", 0) and rng.random() < style["pack"][-1]:
+                self.pack_building(ctr, ww, dd, h, face, style["pack"][0])
+                continue
             g = rng.choices(("shop", "open", "lobby"), weights=style.get("ground_w", (5, 1, 2)))[0]
             out.append(self.building(ctr, ww, dd, h, face, style, ground=g))
             # an alley's mouth: crates, a pipe
@@ -219,6 +230,30 @@ class Block:
                 q = ctr + polar(ww / 2 + 1.8, face)
                 place("Prop_Crate_%02d" % rng.randint(1, 15), self.X, (q.x, q.y, 0.0), rng.uniform(0, 90), label="%s_AlleyCrate_%03d" % (self.prefix, self.n))
         return out
+
+    def pack_building(self, c, w, d, h, face, kind):
+        """A lot built from the pack's modules: a pod stacked up to three high (alternate levels turned round),
+        scaled to the lot; recorded so the neon pass dresses it."""
+        kind = rng.choice(kind) if isinstance(kind, (list, tuple)) else kind
+        nm = rng.choice(PACK_SETS[kind])
+        sz = size_of(nm)
+        if (sz.x >= sz.y) == (w >= d):
+            mw, md, yaw = sz.x, sz.y, face
+        else:
+            mw, md, yaw = sz.y, sz.x, face + 90.0
+        s = max(0.75, min(1.4, min(w / mw, d / md) * 0.95))
+        n = 1 if kind == "research" else max(1, min(2, round(h / (sz.z * s))))
+        for k in range(n):
+            mk = nm if k == 0 or kind != "hub" else rng.choice(PACK_SETS["hub"])
+            place(mk, self.X, (c.x, c.y, k * sz.z * s), yaw + (180.0 if k % 2 else 0.0), scale=s,
+                  label="%s_Pod_%03d_%d" % (self.prefix, self.npack, k), nocol=False)
+        top = None
+        if kind == "research" and rng.random() < 0.6:                    # (a hub on the research pod's roof)
+            top = rng.choice(PACK_SETS["hub"])
+            place(top, self.X, (c.x, c.y, sz.z * s), face, scale=0.9, label="%s_Pod_%03d_top" % (self.prefix, self.npack), nocol=False)
+        hh = n * sz.z * s + (size_of(top).z * 0.9 if top else 0.0)
+        BUILDINGS.append((self.prefix, Vector((c.x, c.y, 0.0)), mw * s, md * s, hh, face, "pack"))
+        self.npack += 1
 
     def street_dressing(self, a_from, a_to, tree=None):
         """Along the main street (r 183) and the middle radial: lamp posts, benches, planters, lane markings."""
@@ -231,7 +266,8 @@ class Block:
         while a < hi:
             if abs(a - mid) > 4.0:
                 q = polar(R0 + 6.2 * (1 if k % 2 else -1), a)
-                place("Bld_Light_0%d" % (1 + k % 2), self.X, q.to_tuple(), a, scale=2.0, label="%s_StreetLamp_%02d" % (self.prefix, k))
+                lm, ls = LAMPS[k % len(LAMPS)]
+                place(lm, self.X, q.to_tuple(), a, scale=ls, label="%s_StreetLamp_%02d" % (self.prefix, k))
                 if tree and k % 2 == 0:
                     t = polar(R0, a + 1.5)
                     self.street.cyl(t.to_tuple(), 1.6, 1.6, 0.6, "HullWarm", seg=8)
@@ -242,6 +278,12 @@ class Block:
                     marker(self.M, "Sit_%s_Street_%02d" % (self.prefix, k), (b.x, b.y, 0.48), a + 90)
             a += 5.5
             k += 1
+        # wayfinding: the pack's tall sign posts where the middle street crosses the main street, the city map on them
+        for s in (-1, 1):
+            q = polar(R0 + s * 8.5, mid + 3.0)
+            ob = place("Prop_Sign_02", self.X, q.to_tuple(), mid, label="%s_Wayfinding_%d" % (self.prefix, (s + 1) // 2))
+            screen_on(self.scr, ob, rng.choice(("district_map", "tram_map")))
+            marker(self.M, "Wayfinding_%s_%d" % (self.prefix, (s + 1) // 2), q.to_tuple(), mid)
         # the main street's centre line and kerbs (lit)
         self.street.sector((0, 0), R0 - 0.15, R0 + 0.15, math.radians(lo), math.radians(hi), 0.0, 0.03, "Strip_Amber", seg=24, inner=False, outer=False, ends=False, bottom=False)
         for rr in (R0 - 7.0, R0 + 7.0):
@@ -253,9 +295,13 @@ class Block:
         p0, p1 = polar(R0 - 7.5, a, z), polar(R0 + 7.5, a, z)
         d = (p1 - p0).normalized()
         pp = Vector((-d.y, d.x, 0))
-        self.shell.box(((p0 + p1) / 2).to_tuple(), (16.0, 3.6, 0.5), "HullMid", yaw=math.atan2(d.y, d.x))
+        # (the pack's bridge set: a deck along its y, rails either side)
+        yaw = math.degrees(math.atan2(d.y, d.x)) - 90.0
+        mid_p = (p0 + p1) / 2
+        place("Bld_Bridge_01", self.X, (mid_p.x, mid_p.y, z - 0.93), yaw, scale=(0.36, 1.6, 1.0), label="%s_Skybridge_%d" % (self.prefix, int(a)), nocol=False)
         for s in (-1, 1):
-            railing(self.shell, p0 + pp * s * 1.7, p1 + pp * s * 1.7, z + 0.25, glass=self.glass)
+            q = mid_p + pp * s * 1.75
+            place("Bld_Bridge_Rail_01", self.X, (q.x, q.y, z), yaw, scale=(0.6, 1.6, 0.6), label="%s_Skybridge_%d_Rail_%d" % (self.prefix, int(a), (s + 1) // 2))
         self.lit.box(((p0 + p1) / 2 - Vector((0, 0, 0.3))).to_tuple(), (15.0, 0.2, 0.12), "Strip_Cyan", yaw=math.atan2(d.y, d.x))
 
 
@@ -277,6 +323,7 @@ def quadrant_streets(a_from, a_to, prefix, plazas):
 def plaza_floor(b, cell, m="FloorInlay", trees=None, benches=6, name="Plaza"):
     r0, r1, t0, t1 = cell
     b.street.sector((0, 0), r0 + 1.0, r1 - 1.0, math.radians(t0 + 0.5), math.radians(t1 - 0.5), 0.0, 0.05, "HullWarm", m_top=m, seg=6)
+    PLAZAS.append(cell)
     c = cell_center(cell)
     for i in range(benches):
         a = i * 360.0 / benches
@@ -304,7 +351,8 @@ def commerce():
     quadrant_shell(D["CommerceRing"], "Commerce", a_from, a_to, floor_m="Deck")
     b = Block("CommerceRing", "Commerce")
     cells = quad_cells(a_from, a_to)
-    st = style(walls=["HullWarm", "Hull", "White"], facade="FacadeA", billboards=0.3, holo=0.45, ground_w=(4, 3, 1), max_lights=34)
+    st = style(walls=["HullWarm", "Hull", "White"], facade="FacadeA", billboards=0.3, holo=0.45, ground_w=(4, 3, 1), max_lights=34,
+               pack=(["hub", "research"], 0.3), pack_max=10)
     # the named shops: band 1 (between Market Street, r 183, and the r 120 street), facing Market Street
     named = [("Commerce_Armorer", "AEGIS OUTFITTERS", "ARMOR", "NPC_Vendor_Armor", "shop_armor", "shop_armor_menu"),
              ("Commerce_Weapons", "KESSLER ARMS EXCHANGE", "WEAPONS", "NPC_Vendor_Weapons", "shop_tech", "shop_weapons_menu"),
@@ -322,6 +370,9 @@ def commerce():
         fw = polar(1.0, face + 90.0)
         sign(b.X, nm + "_Sign", title, (ctr + fw * ((r1 - r0) / 2 + 0.4) + Vector((0, 0, 6.6))).to_tuple(), face + 180.0, size=1.0, sub=sub)
         b.scr.screen((ctr + fw * ((r1 - r0) / 2 - 5.9) + polar(5.5, face) + Vector((0, 0, 3.6))).to_tuple(), fw, 2.6, 1.46, menucell)
+        sym = place("Prop_Symbol_%02d" % (3 + named.index((nm, title, sub, npc, shopcell, menucell)) * 3), b.X,
+                    (ctr + fw * ((r1 - r0) / 2 + 0.1) + polar(7.4, face) + Vector((0, 0, 3.2))).to_tuple(), face + 180.0, scale=3.0, label=nm + "_Symbol")
+        sym.rotation_euler.x = math.radians(90.0)                     # (the pack's plates lie flat: stood up on the wall)
         marker(b.M, npc, (ctr + fw * ((r1 - r0) / 2 - 4.6)).to_tuple(), face + 180.0)
     # the other band-1 lots around them stay open: the named shops stand in a row with gaps of their own
     for (bi, ci) in ((1, 0), (1, 1), (1, 2), (1, 3)):
@@ -414,12 +465,12 @@ def academy():
     for ci in (1, 2):
         r0, r1, t0, t1 = cells[(1, ci)]
         b.street.sector((0, 0), r0 + 1.0, r1 - 1.0, math.radians(t0 + 0.5), math.radians(t1 - 0.5), 0.0, 0.3, "HullWarm", m_top="Grass", seg=8)
+        PLAZAS.append(cells[(1, ci)])
         for k in range(7):
             a = t0 + (t1 - t0) * (k + 0.5) / 7
             for rr in (r0 + 2.5, r1 - 2.5):
                 q = polar(rr, a)
-                b.shell.cyl((q.x, q.y, 0.3), 0.6, 0.55, 8.0, "White", seg=8)
-                b.shell.cyl((q.x, q.y, 8.3), 0.8, 0.8, 0.5, "Gold", seg=8)
+                place("Bld_Column_02", b.X, (q.x, q.y, 0.3), 0.0, scale=(0.17, 0.17, 0.72), label="Academy_Quad_Column_%d_%d_%d" % (ci, k, int(rr)), nocol=False)
         for i in range(3):
             q = polar((r0 + r1) / 2, t0 + (t1 - t0) * (i + 0.5) / 3)
             place("Generic_Tree_0%d" % (1 + i), b.X, (q.x, q.y, 0.3), rng.uniform(0, 360), scale=2.4, label="Academy_Quad_Tree_%d_%d" % (ci, i))
@@ -432,6 +483,7 @@ def academy():
     r0, r1, t0, t1 = cells[(2, 3)]
     ya = (t0 + t1) / 2
     b.street.sector((0, 0), r0 + 1.0, r1 - 1.0, math.radians(t0 + 0.5), math.radians(t1 - 0.5), 0.0, 0.05, "HullDark", m_top="FloorDark", seg=6)
+    PLAZAS.append(cells[(2, 3)])
     Ry = Matrix.Rotation(math.radians(ya - 90), 3, "Z")
     for i, (dx, dy, yw) in enumerate(((-18, 8, 180), (0, 14, 180), (18, 8, 180))):
         q = yard_c + Ry @ Vector((dx, dy, 0))
@@ -453,13 +505,26 @@ def academy():
     myaw = ma - 90.0 + 180.0                                    # facing in, onto Market... the r 183 street
     R = Matrix.Rotation(math.radians(myaw), 3, "Z")
     fwd = R @ Vector((0, 1, 0))
-    b.shell.box((mi.x, mi.y, 7.0), (36.0, 24.0, 14.0), "MedWhite", yaw=math.radians(myaw))
+    # (the ward: the front 8 m of the ground floor open behind the glass, the pack's beds and monitors in it)
+    bk = mi - fwd * 4.0
+    b.shell.box((bk.x, bk.y, 7.0), (36.0, 16.0, 14.0), "MedWhite", yaw=math.radians(myaw))
+    up = mi + fwd * 8.0
+    b.shell.box((up.x, up.y, 9.5), (36.0, 8.0, 9.0), "MedWhite", yaw=math.radians(myaw))
+    for sx in (-1, 1):
+        q = up + R @ Vector((sx * 17.8, 0, 0))
+        b.shell.box((q.x, q.y, 2.5), (0.4, 8.0, 5.0), "MedWhite", yaw=math.radians(myaw))
+    b.shell.box((up.x, up.y, 0.03), (35.0, 8.0, 0.06), "MedWhite", yaw=math.radians(myaw))
+    for i in range(6):
+        q = up + R @ Vector((-14.0 + i * 5.6, -1.2, 0))
+        place("Prop_Bed_Single_01", b.X, q.to_tuple(), myaw, label="Academy_Medical_Bed_%d" % i)
+        place("Prop_Monitor_05", b.X, (q + R @ Vector((1.2, -1.2, 0))).to_tuple(), myaw + 180.0, label="Academy_Medical_Monitor_%d" % i)
+    lamp(b.L, "Light_O42_Academy_Medical_Ward", (up.x, up.y, 4.4), 2500, (0.8, 0.95, 1.0), radius=1.0)
     b.roof.box((mi.x, mi.y, 14.3), (36.6, 24.6, 0.6), "MedGreen", yaw=math.radians(myaw))
     cross = mi + fwd * 12.1 + Vector((0, 0, 10.0))
     b.lit.box(cross.to_tuple(), (5.0, 0.2, 1.4), "Strip_Cyan", yaw=math.radians(myaw))
     b.lit.box(cross.to_tuple(), (1.4, 0.2, 5.0), "Strip_Cyan", yaw=math.radians(myaw))
     b.glass.box((mi + fwd * 12.1 + Vector((0, 0, 3.0))).to_tuple(), (20.0, 0.1, 5.0), "Glass", yaw=math.radians(myaw))
-    b.scr.screen((mi + fwd * 12.06 + Vector((0, 0, 3.0))).to_tuple(), fwd, 19.0, 4.4, "medbay", m="ShopGlow")
+    b.scr.screen((mi + fwd * 12.06 + Vector((0, 0, 6.6))).to_tuple(), fwd, 6.4, 1.6, "medbay")
     place("Bld_Door_Double_03", b.X, (mi + fwd * 12.3).to_tuple(), myaw, label="Academy_Medical_Door")
     sign(b.X, "Academy_Medical_Sign", "CORPSMAN MEDICAL INSTITUTE", (mi + fwd * 12.4 + Vector((0, 0, 15.6))).to_tuple(), myaw + 180.0, size=1.2)
     marker(b.M, "NPC_Trainer_Corpsman", (mi + fwd * 15.0).to_tuple(), myaw + 180.0)
@@ -511,6 +576,8 @@ def academy():
             b.building(c, w, r1 - r0 - 3.0, rng.uniform(10.0, 14.0), yaw, dict(st, walls=[m]), ground="hall")
         front = c + polar((r1 - r0) / 2 - 1.0, yaw + 90.0)
         sign(b.X, "Academy_Guild_%s_Sign" % key, title, (front + Vector((0, 0, 8.6))).to_tuple(), yaw + 180.0, size=0.9)
+        sym = place("Prop_Symbol_%02d" % (10 + len(used) * 2), b.X, (front + polar(0.2, yaw + 90.0) + Vector((0, 0, 6.4))).to_tuple(), yaw + 180.0, scale=3.0, label="Academy_Guild_%s_Symbol" % key)
+        sym.rotation_euler.x = math.radians(90.0)
         marker(b.M, "NPC_ProfTrainer_%s" % key, (front + polar(3.0, yaw + 90.0)).to_tuple(), yaw + 180.0)
         used.add(cl)
     # the rest: lecture halls and dormitories
@@ -532,13 +599,14 @@ def residential():
     quadrant_shell(D["ResidentialRing"], "Residential", a_from, a_to, floor_m="Deck")
     b = Block("ResidentialRing", "Residential")
     cells = quad_cells(a_from, a_to)
-    st = style(walls=["HullWarm", "White", "Hull", "HullDark"], facade=["FacadeB", "FacadeC", "FacadeC"], balconies=True, billboards=0.08, holo=0.1, ground_w=(2, 1, 5), max_lights=16,
+    st = style(walls=["HullWarm", "White", "Hull", "HullDark"], facade=["FacadeB", "FacadeC", "FacadeC"], balconies=True, billboards=0.08, holo=0.1, ground_w=(2, 1, 5), max_lights=16, pack=("hab", 0.5), pack_max=10,
                strips=["Strip_Amber", "Strip_Cyan", "Strip_Magenta"], ads=["residential_notice", "ad_lumen", "ad_novabrew", "ad_halo", "ad_noodles"])
     # the park (band 2, cells 1 + 2): grass, trees, benches round the middle street
     park = []
     for ci in (1, 2):
         r0, r1, t0, t1 = cells[(2, ci)]
         b.street.sector((0, 0), r0 + 1.0, r1 - 1.0, math.radians(t0 + 0.5), math.radians(t1 - 0.5), 0.0, 0.3, "Soil", m_top="Grass", seg=8)
+        PLAZAS.append(cells[(2, ci)])
         for i in range(5):
             q = polar(rng.uniform(r0 + 4, r1 - 4), rng.uniform(t0 + 1.5, t1 - 1.5))
             place("Generic_Tree_0%d" % (1 + i % 4), b.X, (q.x, q.y, 0.3), rng.uniform(0, 360), scale=2.2, label="Residential_Park_Tree_%d_%d" % (ci, i))
@@ -573,13 +641,14 @@ def civic():
     quadrant_shell(D["CivicQuarter"], "Civic", a_from, a_to, floor_m="Deck")
     b = Block("CivicQuarter", "Civic")
     cells = quad_cells(a_from, a_to)
-    st = style(walls=["White", "MedWhite", "Hull"], facade="FacadeIce", billboards=0.0, holo=0.05, ground_w=(1, 0, 3), max_lights=10,
+    st = style(walls=["White", "MedWhite", "Hull"], facade="FacadeIce", billboards=0.0, holo=0.05, ground_w=(1, 0, 3), max_lights=10, pack=("research", 0.45), pack_max=7,
                banners=["Cloth_Blue", "Cloth_Kessler"], trim="Gold", columns=("White",), ads=["civic_notice", "warn_security", "kessler_loyal", "logo"])
     # COUNCIL PLAZA: band 1 + band 2, cells 1 + 2 (either side of Market... the r 183 street), flags, a monument, a fountain
     for bi in (1, 2):
         for ci in (1, 2):
             r0, r1, t0, t1 = cells[(bi, ci)]
             b.street.sector((0, 0), r0 + 1.0, r1 - 1.0, math.radians(t0 + 0.5), math.radians(t1 - 0.5), 0.0, 0.05, "HullWarm", m_top="FloorInlay" if (bi + ci) % 2 else "Floor", seg=6)
+            PLAZAS.append(cells[(bi, ci)])
     pz = polar(183.0, 135.0)
     b.shell.cyl(pz.to_tuple(), 9.0, 9.0, 0.6, "White", seg=24)
     b.shell.cyl((pz.x, pz.y, 0.0), 8.2, 8.2, 0.62, "Water", seg=24)
@@ -604,6 +673,10 @@ def civic():
         place("Bld_Corp_Wall_01", b.X, (hq + R @ Vector((dx, dy, 0))).to_tuple(), hyaw + yw, fit=(2, 8.0), label="Civic_SecurityHQ_Wall_%d" % i, nocol=False)
     place("Bld_Corp_Wall_Gate_01", b.X, (hq + R @ Vector((0, 14, 0))).to_tuple(), hyaw, fit=(2, 12.0), label="Civic_SecurityHQ_Gate", nocol=False)
     place("Bld_Corp_Comms_Tower_01", b.X, (hq + R @ Vector((-18, -6, 0))).to_tuple(), hyaw, fit=(2, 27.0), label="Civic_SecurityHQ_Comms", nocol=False)
+    for sx in (-1, 1):
+        place("Bld_Corp_Wall_Tower_Corner_01", b.X, (hq + R @ Vector((sx * 31, 14, 0))).to_tuple(), hyaw + (90.0 if sx > 0 else 0.0), label="Civic_SecurityHQ_Tower_%d" % ((sx + 1) // 2), nocol=False)
+    place("Bld_Corp_Generator_01", b.X, (hq + R @ Vector((18, -8, 0))).to_tuple(), hyaw + 90.0, label="Civic_SecurityHQ_Generator", nocol=False)
+    place("Bld_Corp_Radar_01", b.X, (hq + R @ Vector((0, -16, 0))).to_tuple(), hyaw, scale=0.45, label="Civic_SecurityHQ_Radar", nocol=False)
     sign(b.X, "Civic_SecurityHQ_Sign", "SECURITY HQ", (hq + R @ Vector((0, 18, 0)) + Vector((0, 0, 13.5))).to_tuple(), hyaw + 180.0, size=1.6, sub="OUTPOST-42 STATION SECURITY")
     b.scr.screen((hq + R @ Vector((9, 17.5, 0)) + Vector((0, 0, 3.0))).to_tuple(), R @ Vector((0, 1, 0)), 3.2, 1.8, "warn_security")
     marker(b.M, "NPC_Guard_Captain", (hq + R @ Vector((0, 8, 0))).to_tuple(), hyaw)
@@ -616,11 +689,23 @@ def civic():
     myaw = (mc[2] + mc[3]) / 2 - 90.0
     R = Matrix.Rotation(math.radians(myaw), 3, "Z")
     fwd = R @ Vector((0, 1, 0))
-    b.shell.box((mb.x, mb.y, 5.0), (26.0, mc[1] - mc[0] - 4.0, 10.0), "MedWhite", yaw=math.radians(myaw))
+    DD = mc[1] - mc[0] - 4.0
+    bk = mb - fwd * 4.0
+    b.shell.box((bk.x, bk.y, 5.0), (26.0, DD - 8.0, 10.0), "MedWhite", yaw=math.radians(myaw))
+    up = mb + fwd * (DD / 2 - 4.0)
+    b.shell.box((up.x, up.y, 7.5), (26.0, 8.0, 5.0), "MedWhite", yaw=math.radians(myaw))
+    for sx in (-1, 1):
+        q = up + R @ Vector((sx * 12.8, 0, 0))
+        b.shell.box((q.x, q.y, 2.5), (0.4, 8.0, 5.0), "MedWhite", yaw=math.radians(myaw))
+    for i in range(4):
+        q = up + R @ Vector((-9.0 + i * 6.0, -1.0, 0))
+        place("Prop_Bed_Single_01", b.X, q.to_tuple(), myaw, label="Civic_MedBay_Bed_%d" % i)
+        place("Prop_Monitor_05", b.X, (q + R @ Vector((1.2, -1.2, 0))).to_tuple(), myaw + 180.0, label="Civic_MedBay_Monitor_%d" % i)
+    lamp(b.L, "Light_O42_Civic_MedBay_Ward", (up.x, up.y, 4.2), 2000, (0.8, 1.0, 0.9), radius=1.0)
     b.roof.box((mb.x, mb.y, 10.3), (26.6, mc[1] - mc[0] - 3.4, 0.6), "MedGreen", yaw=math.radians(myaw))
     fr = mb + fwd * ((mc[1] - mc[0]) / 2 - 1.9)
     b.glass.box((fr.x, fr.y, 2.6), (16.0, 0.1, 4.2), "Glass", yaw=math.radians(myaw))
-    b.scr.screen((fr - fwd * 0.05 + Vector((0, 0, 2.6))).to_tuple(), fwd, 15.0, 3.8, "medbay", m="ShopGlow")
+    b.scr.screen((fr + Vector((0, 0, 6.2))).to_tuple(), fwd, 4.8, 1.2, "medbay")
     b.lit.box((fr + Vector((0, 0, 7.6))).to_tuple(), (3.6, 0.1, 1.0), "MedGreen", yaw=math.radians(myaw))
     b.lit.box((fr + Vector((0, 0, 7.6))).to_tuple(), (1.0, 0.1, 3.6), "MedGreen", yaw=math.radians(myaw))
     place("Bld_Door_Double_05", b.X, (fr + fwd * 0.2).to_tuple(), myaw, label="Civic_MedBay_Door")
@@ -643,8 +728,7 @@ def civic():
         b.shell.box((fr + fwd * 3.5 + Vector((0, 0, 15.6))).to_tuple(), (w + 2, 7.0, 1.2), "White", yaw=math.radians(eyaw))
         for i in range(8):
             q = fr + fwd * 5.5 + rt * (-w / 2 + 2.0 + i * (w - 4.0) / 7)
-            b.shell.cyl((q.x, q.y, 0.8), 0.9, 0.8, 14.2, "White", seg=10)
-            b.shell.cyl((q.x, q.y, 14.2), 1.2, 1.2, 0.8, "Gold", seg=10)
+            place("Bld_Column_02", b.X, (q.x, q.y, 0.8), 0.0, scale=(0.26, 0.26, 1.2), label="Civic_%s_Column_%d" % (key, i), nocol=False)
         b.facade_ok = True
         b.lit.facade(fr - rt * (w / 2 - 1) + fwd * 0.05, fr + rt * (w / 2 - 1) + fwd * 0.05, 6.0, 14.0, fwd, m="FacadeA", uoff=0.5)
         place("Bld_Door_Double_01", b.X, (fr + fwd * 0.1).to_tuple(), eyaw, scale=1.4, label="Civic_%s_Door" % key)
@@ -660,8 +744,13 @@ def civic():
         else:
             marker(b.M, "NPC_Councillor", (fr + fwd * 3.0).to_tuple(), eyaw)
             b.scr.screen((fr + fwd * 0.12 + rt * (w / 2 - 6.0) + Vector((0, 0, 3.2))).to_tuple(), fwd, 3.6, 2.0, "civic_notice")
+    # THE RECORDS TOWER (band 3, cell 1): the pack's big research pod, a civic landmark
+    rt_c = cell_center(cells[(3, 1)])
+    place("Bld_Pod_Research_07", b.X, rt_c.to_tuple(), (cells[(3, 1)][2] + cells[(3, 1)][3]) / 2 + 90.0, scale=0.95, label="Civic_RecordsTower", nocol=False)
+    BUILDINGS.append(("Civic", rt_c, 28.0, 26.0, 25.0, (cells[(3, 1)][2] + cells[(3, 1)][3]) / 2 + 90.0, "pack"))
+    sign_facing(b.X, "Civic_Records_Sign", "HALL OF RECORDS", (rt_c + polar(17.0, (cells[(3, 1)][2] + cells[(3, 1)][3]) / 2 + 180.0) + Vector((0, 0, 4.0))).to_tuple(), (0, 0, 4.0), size=0.9, posts=2.4)
     # the rest: offices, records, the registry
-    fill(b, cells, {(1, 1), (1, 2), (2, 1), (2, 2), (3, 2), (3, 3), (1, 0), (2, 0), (2, 3)}, st, (12.0, 22.0))
+    fill(b, cells, {(1, 1), (1, 2), (2, 1), (2, 2), (3, 2), (3, 3), (1, 0), (2, 0), (2, 3), (3, 1)}, st, (12.0, 22.0))
     b.street_dressing(a_from, a_to)
     for i in range(8):
         q = polar(183.0, 100 + i * 10)

@@ -194,7 +194,7 @@ def neon_pass():
         s = 1 if i % 2 else -1
         stall(street, cp, K["Lights"], K["Markers"], polar(183.0 + s * 5.4, a), a + 90.0 + (180.0 if s > 0 else 0.0), rng.choice(FOOD), "Commerce_FoodStall_%d" % (i + 1))
     for i, a in enumerate(range(20, 76, 7)):
-        ob = place("Prop_Vending_Machine_0%d" % (1 + i % 5), K["Dress"], polar(175.2 if i % 2 else 190.8, a).to_tuple(), a + (90 if i % 2 else -90), label="Commerce_NeonVending_%d" % i)
+        ob = place("Prop_Vending_Machine_0%d" % (1, 3, 4, 5)[i % 4], K["Dress"], polar(175.2 if i % 2 else 190.8, a).to_tuple(), a + (90 if i % 2 else -90), label="Commerce_NeonVending_%d" % i)
         screen_on(cp, ob, rng.choice(screen_cells("ad_")))
     pc = []
     for k in range(70):

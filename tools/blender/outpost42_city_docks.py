@@ -46,6 +46,7 @@ def docks():
         place("Bld_Portal_01", X, (x, 344.0, 0.0), 0.0, label="Docks_Customs_Scanner_%d" % (i + 1), nocol=False)
         marker(M, "NPC_CustomsOfficer_%d" % (i + 1), (x + 5.0, 350.0, 0.0), 180.0)
         arch.box((x + 5.0, 351.6, 0.55), (3.0, 1.0, 1.1), "HullMid")                       # the officer's desk
+        place("Prop_Monitor_05", X, (x + 6.4, 352.3, 0.0), 180.0, label="Docks_Customs_Monitor_%d" % (i + 1))
         scr.screen((x + 5.0, 351.0, 1.45), (0, -1, 0), 0.9, 0.5, "customs")
         scr.screen((x, 344.0, 7.6), (0, 1, 0), 3.2, 1.8, rng.choice(("welcome", "logo", "customs")))
         lamp(L, "Light_O42_Docks_Scanner_%d" % (i + 1), (x, 344.0, 6.0), 1500, CYAN, radius=0.4)
@@ -119,12 +120,14 @@ def docks():
     CW = 10.0
     for s in (-1, 1):
         x = s * (HW - 2.0)
-        arch.box((x, (H0 + H1) / 2 + 4.0, CW), (3.6, H1 - H0 - 16.0, 0.3), "Grate")
+        for j in range(21):                                        # (the pack's bridge sections as the catwalk deck)
+            place("Bld_Bridge_01", X, (x, H0 + 13.0 + j * 10.0, CW - 0.9), 0.0, scale=(0.36, 1.0, 1.0), label="Docks_Catwalk_%d_%02d" % ((s + 1) // 2, j), nocol=False)
         railing(arch, (x - s * 1.8, H0 + 8.0), (x - s * 1.8, H1 - 4.0), CW + 0.15, glass=None)
         for y in range(int(H0) + 16, int(H1) - 4, 16):
             arch.beam((x - s * 1.6, y, 0.0), (x - s * 1.6, y, CW), 0.3, "HullDark")
         stairs(arch, (s * (HW - 6.0), H0 + 44.0, 0.0), (0, -1, 0), 3.0, CW, 22.0, "Grate", steps=30, m_side="Hazard")
-    arch.box((0.0, H0 + 2.2, CW), (2 * HW - 4.0, 3.6, 0.3), "Grate")
+    for j in range(23):
+        place("Bld_Bridge_01", X, (-HW + 7.0 + j * 10.27, H0 + 2.2, CW - 0.9), 90.0, scale=(0.36, 1.03, 1.0), label="Docks_Catwalk_S_%02d" % j, nocol=False)
     railing(arch, (-HW + 2.0, H0 + 4.0), (-46.0, H0 + 4.0), CW + 0.15)
     railing(arch, (46.0, H0 + 4.0), (HW - 2.0, H0 + 4.0), CW + 0.15)
     # control booths over the south wall's catwalk: glass fronts, desks, live screens
@@ -136,6 +139,8 @@ def docks():
         glass.box((x, H0 + 8.4, 17.7), (15.6, 0.1, 5.0), "Glass")
         lit.box((x, H0 + 8.45, 15.35), (15.6, 0.1, 0.12), "Strip_Cyan")
         arch.box((x, H0 + 7.0, 15.9), (14.0, 1.2, 1.4), "HullDark")
+        for j in range(3):                                           # (the pack's monitors at the controllers' seats)
+            place("Prop_Monitor_05", X, (x - 4.0 + j * 4.0, H0 + 7.4, 15.2), 180.0, label="Docks_Booth_%d_Monitor_%d" % (i + 1, j))
         for j, cellname in enumerate(("control_radar", "control_status", "arrivals", "control_radar" if i else "departures")):
             scr.screen((x - 5.4 + j * 3.6, H0 + 6.6, 17.6), (0, 1, 0.25), 3.2, 1.8, cellname)
         stairs(arch, (x - 12.0 * (1 if x > 0 else -1), H0 + 2.2, CW), (1 if x > 0 else -1, 0), 2.4, 5.0, 4.0, "Grate", steps=12)
@@ -155,23 +160,32 @@ def docks():
     for s in (-1, 1):
         scr.screen((s * (HW - 0.2), 440.0, 18.0), (-s, 0, 0), 12.0, 6.75, rng.choice(("kessler_dig", "kessler_ashfall", "logo")))
         scr.screen((s * (HW - 0.2), 520.0, 18.0), (-s, 0, 0), 12.0, 6.75, rng.choice(("arrivals", "control_status", "news")))
+    # ------------------------------------------------------------ the pack's industrial pieces: garage doors, loading bay, containment
+    for s_, y in ((-1, 410.0), (-1, 470.0), (1, 470.0), (1, 540.0)):
+        place("Bld_Door_Garage_02", X, (s_ * (HW - 0.2), y, 0.0), 90.0 * s_, scale=1.3, label="Docks_GarageDoor_%d_%d" % ((s_ + 1) // 2, int(y)), nocol=False)
+    place("Bld_Corp_Loading_Bay_01", X, (HW - 6.5, 571.0, 0.0), 0.0, label="Docks_LoadingBay", nocol=False)
+    for i in range(4):
+        place("Bld_Corp_Containment_01", X, (-92.0 + i * 5.0, 446.0, 0.0), 0.0, label="Docks_Containment_%d" % i)
+    place("Bld_Corp_Generator_01", X, (-HW + 6.0, 540.0, 0.0), 90.0, label="Docks_Generator", nocol=False)
     # ------------------------------------------------------------ the pad and the Ashfall shuttle
     pad = Vector((0.0, 480.0, 0.0))
-    arch.cyl(pad.to_tuple(), 26.0, 26.0, 0.4, "HullDark", seg=24)
-    arch.sector(pad.to_tuple()[:2], 21.5, 23.0, 0, 2 * math.pi, 0.4, 0.43, "Hazard", seg=24, inner=False, outer=False, ends=False, bottom=False)
-    for i in range(24):
-        lit.box((pad + polar(24.6, i * 15, 0.5)).to_tuple(), (0.6, 0.6, 0.15), "Strip_Cyan")
-    text_mesh("42", 9.0, X, "Docks_Pad_Number", (pad.x, pad.y - 10.0, 0.45), yaw=0.0, m="Hazard", extrude=0.02, rot_x=0.0)
+    PS = 1.4                                                       # (the pack's corporate landing pad: raised, its ramp to customs)
+    place("Bld_Corp_LandingPad_02", X, pad.to_tuple(), 0.0, scale=PS, label="Docks_ShuttlePad", nocol=False)
+    PAD_Z = size_of("Bld_Corp_LandingPad_02").z * PS
+    for i in range(16):
+        lit.box((pad + polar(14.0, i * 22.5, PAD_Z + 0.05)).to_tuple(), (0.5, 0.5, 0.12), "Strip_Cyan")
+    for bx, by in ((-65.0, 520.0), (65.0, 528.0)):                # (the bays: the pack's 20 m octagon deck panel, 1.6 x)
+        place("Bld_Platform_Large_12", X, (bx, by, 0.02), 0.0, scale=1.6, label="Docks_BayPad_%d" % (1 if bx < 0 else 2))
     sh = import_ship("ashfall_shuttle", X, name="Docks_AshfallShuttle")
     if sh:
-        sh.location = (pad.x, pad.y + 2.0, 3.2)
+        sh.location = (pad.x, pad.y + 4.0, PAD_Z + 2.4)
         sh.rotation_euler = (0, 0, math.radians(-90.0))
         sh.scale = (1.4, 1.4, 1.4)
         for sx in (-1, 1):
             for sy in (-1, 1):
-                kit.beam((pad.x + sx * 3.0, pad.y + 2.0 + sy * 4.0, 0.4), (pad.x + sx * 3.4, pad.y + 2.0 + sy * 4.4, 2.6), 0.3, "HullDark")
-    marker(M, "Spawn_Arrival", (0.0, 452.0, 0.4), 180.0, size=2.0)
-    marker(M, "ShuttlePad_Ashfall", (pad.x, pad.y, 0.4), 180.0, size=4.0)
+                kit.beam((pad.x + sx * 3.0, pad.y + 4.0 + sy * 4.0, PAD_Z), (pad.x + sx * 3.4, pad.y + 4.0 + sy * 4.4, PAD_Z + 1.8), 0.3, "HullDark")
+    marker(M, "Spawn_Arrival", (0.0, 452.0, 0.0), 180.0, size=2.0)
+    marker(M, "ShuttlePad_Ashfall", (pad.x, pad.y + 4.0, PAD_Z), 180.0, size=4.0)
     # ------------------------------------------------------------ Bay 1: the heavy freighter, a gantry, fuel
     fr = import_ship("hauler", X, name="Docks_Bay1_Freighter")
     if fr:
@@ -182,12 +196,12 @@ def docks():
         for sx in (-76.0, -54.0):
             kit.cyl((sx, sy, 0.0), 1.2, 0.9, 5.4, "HullDark", seg=8)                             # landing cradle legs
     gantry_tower(kit, lit, Vector((-24.0, 505.0, 0.0)), 14.0)
-    kit.beam((-24.0, 505.0, 13.0), (-50.0, 505.0, 13.0), 2.0, "Grate")                          # the boarding arm
+    place("Bld_Bridge_01", X, (-37.0, 505.0, 12.2), 90.0, scale=(0.3, 2.6, 1.0), label="Docks_BoardingArm_1", nocol=False)   # the boarding arm
     lit.box((-37.0, 505.0, 12.8), (26.0, 0.2, 0.12), "Strip_Amber")
     # ------------------------------------------------------------ Bay 2: the drop ship, a gantry, fuel
     place("Veh_DropShip_01", X, (65.0, 528.0, 0.0), 180.0, scale=1.25, label="Docks_Bay2_DropShip")
     gantry_tower(kit, lit, Vector((26.0, 520.0, 0.0)), 10.0)
-    kit.beam((26.0, 520.0, 9.0), (44.0, 520.0, 9.0), 2.0, "Grate")
+    place("Bld_Bridge_01", X, (35.0, 520.0, 8.2), 90.0, scale=(0.3, 1.8, 1.0), label="Docks_BoardingArm_2", nocol=False)
     # fuel: tanks by the walls, lines along the floor to the bays (hazard-banded)
     for s, by in ((-1, 520.0), (1, 528.0)):
         for j in range(3):
@@ -199,15 +213,17 @@ def docks():
     # ------------------------------------------------------------ cargo: container stacks along the walls, crates, loaders
     n = 0
     for s in (-1, 1):                                    # two rows along each side wall, clear of the fuel tanks
-        for col, x in enumerate((s * (HW - 13.0), s * (HW - 18.0))):
+        for col, x in enumerate((s * (HW - 13.0),)):
             for yy in (446.0, 457.5, 469.0, 480.5, 554.0, 565.5, 577.0, 588.5):
-                for h in range(rng.choice((1, 2, 2, 3)) if col == 0 else rng.choice((1, 1, 2))):
+                if col == 0 and s > 0 and yy > 550.0:
+                    continue                                       # (the loading bay stands there)
+                for h in range(rng.choice((1, 2, 2)) if col == 0 else 1):
                     place("Bld_Crate_Building_0%d" % (1 + (n % 3)), X, (x, yy, h * 3.85), 0.0 + (h % 2) * 180.0, label="Docks_Container_%03d" % n, nocol=h > 0)
                     n += 1
     for i in range(14):
         q = (rng.uniform(32.0, 100.0), rng.uniform(560.0, 588.0), 0.0) if i % 2 else (rng.uniform(-100.0, -32.0), rng.uniform(380.0, 430.0) if i < 8 else rng.uniform(560.0, 588.0), 0.0)
         place("Prop_Crate_%02d" % (1 + i % 15), X, q, rng.choice((0, 90)), scale=1.4, label="Docks_Cargo_%02d" % i)
-    for i, q in enumerate(((100.0, 585.0), (-108.0, 585.0), (-30.0, 586.0))):
+    for i, q in enumerate(()):
         place("Veh_HoverCraft_01", X, (q[0], q[1], 0.0), rng.uniform(0, 360), label="Docks_Hovercraft_%d" % i)
     # ------------------------------------------------------------ THE SHIP TERMINAL (south-west): gates, the board, seats, a gangway
     tx0, tx1, ty0, ty1 = -118.0, -50.0, 376.0, 428.0
@@ -217,6 +233,8 @@ def docks():
     for i in range(3):
         x = -110.0 + i * 20.0
         arch.box((x, 420.0, 0.55), (8.0, 2.0, 1.1), "Wood")
+        place("Prop_Monitor_01", X, (x + 5.0, 420.0, 0.0), 180.0, label="Docks_Terminal_Kiosk_%d" % (i + 1))
+        place("Prop_Cash_Register_01", X, (x - 2.5, 420.0, 1.1), 180.0, label="Docks_Terminal_Register_%d" % (i + 1))
         lit.box((x, 420.0, 1.12), (8.0, 2.0, 0.05), "Strip_Cyan")
         scr.screen((x, 421.2, 3.6), (0, 1, 0), 3.2, 1.8, "departures" if i != 1 else "ad_starlane")
         sign(X, "Docks_Terminal_Gate_%d_Sign" % (i + 1), "GATE %d" % (i + 1), (x, 421.0, 6.6), 180.0, size=1.1, m="SignCyan")
@@ -280,17 +298,21 @@ def docks():
     out.beam((-220.0, 610.0, -30.0), (220.0, 610.0, -30.0), 6.0, "HullDark")
     for s in (-1, 1):                                                                             # the docking arms reaching out
         out.beam((s * 130.0, 600.0, -8.0), (s * 260.0, 900.0, -40.0), 10.0, "HullMid")
-        out.box((s * 260.0, 900.0, -40.0), (30.0, 30.0, 24.0), "HullDark")
+        place("Bld_Overhang_01", X, (s * 260.0, 900.0, -52.0), 90.0 * s, scale=1.6, label="Docks_ArmTower_%d" % ((s + 1) // 2))
         lit.box((s * 260.0, 915.5, -30.0), (24.0, 0.4, 1.0), "Strip_Cyan")
     out.finish(A, nocol=True)
-    place("Veh_DropShip_01", X, (-180.0, 700.0, -13.9), 180.0, scale=1.5, label="Docks_Cradle_Ship_1")
+    place("Ship_Block_03", X, (-180.0, 700.0, -13.9), 180.0, scale=1.5, label="Docks_Cradle_Ship_1")
     place("Ship_Block_02", X, (180.0, 700.0, -13.9), 0.0, scale=1.2, label="Docks_Cradle_Ship_2")
     inbound = import_ship("courier", X, name="Docks_Inbound_Courier")
     if inbound:
         inbound.location = (8.0, 660.0, 22.0)
         inbound.rotation_euler = (math.radians(-4), 0, math.radians(-90.0))
         inbound.scale = (1.6, 1.6, 1.6)
-    place("Veh_DropShip_01", X, (90.0, 780.0, 60.0), 20.0, scale=1.2, label="Docks_Outbound_DropShip")
+    ob = import_ship("courier", X, name="Docks_Outbound_Courier")
+    if ob:
+        ob.location = (90.0, 780.0, 60.0)
+        ob.rotation_euler = (math.radians(6), 0, math.radians(70.0))
+        ob.scale = (1.6, 1.6, 1.6)
     # ------------------------------------------------------------ light: cool work lights, warm customs
     for i in range(8):
         q = ((i % 4 - 1.5) * 52.0, 430.0 + (i // 4) * 110.0, 52.0)

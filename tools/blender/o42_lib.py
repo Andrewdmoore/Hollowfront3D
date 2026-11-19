@@ -411,7 +411,9 @@ def _glow(rgb):
     return _lin(AMBER if warm else CYAN)
 
 
-_PACK_SCALE = {}         # name -> scale the pack's FBX needs (a few import in the wrong unit)
+## Pack models the import's "over 60 m means centimetres" rule shrank 100 x: they really are that big (metres).
+FIX_SCALE = {"Bld_Corp_LandingPad_01": 1.0, "Bld_Corp_LandingPad_03": 1.0, "Bld_LaunchPad_01": 1.0, "Bld_LaunchPad_02": 1.0,
+             "Bld_Pod_Research_05": 1.0, "Bld_Pod_Research_06": 1.0}
 
 
 def pack(name, grime=False, fix_scale=None):
@@ -443,7 +445,7 @@ def pack(name, grime=False, fix_scale=None):
     lo = Vector((min(v.co.x for v in bm.verts), min(v.co.y for v in bm.verts), min(v.co.z for v in bm.verts)))
     hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
     size = hi - lo
-    s = fix_scale or (0.01 if max(size) > 60.0 else 1.0)
+    s = fix_scale or FIX_SCALE.get(name) or (0.01 if max(size) > 60.0 else 1.0)
     bmesh.ops.transform(bm, matrix=Matrix.Diagonal((s, s, s, 1.0)) @ Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))), verts=bm.verts)
     tex = _image("Alts/PolygonScifiWorlds_Texture_01_A.png")
     mask = _image("Emissive/Emissive_Mask.png")
@@ -583,7 +585,7 @@ def size_of(name, grime=False):
 
 def place(name, coll, at, yaw=0.0, scale=1.0, label=None, grime=False, nocol=True, fit=None):
     """A placement of pack model `name` at `at` (its base centre), yaw in DEGREES. fit=(axis, metres): scaled so its
-    size along that axis (0 x, 1 y, 2 z) is that."""
+    size along that axis (0 x, 1 y, 2 z) is that. scale may be a 3-vector (non-uniform)."""
     me = pack(name, grime)
     if fit:
         scale = fit[1] / max(me["size"][fit[0]], 1e-4)
@@ -591,20 +593,97 @@ def place(name, coll, at, yaw=0.0, scale=1.0, label=None, grime=False, nocol=Tru
     ob = bpy.data.objects.new(nm, me)
     ob.location = at
     ob.rotation_euler = (0, 0, math.radians(yaw))
-    ob.scale = (scale, scale, scale)
+    ob.scale = tuple(scale) if isinstance(scale, (tuple, list, Vector)) else (scale, scale, scale)
     coll.objects.link(ob)
     return ob
 
 
+# ------------------------------------------------------------------ instancing (geometry nodes -> glTF GPU instancing)
+# The many repeats (floor tiles, railing sections) are one object per district and kind: a cloud of points whose
+# geometry-nodes modifier instances a pack mesh on each, its yaw and scale per point. The glTF exporter writes
+# EXT_mesh_gpu_instancing (export_gpu_instances), which Godot imports as a MultiMesh: one draw call.
+_LIB = {}
+_IGROUP = None
+
+
+def _library_object(me):
+    if me.name in _LIB:
+        return _LIB[me.name]
+    lib = collection("O42_Library")
+    lib["library"] = True
+    ob = bpy.data.objects.new("LIB_" + me.name, me)
+    lib.objects.link(ob)
+    ob.hide_render = True
+    ob.hide_viewport = True
+    _LIB[me.name] = ob
+    return ob
+
+
+_IGROUPS = {}
+
+
+def _instance_group(src):
+    """The node group instancing library object src on a point cloud's points (one group per source object: the
+    Object Info node holds it -- a modifier's object input will not take one from Python here)."""
+    if src.name in _IGROUPS:
+        return _IGROUPS[src.name]
+    ng = bpy.data.node_groups.new("O42_Instance_" + src.name, "GeometryNodeTree")
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    n = ng.nodes
+    gi, go = n.new("NodeGroupInput"), n.new("NodeGroupOutput")
+    info = n.new("GeometryNodeObjectInfo")
+    inst = n.new("GeometryNodeInstanceOnPoints")
+    rot = n.new("GeometryNodeInputNamedAttribute")
+    rot.data_type = "FLOAT_VECTOR"
+    rot.inputs["Name"].default_value = "rot"
+    scl = n.new("GeometryNodeInputNamedAttribute")
+    scl.data_type = "FLOAT_VECTOR"
+    scl.inputs["Name"].default_value = "scl"
+    L = ng.links
+    info.inputs["Object"].default_value = src
+    L.new(gi.outputs[0], inst.inputs["Points"])
+    L.new(info.outputs["Geometry"], inst.inputs["Instance"])
+    L.new(rot.outputs["Attribute"], inst.inputs["Rotation"])
+    L.new(scl.outputs["Attribute"], inst.inputs["Scale"])
+    L.new(inst.outputs["Instances"], go.inputs[0])
+    _IGROUPS[src.name] = ng
+    return ng
+
+
+def instancer(coll, name, pack_name, xforms, grime=False):
+    """One object instancing pack model `pack_name` at every (location, yaw degrees, scale (x, y, z)) in xforms."""
+    if not xforms:
+        return None
+    src = _library_object(pack(pack_name, grime))
+    me = bpy.data.meshes.new(name + "_points")
+    me.vertices.add(len(xforms))
+    me.vertices.foreach_set("co", [c for x in xforms for c in x[0]])
+    rot = me.attributes.new("rot", "FLOAT_VECTOR", "POINT")
+    rot.data.foreach_set("vector", [c for x in xforms for c in (0.0, 0.0, math.radians(x[1]))])
+    scl = me.attributes.new("scl", "FLOAT_VECTOR", "POINT")
+    scl.data.foreach_set("vector", [c for x in xforms for c in x[2]])
+    ob = bpy.data.objects.new(name, me)
+    coll.objects.link(ob)
+    mod = ob.modifiers.new("Instances", "NODES")
+    mod.node_group = _instance_group(src)
+    ob["instances_of"] = pack_name
+    ob["instance_count"] = len(xforms)
+    return ob
+
+
 # ------------------------------------------------------------------ signs, lights, markers
-def text_mesh(body, size, coll, name, at, yaw=0.0, m="Sign", extrude=0.08, align="CENTER", rot_x=90.0):
-    """Lit lettering as a mesh (glTF has no text), upright facing -Y rotated by yaw (degrees)."""
+def text_mesh(body, size, coll, name, at, yaw=0.0, m="Sign", extrude=0.0, align="CENTER", rot_x=90.0):
+    """Lit lettering as a mesh (glTF has no text), upright facing -Y rotated by yaw (degrees). Flat and coarse
+    (resolution 2, no extrusion): the glyphs' curves at Blender's default resolution and extruded made the city's
+    signs ~340k triangles."""
     cu = bpy.data.curves.new(name + "_txt", "FONT")
     cu.body = body
     cu.align_x = align
     cu.align_y = "CENTER"
     cu.size = size
     cu.extrude = extrude
+    cu.resolution_u = 2
     tmp = bpy.data.objects.new(name + "_tmp", cu)
     coll.objects.link(tmp)
     tmp.rotation_euler = (math.radians(rot_x), 0, 0)

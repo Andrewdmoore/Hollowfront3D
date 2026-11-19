@@ -16,7 +16,7 @@
 ## Every district is its own collection (O42_<District>: _Arch, _Dress, _Lights, _Markers) so the game can stream / cull
 ## it. O42_Views (ship paths, distant traffic, the station's own outer ring and docking arms seen from the windows) is
 ## scenery; O42_RenderOnly (the planet, the gas giant, map labels, cameras) is for the review renders only.
-import bpy, math, os, random, sys
+import bpy, collections, math, os, random, sys
 from mathutils import Vector, Matrix
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "o42_lib.py")).read())
@@ -26,7 +26,8 @@ BLEND = os.path.join(REPO, "assets", "models", "zones", "outpost42.blend")
 SHIPS = os.path.join(REPO, "assets", "models", "ships")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if os.path.exists(BLEND) and "--force" not in ARGS and "--nosave" not in ARGS:
-    raise SystemExit("outpost42.blend exists: it is the hand-edited source now (pass -- --force to rebuild it)")
+    raise SystemExit("outpost42.blend is FROZEN: it is the hand-edited source of truth (tools/blender/README.md). "
+                     "-- --nosave builds in memory; -- --force overwrites it and loses every hand edit.")
 rng = random.Random(42)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -145,17 +146,31 @@ def stairs(p, start, direction, width, rise, run, m, steps=None, m_side=None):
             p.beam(a + Vector((0, 0, 1.0)), b + Vector((0, 0, 1.0)), 0.12, m_side)
 
 
+## Stage 1d: railings are the pack's Bld_Railing_01 sections (stretched to fit, up to 1.6 x) with a Railing_Pillar_01
+## at every other joint, gathered per district (from the calling Part's name) and instanced at the end (pack_pass).
+RAILS = collections.defaultdict(list)          # district -> [(location, yaw degrees, scale)]
+PILLARS = collections.defaultdict(list)
+PREFIX_DISTRICT = {"Concourse": "GrandConcourse", "Spoke": "Boulevards", "Ring": "RingPromenade", "Tram": "RingPromenade",
+                   "Commerce": "CommerceRing", "Academy": "AcademyWing", "Residential": "ResidentialRing", "Homestead": "ResidentialRing",
+                   "Civic": "CivicQuarter", "Docks": "ArrivalDocks", "Spire": "KesslerSpire", "Leisure": "LeisureDeck", "Underdecks": "Underdecks"}
+
+
 def railing(p, a, b, z, m="Rail", glass=None):
     a, b = Vector((a[0], a[1], z)), Vector((b[0], b[1], z))
-    p.beam(a + Vector((0, 0, 1.05)), b + Vector((0, 0, 1.05)), 0.09, m)
-    L = (b - a).length
-    n = max(1, int(L / 2.0))
-    for i in range(n + 1):
-        q = a.lerp(b, i / n)
-        p.beam(q, q + Vector((0, 0, 1.05)), 0.06, m)
+    d = b - a
+    L = d.length
+    if L < 0.2:
+        return
+    dist = PREFIX_DISTRICT.get(p.name.split("_")[0], "Boulevards")
+    yaw = math.degrees(math.atan2(d.y, d.x))
+    n = max(1, round(L / 2.86 / 1.5))
+    sx = L / n / 2.86
+    for i in range(n):
+        RAILS[dist].append(((a + d * ((i + 0.5) / n)).to_tuple(), yaw, (sx, 1.0, 1.0)))
+        if i % 4 == 0:
+            PILLARS[dist].append(((a + d * (i / n)).to_tuple(), yaw, (1.0, 1.0, 1.0)))
     if glass is not None:
-        d = (b - a).normalized()
-        glass.box(((a + b) / 2) + Vector((0, 0, 0.55)), (L, 0.03, 0.9), "Glass", yaw=math.atan2(d.y, d.x))
+        glass.box(((a + b) / 2) + Vector((0, 0, 0.5)), (L, 0.03, 0.8), "Glass", yaw=math.radians(yaw))
 
 
 def arc_railing(p, c, r, a0, a1, z, m="Rail", glass=None, seg_len=4.0):
@@ -338,9 +353,14 @@ def concourse():
     for k in range(4):
         a = 22.5 + 90 * k
         c = polar(52.0, a)
-        glass.cyl((c.x, c.y, 0), 2.6, 2.6, 2 * GAL + 3, "Glass", seg=10)
-        arch.cyl((c.x, c.y, 0), 3.0, 3.0, 0.4, "HullDark", seg=10)
-        arch.cyl((c.x, c.y, 2 * GAL + 3), 3.0, 3.0, 0.6, "Bronze", seg=10)
+        # (the pack's double elevator at each of the three levels, in an open steel shaft)
+        for lv in (0.0, GAL, 2 * GAL):
+            place("Bld_Elevator_Double_01", X, (c.x, c.y, lv), a - 90.0, label="Concourse_Elevator_%d_%d" % (k + 1, int(lv)), nocol=False)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                q = c + polar(2.5 * sx, a) + polar(1.4 * sy, a + 90)
+                arch.box((q.x, q.y, GAL + 1.6), (0.3, 0.3, 2 * GAL + 3.2), "HullDark")
+        arch.box((c.x, c.y, 2 * GAL + 3.4), (5.4, 3.2, 0.4), "Bronze", yaw=math.radians(a))
         arch.box((polar(54.0, a) + Vector((0, 0, GAL - 0.4))).to_tuple(), (4.0, 4.0, 0.8), "HullMid", yaw=math.radians(a))
         marker(M, "Elevator_Concourse_%d" % (k + 1), (c.x, c.y, 0), yaw_to(c, (0, 0)), levels=[0.0, GAL, 2 * GAL])
     # the dome: glass panes on bronze ribs from the drum (z 26) to an oculus ring; two cyan bands
@@ -495,7 +515,7 @@ def boulevards():
                 lit.screen((f + Vector((0, 0, 12.6)) + inward * 0.02).to_tuple(), inward, 4.8, 2.7, rng.choice(screen_cells("ad_") + screen_cells("kessler_")))
                 if n % 2 == 0:
                     lamp(L, "Light_O42_Spoke_%s_Shop_%d_%d" % (k, side, n), (f + inward * 2.5 + Vector((0, 0, 3.4))).to_tuple(), 1500, (1.0, 0.72, 0.45), radius=0.6)
-                place(rng.choice(("Bld_Door_Double_01", "Bld_Door_Double_02", "Bld_Door_Double_04")), X, (f - side * pp * 0.3).to_tuple(), yaw + 180.0, label="Spoke_%s_ShopDoor_%d_%d" % (k, side, n))
+                place(rng.choice(("Bld_Door_Double_01", "Bld_Door_Double_02", "Bld_Door_Double_01")), X, (f - side * pp * 0.3).to_tuple(), yaw + 180.0, label="Spoke_%s_ShopDoor_%d_%d" % (k, side, n))
                 if n % 2 == 0:
                     place("Bld_Billboard_0%d" % (7 + n % 3), X, (f + Vector((0, 0, 5.4)) - side * pp * 0.5).to_tuple(), yaw + 180.0, scale=1.6, label="Spoke_%s_Holo_%d_%d" % (k, side, n))
             # warm upper-floor windows on the wall above the gallery
@@ -533,7 +553,7 @@ def boulevards():
                 for s2 in (-1, 1):
                     place("Generic_Tree_0%d" % (1 + (n + s2) % 4), X, (c + pp * s2 * 7.5).to_tuple(), rng.uniform(0, 360), scale=1.8, label="Spoke_S_Tree_%d_%d" % (n, s2))
             else:                                 # Hearth Row: planters, benches, warm lamps
-                place("Prop_Hydroponic_Planter_02", X, c.to_tuple(), SPOKES[k], label="Spoke_W_Planter_%d" % n)
+                place("Prop_Hydroponic_Planter_01", X, c.to_tuple(), SPOKES[k], label="Spoke_W_Planter_%d" % n)
                 for s2 in (-1, 1):
                     b = c + pp * s2 * 6.0
                     place("Prop_Bench_Seat_01", X, b.to_tuple(), SPOKES[k] + (90 if s2 > 0 else -90), label="Spoke_W_Bench_%d_%d" % (n, s2))
@@ -581,6 +601,7 @@ def promenade():
         arch.box(polar(297.5, a, 5.0).to_tuple(), (15.0, 0.4, 10.0), "HullDark", yaw=math.radians(a))
     arch.sector((0, 0), 290.2, 290.6, math.radians(222), math.radians(228), 7.0, 10.0, "Hazard", seg=3)
     marker(M, "Elevator_Freight_Underdecks", polar(297.5, 225.0).to_tuple(), 45.0, levels=[UD, 0.0])
+    place("Bld_Elevator_Hover_Double_02", X, polar(297.5, 225.0, -0.05).to_tuple(), 135.0, scale=1.6, label="Ring_FreightElevator", nocol=False)
     # inner wall: openings at the spokes (0..18) and the quadrant gates (12 m, 0..8)
     gaps = []
     for k, a in SPOKES.items():
@@ -666,8 +687,11 @@ def promenade():
         stairs(tram, foot, polar(1.0, a + h + 4.0 + 270.0 + 180.0 - 180.0) * 0 + Vector((math.sin(math.radians(a + h + 4.0)), -math.cos(math.radians(a + h + 4.0)), 0)),
                4.0, TRAM_Z - 0.2, 21.0, "Floor", steps=36, m_side="Bronze")
         lq = polar(R_TRAM + 7.0, a - h - 1.6)
-        glass.cyl((lq.x, lq.y, 0), 1.8, 1.8, TRAM_Z + 3.0, "Glass", seg=10)
-        tram.cyl((lq.x, lq.y, TRAM_Z + 3.0), 2.1, 2.1, 0.5, "Bronze", seg=10)
+        for lv in (0.0, TRAM_Z - 0.2):                 # (the pack's single elevator, street and platform)
+            place("Bld_Elevator_Single_01", X, (lq.x, lq.y, lv), a + 90.0, label="Tram_Station_%d_Elevator_%d" % (n, int(lv)), nocol=False)
+        for sx in (-1, 1):
+            q = lq + polar(1.7 * sx, a + 90)
+            tram.box((q.x, q.y, (TRAM_Z + 3.0) / 2), (0.3, 0.3, TRAM_Z + 3.0), "HullDark")
         sign_facing(X, "Tram_Station_%d_Sign" % n, "TRAM", polar(R_TRAM + 2.6, a, TRAM_Z + 3.3).to_tuple(), polar(R_TRAM - 5.0, a, TRAM_Z + 3.3).to_tuple(), size=0.9, sub=title, m="SignCyan")
         sign_facing(X, "Tram_Station_%d_StreetSign" % n, "TRAM - " + title, polar(R_TRAM + 7.0, a + h + 2.0, 4.0).to_tuple(), polar(R_TRAM - 12.0, a + h + 2.0, 4.0).to_tuple(), size=0.7, posts=3.0, m="SignCyan")
         marker(M, "Tram_Station_%d" % n, polar(R_TRAM + 6.0, a, TRAM_Z - 0.2).to_tuple(), a + 180.0, size=3.0, station=title, track_angle=a)
@@ -696,16 +720,16 @@ def promenade():
         if any(abs(((i - a + 180) % 360) - 180) < 9 for a in list(SPOKES.values())):
             continue
         b = polar(R_OUT - 3.0, i + 3)
-        place("Prop_Bench_Seat_02", X, b.to_tuple(), i + 3 - 90, label="Ring_Bench_%03d" % i)
+        place("Prop_Bench_Seat_01", X, b.to_tuple(), i + 3 - 90, label="Ring_Bench_%03d" % i)
         marker(M, "Sit_Ring_%03d" % i, (b.x, b.y, 0.48), i + 3 - 90)
-        if i % 12 == 0:
+        if i % 24 == 0:
             pl = polar(R_IN + 3.0, i)
             place("Prop_Hydroponic_Planter_01", X, pl.to_tuple(), i, label="Ring_Planter_%03d" % i)
             place("Env_Plant_Palm_0%d" % (1 + (i // 12) % 3), X, (pl.x, pl.y, 0.55), rng.uniform(0, 360), scale=0.8, label="Ring_Palm_%03d" % i)
         if i % 18 == 0:
             lamp(L, "Light_O42_Ring_%03d" % i, polar(R_IN + 8.0, i, 18.0).to_tuple(), 9000, (1.0, 0.8, 0.58), radius=1.0)
         if i % 24 == 12:
-            place("Prop_Vending_Machine_0%d" % (1 + (i // 24) % 5), X, polar(R_IN + 1.2, i).to_tuple(), i + 90 - 180, label="Ring_Vending_%03d" % i)
+            place("Prop_Vending_Machine_0%d" % (1, 3, 4, 5)[(i // 24) % 4], X, polar(R_IN + 1.2, i).to_tuple(), i + 90 - 180, label="Ring_Vending_%03d" % i)
     for a, title in ((45.0, "COMMERCE RING"), (135.0, "CIVIC QUARTER"), (225.0, "RESIDENTIAL RING"), (315.0, "ACADEMY WING")):
         sign_facing(X, "Ring_Gate_%d_Sign" % int(a), title, polar(R_IN - 0.4, a, 10.2).to_tuple(), polar(R_IN + 20, a, 10.2).to_tuple(), size=1.6)
     arch.finish(A)
@@ -786,13 +810,21 @@ def spire():
         arch.box((polar(36.0, a, 0.03, (TX, 0.0))).to_tuple(), (40.0, 0.6, 0.06), "Gold", yaw=math.radians(a))
     for s in (-1, 1):
         wall_seg(arch, (318.0, s * 30.5), (352.0, s * 30.5), 0.0, 14.0, 1.0, "HullDark")
-        wall_seg(arch, (352.0, s * 70.5), (510.0, s * 70.5), 0.0, 14.0, 1.0, "HullDark")
+        # (the sanctum's walls: the pack's corporate wall, 20 m sections, towers at the corners)
+        for j in range(8):
+            place("Bld_Corp_Wall_03", X, (362.0 + j * 19.6, s * 70.5, 0.0), 90.0, scale=(1.0, 4.0, 1.0), label="Spire_SanctumWall_%d_%d" % ((s + 1) // 2, j), nocol=False)
+        place("Bld_Corp_Wall_Tower_Corner_01", X, (510.5, s * 70.5, 0.0), 0.0 if s > 0 else 270.0, label="Spire_SanctumTower_%d" % ((s + 1) // 2), nocol=False)
+        place("Bld_Corp_Wall_Tower_01", X, (352.0, s * 32.0, 0.0), 90.0, label="Spire_GateTower_%d" % ((s + 1) // 2), nocol=False)
+        place("Bld_Corp_Containment_01", X, (470.0, s * 46.0, 0.0), 90.0 * s, label="Spire_Containment_%d" % ((s + 1) // 2))
         place("Bld_Corp_Wall_01", X, (352.0, s * 22.0, 0.0), 90.0, fit=(2, 14.0), label="Spire_GateWall_%d" % ((s + 1) // 2), nocol=False)
         place("Bld_Corp_Wall_01", X, (352.0, s * 52.0, 0.0), 90.0, fit=(2, 14.0), label="Spire_SanctumWall_%d" % ((s + 1) // 2), nocol=False)
         lit.box((351.0, s * 11.0, 14.6), (0.4, 0.4, 0.4), "Light_Red")
         marker(M, "NPC_Guard_Spire_%d" % ((s + 1) // 2 + 1), (346.0, s * 9.0, 0.0), 270.0)
         marker(M, "NPC_Guard_Spire_%d" % ((s + 1) // 2 + 3), (334.0, s * 24.0, 0.0), 270.0 + s * 30.0)
-    wall_seg(arch, (510.5, -70.0), (510.5, 70.0), 0.0, 14.0, 1.0, "HullDark")
+    for j in range(7):
+        place("Bld_Corp_Wall_03", X, (510.5, -59.0 + j * 19.6, 0.0), 0.0, scale=(1.0, 4.0, 1.0), label="Spire_SanctumWall_E_%d" % j, nocol=False)
+    place("Bld_Corp_Generator_01", X, (480.0, -26.0, 0.0), 180.0, label="Spire_Generator", nocol=False)
+    place("Bld_Corp_Radar_01", X, (488.0, 30.0, 0.0), 210.0, scale=0.6, label="Spire_Radar", nocol=False)
     place("Bld_Corp_Wall_Gate_01", X, (352.0, 0.0, 0.0), 90.0, fit=(2, 16.0), label="Spire_SealedGate", nocol=False)
     marker(M, "Spire_SealedGate", (350.0, 0.0, 0.0), 270.0, sealed=True)
     sign(X, "Spire_Gate_Sign", "KESSLER DEEPWORKS", (347.0, 0.0, 18.5), 270.0, size=2.2, sub="AUTHORIZED PERSONNEL ONLY", m="Sign")
@@ -882,7 +914,7 @@ def leisure():
         arch.sector((0.0, YC), r, r + 16.0, math.radians(200), math.radians(340), 0.0, z, "HullMid", m_top="CarpetBlue", seg=20)
     for i in range(14):
         a = 205.0 + i * 10.0
-        for r, z in ((88.0, 0.6), (72.0, 1.2), (104.0, 0.0)):
+        for r, z in ((88.0, 0.6), (72.0, 1.2)):
             b = polar(r, a, z, (0.0, YC))
             place("Prop_Sofa_01", X, b.to_tuple(), a + 90.0 + 180.0, label="Leisure_Lounge_Sofa_%d_%d" % (i, int(r)))
             marker(M, "Sit_Lounge_%02d_%d" % (i, int(r)), (b.x, b.y, z + 0.45), a - 90.0 + 180.0)
@@ -923,7 +955,7 @@ def leisure():
         place("Prop_Bench_Seat_01", X, (b.x, b.y, 0.4), yaw_to(b, pk) + 180.0, label="Leisure_Arboretum_Bench_%d" % i)
         marker(M, "Sit_Arboretum_%d" % i, (b.x, b.y, 0.88), yaw_to(b, pk) + 180.0)
     for i in range(6):
-        place("Prop_Hydroponic_Planter_02", X, (pk + polar(46.5, i * 60.0)).to_tuple(), i * 60.0 + 90, label="Leisure_Arboretum_Planter_%d" % i)
+        place("Prop_Hydroponic_Planter_01", X, (pk + polar(46.5, i * 60.0)).to_tuple(), i * 60.0 + 90, label="Leisure_Arboretum_Planter_%d" % i)
     sign(X, "Leisure_Arboretum_Sign", "THE ARBORETUM", (0.0, -357.0, 6.0), 180.0, size=1.4, posts=4.0)
     marker(M, "Discovery_Arboretum", pk.to_tuple(), 0.0, kind="SPHERE", size=2.0, radius=46.0)
     # THE EVENT HORIZON (east): the bar, its stage, booths, a back room
@@ -1092,6 +1124,25 @@ def tunnel(p, a, b, w, m_floor="Grime", m_wall="GrimeWall", m_ceil="Grime", z0=U
     return yaw, pp
 
 
+def pod_corridor(coll, name, a, b, kind="Square", z=UD, grime=True):
+    """A passage built of the pack's pod corridors (10 m sections stretched to fit, connectors at the joints), from a to
+    b (xy) on the Underdecks' floor -- their grimy variant."""
+    a, b = Vector((a[0], a[1], z)), Vector((b[0], b[1], z))
+    d = b - a
+    L = d.length
+    if L < 1.0:
+        return
+    n = max(1, round(L / 10.0))
+    sy = L / n / 10.0
+    yaw = math.degrees(math.atan2(d.y, d.x)) - 90.0                 # (the sections run along their own y)
+    for i in range(n):
+        q = a + d * ((i + 0.5) / n)
+        place("Bld_Pod_Corridor_%s_0%d" % (kind, 1 + i % 2), coll, q.to_tuple(), yaw, scale=(1.0, sy, 1.0), grime=grime,
+              label="%s_%02d" % (name, i), nocol=False)
+        if i:
+            place("Bld_Pod_Corridor_%s_Connector_01" % kind, coll, (a + d * (i / n)).to_tuple(), yaw, grime=grime, label="%s_Joint_%02d" % (name, i), nocol=False)
+
+
 def pipes_along(p, a, b, w, z, n=3, mats=("Pipe", "PipeCopper", "Rust")):
     a, b = Vector((a[0], a[1], 0)), Vector((b[0], b[1], 0))
     d = (b - a).normalized()
@@ -1208,7 +1259,7 @@ def underdecks():
         marker(M, "Cache_%d" % n, (c + polar(4.5, a)).to_tuple()[:2] + (UD + 0.3,), a + 180.0, size=0.6, kind="CUBE")
         marker(M, "NPC_Smuggler_%d" % n, (c + polar(-2.0, a)).to_tuple()[:2] + (UD,), a + 180.0)
     # 5. the passage to the black market (225 degrees) and THE BACKWASH, the black market hall
-    tunnel(arch, polar(291.4, 225.0), polar(250.0, 225.0), 10.0)
+    pod_corridor(X, "Underdecks_Passage_Backwash", polar(291.4, 225.0), polar(250.0, 225.0), kind="Square")
     pipes_along(dress, polar(291.4, 225.0), polar(250.0, 225.0), 10.0, UD_TOP - 0.7, n=2)
     BM = (-205.0, -205.0, -145.0, -145.0)               # x0, y0, x1, y1 (axis-aligned; the passage meets its SW corner)
     arch.slab(BM[0], BM[1], BM[2], BM[3], UD - 0.6, UD, "Grime")
@@ -1239,15 +1290,15 @@ def underdecks():
     s1 = Vector((119.0, -351.0, 0.0))
     stairs(arch, (s1.x, s1.y - 18.0, UD), (0, 1, 0), 4.0, -UD, 17.0, "Grate", steps=36)
     tunnel(arch, (s1.x, s1.y - 18.5), (s1.x, s1.y - 22.0), 4.5)
-    tunnel(arch, (s1.x + 2.2, s1.y - 20.5), (2.0, s1.y - 20.5), 3.0, z1=UD + 3.2)
-    tunnel(arch, (2.0, s1.y - 19.0), (2.0, -318.0), 3.0, z1=UD + 3.2)
+    pod_corridor(X, "Underdecks_Secret1_West", (s1.x - 1.0, s1.y - 20.5), (2.0, s1.y - 20.5), kind="Square")
+    pod_corridor(X, "Underdecks_Secret1_North", (2.0, s1.y - 20.5), (2.0, -318.0), kind="Round")
     marker(M, "Secret_1_Exit", (2.0, -319.5, UD), 0.0, size=1.0)
     #    Secret_2: a loose panel in the Pipeway's inner wall (210 degrees) -> a crawlway to the Backwash's west door
-    tunnel(arch, polar(291.4, 210.0), (BM[0] - 1.0, -167.0), 2.6, z1=UD + 3.0)
+    pod_corridor(X, "Underdecks_Secret2", polar(291.4, 210.0), (BM[0] - 1.0, -167.0), kind="Square")
     marker(M, "Secret_2", polar(292.0, 210.0, UD).to_tuple(), 30.0, size=1.0, leads_to="The Backwash (its west door)")
     marker(M, "Secret_2_Exit", (BM[0] + 1.0, -167.0, UD), 90.0, size=1.0)
     #    Secret_3: the Backwash's back door (north wall) -> a hidden vault with the big cache
-    tunnel(arch, (BM[0] + 46.0, BM[3]), (BM[0] + 46.0, BM[3] + 14.0), 3.0, z1=UD + 3.0)
+    pod_corridor(X, "Underdecks_Secret3", (BM[0] + 46.0, BM[3]), (BM[0] + 46.0, BM[3] + 14.0), kind="Square")
     arch.slab(BM[0] + 40.0, BM[3] + 14.0, BM[0] + 52.0, BM[3] + 24.0, UD - 0.6, UD, "Grime")
     arch.slab(BM[0] + 40.0, BM[3] + 14.0, BM[0] + 52.0, BM[3] + 24.0, UD + 4.0, UD + 4.6, "Grime")
     for (a, b) in (((BM[0] + 40.0, BM[3] + 14.0), (BM[0] + 44.5, BM[3] + 14.0)), ((BM[0] + 47.5, BM[3] + 14.0), (BM[0] + 52.0, BM[3] + 14.0)),
@@ -1262,8 +1313,9 @@ def underdecks():
     #    Secret_4: the Homestead Terraces' hatch -> a stair down -> a crawlway south and east into the Pipeway's west end
     s4 = Vector((-348.0, 63.0, 0.0))
     stairs(arch, (s4.x, s4.y - 18.0, UD), (0, 1, 0), 4.0, -UD, 17.0, "Grate", steps=36)
-    tunnel(arch, (s4.x, s4.y - 18.5), (s4.x, 4.0), 3.0, z1=UD + 3.2)
-    tunnel(arch, (s4.x - 1.5, 4.0), (-317.6, 4.0), 3.0, z1=UD + 3.2)
+    tunnel(arch, (s4.x, s4.y - 18.5), (s4.x, s4.y - 22.0), 4.5)
+    pod_corridor(X, "Underdecks_Secret4_South", (s4.x, s4.y - 20.0), (s4.x, 4.0), kind="Square")
+    pod_corridor(X, "Underdecks_Secret4_East", (s4.x, 4.0), (-317.6, 4.0), kind="Round")
     marker(M, "Secret_4_Exit", (-317.0, 4.0, UD), 90.0, size=1.0)
     for n, q in enumerate((polar(316.0, 200.0, UD + 0.3), polar(316.0, 236.0, UD + 0.3), Vector((26.0, -86.0, UD + 0.3))), 5):
         marker(M, "Cache_%d" % n, tuple(q), 0.0, size=0.6, kind="CUBE")
@@ -1359,10 +1411,11 @@ def views():
             e.parent = root
             e.location = Vector(q) - Vector(pts[0])
     # traffic frozen along the paths (Godot animates them later): pack ships and our own (from the title screen)
-    for i, (nm, q, yaw, s) in enumerate((("Veh_DropShip_01", (0, 1200, 90), 180.0, 1.6), ("Ship_Block_01", (500, 1300, 120), 210.0, 2.0),
-                                          ("Veh_DropShip_01", (-1000, -400, 95), 0.0, 1.4), ("Ship_Block_03", (1200, -820, -40), 90.0, 2.2),
-                                          ("Ship_Block_04", (-900, 150, 700), 100.0, 2.5), ("Veh_DropShip_01", (900, 900, 250), 0.0, 1.5),
-                                          ("Ship_Block_02", (-1200, -820, -40), 270.0, 2.0), ("Veh_DropShip_01", (0, -2600, -900), 180.0, 1.4))):
+    # (distant traffic: the pack's light hull blocks -- the drop ship, 13k triangles, only where it is seen up close)
+    for i, (nm, q, yaw, s) in enumerate((("Ship_Block_02", (0, 1200, 90), 180.0, 1.6), ("Ship_Block_01", (500, 1300, 120), 210.0, 2.0),
+                                          ("Ship_Block_04", (-1000, -400, 95), 0.0, 1.4), ("Ship_Block_03", (1200, -820, -40), 90.0, 2.2),
+                                          ("Ship_Block_04", (-900, 150, 700), 100.0, 2.5), ("Ship_Block_01", (900, 900, 250), 0.0, 1.5),
+                                          ("Ship_Block_02", (-1200, -820, -40), 270.0, 2.0), ("Ship_Block_03", (0, -2600, -900), 180.0, 1.4))):
         place(nm, V, q, yaw, scale=s, label="Traffic_%02d_%s" % (i + 1, nm))
     for kind, q, yaw in (("hauler", (-400, 900, 140), 30.0), ("courier", (300, -1400, -300), 200.0), ("courier", (1500, 400, 200), 120.0)):
         ob = import_ship(kind, V, name="Traffic_%s_%d" % (kind, int(q[0])))
@@ -1539,7 +1592,8 @@ def backdrop():
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_extras.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_neon.py")).read())
 neon = neon_pass
-STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, extras, backdrop, neon]
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "outpost42_city_pack.py")).read())
+STEPS = [concourse, boulevards, promenade, commerce, academy, residential, civic, docks, spire, leisure, homestead, underdecks, views, extras, backdrop, neon, pack_pass]
 ONLY = [a for a in ARGS if not a.startswith("--")]
 for fn in STEPS:
     if ONLY and fn.__name__ not in ONLY:
@@ -1551,12 +1605,19 @@ for d in DISTRICTS:
 print("[o42] pack meshes converted:", len([m for m in bpy.data.meshes if m.name.startswith(("O42_", "O42G_"))]))
 tris = 0
 per = {}
-for o in SC.objects:
-    if o.type == "MESH" and not any(c.name == "O42_RenderOnly" for c in o.users_collection):
-        t = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        tris += t
-        key = o.data.name if o.data.users > 1 else o.name
-        per[key] = per.get(key, 0) + t
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+_tcache = {}
+for inst in dg.object_instances:                 # (instances included: the instanced floor tiles and railings)
+    o = inst.object                               # (evaluated: for a geometry-nodes instance, its .data is the instanced mesh)
+    if o.type != "MESH" or any(c.name in ("O42_RenderOnly", "O42_Library") for c in (inst.parent.original if inst.is_instance else o.original).users_collection):
+        continue
+    if o.data.name not in _tcache:
+        _tcache[o.data.name] = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    t = _tcache[o.data.name]
+    tris += t
+    key = o.data.name if (o.data.original.users > 1 or inst.is_instance) else o.name
+    per[key] = per.get(key, 0) + t
 print("[o42] triangles (city + views):", tris)
 for k, t in sorted(per.items(), key=lambda kv: -kv[1])[:20]:
     print("[o42]   %-40s %7d" % (k, t))
