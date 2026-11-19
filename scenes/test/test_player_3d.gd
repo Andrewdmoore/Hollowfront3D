@@ -160,6 +160,10 @@ const FISH_HOLD_CLIP := &"Idle_Sword"
 var _emote_pose: SkeletonModifier3D
 ## The seat sat on (null when not sitting on one) and the one being walked to.
 var seat: Sittable
+## A moving seat (the maglev's: O42Tram) holds the player on it, and moving or jumping can't stand them up until the
+## ride sets this back to false.
+var seat_locked := false
+var _seat_offset := Vector3.ZERO
 var _walk_seat: Sittable
 var _walk_time := 0.0
 ## /sit takes a free seat this close (flat metres) instead of the floor
@@ -918,10 +922,12 @@ func _physics_process(delta: float) -> void:
 	var wants_move := not ChatBox.typing and (Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1 or (_lmb and _rmb))
 	var wants_jump := Input.is_physical_key_pressed(KEY_SPACE) and not Interaction.instance().dialogue_active and not ChatBox.typing 		and not FishingSpot.reeling()                  # (Space reels in the catch minigame)
 	if seat:
-		if wants_move or wants_jump:
+		if (wants_move or wants_jump) and not seat_locked:
 			stop_emote()                                 # moving or jumping stands up
 		else:
 			velocity = Vector3.ZERO                      # sitting: held on the seat (it overlaps the furniture: no physics)
+			if is_instance_valid(seat):
+				global_position = seat.global_position + _seat_offset    # (a moving seat carries the sitter)
 			_visual.global_rotation.y = seat.global_rotation.y
 			_update_animation(delta)
 			return
@@ -1102,7 +1108,8 @@ func _sit_now(s: Sittable) -> bool:
 	if sk == null or not s.take(self):
 		return false
 	seat = s
-	global_position = _floor_below(s.global_position)
+	global_position = _floor_below(s.global_position) if not s.has_meta(&"carried") else s.global_position + Vector3.DOWN * 0.45
+	_seat_offset = global_position - s.global_position
 	velocity = Vector3.ZERO
 	_visual.global_rotation.y = s.global_rotation.y
 	var sit := SitPoseModifier.new()               # the seated patrons' pose
