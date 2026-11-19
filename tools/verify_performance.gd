@@ -10,6 +10,12 @@ extends SceneTree
 ##     player, which keep theirs so light doesn't leak through walls, aside)
 ## and that the PerfManager works: far mobs asleep, a camp wakes as a group when the player walks up (before any of it
 ## can aggro), the static world drawn to size-based ranges, the occluders built, the lamps still switch at dusk / dawn.
+## Then Outpost-42 (Outpost42City): the shuttle up, and a walk at running speed through the city on its baked navmesh
+## (O42_ROUTE: the Docks, Arrival Way, the Concourse, Meridian Avenue, a Commerce street, the Ring, Horizon Walk, the
+## Arboretum, the Event Horizon, the Observation Lounge) with the districts streaming in and out round the player as in
+## play: it fails under O42_MIN_AVG_FPS / O42_MIN_LOW_FPS, or with streaming hitches (frames over O42_HITCH_MS) more than
+## O42_MAX_HITCHES, or with more than Outpost42City.SHADOW_BUDGET lights casting shadows.
+## (-- city: only the Outpost-42 part.)
 
 const TestEnv := preload("res://tools/test_env.gd")
 ## (the reference run, docs/PERFORMANCE.md: RTX 3070 Ti laptop, 1920 x 1080 -- 119 fps average, 65 fps 1% lows, +7 MB and
@@ -19,6 +25,21 @@ const MIN_LOW_FPS := 45.0
 const MAX_MEM_GROWTH_MB := 15.0
 const MAX_NODE_GROWTH := 320
 const MAX_STRAY_PARTICLES := 12
+## Outpost-42: "a steady 60" -- the average at least 60, the 1% lows at least 40, few streaming hitches.
+const O42_MIN_AVG_FPS := 60.0
+const O42_MIN_LOW_FPS := 40.0
+const O42_HITCH_MS := 100.0
+const O42_MAX_HITCHES := 6
+const O42_SPEED := 5.0
+## [stretch, city-space point]
+const O42_ROUTE := [
+	["Docks", Vector3(0.0, 0.0, -452.0)], ["Docks south", Vector3(-20.0, 0.0, -360.0)], ["Arrival Way", Vector3(0.0, 0.0, -200.0)],
+	["Grand Concourse", Vector3(10.0, 0.0, -45.0)], ["Meridian Avenue", Vector3(150.0, 0.0, 0.0)],
+	["Commerce Ring", Vector3(106.0, 0.0, -106.0)], ["Commerce Ring 2", Vector3(165.0, 0.0, -90.0)],
+	["Ring Promenade", Vector3(290.0, 0.0, 60.0)], ["Ring Promenade S", Vector3(60.0, 0.0, 300.0)],
+	["Arboretum", Vector3(0.0, 0.0, 395.0)], ["Event Horizon", Vector3(110.0, 0.0, 395.0)],
+	["Observation Lounge", Vector3(0.0, 0.0, 540.0)],
+]
 
 var _ok := true
 var _scene: Node3D
@@ -39,6 +60,13 @@ func _run() -> void:
 	_scene = load("res://scenes/test/outpost_test.tscn").instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
+	if "city" in OS.get_cmdline_user_args():
+		for i in 30:
+			await process_frame
+		await _outpost42()
+		print("[perf] all ok: ", _ok)
+		quit(0 if _ok else 1)
+		return
 	var route := PerfRoute.new(self, _scene)
 	var r: Dictionary = await route.run("quick")
 	var o: Dictionary = r.overall
@@ -63,6 +91,7 @@ func _run() -> void:
 	_check(worst_shadows <= PerfManager.SHADOW_BUDGET + 1, "at most %d lights cast shadows at a time, the sun included, besides the walled ones near the player (worst %d, walled at most %d)" % [
 		PerfManager.SHADOW_BUDGET + 1, worst_shadows, worst_walled])
 	await _manager()
+	await _outpost42()
 	print("[perf] all ok: ", _ok)
 	quit(0 if _ok else 1)
 
@@ -125,3 +154,97 @@ func _manager() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+
+
+## Outpost-42: up the Well, then the walk through the city (O42_ROUTE), measured.
+func _outpost42() -> void:
+	print("[perf] ---- Outpost-42")
+	var player := _scene.get_node("TestPlayer3D") as CharacterBody3D
+	var pivot := player.get("_pivot") as Node3D
+	ShuttleFlight.skip_cutscene = true
+	await ShuttleFlight.fly_up(self, player)
+	ShuttleFlight.skip_cutscene = false
+	var city := Outpost42City.current(self)
+	if city == null:
+		_check(false, "the shuttle brought the player up to Outpost-42")
+		return
+	if city.ceremony:
+		city.ceremony.done = true                    # (no ceremony in the way)
+	var nm := load(Outpost42City.DIR + "nav.res") as NavigationMesh
+	var map := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
+	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
+	NavigationServer3D.map_set_active(map, true)
+	NavigationServer3D.map_set_link_connection_radius(map, 4.0)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, map)
+	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	var first: Vector3 = O42_ROUTE[0][1]
+	for i in 400:
+		await physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.map_get_closest_point(map, first) != Vector3.ZERO:
+			break
+	var space := player.get_world_3d().direct_space_state
+	var frames := PackedFloat32Array()
+	var by := {}
+	var hitches: Array[String] = []
+	var worst_shadows := 0
+	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	var last := Time.get_ticks_usec()
+	await create_timer(2.0).timeout                  # (settle: the arrival's chunks and people in)
+	last = Time.get_ticks_usec()
+	var pos := city.to_local(player.global_position)
+	for leg in range(1, O42_ROUTE.size()):
+		var stretch := String(O42_ROUTE[leg][0])
+		var qp := NavigationPathQueryParameters3D.new()
+		qp.map = map
+		qp.start_position = NavigationServer3D.map_get_closest_point(map, pos)
+		qp.target_position = NavigationServer3D.map_get_closest_point(map, O42_ROUTE[leg][1])
+		qp.path_search_max_polygons = 0
+		var res := NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(qp, res)
+		var path := res.path
+		if path.size() < 2:
+			_check(false, "Outpost-42 route: a path to %s" % stretch)
+			continue
+		var seg := 0
+		pos = path[0]
+		while seg < path.size() - 1:
+			await process_frame
+			var now := Time.get_ticks_usec()
+			var dt := minf((now - last) / 1e6, 0.5)
+			last = now
+			frames.append(dt)
+			(by.get_or_add(stretch, PackedFloat32Array()) as PackedFloat32Array).append(dt)
+			by[stretch] = (by[stretch] as PackedFloat32Array)
+			if dt * 1000.0 > O42_HITCH_MS:
+				hitches.append("%s %.0f ms (%s)" % [stretch, dt * 1000.0, ", ".join(city.chunks.keys().filter(func(k: String) -> bool: return city.chunks[k].state == "loading"))])
+			var to: Vector3 = path[seg + 1] - pos
+			var step := O42_SPEED * dt
+			if to.length() <= step:
+				pos = path[seg + 1]
+				seg += 1
+			else:
+				pos += to.normalized() * step
+			var g := city.to_global(pos)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3.UP * 1.5, g + Vector3.DOWN * 3.0, 1, [player.get_rid()]))
+			player.global_position = (hit.position as Vector3) + Vector3.UP * 0.02 if not hit.is_empty() else g
+			player.velocity = Vector3.ZERO
+			var flat := Vector3(to.x, 0.0, to.z)
+			if pivot and flat.length() > 0.01:
+				pivot.global_rotation.y = atan2(-flat.x, -flat.z)
+			worst_shadows = maxi(worst_shadows, city.shadowed_lights())
+	var o := PerfRoute.frame_stats(frames)
+	var mem1 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	print("[perf] Outpost-42: %d frames, avg %.1f fps, 1%% low %.1f fps, worst %.1f ms | memory %.0f -> %.0f MB | chunks in at the end: %s" % [
+		o.frames, o.avg_fps, o.low1_fps, o.max_ms, mem0, mem1, city.loaded_chunks()])
+	for k: String in by:
+		var st := PerfRoute.frame_stats(by[k])
+		print("[perf]   %-24s avg %6.1f fps  1%% low %6.1f fps  worst %6.1f ms" % [k, st.avg_fps, st.low1_fps, st.max_ms])
+	_check(float(o.avg_fps) >= O42_MIN_AVG_FPS, "Outpost-42: average %.1f fps (at least %.0f)" % [o.avg_fps, O42_MIN_AVG_FPS])
+	_check(float(o.low1_fps) >= O42_MIN_LOW_FPS, "Outpost-42: 1%% lows %.1f fps (at least %.0f)" % [o.low1_fps, O42_MIN_LOW_FPS])
+	_check(hitches.size() <= O42_MAX_HITCHES, "Outpost-42: %d streaming hitches over %.0f ms (at most %d)%s" % [hitches.size(), O42_HITCH_MS, O42_MAX_HITCHES,
+		(": " + "; ".join(hitches.slice(0, 8))) if not hitches.is_empty() else ""])
+	_check(worst_shadows <= Outpost42City.SHADOW_BUDGET, "Outpost-42: at most %d lights cast shadows (worst %d)" % [Outpost42City.SHADOW_BUDGET, worst_shadows])
+	NavigationServer3D.free_rid(region)
+	NavigationServer3D.free_rid(map)

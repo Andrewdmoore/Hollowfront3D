@@ -69,6 +69,8 @@ static func pois(tree: SceneTree) -> Array[Dictionary]:
 static func discoveries(tree: SceneTree) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for t in tree.get_nodes_in_group(&"discovery"):
+		if String(t.get("key")).begins_with("O42_"):      # (Outpost-42's: not on the Reaches' map)
+			continue
 		out.append({"key": String(t.get("key")), "name": String(t.call("display_name")), "pos": (t as Node3D).global_position,
 				"discovered": bool(t.call("is_discovered"))})
 	return out

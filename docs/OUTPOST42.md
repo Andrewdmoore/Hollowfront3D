@@ -1,4 +1,4 @@
-# Outpost-42: the capital city (stage 1)
+# Outpost-42: the capital city
 
 Outpost-42 is the grand orbital station above Ashfall's world, where Kessler Deepworks' executives live. The player
 arrives by shuttle after saving Ashfall. It is a sanctuary: no combat.
@@ -382,13 +382,151 @@ blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_
 
 The render opens the .blend, adds its cameras and map labels, and never saves.
 
-## Not yet (stage 2+)
+## Stage 2: the city in the game
 
-- GLB export and the Godot zone scene: collision, navmesh, streaming by collection, the sky shaders, ship traffic on
-  the paths, the tram's motion.
-- NPCs on their markers.
-- The ceremony.
+The city is a zone of its own in the game scene (`scripts/world/outpost42_city.gd`, class `Outpost42City`), loaded at
+`ORIGIN` (−6000, 0, 6000) when the shuttle brings the player up and freed when they fly home. While you're inside, the
+Ashen Reaches (terrain, station, zone, ash) are hidden, and the city's sky goes on: space, Ashfall 7 km below, and a
+cool station key light. The day/night clock keeps running behind it.
+
+### From the .blend to the game
+
+```
+blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_export.py     (chunks, library, markers)
+(force a reimport: delete .godot/imported/<chunk>.glb-*.md5, touch the GLBs)
+godot --headless --path . --import                                                          (scenes/outpost42/o42_import.gd)
+godot --headless --path . -s res://tools/bake_o42_nav.gd                                    (nav.res, routes.json)
+python tools/o42_people.py                                                                  (only if the NPC markers or the tables change)
+godot --headless --path . -s res://tools/verify_outpost42.gd
+godot --path . --resolution 1920x1080 -s res://tools/verify_performance.gd -- city          (the city part alone)
+godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd                            (assets/renders/outpost42/ingame/)
+```
+
+**`outpost42_export.py` writes `assets/models/zones/outpost42/city/`:**
+
+- **Chunk GLBs:** one per district, from its `Arch` + `Dress` + `Lights` collections.
+  - The Ring Promenade's and the boulevards' dressing is split into four sectors (N / E / S / W).
+  - Their shells (`*_Arch`), the Concourse and the views are always loaded.
+  - The ships the game flies itself (`Traffic_*`, the inbound / outbound couriers, the docked Ashfall shuttle) are left
+    out.
+- **`lib.glb`:** every mesh placed three or more times, once, plus the geometry-node instancers' sources.
+- **`instances.json`:** the placements of the library meshes, per chunk. Godot draws them as one MultiMesh per mesh per
+  chunk. `col` placements get collision; the floor tiles, `_NoCol` pieces and doors don't.
+- **`markers.json`:** every empty, in Godot coordinates, with its custom properties.
+- **`tram.glb`:** the three maglev cars.
+- **`city.json`:** the chunk list, with each chunk's occupied 20 m cells, which drive streaming. The quadrants' boxes
+  all reach the Concourse's middle, so a box can't decide what's near.
+
+**`scenes/outpost42/o42_import.gd`** handles each chunk on import:
+
+- **Collision:** trimesh for the floors, shells and pack building pieces (corridors are walked through); convex for
+  small props. None for see-through or decorative meshes, doors, the views, the library or the tram.
+- **Draw ranges:** by size.
+- **Lights:** Blender watts brought to Godot energies, faded with distance, no shadows. The city lets the nearest four
+  cast them.
+
+**`scripts/world/o42_materials.gd`** swaps each `O42_<name>` material, by name, for a shared game material:
+
+- the palette (mirroring `o42_lib.PALETTE`);
+- the pack pieces' vertex colours (`assets/shaders/o42_vc.gdshader`; the exporter makes `Col` the active colour
+  attribute, or glTF drops it);
+- neon that flickers or pulses (`o42_neon.gdshader`);
+- holo-ads and screens with rolling scanlines (`o42_holo.gdshader`);
+- glass, water, steam and the force field.
+
+### Streaming and performance
+
+- **Streaming:** a chunk loads in the background when the player is within `LOAD_DIST` (70 m) of one of its cells, and
+  goes past `UNLOAD_DIST` (110 m). `LOAD_DIST_BY` overrides this: the Spire, the city's landmark, loads from 520 m, the
+  Docks from 140 m.
+- **People:** each chunk's people come and go with it.
+- **Shadows:** at most `SHADOW_BUDGET` (4) lights cast shadows: the nearest ones.
+- **Fog:** each `FogVolume_<District>` marker becomes a real `FogVolume` (volumetric fog).
+- **Measuring:** `tools/verify_performance.gd` walks a route through the city: the Docks, Arrival Way, the Concourse,
+  Meridian Avenue, a Commerce street, the Ring, the Arboretum, the Event Horizon and the Observation Lounge. It fails
+  under a 60 fps average or 40 fps 1% lows, or on streaming hitches.
+
+### Travel
+
+- **Up:** handing **Up the Well** in to Milo launches the shuttle (`scripts/world/shuttle_flight.gd`):
+  - a short flight in its own world: the title screen's station (`OrbitView`), Ashfall's haze below, captions;
+  - music from the `up_the_well` slot (`assets/audio/music/up_the_well.mp3`), if the file is there;
+  - the city loads behind it, and the player steps out at `Spawn_Arrival`.
+  - After that, the terminal at Ashfall's pad (`ShuttleTerminal`, "ashfall") flies you up any time.
+- **Home:** the terminal on the Docks pad (`ShuttleTerminal`, "docks") or the Ship Terminal Attendant. The flight goes
+  down into the haze and sets you on Ashfall's landing pad.
+- **Recall Beacon:** an item (`scripts/world/recall_beacon.gd`) Director Crane gives you at the ceremony.
+  - Use it from the bags: a 10 s channel, a 15 min cooldown, and it's never used up.
+  - It's keyed by an innkeeper: Concierge Adaeze Okoro on the Concourse, or Tamsin at Ashfall (the default).
+
+### Arrival: the ceremony
+
+**A Hero's Welcome** (`data/quests.json`) is taken when Up the Well is handed in. On the Docks
+(`scripts/world/o42_ceremony.gd`):
+
+- an audience sits on the ceremony benches, a crowd stands round the stage, and the Councillor and Kessler's envoy flank
+  Director Halvard Crane at the podium;
+- stepping onto the honoree's spot starts the speeches, with subtitles, Say lines and two rounds of applause (the crowd
+  cheers; `Synth.applause`);
+- Crane thanks you for Ashfall, and Envoy Marrow presses a little too hard about what you found below;
+- the Recall Beacon, then the quest hands itself in and the city is yours.
+
+### People (`scripts/world/o42_people.gd`, `o42_walker.gd`)
+
+- **Named NPCs:** every `[O42_*]` section of `data/npc_roster.cfg`, written by `tools/o42_people.py` from the `NPC_*`
+  markers. That script also writes their dialogue (`data/npc_dialogue.json`), the city's shops (`data/vendors.json`)
+  and the masters (`data/talents.json` / `data/professions.json` `master_trainer`).
+  - The class trainers teach every rank; Ashfall's stop at level 20 (`TrainerWindow.ASHFALL_CAP`).
+  - The profession masters also teach Expert (cap 225).
+  - Vendors stock gear for levels 12–20, supplies, food, and drinks at the Event Horizon.
+- **Looks:** built from each section's `look_*` keys: a face from `look_seed`, a POLYGON Sci-Fi Worlds outfit family
+  (trooper for Outpost Security, envoy for officials, vacsuit for the docks...), and colours.
+- **Unreachable markers:** `tools/bake_o42_nav.gd` checks every NPC can be walked up to and talked to.
+  - Those it can't reach stand at the nearest reachable spot (`routes.json` `npc_spots`): the dock controllers' raised
+    booths, and the Embassy hall whose door is a solid model.
+  - The bake also records each NPC's talk point (`npc_talk`).
+- **Crowds:** walkers on routes baked offline over the navmesh (`routes.json`). Each sits on benches, sofas and bar
+  stools (taking the seat), browses stalls, plays the arcade cabinets, and looks through telescopes. Some seats are
+  simply occupied.
+- **Security:** walks its beats (the spokes, the ring) in corporate uniform.
+- **Performance:** walkers have no physics and run no navigation queries; their animation is throttled by distance.
+  Named NPCs sleep beyond 45 m.
+
+### Places (`scripts/world/o42_places.gd`)
+
+- **Lifts:** every `Elevator_*`, a panel per level. The tram platforms, the Concourse galleries and the Underdecks'
+  freight lift work this way.
+- **Seats:** every `Sit_*` is a `Sittable` you can sit on anywhere.
+- **Discoveries:** every `Discovery_*` (`O42_*` keys in `data/secrets.json`). They're kept off the Reaches' map.
+- **Fishing:** the Arboretum pond is a `FishingSpot`, pool `arboretum_pond`. Its own catches in `data/fishing.json`
+  carry `"pool": "arboretum_pond"`.
+- **Secrets:** the hidden passages `Secret_n` → `Secret_n_Exit` (the Event Horizon's hatch, the Pipeway's loose panel,
+  the west ladder), the smugglers' vault door, and seven stashes (`Cache_n`: `Secrets.open_cache(n, "o42cache")`).
+- **Placeholders and toys:**
+  - chess tables: a placeholder for the chess minigame;
+  - arcade cabinets, telescopes and notice boards.
+- **Barriers:**
+  - the hangar mouth's force field is an invisible wall;
+  - the Kessler Spire's gate is sealed: an invisible wall, a plaque, Kessler's guards and receptionist.
+
+### Atmosphere
+
+- **The maglev** (`scripts/world/o42_tram.gd`): three trains circle the ring, dwelling 8 s at each of the 8 stations.
+  - Each platform has a terminal: pick a stop, ride it seated (`TestPlayer3D.seat_locked`), and get set down on the
+    destination's platform.
+  - Lifts join the platforms to the promenade.
+- **Ships** (`o42_traffic.gd`) fly the `ShipPath_*` lanes past the windows; the Ashfall shuttle sits on its pad.
+- **Neon and holo-ads:** the neon flickers and pulses, and the holo-ads scroll in their shaders. Holo logos and drones
+  turn and hover (`o42_anim`), and the docks' cranes run on their rails.
+- **Sanctuary:** no hostile ability and no auto-attack anywhere in the city (`Outpost42City.in_sanctuary`).
+- **Sound** (`o42_audio.gd`) uses the ambient slots in `assets/audio/ambient/README.md`: crowd, hum, announcements,
+  tram, bar music and the Underdecks. Until the files come, `Synth` makes a murmur and a hum.
+
+## Not yet
+
+- The chess minigame (the Gambit Lounge's tables are placeholders).
+- Kassius at the Event Horizon (his marker is reserved).
 - The bank, auction house and mail.
 - Housing.
 - The embassies.
-- The Spire's interior.
+- The Spire's interior and its story.

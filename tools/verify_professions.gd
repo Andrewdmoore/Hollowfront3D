@@ -64,7 +64,9 @@ func _data() -> void:
 	_check(Professions.ids().size() == 5 and Professions.max_major() == 2
 		and Professions.ids().filter(func(p: String) -> bool: return Professions.is_major(p)).size() == 4 and not Professions.is_major("cooking"),
 		"five professions: Salvaging, Botany, Chemistry, Field Engineering (majors, two at most) and Cooking (secondary)")
-	_check(int(Professions.ranks()[-1].cap) == 150, "skill 1-150 in this zone (%s)" % [Professions.ranks().map(func(r: Dictionary) -> String: return "%s %d" % [r.name, r.cap])])
+	var zone_ranks := Professions.ranks().filter(func(r: Dictionary) -> bool: return not bool(r.get("master_only", false)))
+	_check(int(zone_ranks[-1].cap) == 150 and int(Professions.ranks()[-1].cap) == 225 and bool(Professions.ranks()[-1].get("master_only", false)),
+		"skill 1-150 in this zone, Expert (225) from Outpost-42's masters (%s)" % [Professions.ranks().map(func(r: Dictionary) -> String: return "%s %d" % [r.name, r.cap])])
 	var bad := []
 	for rid: String in d.recipes:
 		var r: Dictionary = d.recipes[rid]

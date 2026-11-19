@@ -75,7 +75,8 @@ func _data() -> void:
 	var names := Angling.catches().map(func(c: Dictionary) -> String: return String(c.name))
 	var two_d := ["Filter-Eel", "Rust-Carp", "Coolant-Shrimp", "Old Boot", "Void-Angler", "Circuit Jellyfish", "Thermal Slug", "Memory Leech", "Tank Wraith"]
 	var missing := two_d.filter(func(n: String) -> bool: return not names.has(n))
-	_check(missing.is_empty() and names.size() == 12, "the catch table: the 2D catches and log (%d entries; missing %s)" % [names.size(), missing])
+	var pond := Angling.catches().filter(func(c: Dictionary) -> bool: return String(c.get("pool", "pips_pool")) == "arboretum_pond").size()
+	_check(missing.is_empty() and names.size() == 12 + pond and pond == 7, "the catch table: the 2D catches and log, and Outpost-42's pond (%d entries, %d from the pond; missing %s)" % [names.size(), pond, missing])
 	var kinds := {}
 	for c: Dictionary in Angling.catches():
 		kinds[String(c.kind)] = true
@@ -318,7 +319,7 @@ func _ui() -> void:
 			hidden += 1 if b.text == "???" else 0
 		else:
 			found += 1
-	_check(found == Angling.log_size() and found + hidden == 12, "the Fishing tab: %d found, %d \"???\"" % [found, hidden])
+	_check(found == Angling.log_size() and found + hidden == Angling.log_total(), "the Fishing tab: %d found, %d \"???\"" % [found, hidden])
 	var first := ""
 	for c: Dictionary in Angling.catches():
 		if Angling.caught(String(c.id)) > 0:

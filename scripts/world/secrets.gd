@@ -39,16 +39,22 @@ static func discovery_name(key: String) -> String:
 	return String(data().get("discoveries", {}).get(key, key.capitalize()))
 
 
-static func discovery_keys() -> Array:
-	return data().get("discoveries", {}).keys()
+## The named places of the Ashen Reaches (city: Outpost-42's, the O42_ keys: scripts/world/o42_places.gd).
+static func discovery_keys(city := false) -> Array:
+	return data().get("discoveries", {}).keys().filter(func(k: String) -> bool: return k.begins_with("O42_") == city)
 
 
 static func is_discovered(key: String) -> bool:
 	return bool(_ql().flags.get("discovered:" + key, false))
 
 
-static func discovered_count() -> int:
-	return discovery_keys().filter(func(k: String) -> bool: return is_discovered(k)).size()
+static func discovered_count(city := false) -> int:
+	return discovery_keys(city).filter(func(k: String) -> bool: return is_discovered(k)).size()
+
+
+## Has the player been up to Outpost-42 (its places show in the journal from then on)?
+static func flags_any_city() -> bool:
+	return bool(_ql().flags.get("visited_outpost42", false))
 
 
 ## The exploration XP one discovery gives at the player's level.

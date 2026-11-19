@@ -208,8 +208,15 @@ func refresh() -> void:
 			places.append(["Discovery_" + String(key), nm, nm, "LOCATION DISCOVERED", "On your map (M)."])
 		else:
 			places.append(["Discovery_" + String(key), "???"])
-	_fill("discoveries", "LOCATIONS DISCOVERED  %d / %d" % [Secrets.discovered_count(), Secrets.discovery_keys().size()],
-		Secrets.discovered_count(), Secrets.discovery_keys().size(), ["Every named place in the Ashen Reaches."], places)
+	for key in Secrets.discovery_keys(true):          # (Outpost-42's, after the Reaches')
+		if Secrets.is_discovered(key):
+			var cn := Secrets.discovery_name(key)
+			places.append(["Discovery_" + String(key), cn, cn, "LOCATION DISCOVERED  ·  OUTPOST-42", "In the capital, in orbit."])
+		elif Secrets.flags_any_city():
+			places.append(["Discovery_" + String(key), "???"])
+	var city_line := "   ·   OUTPOST-42  %d / %d" % [Secrets.discovered_count(true), Secrets.discovery_keys(true).size()] if Secrets.flags_any_city() else ""
+	_fill("discoveries", "LOCATIONS DISCOVERED  %d / %d%s" % [Secrets.discovered_count(), Secrets.discovery_keys().size(), city_line],
+		Secrets.discovered_count(), Secrets.discovery_keys().size(), ["Every named place in the Ashen Reaches%s." % (" and Outpost-42" if city_line != "" else "")], places)
 	# easter eggs
 	var eggs: Array = []
 	var egg_keys: Array = Secrets.data().get("eggs", {}).keys()

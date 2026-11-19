@@ -22,6 +22,7 @@ const COLORS := {
 	# Angling's catches (the pool's radioactive green; rare ones blue, salvage grey, lore cyan, the Wraith relic orange)
 	"pool": Color(0.42, 0.95, 0.32), "pool_rare": Color(0.38, 0.56, 1.0), "salvage": Color(0.55, 0.57, 0.58),
 	"lore": Color(0.3, 0.82, 0.97), "relic": Color(1.0, 0.6, 0.1), "dish": Color(0.95, 0.62, 0.3),
+	"pond": Color(1.0, 0.78, 0.35),
 }
 
 ## name -> [category, symbol, folder]
@@ -180,6 +181,14 @@ const ICONS := {
 	"Circuit Jellyfish": ["pool_rare", "jelly", "ui"],
 	"Memory Leech": ["pool_rare", "leech", "ui"],
 	"Tank Wraith": ["relic", "wraith", "ui"],
+	# the Arboretum pond on Outpost-42 (the pond's own catches: "pool": "arboretum_pond")
+	"Orbital Koi": ["pond", "fish", "ui"],
+	"Glasswing Minnow": ["pond", "fish", "ui"],
+	"Hydro-Lily Bulb": ["salvage", "scrap", "ui"],
+	"Lost Credit Chip": ["salvage", "chip", "ui"],
+	"Arboretum Perch": ["pond", "fish", "ui"],
+	"Waterlogged Survey Badge": ["lore", "chip", "ui"],
+	"Moonscale Koi": ["pool_rare", "fish", "ui"],
 	"Writhing Bait": ["spec", "leech", "ui"],
 	"Grilled Filter-Eel": ["dish", "dish", "ui"],
 	"Rust-Carp Chowder": ["dish", "dish", "ui"],

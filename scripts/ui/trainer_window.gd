@@ -153,10 +153,10 @@ static func train_problem(a: Ability, player_class: String, level: int, credits:
 	var ql := QuestLog.instance()
 	if ql.has_trained(player_class, a.train_key()):
 		return "Already learned"
-	if rank_cap > 0 and a.unlock_level > rank_cap:
-		return "Taught by the master trainers of Outpost-42"
 	if level < a.unlock_level:
 		return "Requires level %d" % a.unlock_level
+	if rank_cap > 0 and a.unlock_level > rank_cap:
+		return "Taught by the master trainers of Outpost-42"
 	if a.spec_id != "" and not ql.talents_for(player_class).invested(a.spec_id):
 		return "Requires a talent point in %s" % String(Talents.tree(a.spec_id).get("display_name", a.spec_id))
 	if credits < a.train_cost:

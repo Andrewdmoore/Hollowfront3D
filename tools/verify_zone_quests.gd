@@ -257,8 +257,8 @@ func _quest_data() -> void:
 			triggers[String(a)] = true
 	for id in ids:
 		var d := QuestData.get_quest_data(id)
-		if not d.get("requires_systems", []).is_empty():
-			continue
+		if not d.get("requires_systems", []).is_empty() or String(d.get("dungeon", "")) == "outpost42":
+			continue                 # (Outpost-42's quests: their people are in the city -- tools/verify_outpost42.gd)
 		for who in [String(d.giver), QuestData.turn_in_npc(id)]:
 			if not names.has(who):
 				missing.append("%s: no %s" % [id, who])

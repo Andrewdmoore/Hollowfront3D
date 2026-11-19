@@ -15,12 +15,12 @@ const OUT := "res://assets/renders/outpost42/ingame"
 ## name: [camera (city space), look at, fov]
 const SHOTS := {
 	"arrival": [Vector3(-14.0, 6.5, -404.0), Vector3(2.0, 7.0, -484.0), 62.0],
-	"ceremony": [Vector3(80.0, 4.2, -414.0), Vector3(84.0, 2.6, -395.0), 58.0],
+	"ceremony": [Vector3(73.0, 4.4, -416.0), Vector3(84.0, 2.4, -396.0), 60.0],
 	"concourse": [Vector3(0.0, 3.0, 50.0), Vector3(0.0, 9.0, 0.0), 70.0],
-	"commerce": [Vector3(88.0, 2.4, -118.0), Vector3(122.0, 4.0, -88.0), 66.0],
-	"bar": [Vector3(110.0, 2.2, -430.0), Vector3(90.0, 2.0, -445.0), 66.0],
-	"tram": [Vector3(-22.0, 13.4, -300.0), Vector3(14.0, 12.0, -311.0), 64.0],
-	"lounge": [Vector3(0.0, 3.0, -470.0), Vector3(0.0, -6.0, -600.0), 70.0],
+	"commerce": [Vector3(134.0, 2.3, -70.0), Vector3(78.0, 3.5, -128.0), 66.0],
+	"bar": [Vector3(100.0, 2.4, 368.0), Vector3(118.0, 1.4, 392.0), 70.0],
+	"tram": [Vector3(-24.0, 13.6, -300.0), Vector3(12.0, 12.0, -311.0), 64.0],
+	"lounge": [Vector3(0.0, 3.5, 515.0), Vector3(0.0, -4.0, 640.0), 72.0],
 }
 
 const TestEnv := preload("res://tools/test_env.gd")
@@ -71,6 +71,15 @@ func _run() -> void:
 				break
 		if _city.ceremony and n == "ceremony" and _city.ceremony.has_method("stage_for_shot"):
 			_city.ceremony.stage_for_shot()
+		if n == "tram" and _city.tram:                  # (a train in at the Docks station)
+			for i in _city.tram.stations.size():
+				if String(_city.tram.stations[i].label).contains("DOCKS"):
+					var tr: Dictionary = _city.tram.trains[0]
+					tr.at = i
+					tr.phi = fposmod(float(_city.tram.stations[i].angle), TAU)
+					tr.state = "dwell"
+					tr.t = -600.0
+					_city.tram._place(tr)
 		await create_timer(1.5).timeout
 		await _shot(OUT.path_join(n + ".png"), from, at, float(s[2]))
 	print("[o42_shots] chunks loaded at the end: %s" % [_city.loaded_chunks()])
