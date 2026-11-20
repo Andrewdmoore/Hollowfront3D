@@ -570,3 +570,19 @@ use the player's own camera (`assets/renders/outpost42/compact/`; `overview` is 
 - Housing.
 - The embassies.
 - The Spire's interior and its story.
+
+## Compact polish
+
+- **Facades:** `tools/blender/outpost42_polish.py` re-UVs the 586 warped `O42_Facade*` quads so one window bay keeps its
+  proportions (bay = storey × 12/14.4), and `O42Materials.FACADE_GLOW` 0.55 tones the lit windows down.
+- **Stairs:** the warped spoke-gallery, tram-platform, Underdecks, secret, Docks catwalk and stage flights are replaced
+  by `O42Fix_Stairs_*` flights at rise 0.30 / tread 0.45 (walkable: player step 0.35, nav climb 0.5). The lifts stay.
+- **Reachability:** the Docks control booths are rebuilt (`O42Fix_Booth_±1`, 7.5 × 6 m, a door and a 23 m stair from
+  the hangar floor); NPC_Guard_Residential_1 stands on the street. The nav bake moves no NPC off its marker.
+  The script is staged by scene flags (`o42_polish`, `o42_polish2`, `o42_polish3`, `o42_booths` = BOOTHS_VERSION).
+- **Concourse performance:** the import adds an `OccluderInstance3D` (ArrayOccluder3D) of each chunk's buildings,
+  shells and roofs, skipping glass and neon. Inside the drum, the quadrant districts behind it (BEHIND_DRUM) don't
+  stream in, and only one district enters the tree per frame. Named NPCs and a pool of 56 walkers are built while the
+  city prepares (behind the flight or the loading screen) and are parked or activated, never spawned mid-walk.
+  verify_performance checks the Grand Concourse's 1% low (at least 45).
+- Shots: `assets/renders/outpost42/polish_before/` and `polish_after/` (facade, stairs, concourse).

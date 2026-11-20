@@ -65,6 +65,15 @@ const CAMERA_FAR := 120000.0
 static var _busy := false
 ## Tests / profiling: print what took longer than 20 ms on the main thread (a chunk built, someone spawned).
 static var debug_timing := false
+## Profiling: what the city did lately, [frame, what, ms] (debug_timing only).
+static var events: Array = []
+
+
+static func note(what: String, ms: float) -> void:
+	if debug_timing:
+		events.append([Engine.get_process_frames(), what, ms])
+		if events.size() > 200:
+			events.pop_front()
 
 var inside := false
 var is_prepared := false
@@ -78,6 +87,10 @@ var _lights: Array[Light3D] = []
 var _anims: Array = []        # [node, kind, base transform, phase, radius]
 var _cranes: Array = []
 var _stream_t := 0.0
+var _last_add_frame := -1
+## Inside the Concourse's drum the quadrants behind it aren't loaded (the drum and the dome hide them; they come in as
+## you walk out into a spoke): the districts that sit behind the drum.
+const BEHIND_DRUM := ["CommerceRing", "CivicQuarter", "AcademyWing", "ResidentialRing", "LeisureDeck", "Underdecks"]
 var _light_t := 0.0
 var _time := 0.0
 var _saved := {}
@@ -258,8 +271,12 @@ func prepare(at: Vector3, progress := Callable()) -> void:
 			if chunks[k].state == "in" or chunks[k].get("failed", false):
 				done += 1
 		if progress.is_valid():
-			progress.call(float(done) / float(want.size()))
+			progress.call(0.6 * float(done) / float(want.size()))
 		await get_tree().process_frame
+	if people and people.has_method("prebuild"):
+		await people.prebuild(func(f: float) -> void:
+			if progress.is_valid():
+				progress.call(0.6 + 0.4 * f))
 	is_prepared = true
 	prepared.emit()
 
@@ -314,6 +331,9 @@ func _poll(k: String) -> void:
 		return
 	if not WorkerThreadPool.is_task_completed(int(c.task)):
 		return
+	if Engine.get_process_frames() == _last_add_frame and is_prepared:
+		return                                   # (one district into the tree a frame: no pile-up as you walk in)
+	_last_add_frame = Engine.get_process_frames()
 	WorkerThreadPool.wait_for_task_completion(int(c.task))
 	c.erase("task")
 	var node := c.built as Node3D
@@ -332,8 +352,7 @@ func _poll(k: String) -> void:
 	c.state = "in"
 	var t1 := Time.get_ticks_usec()
 	chunk_loaded.emit(k, node)
-	if debug_timing:
-		print("[o42 timing] chunk %s added in %.1f ms (+%.1f ms its listeners)" % [k, (t1 - t0) / 1000.0, (Time.get_ticks_usec() - t1) / 1000.0])
+	note("add " + k, (Time.get_ticks_usec() - t0) / 1000.0)
 
 
 ## A worker thread's part: the chunk instanced and its materials swapped (from the prewarmed cache), out of the tree.
@@ -355,14 +374,17 @@ func _unload(k: String) -> void:
 	_lights = _lights.filter(func(l: Light3D) -> bool: return is_instance_valid(l) and not node.is_ancestor_of(l))
 	_anims = _anims.filter(func(a: Array) -> bool: return is_instance_valid(a[0]) and not node.is_ancestor_of(a[0]))
 	_cranes = _cranes.filter(func(a: Array) -> bool: return is_instance_valid(a[0]) and not node.is_ancestor_of(a[0]))
+	var t0 := Time.get_ticks_usec()
 	chunk_unloaded.emit(k)
 	node.queue_free()
+	note("unload " + k, (Time.get_ticks_usec() - t0) / 1000.0)
 	c.node = null
 	c.state = "out"
 
 
 ## Every chunk in reach of city-space point `p` loads, every one past its unload distance goes (always-loaded ones stay).
 func stream(p: Vector3) -> void:
+	var in_drum := Vector2(p.x, p.z).length() < CONCOURSE_R - 6.0 and p.y > -2.0
 	for k: String in chunks:
 		var c: Dictionary = chunks[k]
 		_poll(k)
@@ -371,6 +393,8 @@ func stream(p: Vector3) -> void:
 			continue
 		var d := _cell_distance(c.spec, p)
 		var near := _load_dist(k)
+		if d < near and in_drum and String(c.spec.district) in BEHIND_DRUM and c.state == "out":
+			continue
 		if d < near:
 			if c.state == "loading" and c.get("want_out", false):
 				c.want_out = false

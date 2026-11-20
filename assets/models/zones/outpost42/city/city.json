@@ -193,8 +193,8 @@
 				753.55
 			],
 			"always": false,
-			"tris": 64659,
-			"objects": 76,
+			"tris": 66359,
+			"objects": 87,
 			"cells": [
 				[
 					-12,
@@ -596,8 +596,8 @@
 				277.87
 			],
 			"always": true,
-			"tris": 25684,
-			"objects": 17,
+			"tris": 26244,
+			"objects": 25,
 			"cells": [
 				[
 					-7,
@@ -2105,8 +2105,8 @@
 				305.82
 			],
 			"always": true,
-			"tris": 52212,
-			"objects": 9,
+			"tris": 52294,
+			"objects": 17,
 			"cells": [
 				[
 					-8,
@@ -2850,14 +2850,14 @@
 			"aabb": [
 				-166.83,
 				-12.6,
-				-29.35,
+				-29.23,
 				225.18,
 				17.71,
-				200.53
+				208.96
 			],
 			"always": false,
-			"tris": 23405,
-			"objects": 79,
+			"tris": 23501,
+			"objects": 82,
 			"cells": [
 				[
 					-9,

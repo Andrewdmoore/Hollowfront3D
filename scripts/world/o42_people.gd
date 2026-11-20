@@ -30,6 +30,10 @@ var crowd := {}                # chunk -> [O42Walker]
 var _queue: Array = []         # [kind, chunk, data]
 var _tick := 0.0
 var _seed := 900
+## The crowd's pool (POOL walkers, built while the city loads) and whether everyone's built yet.
+const POOL := 56
+var pool: Array[O42Walker] = []
+var prebuilt := false
 var _seats_by_chunk := {}      # chunk -> [Sit_ marker names] (not the ceremony's)
 
 
@@ -100,10 +104,66 @@ static func dress(rng: RandomNumberGenerator, family: String, body := "", cols: 
 	return a.to_dict()
 
 
+## Everyone built now (the city's loading: behind the shuttle's flight or the loading screen), a few a frame: every
+## named NPC at its marker (asleep and hidden until its district is in), and the crowd's pool. Building a character
+## costs 20-30 ms in the frames round it -- spawning them as districts streamed in dragged the frame rate down.
+func prebuild(progress := Callable()) -> void:
+	var total := named.size() + POOL
+	var done := 0
+	for section: String in named:
+		if named[section].node == null:
+			_spawn_named(section)
+			var n: Node3D = named[section].node
+			if n and not city.is_loaded(String(named[section].chunk)):
+				PerfManager.set_asleep(n, true)
+				n.visible = false
+		done += 1
+		if done % 3 == 0:
+			if progress.is_valid():
+				progress.call(float(done) / total)
+			await get_tree().process_frame
+	while pool.size() < POOL:
+		_seed += 1
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _seed * 7919
+		var w := O42Walker.new()
+		w.city = city
+		w.pooled = true
+		var app := dress(rng, "trooper", "", SECURITY) if pool.size() < 6 else dress(rng, CITIZEN_FAMILIES[rng.randi() % CITIZEN_FAMILIES.size()])
+		if not w.setup(app, _seed):
+			w.free()
+			continue
+		w.name = ("Patrol_%d" if pool.size() < 6 else "Citizen_%d") % _seed
+		w.set_meta(&"security", pool.size() < 6)
+		city.add_child(w)
+		w.park()
+		pool.append(w)
+		done += 1
+		if done % 3 == 0:
+			if progress.is_valid():
+				progress.call(float(done) / total)
+			await get_tree().process_frame
+	prebuilt = true
+	for k: String in city.loaded_chunks():           # (the districts already in: their crowds out of the pool)
+		_queue = _queue.filter(func(q: Array) -> bool: return q[1] != k)
+		_on_loaded(k, null)
+
+
+## A pooled walker for the job (security for patrols), or null if the pool is empty.
+func _from_pool(security: bool) -> O42Walker:
+	for i in pool.size():
+		if bool(pool[i].get_meta(&"security", false)) == security:
+			return pool.pop_at(i)
+	return null
+
+
 func _on_loaded(k: String, _node: Node3D) -> void:
 	for section: String in named:
-		if named[section].chunk == k and named[section].node == null:
-			_queue.append(["named", k, section])
+		if named[section].chunk == k:
+			if named[section].node == null:
+				_queue.append(["named", k, section])
+			else:
+				(named[section].node as Node3D).visible = true      # (built at the start: _sleep wakes it near)
 	for r: Dictionary in routes.get(k, []):
 		for i in CROWD_PER_ROUTE:
 			_queue.append(["route", k, r])
@@ -123,11 +183,20 @@ func _on_unloaded(k: String) -> void:
 	_queue = _queue.filter(func(q: Array) -> bool: return q[1] != k)
 	for section: String in named:
 		if named[section].chunk == k and named[section].node:
-			(named[section].node as Node).queue_free()
-			named[section].node = null
+			var n: Node3D = named[section].node
+			if prebuilt:
+				PerfManager.set_asleep(n, true)            # (kept: hidden and asleep until its district's back)
+				n.visible = false
+			else:
+				n.queue_free()
+				named[section].node = null
 	for w in crowd.get(k, []):
 		if is_instance_valid(w):
-			(w as Node).queue_free()
+			if (w as O42Walker).pooled:
+				(w as O42Walker).park()
+				pool.append(w)
+			else:
+				(w as Node).queue_free()
 	crowd.erase(k)
 
 
@@ -139,7 +208,7 @@ func crowd_count() -> int:
 
 
 func _process(delta: float) -> void:
-	for i in SPAWN_PER_FRAME:
+	for i in (SPAWN_PER_FRAME if not prebuilt else 2):
 		if _queue.is_empty():
 			break
 		var q: Array = _queue.pop_front()
@@ -152,8 +221,7 @@ func _process(delta: float) -> void:
 			"route", "sit", "patrol":
 				if crowd_count() < MAX_CROWD:
 					_spawn_walker(String(q[0]), String(q[1]), q[2])
-		if Outpost42City.debug_timing and Time.get_ticks_usec() - t0 > 20000:
-			print("[o42 timing] spawned %s in %.1f ms" % [q[0], (Time.get_ticks_usec() - t0) / 1000.0])
+		Outpost42City.note("spawn " + String(q[0]), (Time.get_ticks_usec() - t0) / 1000.0)
 	_tick -= delta
 	if _tick <= 0.0 and city.inside:
 		_tick = TICK
@@ -178,6 +246,12 @@ func _spawn_named(section: String) -> void:
 
 
 func _spawn_walker(kind: String, k: String, data: Variant) -> void:
+	if prebuilt:
+		var pw := _from_pool(kind == "patrol")
+		if pw:
+			pw.activate(kind, data, k)
+			(crowd.get_or_add(k, []) as Array).append(pw)
+		return
 	_seed += 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed * 7919
@@ -217,6 +291,8 @@ func _sleep() -> void:
 		var n: Node3D = named[section].node
 		if n == null or not is_instance_valid(n):
 			continue
+		if not city.is_loaded(String(named[section].chunk)):
+			continue                                       # (its district's out: it stays parked)
 		var d := n.global_position.distance_to(p.global_position)
 		var asleep := n.process_mode == Node.PROCESS_MODE_DISABLED
 		PerfManager.set_asleep(n, d > NPC_FAR or (asleep and d > NPC_NEAR))

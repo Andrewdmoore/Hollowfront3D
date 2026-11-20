@@ -29,6 +29,7 @@ const MAX_STRAY_PARTICLES := 12
 const O42_MIN_AVG_FPS := 60.0
 const O42_MIN_LOW_FPS := 40.0
 const O42_HITCH_MS := 100.0
+const O42_CONCOURSE_LOW := 45.0
 const O42_MAX_HITCHES := 6
 const O42_SPEED := 5.0
 ## [stretch, city-space point]
@@ -219,8 +220,10 @@ func _outpost42() -> void:
 			var fs: PackedFloat32Array = by.get(stretch, PackedFloat32Array())
 			fs.append(dt)
 			by[stretch] = fs                    # (packed arrays are values: put it back)
-			if dt * 1000.0 > O42_HITCH_MS and Outpost42City.debug_timing:
-				print("[o42 timing] HITCH %.0f ms at %s" % [dt * 1000.0, stretch])
+			if dt * 1000.0 > 25.0 and Outpost42City.debug_timing:
+				var f := Engine.get_process_frames()
+				var ev := Outpost42City.events.filter(func(e: Array) -> bool: return int(e[0]) >= f - 2)
+				print("[o42 timing] SLOW %.0f ms at %s: %s" % [dt * 1000.0, stretch, ", ".join(ev.map(func(e: Array) -> String: return "%s %.0fms" % [e[1], e[2]]))])
 			if dt * 1000.0 > O42_HITCH_MS:
 				hitches.append("%s %.0f ms (%s)" % [stretch, dt * 1000.0, ", ".join(city.chunks.keys().filter(func(k: String) -> bool: return city.chunks[k].state == "loading"))])
 			var to: Vector3 = path[seg + 1] - pos
@@ -247,6 +250,8 @@ func _outpost42() -> void:
 		print("[perf]   %-24s avg %6.1f fps  1%% low %6.1f fps  worst %6.1f ms" % [k, st.avg_fps, st.low1_fps, st.max_ms])
 	_check(float(o.avg_fps) >= O42_MIN_AVG_FPS, "Outpost-42: average %.1f fps (at least %.0f)" % [o.avg_fps, O42_MIN_AVG_FPS])
 	_check(float(o.low1_fps) >= O42_MIN_LOW_FPS, "Outpost-42: 1%% lows %.1f fps (at least %.0f)" % [o.low1_fps, O42_MIN_LOW_FPS])
+	var con := PerfRoute.frame_stats(by.get("Grand Concourse", PackedFloat32Array()))
+	_check(float(con.low1_fps) >= O42_CONCOURSE_LOW, "Outpost-42: the Grand Concourse's 1%% lows %.1f fps (at least %.0f: the quadrants behind its drum stay out)" % [con.low1_fps, O42_CONCOURSE_LOW])
 	_check(hitches.size() <= O42_MAX_HITCHES, "Outpost-42: %d streaming hitches over %.0f ms (at most %d)%s" % [hitches.size(), O42_HITCH_MS, O42_MAX_HITCHES,
 		(": " + "; ".join(hitches.slice(0, 8))) if not hitches.is_empty() else ""])
 	_check(worst_shadows <= Outpost42City.SHADOW_BUDGET, "Outpost-42: at most %d lights cast shadows (worst %d)" % [Outpost42City.SHADOW_BUDGET, worst_shadows])

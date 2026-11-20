@@ -15,6 +15,8 @@ const TEX := "res://assets/models/zones/outpost42/"
 ## Emission strength in Blender -> Godot's emission energy (the WorldEnvironment glows above 2.0: strips and signs
 ## bloom, windows and screens just glow).
 const EMIT_SCALE := 0.35
+## The lit window facades a shade down (they washed out white in the compact city's narrow streets).
+const FACADE_GLOW := 0.55
 
 ## name: [colour (sRGB), emission, alpha, roughness, metallic] -- tools/blender/o42_lib.py PALETTE.
 const PALETTE := {
@@ -171,7 +173,7 @@ static func _build(n: String) -> Material:
 			m.emission_enabled = true
 			m.emission_texture = tex
 			m.emission = col
-			m.emission_energy_multiplier = emit * EMIT_SCALE
+			m.emission_energy_multiplier = emit * EMIT_SCALE * (FACADE_GLOW if n.begins_with("Facade") else 1.0)
 			if n == "Screen" or n == "ShopGlow":
 				var sm2 := ShaderMaterial.new()                 # the solid screens scroll too
 				sm2.shader = load("res://assets/shaders/o42_holo.gdshader")

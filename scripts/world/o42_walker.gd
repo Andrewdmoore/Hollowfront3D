@@ -57,8 +57,43 @@ func setup(app: Dictionary, seed_value: int) -> bool:
 	return true
 
 
+## O42People's pool: built once (behind the loading), then activate()d with a job and park()ed when its district goes.
+var pooled := false
+
+
 func _ready() -> void:
 	add_to_group(&"o42_crowd")
+	if not pooled:
+		_start()
+
+
+## A pooled walker's job: `kind` route / sit / patrol, its data, its chunk.
+func activate(kind: String, data: Variant, k: String) -> void:
+	mode = kind
+	chunk = k
+	route = data if kind == "route" else {}
+	seat_marker = String(data) if kind == "sit" else ""
+	if kind == "patrol":
+		var pts := PackedVector3Array()
+		for pp: Array in data:
+			pts.append(_v(pp))
+		patrol = pts
+	_have_floor = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	visible = true
+	_start()
+
+
+## Back to the pool: off its seat, hidden, not processing.
+func park() -> void:
+	_stand_up()
+	_state = "walk"
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+	position = Vector3(0.0, -400.0, 0.0)
+
+
+func _start() -> void:
 	match mode:
 		"route":
 			var stops: Array = route.stops

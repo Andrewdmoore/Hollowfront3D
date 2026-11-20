@@ -47,9 +47,59 @@ func _post_import(scene: Node) -> Object:
 		elif n is Light3D:
 			_fix_light(n as Light3D)
 			stats.lights += 1
+	if collide:
+		stats["occluder_tris"] = _occluders(scene)
 	scene.set_meta(&"o42_chunk", file)
 	print("[o42_import] %s: %s" % [file, stats])
 	return scene
+
+
+## The chunk's solid walls as an occluder (ArrayOccluder3D, their own triangles): the buildings, the shells and the roofs
+## -- seen from the Concourse, its drum and the quadrants' towers hide what's behind them. Glass, neon and the like
+## never occlude.
+const OCCLUDE := ["_Buildings", "_Shell", "_Roofs"]
+
+
+func _occluders(scene: Node) -> int:
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for n in _all(scene):
+		if not n is MeshInstance3D or not OCCLUDE.any(func(s: String) -> bool: return String(n.name).contains(s)):
+			continue
+		var mi := n as MeshInstance3D
+		var xf := mi.transform
+		var p := mi.get_parent()
+		while p and p != scene:
+			if p is Node3D:
+				xf = (p as Node3D).transform * xf
+			p = p.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s)
+			var mn := String(m.resource_name) if m else ""
+			if mn.begins_with("O42_Glass") or mn.begins_with("O42_Holo") or mn.begins_with("O42_Neon") or mn.begins_with("O42_Porthole") 					or mn.begins_with("O42_Water") or mn.begins_with("O42_Steam") or mn.begins_with("O42_ForceField"):
+				continue
+			var arr := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var base := verts.size()
+			for v in vs:
+				verts.append(xf * v)
+			var ii = arr[Mesh.ARRAY_INDEX]
+			if ii != null and (ii as PackedInt32Array).size() > 0:
+				for i in ii:
+					idx.append(base + int(i))
+			else:
+				for i in vs.size():
+					idx.append(base + i)
+	if idx.is_empty():
+		return 0
+	var occ := ArrayOccluder3D.new()
+	occ.set_arrays(verts, idx)
+	var oi := OccluderInstance3D.new()
+	oi.name = "Occluder"
+	oi.occluder = occ
+	scene.add_child(oi, true)
+	oi.owner = scene
+	return idx.size() / 3
 
 
 func _all(n: Node) -> Array:
