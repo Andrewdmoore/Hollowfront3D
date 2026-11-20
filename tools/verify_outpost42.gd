@@ -166,8 +166,14 @@ func _goto(local: Vector3) -> void:
 
 func _streaming() -> void:
 	print("[o42] streaming")
-	await _goto(Vector3(130.0, 0.0, -130.0))
+	await _goto(Vector3(69.3, 0.0, -69.3))
 	_check(_city.is_loaded("CommerceRing"), "the Commerce Ring streams in round its streets")
+	var mm_label := ""
+	for m in _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Minimap):
+		await create_timer(0.6).timeout
+		mm_label = String(m.get("_location").text)
+	_check(_city.district_at(_player.global_position) == "The Commerce Ring" and (mm_label == "" or mm_label == "Outpost-42  ·  The Commerce Ring"),
+		"the minimap reads \"%s\" (Outpost-42 and the district, not the Reaches)" % mm_label)
 	_check(not _city.is_loaded("LeisureDeck") and not _city.is_loaded("Underdecks"), "the Leisure Deck and the Underdecks stay out from there")
 	var mm := (_city.chunks["CommerceRing"].node as Node3D).find_children("*", "MultiMeshInstance3D", true, false)
 	var inst := 0
@@ -176,7 +182,7 @@ func _streaming() -> void:
 	_check(mm.size() > 0 and inst > 20, "Commerce Ring's repeated pieces as MultiMesh (%d meshes, %d placements)" % [mm.size(), inst])
 	var body := (_city.chunks["CommerceRing"].node as Node3D).find_child("InstanceCollision", true, false)
 	_check(body != null and body.get_child_count() > 0, "the placements' collision (%d shapes)" % (body.get_child_count() if body else 0))
-	await _goto(Vector3(0.0, 0.0, 420.0))
+	await _goto(Vector3(0.0, 0.0, 184.9))
 	_check(_city.is_loaded("LeisureDeck"), "the Leisure Deck streams in")
 	_check(not _city.is_loaded("CommerceRing"), "the Commerce Ring streams out behind")
 	_check(_city.shadowed_lights() <= Outpost42City.SHADOW_BUDGET, "at most %d lights cast shadows (%d)" % [Outpost42City.SHADOW_BUDGET, _city.shadowed_lights()])
@@ -245,11 +251,11 @@ func _npcs() -> void:
 	NavigationServer3D.free_rid(region)
 	NavigationServer3D.free_rid(map)
 	# each district's people come with it
-	for group: Array in [[Vector3(150.0, 0.0, 150.0), ["O42_Trainer_Soldier", "O42_Trainer_Corpsman", "O42_Trainer_Operator"]],
-			[Vector3(130.0, 0.0, -130.0), ["O42_Vendor_Armor", "O42_Vendor_Weapons", "O42_Vendor_General"]],
-			[Vector3(110.0, 0.0, 390.0), ["O42_Bartender"]],
-			[Vector3(-50.0, 0.0, -20.0), ["O42_Concierge"]],
-			[Vector3(-60.0, 0.0, -420.0), ["O42_ShipTerminalAttendant", "O42_CeremonySpeaker"]]]:
+	for group: Array in [[Vector3(76.4, 0.0, 76.4), ["O42_Trainer_Soldier", "O42_Trainer_Corpsman", "O42_Trainer_Operator"]],
+			[Vector3(69.3, 0.0, -69.3), ["O42_Vendor_Armor", "O42_Vendor_Weapons", "O42_Vendor_General"]],
+			[Vector3(51.9, 0.0, 174.7), ["O42_Bartender"]],
+			[Vector3(-40.0, 0.0, -16.0), ["O42_Concierge"]],
+			[Vector3(-28.3, 0.0, -184.9), ["O42_ShipTerminalAttendant", "O42_CeremonySpeaker"]]]:
 		await _goto(group[0])
 		await _frames(150)
 		var missing: Array = (group[1] as Array).filter(func(s: String) -> bool: return _city.people.npc(s) == null)
@@ -322,7 +328,9 @@ func _places() -> void:
 		await _goto((_city.markers["Secret_1"].xform as Transform3D).origin)
 		await _city.places.use_passage(hatch)
 		var exit := _city.marker_pos("Secret_1_Exit")
-		_check(_player.global_position.distance_to(exit) < 2.0, "down the hatch to the Pipeway's south end")
+		await _frames(30)
+		_check(_player.global_position.distance_to(exit) < 10.0 and absf(_city.to_local(_player.global_position).y - _city.to_local(exit).y) < 1.0, "down the hatch to the Pipeway's south end (%.1f m off, at y %.1f, exit y %.1f)" % [
+			_player.global_position.distance_to(exit), _city.to_local(_player.global_position).y, _city.to_local(exit).y])
 	var cache := _city.get_node_or_null("Inspect_Cache_1") as Inspectable
 	if cache:
 		var before := _ql.credits
@@ -344,7 +352,7 @@ func _places() -> void:
 func _beacon() -> void:
 	print("[o42] recall beacon")
 	RecallBeacon.instant = true
-	await _goto(Vector3(0.0, 0.0, 300.0))
+	await _goto(Vector3(0.0, 0.0, 140.9))
 	RecallBeacon.set_bind("outpost42")
 	_ql.set_flag("recall_ready_at", 0.0)
 	RecallBeacon.activate(_player)

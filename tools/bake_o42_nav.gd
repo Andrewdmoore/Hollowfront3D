@@ -168,7 +168,7 @@ func _reaches(from: Vector3, p: Vector3) -> bool:
 ## reachable spot within NPC_SHIFT m (plus the drop from a raised booth), where O42People stands them instead.
 ## Returns {"talk": {marker: [x, y, z]}, "spots": {marker: [x, y, z, yaw]}}.
 const TALK := 2.8
-const NPC_SHIFT := 24.0
+const NPC_SHIFT := 40.0
 
 
 func _npc_reach(spawn: Vector3) -> Dictionary:
@@ -202,7 +202,7 @@ func _npc_reach(spawn: Vector3) -> Dictionary:
 func _reachable_near(from: Vector3, at: Vector3, reach: float, any_floor: bool) -> Vector3:
 	var best := Vector3.INF
 	var dys := [0.0, -at.y, -at.y - 12.0] if any_floor else [0.0]
-	for r in [0.0, 0.8, 1.5, 2.2, 2.8, 4.0, 6.0, 9.0, 12.0, 16.0, 20.0, 24.0]:
+	for r in [0.0, 0.8, 1.5, 2.2, 2.8, 4.0, 6.0, 9.0, 12.0, 16.0, 20.0, 24.0, 30.0, 36.0, 40.0]:
 		if r > reach:
 			break
 		for k in (1 if r == 0.0 else 16):

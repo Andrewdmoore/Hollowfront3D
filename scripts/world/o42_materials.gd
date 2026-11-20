@@ -226,6 +226,14 @@ static func tile_material() -> Material:
 	return m
 
 
+## Every material made now, on the main thread (Outpost42City at its start): the chunks are built on worker threads,
+## which must only read the cache (a material made off the main thread came out null in the renderer).
+static func prewarm() -> void:
+	for n: String in PALETTE.keys() + ["Pack", "PackGlow"]:
+		get_material("O42_" + n)
+	tile_material()
+
+
 ## Swaps every O42_* surface material under `root` for the game's (meshes are shared resources: done once per mesh).
 static func apply(root: Node) -> int:
 	var n := 0

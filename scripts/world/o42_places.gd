@@ -216,12 +216,39 @@ func ride_to(player: Node3D, xf: Transform3D) -> void:
 	tw.tween_property(fade, "color:a", 1.0, 0.4)
 	await tw.finished
 	city.stream(city.to_local(xf.origin))
-	Outpost42City._put(player, xf)
+	for i in 30:                                 # (the far end's chunk in: its floor to stand on)
+		if city.chunk_at(city.to_local(xf.origin), true) == "" or city.is_loaded(city.chunk_at(city.to_local(xf.origin), true)):
+			break
+		await city.get_tree().process_frame
+		city.stream(city.to_local(xf.origin))
+	await city.get_tree().physics_frame
+	Outpost42City._put(player, Transform3D(xf.basis, landing(xf.origin, player)))
 	await city.get_tree().create_timer(0.5).timeout
 	var tw2 := city.create_tween()
 	tw2.tween_property(fade, "color:a", 0.0, 0.4)
 	await tw2.finished
 	layer.queue_free()
+
+
+## A floor to stand on at `at`'s height: there, or the nearest within LANDING_REACH m (a passage's end marker over a
+## gap or a pipe: the compact pass moved the Underdecks' pieces round it).
+const LANDING_REACH := 10.0
+
+
+func landing(at: Vector3, who: Node3D = null) -> Vector3:
+	var space := city.get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	if who is CollisionObject3D:
+		skip.append((who as CollisionObject3D).get_rid())
+	for r in [0.0, 1.0, 2.0, 3.0, 4.5, 6.0, 8.0, LANDING_REACH]:
+		for k in (1 if r == 0.0 else 12):
+			var a := TAU * k / 12.0
+			var p := at + Vector3(cos(a) * r, 0.0, sin(a) * r)
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 1.6, 1, skip)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and (hit.normal as Vector3).y > 0.7:
+				return hit.position
+	return at
 
 
 # ------------------------------------------------------------------ for fun

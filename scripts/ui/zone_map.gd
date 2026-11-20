@@ -63,7 +63,12 @@ func _process(_delta: float) -> void:
 		var u := MapMarkers.dungeon(get_tree())
 		var w := UIWindow.of(panel)
 		if w and w.title_label:
-			w.title_label.text = (Underdeep.DISPLAY_NAME if u else MapMarkers.ZONE_NAME).to_upper() + "  ·  MAP"
+			var city := Outpost42City.current(get_tree())
+			var p := MapMarkers.player(get_tree())
+			var zone := Underdeep.DISPLAY_NAME if u else MapMarkers.ZONE_NAME
+			if city and city.inside:
+				zone = "%s  ·  %s" % [Outpost42City.DISPLAY_NAME, city.district_at(p.global_position) if p else ""]
+			w.title_label.text = zone.to_upper() + "  ·  MAP"
 		_view.queue_redraw()
 
 

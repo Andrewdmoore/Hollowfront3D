@@ -11,16 +11,21 @@ extends SceneTree
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd [-- <shot> ...]
 ## (no names: all of them; a name the list doesn't know is a city-space spot "x,y,z>x,y,z" for a look round.)
 
-const OUT := "res://assets/renders/outpost42/ingame"
+const OUT_DIR := "res://assets/renders/outpost42/"
+## -- --game: the player's own camera (third person, behind them), the player standing at the shot's camera spot
+## looking at its target; -- --out <folder>: under assets/renders/outpost42/ (default ingame)
+var OUT := OUT_DIR + "ingame"
+var _game_cam := false
 ## name: [camera (city space), look at, fov]
 const SHOTS := {
-	"arrival": [Vector3(-14.0, 6.5, -404.0), Vector3(2.0, 7.0, -484.0), 62.0],
-	"ceremony": [Vector3(73.0, 4.4, -416.0), Vector3(84.0, 2.4, -396.0), 60.0],
-	"concourse": [Vector3(14.0, 3.2, 50.0), Vector3(0.0, 9.0, 0.0), 70.0],
-	"commerce": [Vector3(148.0, 2.6, -82.0), Vector3(186.0, 1.6, -126.0), 64.0],
-	"bar": [Vector3(100.0, 2.4, 368.0), Vector3(118.0, 1.4, 392.0), 70.0],
-	"tram": [Vector3(-38.0, 15.5, -318.0), Vector3(6.0, 12.4, -305.0), 58.0],
-	"lounge": [Vector3(7.0, 1.7, 590.0), Vector3(14.0, -80.0, 650.0), 74.0],
+	"arrival": [Vector3(-6.6, 6.5, -179.4), Vector3(0.9, 7.0, -206.6), 62.0],
+	"ceremony": [Vector3(34.4, 4.4, -183.5), Vector3(39.6, 2.4, -176.7), 60.0],
+	"concourse": [Vector3(11.2, 3.2, 40.0), Vector3(0.0, 9.0, -0.0), 70.0],
+	"commerce": [Vector3(74.7, 2.4, -62.7), Vector3(86.1, 1.6, -46.2), 64.0],
+	"bar": [Vector3(47.1, 2.4, 167.2), Vector3(55.6, 1.4, 175.3), 70.0],
+	"tram": [Vector3(-17.9, 15.5, -149.9), Vector3(2.8, 12.4, -143.4), 58.0],
+	"overview": [Vector3(0.0, 520.0, 1.0), Vector3(0.0, 0.0, 0.0), 60.0],
+	"lounge": [Vector3(3.3, 1.7, 242.7), Vector3(6.6, -80.0, 296.1), 74.0],
 }
 
 const TestEnv := preload("res://tools/test_env.gd")
@@ -49,8 +54,14 @@ func _run() -> void:
 	_city.enter(player)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var names: Array = []
-	var args := OS.get_cmdline_user_args()
-	names = args if not args.is_empty() else SHOTS.keys()
+	var args := Array(OS.get_cmdline_user_args())
+	_game_cam = "--game" in args
+	if "--out" in args:
+		OUT = OUT_DIR + String(args[args.find("--out") + 1])
+		args.remove_at(args.find("--out") + 1)
+	args = args.filter(func(a: String) -> bool: return not a.begins_with("--"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	names = args if not args.is_empty() else SHOTS.keys().filter(func(k: String) -> bool: return k != "overview")
 	for n: String in names:
 		if n == "flight":                       # (the shuttle's flight up, two frames: assets/renders/outpost42/ingame/flight_*.png)
 			await _flight()
@@ -84,7 +95,10 @@ func _run() -> void:
 					tr.t = -600.0
 					_city.tram._place(tr)
 		await create_timer(1.5).timeout
-		await _shot(OUT.path_join(n + ".png"), from, at, float(s[2]))
+		if _game_cam and n != "overview":
+			await _game_shot(OUT.path_join(n + ".png"), player, from, at)
+		else:
+			await _shot(OUT.path_join(n + ".png"), from, at, float(s[2]))
 		if n == "ceremony" and _city.ceremony and _city.ceremony.running:
 			_city.ceremony.skip()
 	print("[o42_shots] chunks loaded at the end: %s" % [_city.loaded_chunks()])
@@ -129,4 +143,33 @@ func _flight() -> void:
 	root.get_texture().get_image().save_png(OUT.path_join("flight_approach.png"))
 	print("[o42_shots] flight frames")
 	f.queue_free()
+
+
+## The game's own camera: the player on the floor under `from`, facing `at`, the camera behind them as in play.
+func _game_shot(path: String, player: Node3D, from: Vector3, at: Vector3) -> void:
+	var street := Vector3(from.x, _city.global_position.y + 1.2, from.z)     # (from just above the street: not a stall's roof)
+	var q := PhysicsRayQueryParameters3D.create(street, street + Vector3.DOWN * 20.0, 1, [(player as CollisionObject3D).get_rid()])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	player.global_position = (hit.position as Vector3) + Vector3.UP * 0.05 if not hit.is_empty() else from
+	var d := (at - player.global_position) * Vector3(1, 0, 1)
+	var yaw := atan2(-d.x, -d.z)
+	player.rotation.y = yaw
+	var pivot := player.get("_pivot") as Node3D
+	if pivot:
+		pivot.global_rotation.y = yaw
+	if player.has_method("reset_camera"):
+		player.reset_camera()
+	if pivot:
+		pivot.global_rotation.y = yaw
+	var cam := player.get_viewport().get_camera_3d()
+	for c in _scene.find_children("*", "Camera3D", true, false):
+		if player.is_ancestor_of(c):
+			(c as Camera3D).current = true
+			cam = c
+	for i in 90:
+		await process_frame
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	print("[o42_shots] ", path)
 

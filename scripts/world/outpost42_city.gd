@@ -36,13 +36,18 @@ signal prepared
 const DIR := "res://assets/models/zones/outpost42/city/"
 const ORIGIN := Vector3(-6000.0, 0.0, 6000.0)
 const DISPLAY_NAME := "Outpost-42"
-const LOAD_DIST := 70.0
-const UNLOAD_DIST := 110.0
-const LOAD_DIST_BY := {"KesslerSpire": 520.0, "ArrivalDocks": 140.0}
+const LOAD_DIST := 45.0
+const UNLOAD_DIST := 75.0
+const LOAD_DIST_BY := {"KesslerSpire": 260.0, "ArrivalDocks": 80.0}
 const STREAM_TICK := 0.25
-const SHADOW_BUDGET := 4
+const SHADOW_BUDGET := 3
 ## Every chunk light's imported energy (scenes/outpost42/o42_import.gd) times this: the city's overall brightness.
 const LIGHT_SCALE := 0.4
+## The compact city's draw distances: lights fade from LIGHT_FADE m, the import's size-based mesh ranges times
+## RANGE_SCALE, MultiMesh pieces by size (INSTANCE_RANGES: [largest size, range]).
+const LIGHT_FADE := 30.0
+const RANGE_SCALE := 0.6
+const INSTANCE_RANGES := [[1.5, 30.0], [4.0, 55.0], [10.0, 100.0]]
 const LIGHT_TICK := 0.4
 ## A box part of a chunk mesh at least this big in two directions occludes (m).
 const OCCLUDE_MIN := 6.0
@@ -122,6 +127,7 @@ func _ready() -> void:
 			"size": float(m.get("size", 1.0)), "instance": String(m.get("instance", ""))}
 	for c: Dictionary in manifest.get("chunks", []):
 		chunks[String(c.name)] = {"spec": c, "state": "out", "node": null}
+	O42Materials.prewarm()
 	_load_lib()
 	for key: String in lib:                     # (every placement's shape made now: the chunk builders only read them)
 		_lib_shape(key)
@@ -207,6 +213,30 @@ func chunk_at(p: Vector3, include_always := false) -> String:
 			best_d = d
 			best = k
 	return best
+
+
+## The district a world point is in, by name (the minimap's and the map's label): the Underdecks below the deck, the
+## Concourse under its dome, a spoke by its direction, else its chunk's district (District_<name> "display").
+const CONCOURSE_R := 58.0
+const SPOKE_NAMES := {"E": "Meridian Avenue", "N": "Arrival Way", "W": "Hearth Row", "S": "Horizon Walk"}
+
+
+func district_at(world: Vector3) -> String:
+	var p := to_local(world)
+	if p.y < -5.0:
+		return "The Underdecks"
+	if Vector2(p.x, p.z).length() < CONCOURSE_R:
+		return "The Grand Concourse"
+	var k := chunk_at(p, true)
+	if k == "":
+		return DISPLAY_NAME
+	var d := String(chunks[k].spec.district)
+	if d == "Boulevards":
+		var a := fposmod(rad_to_deg(atan2(-p.z, p.x)) + 45.0, 360.0)
+		return String(SPOKE_NAMES[["E", "N", "W", "S"][int(a / 90.0)]])
+	if d == "RingPromenade":
+		return "The Ring Promenade"
+	return String(marker_props("District_" + d).get("display", d.capitalize()))
 
 
 # ------------------------------------------------------------------ streaming
@@ -295,6 +325,7 @@ func _poll(k: String) -> void:
 		c.want_out = false
 		return
 	var t0 := Time.get_ticks_usec()
+	_build_instances(k, node)                    # (MultiMeshes and their collision: here, on the main thread)
 	add_child(node)
 	_register(node)
 	c.node = node
@@ -305,12 +336,11 @@ func _poll(k: String) -> void:
 		print("[o42 timing] chunk %s added in %.1f ms (+%.1f ms its listeners)" % [k, (t1 - t0) / 1000.0, (Time.get_ticks_usec() - t1) / 1000.0])
 
 
-## A worker thread's part: the chunk instanced, its materials, its MultiMeshes and their collision, out of the tree.
+## A worker thread's part: the chunk instanced and its materials swapped (from the prewarmed cache), out of the tree.
 func _build_chunk(k: String, packed: PackedScene) -> void:
 	var node := packed.instantiate() as Node3D
 	node.name = "Chunk_" + k
 	O42Materials.apply(node)
-	_build_instances(k, node)
 	chunks[k].built = node
 
 
@@ -412,6 +442,10 @@ func _build_instances(k: String, node: Node3D) -> void:
 		mmi.multimesh = mm
 		var s := mesh.get_aabb().size
 		var size := maxf(s.x, maxf(s.y, s.z))
+		for rr: Array in INSTANCE_RANGES:
+			if size < float(rr[0]):
+				mmi.visibility_range_end = float(rr[1])
+				break
 		if key.contains("Platform"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if key.contains("Platform_Large"):
@@ -434,7 +468,15 @@ func _register(node: Node3D) -> void:
 		var li := l as Light3D
 		li.set_meta(&"casts", not String(li.name).contains("Neon") and not String(li.name).contains("Tram"))
 		li.light_energy = float(li.get_meta(&"on_energy", li.light_energy)) * LIGHT_SCALE
+		li.distance_fade_begin = LIGHT_FADE                # (the compact city: lights packed close, fade them sooner)
+		li.distance_fade_length = 8.0
+		li.distance_fade_shadow = 20.0
 		_lights.append(li)
+	for g in node.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.visibility_range_end > 0.0 and not gi.has_meta(&"o42_ranged"):
+			gi.set_meta(&"o42_ranged", true)
+			gi.visibility_range_end *= RANGE_SCALE
 	for n in node.find_children("*", "Node3D", true, false):
 		var ex: Dictionary = n.get_meta("extras", {}) if n.has_meta("extras") else {}
 		var kind := String(ex.get("o42_anim", ""))

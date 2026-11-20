@@ -104,7 +104,11 @@ func _process(delta: float) -> void:
 		_objectives = MapMarkers.objectives(get_tree())
 		var p := MapMarkers.player(get_tree())
 		if p:
-			_location.text = Underdeep.DISPLAY_NAME if MapMarkers.dungeon(get_tree()) else location_name(p.global_position)
+			var city := Outpost42City.current(get_tree())
+			if city and city.inside:
+				_location.text = "%s  ·  %s" % [Outpost42City.DISPLAY_NAME, city.district_at(p.global_position)]
+			else:
+				_location.text = Underdeep.DISPLAY_NAME if MapMarkers.dungeon(get_tree()) else location_name(p.global_position)
 	_redraw_t -= delta
 	if _redraw_t <= 0.0:
 		_redraw_t = REDRAW_INTERVAL

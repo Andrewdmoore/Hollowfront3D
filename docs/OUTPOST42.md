@@ -526,6 +526,42 @@ godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd               
 - **Sound** (`o42_audio.gd`) uses the ambient slots in `assets/audio/ambient/README.md`: crowd, hum, announcements,
   tram, bar music and the Underdecks. Until the files come, `Synth` makes a murmur and a hum.
 
+## Compact pass
+
+The stage-1 layout was far too big: 1.3 km end to end, about 3½ minutes at a run, with wide empty floors.
+`tools/blender/outpost42_compact.py` pulled it in once, on the hand-edited .blend (`scene["o42_compact"]` stops a second
+run). Every district, landmark, shop, NPC spot, secret and view is kept. **The layout tables above give the old
+(stage 1) numbers.**
+
+- **The warp:** a planar map W (heights untouched):
+  - the Grand Concourse at 80% (r 72 → 58: it stays grand);
+  - the quadrants and spokes radially: the building lots at 30%, the arc streets at 55% (12–14 m streets → 6.5–8 m);
+  - the ring at half its width (r 290–320 → 136–151; the tram's track with it);
+  - the outer modules pulled in to the ring and compressed: the Docks and the Leisure Deck to 34% along their axis, the
+    Spire and Homestead to 47%, all four to 47% across.
+- **The result:** north to south, about 490 m: the Docks' shield to the lounge glass, about 80–90 s at a run.
+- **How each kind of thing moved:**
+  - our architecture (walls, floors, vaults, buildings) follows W vertex by vertex, so buildings became tall, narrow
+    towers. Its small loose parts (counters, kiosks, sign plates, screens, neon: 6 m and under) move whole, at their
+    size;
+  - pack props, doors, lamps and trees move whole; big pack pieces over 9 m are squeezed in xy;
+  - markers, lights and ships move too; discovery radii, fog extents, the shield's width and the cranes' rails are
+    scaled to match;
+  - the pack floor tiles are gone. The floors' deck UVs are re-mapped in metres.
+- **Density:** the four quadrants' arc streets now carry skybridges, sagging cables, hanging neon (both faces) and
+  street clutter along their edges: vending machines, crates, planters, lamps.
+- **Stairs:** the spokes' gallery stairs and the tram platforms' stairs are steep now. The lifts serve the tram
+  platforms and the Underdecks.
+- **The tram:** still all eight stations, as a short scenic loop.
+- **NPCs off their markers:** the bake stands NPCs whose marker can't be reached nearby (`npc_spots`): the dock
+  controllers' raised booths, the ceremony speaker's podium edge, one Residential guard.
+- **Passages:** they land you on the nearest floor at their end (`O42Places.landing`).
+- **Streaming distances:** shrunk with the city: `LOAD_DIST` 45 m, `UNLOAD_DIST` 75 m.
+- **Labels:** the minimap and the map read "Outpost-42 · <district>" (`Outpost42City.district_at`).
+
+Shots: `godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd -- arrival commerce concourse bar --game --out compact`
+use the player's own camera (`assets/renders/outpost42/compact/`; `overview` is the top-down view).
+
 ## Not yet
 
 - The chess minigame (the Gambit Lounge's tables are placeholders).

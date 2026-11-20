@@ -33,12 +33,12 @@ const O42_MAX_HITCHES := 6
 const O42_SPEED := 5.0
 ## [stretch, city-space point]
 const O42_ROUTE := [
-	["Docks", Vector3(0.0, 0.0, -452.0)], ["Docks south", Vector3(-20.0, 0.0, -360.0)], ["Arrival Way", Vector3(0.0, 0.0, -200.0)],
-	["Grand Concourse", Vector3(10.0, 0.0, -45.0)], ["Meridian Avenue", Vector3(150.0, 0.0, 0.0)],
-	["Commerce Ring", Vector3(106.0, 0.0, -106.0)], ["Commerce Ring 2", Vector3(165.0, 0.0, -90.0)],
-	["Ring Promenade", Vector3(290.0, 0.0, 60.0)], ["Ring Promenade S", Vector3(60.0, 0.0, 300.0)],
-	["Arboretum", Vector3(0.0, 0.0, 395.0)], ["Event Horizon", Vector3(110.0, 0.0, 395.0)],
-	["Observation Lounge", Vector3(0.0, 0.0, 540.0)],
+	["Docks", Vector3(-0.0, 0.0, -195.7)], ["Docks south", Vector3(-9.4, 0.0, -164.5)], ["Arrival Way", Vector3(0.0, 0.0, -104.4)],
+	["Grand Concourse", Vector3(8.0, 0.0, -36.0)], ["Meridian Avenue", Vector3(85.9, 0.0, 0.0)],
+	["Commerce Ring", Vector3(60.7, 0.0, -60.7)], ["Commerce Ring 2", Vector3(88.0, 0.0, -48.0)],
+	["Ring Promenade", Vector3(135.9, 0.0, 28.3)], ["Ring Promenade S", Vector3(28.3, 0.0, 140.9)],
+	["Arboretum", Vector3(0.0, 0.0, 176.4)], ["Event Horizon", Vector3(51.9, 0.0, 176.4)],
+	["Observation Lounge", Vector3(0.0, 0.0, 225.7)],
 ]
 
 var _ok := true
