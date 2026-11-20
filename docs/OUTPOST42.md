@@ -586,3 +586,59 @@ use the player's own camera (`assets/renders/outpost42/compact/`; `overview` is 
   city prepares (behind the flight or the loading screen) and are parked or activated, never spawned mid-walk.
   verify_performance checks the Grand Concourse's 1% low (at least 45).
 - Shots: `assets/renders/outpost42/polish_before/` and `polish_after/` (facade, stairs, concourse).
+
+## Colour and stairs
+
+**Colour.** The city looked plain grey because `o42_lib.pack()` baked every POLYGON Sci-Fi Worlds face to one colour
+sampled from the atlas and dropped the UVs, which lost every panel, stripe and decal.
+- **UVs back:** `tools/blender/outpost42_uv_restore.py` re-imports each piece's FBX and writes its UVs back onto the
+  frozen .blend (176 meshes, all matched). `pack()` keeps them from now on.
+- **Atlas:** `assets/models/zones/outpost42/atlas/T_O42_PackAtlas.png` is the pack's 12 colour variants (01–04 A/B/C) at
+  2048, imported as a 4 × 3 texture array. `o42_vc.gdshader` samples it and keeps the old per-face colour for surfaces
+  without UVs.
+- **District looks:** `O42Materials.LOOKS` gives each district its pack variant, a tint and grime, a hull tint, a paint
+  stripe colour (hazard chevrons in the Docks and Underdecks), lit window-slot colour and the facades' glow tint.
+  `O42Materials.dress()` sets these as per-instance shader parameters on each chunk as it streams in, so the materials
+  stay shared.
+- **Hull walls:** `o42_hull.gdshader` adds a paint stripe and trim every 9.6 m on outside walls, plus rows of lit window
+  slots on building walls (`windows` 0 on Hull / White: pillars and trim).
+- **Facades:** `o42_facade.gdshader` glows in the district's tint.
+- **HUD:** the minimap's location plate shrinks its font (19 down to 11) until "Outpost-42 · <district>" fits whole.
+
+**Stairs.** `tools/blender/outpost42_stairs.py` replays from the committed .blend (after `outpost42_uv_restore.py`) and
+ends by writing `city/stairs.json`.
+- **Flights:** every flight is rebuilt with visible 0.18–0.19 m steps (`*_Steps_NoCol`) over an invisible ramp
+  (`*_StairRamp_*_ColOnly`). Godot's importer turns `_ColOnly` into a static body with no mesh, so players and NPCs
+  glide up. Handrails keep their collision.
+- **Overhead (2.5 m headroom):** the pass cuts stairwells through gallery decks and shells over the spoke and Underdecks
+  flights, with guard rails round each opening on the floor above. Signs, holo ads and sign plates in the way are moved
+  aside, and instanced railings and posts across a landing are removed.
+- **Lips:** anything standing proud of the ramp is cut. The Concourse's glass balustrade crossed the top of each grand
+  staircase; the old booth step was also left behind.
+- **Side landings:** the Docks catwalk flights arrive beside their catwalk, so each gets a gap in its handrail and a
+  grate bridge.
+- **Dropped flights:** the two secret ladders, which rose into the street deck (the hatches carry you), and the old
+  catwalk→booth flights.
+- **Concourse:** the four grand staircases are rebuilt too.
+
+**Signs.** `tools/blender/outpost42_signs.py` runs after the stairs. Neon signs and holo logos covered within 1.2 m (sunk
+into pillars or side walls, e.g. RETRO DINER) are nudged off the wall, slid along it, or shrunk until whole.
+
+**Ashfall Station.** `tools/blender/station_stair_clear.py` turns the East gate's sandbags along the stair instead of
+across its foot.
+
+**Check.** `tools/verify_stairs.gd` walks every flight in the station, the Reaches and the city, up and down. It uses a
+body the player's shape with the player's 0.35 m step-up, which is allowed only in the first and last 0.8 m; on the
+flight itself a step-up is a fail. It also checks 2.5 m headroom over the flight and its landing, and that no prop
+stands in the walking space. It loads every chunk within 40 m of a flight first.
+`STAIRS_TRACE=<name>[,<name>]` traces walks; `STAIRS_ONLY=station` skips the city.
+
+**Rebuild chain.**
+1. `git checkout` the .blend.
+2. `outpost42_uv_restore.py`
+3. `outpost42_stairs.py`
+4. `outpost42_signs.py`
+5. Export, force a reimport, then `bake_o42_nav.gd`.
+6. `verify_stairs.gd`, `verify_outpost42.gd`, `verify_performance.gd -- city`.
+
+Shots are in `assets/renders/outpost42/color_stairs/before|after/`.

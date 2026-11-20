@@ -174,6 +174,14 @@ func _streaming() -> void:
 		mm_label = String(m.get("_location").text)
 	_check(_city.district_at(_player.global_position) == "The Commerce Ring" and (mm_label == "" or mm_label == "Outpost-42  ·  The Commerce Ring"),
 		"the minimap reads \"%s\" (Outpost-42 and the district, not the Reaches)" % mm_label)
+	# the longest district name fits the plate whole (shrunk, never clipped)
+	for m in _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Minimap):
+		var longest := ""
+		for d: String in ["The Arrival Docks", "The Residential Ring", "The Observation Lounge", "The Kessler Spire", "The Underdecks", "The Grand Concourse"]:
+			if d.length() > longest.length():
+				longest = d
+		(m as Minimap).set_location("%s  ·  %s" % [Outpost42City.DISPLAY_NAME, longest])
+		_check((m as Minimap).location_fits(), "the minimap's plate shows \"Outpost-42  ·  %s\" whole (font %d)" % [longest, (m as Minimap).location_font_size()])
 	_check(not _city.is_loaded("LeisureDeck") and not _city.is_loaded("Underdecks"), "the Leisure Deck and the Underdecks stay out from there")
 	var mm := (_city.chunks["CommerceRing"].node as Node3D).find_children("*", "MultiMeshInstance3D", true, false)
 	var inst := 0

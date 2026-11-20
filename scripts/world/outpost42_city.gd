@@ -348,6 +348,7 @@ func _poll(k: String) -> void:
 	_build_instances(k, node)                    # (MultiMeshes and their collision: here, on the main thread)
 	add_child(node)
 	_register(node)
+	O42Materials.dress(node, String(c.spec.district))
 	c.node = node
 	c.state = "in"
 	var t1 := Time.get_ticks_usec()
@@ -485,6 +486,7 @@ func _build_instances(k: String, node: Node3D) -> void:
 			cs.shape = shape
 			cs.transform = _xf(x)
 			body.add_child(cs)
+			cs.set_meta(&"lib", key)                    # (which prop: tools/verify_stairs.gd names what's in the way)
 
 
 func _register(node: Node3D) -> void:

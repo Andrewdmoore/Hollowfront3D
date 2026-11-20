@@ -96,6 +96,36 @@ func _ready() -> void:
 
 
 
+## The location plate's text, its font shrunk (LOCATION_FONT down to LOCATION_MIN) until all of it fits the plate --
+## "Outpost-42  ·  The Arrival Docks" was clipped at both ends.
+const LOCATION_FONT := 19
+const LOCATION_MIN := 11
+
+
+func set_location(text: String) -> void:
+	if _location.text == text and _location.has_meta(&"fit_w") and is_equal_approx(float(_location.get_meta(&"fit_w")), _location.size.x):
+		return
+	_location.text = text
+	var font := _location.get_theme_font(&"font")
+	var room := _location.size.x - 14.0
+	var fs := LOCATION_FONT
+	if font and room > 0.0:
+		while fs > LOCATION_MIN and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+			fs -= 1
+	_location.add_theme_font_size_override(&"font_size", fs)
+	_location.set_meta(&"fit_w", _location.size.x)
+
+
+## The font size the location plate settled on (verify_outpost42).
+func location_font_size() -> int:
+	return _location.get_theme_font_size(&"font_size")
+
+
+func location_fits() -> bool:
+	var font := _location.get_theme_font(&"font")
+	return font.get_string_size(_location.text, HORIZONTAL_ALIGNMENT_LEFT, -1, location_font_size()).x <= _location.size.x - 4.0
+
+
 func _process(delta: float) -> void:
 	_marker_t -= delta
 	if _marker_t <= 0.0:
@@ -106,9 +136,9 @@ func _process(delta: float) -> void:
 		if p:
 			var city := Outpost42City.current(get_tree())
 			if city and city.inside:
-				_location.text = "%s  ·  %s" % [Outpost42City.DISPLAY_NAME, city.district_at(p.global_position)]
+				set_location("%s  ·  %s" % [Outpost42City.DISPLAY_NAME, city.district_at(p.global_position)])
 			else:
-				_location.text = Underdeep.DISPLAY_NAME if MapMarkers.dungeon(get_tree()) else location_name(p.global_position)
+				set_location(Underdeep.DISPLAY_NAME if MapMarkers.dungeon(get_tree()) else location_name(p.global_position))
 	_redraw_t -= delta
 	if _redraw_t <= 0.0:
 		_redraw_t = REDRAW_INTERVAL

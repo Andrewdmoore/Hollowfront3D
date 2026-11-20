@@ -479,13 +479,16 @@ def pack(name, grime=False, fix_scale=None):
                 c = (c[0] * k + 0.03, c[1] * k * 0.95 + 0.02, c[2] * k * 0.85)
         for l in f.loops:
             l[col] = (*c, 1.0)
-    for layer in list(bm.loops.layers.uv):
-        bm.loops.layers.uv.remove(layer)
+    for layer in list(bm.loops.layers.uv):          # (the atlas UVs kept -- the game samples the pack atlas with them;
+        if layer != uv:                              # "Col" stays as the face's flat swatch for Blender's previews)
+            bm.loops.layers.uv.remove(layer)
     me = bpy.data.meshes.new(key)
     bm.to_mesh(me)
     bm.free()
     me.materials.append(_vc_mat("O42_Pack", False))
     me.materials.append(_vc_mat("O42_PackGlow", True))
+    if me.uv_layers:
+        me.uv_layers[0].name = "UVMap"
     me["sfw_source"] = name
     me["size"] = [round(c * s, 3) for c in size]
     return me

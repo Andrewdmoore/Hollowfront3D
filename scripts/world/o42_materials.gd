@@ -4,7 +4,10 @@ extends RefCounted
 ## O42_<name> materials, which glTF can't express (per-face colour attributes, lit textures, neon on transparency); every
 ## surface named O42_<name> is swapped for the one built here from the same palette (tools/blender/o42_lib.py PALETTE,
 ## kept in step by hand), shared by every chunk -- one material per name, so the renderer batches them.
-##   O42_Pack / O42_PackGlow     the pack pieces: colour from the vertex colours (assets/shaders/o42_vc.gdshader)
+##   O42_Pack / O42_PackGlow     the pack pieces: the pack's atlas, a colour variant and tint per district
+##                               (assets/shaders/o42_vc.gdshader; surfaces without UVs: their per-face colours)
+##   hull walls                  our hull texture tinted per district, paint stripes and lit window slots on the
+##                               outside walls (assets/shaders/o42_hull.gdshader)
 ##   textured                    our deck / hull textures tinted (UVs box-mapped in metres by the build), facades and
 ##                               screens lit by their texture
 ##   neon                        sign tubes and holo logos (o42_neon.gdshader): steady, flicker, pulse
@@ -16,7 +19,7 @@ const TEX := "res://assets/models/zones/outpost42/"
 ## bloom, windows and screens just glow).
 const EMIT_SCALE := 0.35
 ## The lit window facades a shade down (they washed out white in the compact city's narrow streets).
-const FACADE_GLOW := 0.55
+const FACADE_GLOW := 0.6
 
 ## name: [colour (sRGB), emission, alpha, roughness, metallic] -- tools/blender/o42_lib.py PALETTE.
 const PALETTE := {
@@ -111,6 +114,42 @@ const NEON := {"Neon": ["T_O42_Neon.png", 0], "NeonV": ["T_O42_NeonV.png", 0], "
 const FLOORS := ["Floor", "Deck", "DeckBlue", "FloorInlay", "White", "MedWhite"]
 const FLOOR_TONE := 0.62
 
+## The pack atlas's twelve colour variants (PolygonScifiWorlds_Texture_01..04 _A.._C, at 2048), as a texture array.
+const ATLAS := "res://assets/models/zones/outpost42/atlas/T_O42_PackAtlas.png"
+## Our hull walls: the hull shader (district tint, stripes, window slots).
+const HULLS := ["Hull", "HullWarm", "HullMid", "HullDark", "White", "MedWhite", "GrimeWall"]
+
+## Each district's look: the pack atlas variant (0 01_A grey / orange, 1 01_B blue, 2 01_C blue / white, 3 02_A red,
+## 4 02_B orange / purple, 5 02_C olive, 6 03_A oxblood, 7 03_B sand, 8 03_C orange / dark, 9 04_A green / purple,
+## 10 04_B teal, 11 04_C graphite), the pack tint, grime, the hull tint, the paint stripe's colour, the window slots'
+## colour, how much stripe / window detail (0..1), hazard chevrons on the stripe.
+const LOOKS := {
+	"ArrivalDocks": {"facade": Color(1.0, 0.8, 0.55), "variant": 0, "tint": Color(1.0, 0.94, 0.84), "grime": 0.15, "hull": Color(0.95, 0.9, 0.82),
+		"accent": Color(1.0, 0.62, 0.08), "window": Color(1.0, 0.75, 0.4), "detail": 1.0, "hazard": 1.0},
+	"CommerceRing": {"facade": Color(1.0, 0.72, 0.6), "variant": 4, "tint": Color(1.05, 0.92, 0.85), "grime": 0.0, "hull": Color(1.05, 0.9, 0.82),
+		"accent": Color(0.95, 0.3, 0.75), "window": Color(1.0, 0.68, 0.38), "detail": 1.0, "hazard": 0.0},
+	"ResidentialRing": {"facade": Color(1.0, 0.78, 0.5), "variant": 8, "tint": Color(1.05, 0.95, 0.85), "grime": 0.0, "hull": Color(1.04, 0.93, 0.82),
+		"accent": Color(1.0, 0.55, 0.2), "window": Color(1.0, 0.72, 0.42), "detail": 1.0, "hazard": 0.0},
+	"CivicQuarter": {"facade": Color(0.7, 0.88, 1.1), "variant": 2, "tint": Color(0.95, 1.0, 1.08), "grime": 0.0, "hull": Color(1.0, 1.04, 1.12),
+		"accent": Color(0.3, 0.75, 1.0), "window": Color(0.75, 0.9, 1.0), "detail": 0.8, "hazard": 0.0},
+	"KesslerSpire": {"facade": Color(0.7, 0.9, 1.15), "variant": 1, "tint": Color(0.98, 1.02, 1.1), "grime": 0.0, "hull": Color(1.05, 1.08, 1.15),
+		"accent": Color(0.35, 0.7, 1.0), "window": Color(0.7, 0.88, 1.0), "detail": 0.8, "hazard": 0.0},
+	"GrandConcourse": {"facade": Color(1.0, 0.85, 0.65), "variant": 7, "tint": Color(1.0, 0.97, 0.92), "grime": 0.0, "hull": Color(1.0, 0.97, 0.92),
+		"accent": Color(0.85, 0.62, 0.3), "window": Color(1.0, 0.8, 0.5), "detail": 0.6, "hazard": 0.0},
+	"LeisureDeck": {"facade": Color(0.95, 0.55, 1.0), "variant": 6, "tint": Color(0.82, 0.72, 0.85), "grime": 0.0, "hull": Color(0.78, 0.7, 0.86),
+		"accent": Color(0.9, 0.25, 0.85), "window": Color(0.95, 0.5, 0.9), "detail": 1.0, "hazard": 0.0},
+	"Underdecks": {"facade": Color(0.9, 0.6, 0.35), "variant": 5, "tint": Color(0.7, 0.66, 0.58), "grime": 1.0, "hull": Color(0.72, 0.66, 0.56),
+		"accent": Color(0.75, 0.55, 0.12), "window": Color(1.0, 0.6, 0.3), "detail": 0.5, "hazard": 1.0},
+	"AcademyWing": {"facade": Color(0.75, 1.0, 0.95), "variant": 10, "tint": Color(0.96, 1.0, 1.02), "grime": 0.0, "hull": Color(0.96, 1.02, 1.04),
+		"accent": Color(0.2, 0.85, 0.7), "window": Color(0.8, 0.95, 1.0), "detail": 0.9, "hazard": 0.0},
+	"Boulevards": {"facade": Color(1.0, 0.75, 0.6), "variant": 3, "tint": Color(1.0, 0.95, 0.9), "grime": 0.1, "hull": Color(1.0, 0.95, 0.9),
+		"accent": Color(1.0, 0.4, 0.25), "window": Color(1.0, 0.72, 0.42), "detail": 1.0, "hazard": 0.0},
+	"RingPromenade": {"facade": Color(0.8, 0.9, 1.05), "variant": 11, "tint": Color(0.95, 0.98, 1.05), "grime": 0.0, "hull": Color(0.95, 0.98, 1.05),
+		"accent": Color(0.3, 0.85, 1.0), "window": Color(0.8, 0.9, 1.0), "detail": 0.7, "hazard": 0.0},
+	"Views": {"facade": Color(0.8, 0.85, 1.0), "variant": 11, "tint": Color(0.9, 0.92, 1.0), "grime": 0.0, "hull": Color(0.9, 0.92, 1.0),
+		"accent": Color(0.3, 0.85, 1.0), "window": Color(0.8, 0.9, 1.0), "detail": 0.5, "hazard": 0.0},
+}
+
 static var _cache := {}
 static var _lock := Mutex.new()
 
@@ -131,11 +170,32 @@ static func get_material(blender_name: String) -> Material:
 
 
 static func _build(n: String) -> Material:
-	if n == "Pack" or n == "PackGlow":
+	if n in ["Pack", "PackGlow", "PackVC", "PackGlowVC"]:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://assets/shaders/o42_vc.gdshader")
-		sm.set_shader_parameter("glow", 2.2 if n == "PackGlow" else 0.0)
+		sm.set_shader_parameter("atlas", load(ATLAS))
+		sm.set_shader_parameter("glow", 1.6 if n.begins_with("PackGlow") else 0.0)
+		sm.set_shader_parameter("use_vc", n.ends_with("VC"))
 		return sm
+	if n.begins_with("Facade"):
+		var pf: Array = PALETTE[n]
+		var fm := ShaderMaterial.new()
+		fm.shader = load("res://assets/shaders/o42_facade.gdshader")
+		fm.set_shader_parameter("tex", load(TEX + String(TEXTURED[n][0])))
+		fm.set_shader_parameter("base", pf[0])
+		fm.set_shader_parameter("energy", float(pf[1]) * EMIT_SCALE * FACADE_GLOW)
+		fm.set_shader_parameter("roughness_v", float(pf[3]))
+		return fm
+	if n in HULLS:
+		var p0: Array = PALETTE[n]
+		var hm0 := ShaderMaterial.new()
+		hm0.shader = load("res://assets/shaders/o42_hull.gdshader")
+		hm0.set_shader_parameter("tex", load(TEX + String(TEXTURED[n][0])))
+		hm0.set_shader_parameter("base", (p0[0] as Color) * (FLOOR_TONE if n in FLOORS else 1.0))
+		hm0.set_shader_parameter("roughness_v", float(p0[3]))
+		hm0.set_shader_parameter("metallic_v", float(p0[4]))
+		hm0.set_shader_parameter("windows", 0.0 if n in ["Hull", "White", "MedWhite"] else 1.0)
+		return hm0
 	if NEON.has(n):
 		var nm := ShaderMaterial.new()
 		nm.shader = load("res://assets/shaders/o42_neon.gdshader")
@@ -231,7 +291,7 @@ static func tile_material() -> Material:
 ## Every material made now, on the main thread (Outpost42City at its start): the chunks are built on worker threads,
 ## which must only read the cache (a material made off the main thread came out null in the renderer).
 static func prewarm() -> void:
-	for n: String in PALETTE.keys() + ["Pack", "PackGlow"]:
+	for n: String in PALETTE.keys() + ["Pack", "PackGlow", "PackVC", "PackGlowVC"]:
 		get_material("O42_" + n)
 	tile_material()
 
@@ -259,11 +319,56 @@ static func apply_mesh(mesh: Mesh) -> int:
 		var cur := mesh.surface_get_material(i)
 		if cur == null:
 			continue
-		var m := get_material(cur.resource_name)
+		var cn := String(cur.resource_name).get_slice(".", 0)
+		if cn in ["O42_Pack", "O42_PackGlow"] and not (mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV):
+			cn += "VC"                                       # (no atlas UVs on this one: its per-face colours)
+		var m := get_material(cn)
 		if m:
 			mesh.surface_set_material(i, m)
 			n += 1
 	return n
+
+
+## A chunk's district look (LOOKS) on everything in it that wears the pack atlas or our hull walls: per-instance
+## shader parameters (the materials stay shared, one per name -- batching unchanged). Main thread (Outpost42City).
+static func dress(node: Node, district: String) -> void:
+	var look: Dictionary = LOOKS.get(district, {})
+	if look.is_empty():
+		return
+	for g in node.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		var mesh: Mesh = null
+		if gi is MeshInstance3D:
+			mesh = (gi as MeshInstance3D).mesh
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
+			mesh = (gi as MultiMeshInstance3D).multimesh.mesh
+		if mesh == null or gi.material_override != null:
+			continue
+		var pack := false
+		var hull := false
+		var facade := false
+		for i in mesh.get_surface_count():
+			var m := mesh.surface_get_material(i)
+			if m is ShaderMaterial:
+				var sh := (m as ShaderMaterial).shader
+				if sh and sh.resource_path.ends_with("o42_vc.gdshader"):
+					pack = true
+				elif sh and sh.resource_path.ends_with("o42_hull.gdshader"):
+					hull = true
+				elif sh and sh.resource_path.ends_with("o42_facade.gdshader"):
+					facade = true
+		if pack:
+			gi.set_instance_shader_parameter(&"variant", int(look.variant))
+			gi.set_instance_shader_parameter(&"tint", look.tint)
+			gi.set_instance_shader_parameter(&"grime", float(look.grime))
+		if facade:
+			gi.set_instance_shader_parameter(&"glow_tint", look.facade)
+		if hull:
+			gi.set_instance_shader_parameter(&"tint", look.hull)
+			gi.set_instance_shader_parameter(&"accent", look.accent)
+			gi.set_instance_shader_parameter(&"window", look.window)
+			gi.set_instance_shader_parameter(&"detail", float(look.detail))
+			gi.set_instance_shader_parameter(&"hazard", float(look.hazard))
 
 
 ## Is `m` see-through (glass, holograms): no collision, no occluder, no shadow.

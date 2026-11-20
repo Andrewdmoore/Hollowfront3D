@@ -147,6 +147,12 @@ func _collide(mi: MeshInstance3D, owner_root: Node, size: float, stats: Dictiona
 		stats.trimesh += 1
 	body.add_child(cs, true)
 	cs.owner = owner_root
+	if nm.contains("ColOnly"):
+		# (a stair's ramp: its collision only -- the visible steps over it are *_NoCol; tools/blender/outpost42_stairs.py)
+		cs.name = "Ramp"
+		cs.shape = mi.mesh.create_trimesh_shape()
+		mi.mesh = null
+		stats["ramps"] = int(stats.get("ramps", 0)) + 1
 
 
 func _fix_light(l: Light3D) -> void:
