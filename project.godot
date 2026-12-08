@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Hollowfront 3D"
-config/version="0.6.0"
+config/version="0.7.0"
 run/main_scene="res://scenes/title/title_screen.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://assets/ui/app/app_icon.png"
