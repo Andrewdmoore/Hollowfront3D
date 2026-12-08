@@ -1010,8 +1010,11 @@ func _maw() -> void:
 	var milo := "Hangar Tech Milo Reyes"
 	ql.record_talk(milo)
 	ql.turn_in("up_the_well")
-	_check(ql.get_state("up_the_well") == QuestLog.STATE_TURNED_IN and _chat_has("Outpost-42: coming soon"),
-		"\"Up the Well\": Milo at the shuttle -- Outpost-42 travel is coming soon")
+	# (the flight itself and the ceremony are verify_outpost42's)
+	var welcome := ql.get_state("a_heros_welcome")
+	_check(ql.get_state("up_the_well") == QuestLog.STATE_TURNED_IN and ShuttleTerminal.can_fly_up()
+		and (welcome == QuestLog.STATE_ACTIVE or ql.is_available("a_heros_welcome")),
+		"\"Up the Well\": Milo at the shuttle -- the flight up to Outpost-42 open, \"A Hero's Welcome\" next (state %d)" % welcome)
 	_fortify()
 
 

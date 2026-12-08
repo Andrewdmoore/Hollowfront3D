@@ -1,6 +1,6 @@
 class_name RecallBeacon
 extends RefCounted
-## The Recall Beacon (Item.CONSUMABLES "recall_beacon": Director Crane presents one at the Outpost-42 ceremony;
+## The Recall Beacon (Item.CONSUMABLES "recall_beacon": Director Voss presents one at the Outpost-42 ceremony;
 ## the Concierge replaces a lost one): use it from the bags -- a CHANNEL s channel (moving, fighting or using it again
 ## stops it) and you're back where it's keyed, then COOLDOWN s before it works again. Never used up.
 ## Keyed by an innkeeper (BINDERS: talk to them, then "Key it here"): Ashfall Station (Tamsin's galley -- the default)

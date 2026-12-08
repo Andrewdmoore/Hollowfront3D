@@ -132,7 +132,7 @@ func _ceremony() -> void:
 	await _frames(5)
 	_check(cer.done and _ql.flags.get("o42_ceremony_done", false), "the ceremony ends")
 	_check(_ql.get_state("a_heros_welcome") == QuestLog.STATE_TURNED_IN, "A Hero's Welcome handed in")
-	_check(RecallBeacon.has_beacon(), "Director Crane's Recall Beacon in the bags")
+	_check(RecallBeacon.has_beacon(), "Director Voss's Recall Beacon in the bags")
 	_check(_player.is_physics_processing(), "free to explore")
 
 
@@ -252,8 +252,6 @@ func _npcs() -> void:
 			bad.append("%s (%.1f m)" % [section, flat])
 	_check(bad.is_empty(), "all %d of Outpost-42's people can be walked up to and talked to from the arrival%s (%d stand off unreachable markers: %s)" % [total,
 		(": not " + ", ".join(bad)) if not bad.is_empty() else "", spots.size(), ", ".join(spots.keys())])
-	for l in links:
-		NavigationServer3D.free_rid(l)
 	for l in links:
 		NavigationServer3D.free_rid(l)
 	NavigationServer3D.free_rid(region)

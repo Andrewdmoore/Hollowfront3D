@@ -243,7 +243,7 @@ static func _sync_parts(model: Node3D) -> void:
 		var cur := _part_node(model, slot)
 		if cur and String(cur.get_meta(&"part_id", "")) != want:
 			sk.remove_child(cur)
-			cur.free()
+			_free_part(cur)
 			cur = null
 		if cur == null and want != "":
 			cur = _make_part(want)
@@ -257,7 +257,7 @@ static func _sync_parts(model: Node3D) -> void:
 	for old in accessory_nodes(model):
 		if not String(old.get_meta(&"part_id", "")) in app.accessories:
 			sk.remove_child(old)
-			old.free()
+			_free_part(old)
 	for id in app.accessories:
 		if sk.get_node_or_null("Acc_" + id) == null:
 			var acc := _make_part(id)
@@ -265,6 +265,17 @@ static func _sync_parts(model: Node3D) -> void:
 				acc.name = "Acc_" + id
 				sk.add_child(acc)
 				acc.owner = model
+
+
+## Frees a part, its override materials and mesh let go first. (Freed as is, its own ShaderMaterials die before its
+## render instance does, and the next update of that instance reads the dead materials: "Parameter "material" is null"
+## in material_storage. Seen on parts swapped before the model ever entered the tree, e.g. a Cinder Rat's outfit under gear.)
+static func _free_part(part: MeshInstance3D) -> void:
+	for i in part.get_surface_override_material_count():
+		part.set_surface_override_material(i, null)
+	part.material_override = null
+	part.mesh = null
+	part.free()
 
 
 ## The accessory parts on a model (Acc_<id>), in the look's order.

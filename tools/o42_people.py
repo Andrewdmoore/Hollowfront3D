@@ -52,7 +52,7 @@ PEOPLE = {
     # the people the city runs on
     "NPC_Concierge": ("Concierge Adaeze Okoro", "<Innkeeper>", "npc", "envoy", "f", CIVIC, "Idle_Neutral", {"stance": "tablet"}, None),
     "NPC_ShipTerminalAttendant": ("Attendant Tobiah Reyes", "<Ship Terminal>", "npc", "envoy", "m", DOCKS, "Idle_Neutral", {"stance": "tablet"}, None),
-    "NPC_CeremonySpeaker": ("Director Halvard Crane", "<Kessler Deepworks>", "npc", "envoy", "m", KESSLER, "Idle_Neutral", {"faces_player": True}, None),
+    "NPC_CeremonySpeaker": ("Director Halvard Voss", "<Kessler Deepworks>", "npc", "envoy", "m", KESSLER, "Idle_Neutral", {"faces_player": True}, None),
     "NPC_Ambassador_Kessler": ("Envoy Ilse Marrow", "<Kessler Deepworks>", "npc", "envoy", "f", KESSLER, "Idle_Neutral", {}, None),
     "NPC_Kessler_Receptionist": ("Receptionist Cass Imura", "<Kessler Spire>", "npc", "envoy", "f", KESSLER, "Idle_Neutral", {"stance": "tablet"}, None),
     "NPC_Councillor": ("Councillor Amara Holt", "<Station Council>", "npc", "envoy", "f", CIVIC, "Idle_Neutral", {}, None),

@@ -299,6 +299,13 @@ func _pacing() -> void:
 	for q: Dictionary in quests:
 		if String(q.get("prerequisite", "")) != "":
 			is_prereq[q.prerequisite] = true
+	# the finale: the last main-chain quest -- or, when the chain ends in a talk-only epilogue (A Hero's Welcome, the
+	# Outpost-42 ceremony after Up the Well), the quest before it; the epilogue is an ordinary chained quest
+	var finale_ids := {}
+	for q: Dictionary in quests:
+		if String(q.get("prerequisite", "")) != "" and not is_prereq.has(q.id) and String(q.get("quest_type", "")) == "main":
+			var epilogue := String(q.get("objective", {}).get("type", "")) == "talk"
+			finale_ids[String(q.prerequisite) if epilogue else String(q.id)] = true
 	var bad := PackedStringArray()
 	var finales := PackedStringArray()
 	for q: Dictionary in quests:
@@ -306,7 +313,7 @@ func _pacing() -> void:
 		var lvl := int(q.get("level", 0))
 		var xp := float(q.rewards.get("xp", 0.0))
 		var chained := String(q.get("prerequisite", "")) != ""
-		var finale: bool = chained and not is_prereq.has(q.id) and String(q.get("quest_type", "")) == "main"
+		var finale: bool = finale_ids.has(String(q.id))
 		if finale:
 			finales.append(q.id)
 		var expect := roundf(kills * KillXP.same_level(lvl) / 5.0) * 5.0

@@ -2497,13 +2497,13 @@
 			"auto_turn_in": true,
 			"objective": {
 				"type": "talk",
-				"npc": "Director Halvard Crane",
+				"npc": "Director Halvard Voss",
 				"label": "Step onto the ceremony stage on the Arrival Docks of Outpost-42.",
 				"complete_text": "Outpost-42 has thanked its hero. Now it's yours to explore.",
 				"lines": []
 			},
 			"rewards": {
-				"xp": 1200.0,
+				"xp": 1150.0,
 				"credits": 150,
 				"item": {}
 			},

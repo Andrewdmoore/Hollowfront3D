@@ -63,7 +63,8 @@ var _roar_hits_seen := 0
 
 
 func _initialize() -> void:
-	if not TestEnv.start(self, "verify_party"):
+	# (the generic watchdog is far too short: 3 bosses x ROUNDS fights of up to FIGHT_LIMIT, plus the packs and walks)
+	if not TestEnv.start(self, "verify_party", "operator", true, 3.0 * ROUNDS * FIGHT_LIMIT + 1200.0):
 		return
 	_run()
 

@@ -2,26 +2,26 @@ extends Node
 ## The honour ceremony on Outpost-42's Arrival Docks stage (the quest "A Hero's Welcome": data/quests.json), the
 ## first time the shuttle brings the player up:
 ##   on arrival   a seated audience on the ceremony benches (Sit_Ceremony_*), a standing crowd round the stage and the
-##                dignitaries on it -- Director Halvard Crane of Kessler Deepworks at the podium (NPC_CeremonySpeaker),
+##                dignitaries on it -- Director Halvard Voss of Kessler Deepworks at the podium (NPC_CeremonySpeaker),
 ##                Councillor Holt and Envoy Marrow beside him; the objective: step up onto the stage
 ##   the ceremony walking onto the honoree's spot (Ceremony_HonoreeSpot) starts it: the player is held there facing the
 ##                podium while the speeches play (LINES: subtitles and Say), applause twice (the crowd cheering, a
-##                synthesized clapping); Crane thanks you for Ashfall, the Council too -- and Kessler's envoy is a little
-##                too interested in what you found below. Crane gives you a Recall Beacon (RecallBeacon.grant).
-##   after        the quest completes (QuestLog.record_talk with Crane: auto turn-in), the audience stays, you're free
+##                synthesized clapping); Voss thanks you for Ashfall, the Council too -- and Kessler's envoy is a little
+##                too interested in what you found below. Voss gives you a Recall Beacon (RecallBeacon.grant).
+##   after        the quest completes (QuestLog.record_talk with Voss: auto turn-in), the audience stays, you're free
 ## Esc / Space skip a line; skip() ends it at once (the beacon and the quest still come). Flag o42_ceremony_done.
 
 const QUEST := "a_heros_welcome"
-const SPEAKER := "Director Halvard Crane"
+const SPEAKER := "Director Halvard Voss"
 const TRIGGER := 3.2
 ## [speaker, line, applause after]
 const LINES := [
-	["Director Halvard Crane", "Citizens of Outpost-42! Honoured members of the Council! Today we welcome someone who walked into the dark beneath Ashfall -- and walked back out.", false],
-	["Director Halvard Crane", "The Maw is dead. The Brood is broken. Ashfall Station endures -- because of the person standing before you.", true],
+	["Director Halvard Voss", "Citizens of Outpost-42! Honoured members of the Council! Today we welcome someone who walked into the dark beneath Ashfall -- and walked back out.", false],
+	["Director Halvard Voss", "The Maw is dead. The Brood is broken. Ashfall Station endures -- because of the person standing before you.", true],
 	["Councillor Amara Holt", "On behalf of the Station Council: Ashfall's lamps are still burning tonight. Thank you. All of us.", false],
 	["Envoy Ilse Marrow", "Kessler Deepworks lost a survey team down there. You must have passed their annex... Did anything of theirs survive? Logs, samples -- a recording, perhaps? The company would be so grateful.", false],
-	["Director Halvard Crane", "Ilse. Not here. (He turns back to you, smiling.) Forgive my colleague's enthusiasm. Please -- accept this Recall Beacon, keyed to Ashfall. You need never be far from home.", true],
-	["Director Halvard Crane", "Outpost-42 is yours. Explore, rest, spend your well-earned Credits. You'll find our people very... attentive.", false],
+	["Director Halvard Voss", "Ilse. Not here. (He turns back to you, smiling.) Forgive my colleague's enthusiasm. Please -- accept this Recall Beacon, keyed to Ashfall. You need never be far from home.", true],
+	["Director Halvard Voss", "Outpost-42 is yours. Explore, rest, spend your well-earned Credits. You'll find our people very... attentive.", false],
 ]
 const LINE_TIME := 6.0
 

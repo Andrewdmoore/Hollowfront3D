@@ -88,6 +88,11 @@ var _anims: Array = []        # [node, kind, base transform, phase, radius]
 var _cranes: Array = []
 var _stream_t := 0.0
 var _last_add_frame := -1
+## Chunks loaded and built on the main thread instead of the loader / worker threads: under the headless dummy
+## renderer (the verify tools, a dedicated server) whose resource tables aren't thread-safe -- meshes and materials
+## made off the main thread there corrupt them ("Attempting to initialize the wrong RID", "Parameter "m" is null")
+## and can crash it. The real renderers take resources from any thread.
+var _sync_build := DisplayServer.get_name() == "headless"
 ## Inside the Concourse's drum the quadrants behind it aren't loaded (the drum and the dome hide them; they come in as
 ## you walk out into a spoke): the districts that sit behind the drum.
 const BEHIND_DRUM := ["CommerceRing", "CivicQuarter", "AcademyWing", "ResidentialRing", "LeisureDeck", "Underdecks"]
@@ -306,12 +311,26 @@ func _request(k: String) -> void:
 	if c.state != "out" or c.get("failed", false):
 		return
 	c.state = "loading"
+	if _sync_build:                             # (no threads: see _sync_build)
+		c.packed = ResourceLoader.load(String(c.spec.glb), "PackedScene")
+		return
 	ResourceLoader.load_threaded_request(String(c.spec.glb), "PackedScene", true)
 
 
 func _poll(k: String) -> void:
 	var c: Dictionary = chunks[k]
 	if c.state != "loading":
+		return
+	if _sync_build:                             # loaded in _request; built and added here, on the main thread
+		var loaded := c.get("packed") as PackedScene
+		c.erase("packed")
+		if loaded == null:
+			push_error("Outpost42City: chunk %s failed to load" % k)
+			c.state = "out"
+			c.failed = true
+			return
+		_build_chunk(k, loaded)
+		_add_built(k)
 		return
 	var path := String(c.spec.glb)
 	var st := ResourceLoader.THREAD_LOAD_LOADED if c.has("task") else ResourceLoader.load_threaded_get_status(path)
@@ -336,6 +355,12 @@ func _poll(k: String) -> void:
 	_last_add_frame = Engine.get_process_frames()
 	WorkerThreadPool.wait_for_task_completion(int(c.task))
 	c.erase("task")
+	_add_built(k)
+
+
+## The chunk _build_chunk() made, into the tree (or dropped, if it went out of range while loading).
+func _add_built(k: String) -> void:
+	var c: Dictionary = chunks[k]
 	var node := c.built as Node3D
 	c.built = null
 	if c.get("want_out", false) or node == null:      # (it went out of range while loading)

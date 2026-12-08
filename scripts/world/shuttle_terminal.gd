@@ -28,10 +28,8 @@ static func ensure_ashfall(tree: SceneTree) -> void:
 	t.mode = "ashfall"
 	scene.add_child(t)
 	t.global_position = IntroCinematic.ARRIVAL + Vector3(-1.6, -0.25, 1.4)
-	QuestLog.instance().quest_state_changed.connect(func(id: String) -> void:
-		if id == QUEST and QuestLog.instance().get_state(QUEST) == QuestLog.STATE_TURNED_IN and is_instance_valid(t) \
-				and not QuestLog.instance().flags.get("flown_up_the_well", false):
-			t._launch_after_talk())
+	# (the terminal's own method, not a lambda capturing it: freed with the scene, it's disconnected with it)
+	QuestLog.instance().quest_state_changed.connect(t._on_quest_state_changed)
 	RecallBeacon.listen(tree)
 
 
@@ -88,6 +86,13 @@ static func offer(tree: SceneTree, which: String, source: Node3D) -> void:
 
 
 ## Handing Up the Well in to Milo: once the talk closes, the shuttle goes.
+## Up the Well handed in to Milo: the flight up, straight away (once).
+func _on_quest_state_changed(id: String) -> void:
+	if id == QUEST and QuestLog.instance().get_state(QUEST) == QuestLog.STATE_TURNED_IN \
+			and not QuestLog.instance().flags.get("flown_up_the_well", false):
+		_launch_after_talk()
+
+
 func _launch_after_talk() -> void:
 	while Interaction.instance().dialogue_active:
 		await get_tree().process_frame

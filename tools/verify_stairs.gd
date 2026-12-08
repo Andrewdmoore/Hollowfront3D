@@ -318,15 +318,21 @@ func _props_in(segs: Array, own: Array) -> Array:
 			var mab := mm.mesh.get_aabb()
 			for i in mm.instance_count:
 				var b := (gi.global_transform * mm.get_instance_transform(i)) * mab
-				if b.intersects(area) and _cuts(b.grow(-0.05), segs):
+				if b.intersects(area) and _cuts(_shrunk(b), segs):
 					out.append("%s #%d" % [nm, i])
 		elif gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
 			var b := gi.global_transform * (gi as MeshInstance3D).get_aabb()
 			if maxf(b.size.x, maxf(b.size.y, b.size.z)) > 6.0 or not b.intersects(area):
 				continue
-			if _cuts(b.grow(-0.05), segs):
+			if _cuts(_shrunk(b), segs):
 				out.append(nm)
 	return out
+
+
+## `b` 5 cm smaller all round, but never below zero on an axis (a thin sign or panel stays a flat box, still checked).
+func _shrunk(b: AABB) -> AABB:
+	var by := Vector3(minf(0.05, b.size.x * 0.5), minf(0.05, b.size.y * 0.5), minf(0.05, b.size.z * 0.5))
+	return AABB(b.position + by, b.size - by * 2.0)
 
 
 func _cuts(b: AABB, segs: Array) -> bool:

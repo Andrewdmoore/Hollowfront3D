@@ -34,7 +34,8 @@ static var _tool := ""
 
 
 ## True in the run that does the work (carry on); false in the launching run, which has already run it and quit.
-static func start(tree: SceneTree, tool: String, class_id := "operator", fixed_clock := true) -> bool:
+## `watchdog`: unscaled game seconds before the run is stopped as hung (WATCHDOG unless a long tool asks for more).
+static func start(tree: SceneTree, tool: String, class_id := "operator", fixed_clock := true, watchdog := WATCHDOG) -> bool:
 	_tool = tool
 	if fixed_clock and OS.get_environment(ENV) != "1":
 		_relaunch(tree)
@@ -44,8 +45,8 @@ static func start(tree: SceneTree, tool: String, class_id := "operator", fixed_c
 	if class_id != "":
 		character(class_id)
 	# a script error stops the check's coroutine but not Godot: fail instead of hanging the launching run
-	tree.create_timer(WATCHDOG, true, false, true).timeout.connect(func() -> void:
-		print("[test_env] FAIL %s still running after %d s of game time (a script error above?)" % [tool, WATCHDOG])
+	tree.create_timer(watchdog, true, false, true).timeout.connect(func() -> void:
+		print("[test_env] FAIL %s still running after %d s of game time (a script error above?)" % [tool, watchdog])
 		tree.quit(1))
 	return true
 

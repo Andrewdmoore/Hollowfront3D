@@ -145,3 +145,20 @@ PerfManager freezes the throttled NPC animations, so every switch "saves" that m
 - Workers' Block (82 fps, 2100 draw calls): the fight itself, ~5 ms with the awake mobs, physics included.
 - Cantina (68 fps, ~4700 draw calls, ~110 lights in range, ~35 animated NPCs): NPCs ~3.5 ms, the station drawn
   ~3.5 ms, the sun's shadow ~2 ms -- the CPU-bound frame described above, not something new.
+
+## Navmesh edge-merge warnings (silenced, 2026-12-07)
+
+Godot logged "Navigation region synchronization had N edge error(s)" for the station's navmesh and the mob tiles cut
+from it. The bake leaves a few hundred places, where floors, steps and ramps meet, where three polygons share one
+edge, measured at the map's 0.25 m cell. Godot joins the first two and leaves the third unjoined along that edge.
+Navigation is not affected: the zone, quest, NPC, Outpost-42 and stairs checks all reach every target.
+
+- **Removing the slivers doesn't work.** Dropping the third polygons (even only slivers under 1 m² whose
+  neighbours stayed joined) cut real routes: the paths to RareSpawn_1 and to a pipe-valve pickup each depended on a
+  pair of them. Godot's joins aren't exactly the edge-key model, so a removal can't be proven safe offline.
+- **A smaller merge cell made it worse.** `navigation/3d/merge_rasterizer_cell_scale` = 0.1 raised the zone region's
+  count from 13 to 688.
+
+So the warning is off (`navigation/3d/warnings/navmesh_edge_merge_errors=false` in project.godot), and the navmesh is
+as baked. Fixing it properly means a re-bake with a larger `cell_size` / `edge_max_error` and re-running every
+reachability check.

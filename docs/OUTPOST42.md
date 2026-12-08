@@ -459,7 +459,7 @@ godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd               
   - After that, the terminal at Ashfall's pad (`ShuttleTerminal`, "ashfall") flies you up any time.
 - **Home:** the terminal on the Docks pad (`ShuttleTerminal`, "docks") or the Ship Terminal Attendant. The flight goes
   down into the haze and sets you on Ashfall's landing pad.
-- **Recall Beacon:** an item (`scripts/world/recall_beacon.gd`) Director Crane gives you at the ceremony.
+- **Recall Beacon:** an item (`scripts/world/recall_beacon.gd`) Director Voss gives you at the ceremony.
   - Use it from the bags: a 10 s channel, a 15 min cooldown, and it's never used up.
   - It's keyed by an innkeeper: Concierge Adaeze Okoro on the Concourse, or Tamsin at Ashfall (the default).
 
@@ -469,10 +469,10 @@ godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd               
 (`scripts/world/o42_ceremony.gd`):
 
 - an audience sits on the ceremony benches, a crowd stands round the stage, and the Councillor and Kessler's envoy flank
-  Director Halvard Crane at the podium;
+  Director Halvard Voss at the podium;
 - stepping onto the honoree's spot starts the speeches, with subtitles, Say lines and two rounds of applause (the crowd
   cheers; `Synth.applause`);
-- Crane thanks you for Ashfall, and Envoy Marrow presses a little too hard about what you found below;
+- Voss thanks you for Ashfall, and Envoy Marrow presses a little too hard about what you found below;
 - the Recall Beacon, then the quest hands itself in and the city is yours.
 
 ### People (`scripts/world/o42_people.gd`, `o42_walker.gd`)
