@@ -34,12 +34,12 @@ const O42_MAX_HITCHES := 6
 const O42_SPEED := 5.0
 ## [stretch, city-space point]
 const O42_ROUTE := [
-	["Docks", Vector3(-0.0, 0.0, -195.7)], ["Docks south", Vector3(-9.4, 0.0, -164.5)], ["Arrival Way", Vector3(0.0, 0.0, -104.4)],
-	["Grand Concourse", Vector3(8.0, 0.0, -36.0)], ["Meridian Avenue", Vector3(85.9, 0.0, 0.0)],
-	["Commerce Ring", Vector3(60.7, 0.0, -60.7)], ["Commerce Ring 2", Vector3(88.0, 0.0, -48.0)],
-	["Ring Promenade", Vector3(135.9, 0.0, 28.3)], ["Ring Promenade S", Vector3(28.3, 0.0, 140.9)],
-	["Arboretum", Vector3(0.0, 0.0, 176.4)], ["Event Horizon", Vector3(51.9, 0.0, 176.4)],
-	["Observation Lounge", Vector3(0.0, 0.0, 225.7)],
+	["Docks", Vector3(-0.0, 0.0, -151.0)], ["Docks south", Vector3(-7.6, 0.0, -130.7)], ["Arrival Way", Vector3(0.0, 0.0, -83.4)],
+	["Grand Concourse", Vector3(6.0, 0.0, -27.0)], ["Meridian Avenue", Vector3(67.6, 0.0, 0.0)],
+	["Commerce Ring", Vector3(47.7, 0.0, -47.7)], ["Commerce Ring 2", Vector3(70.0, 0.0, -38.2)],
+	["Ring Promenade", Vector3(110.6, 0.0, 22.9)], ["Ring Promenade S", Vector3(22.9, 0.0, 114.0)],
+	["Arboretum", Vector3(0.0, 0.0, 137.7)], ["Event Horizon", Vector3(41.9, 0.0, 137.7)],
+	["Observation Lounge", Vector3(0.0, 0.0, 168.2)],
 ]
 
 var _ok := true
@@ -120,7 +120,7 @@ func _manager() -> void:
 			small_ranged += int(gi.visibility_range_end > 0.0 and gi.visibility_range_end <= 45.0)
 	_check(ranged > 100 and small_ranged == small, "the station's meshes drawn to size-based ranges (%d ranged; clutter under 0.6 m: %d / %d within 45 m)" % [ranged, small_ranged, small])
 	# far mobs asleep; a camp wakes as one when the player walks up
-	player.global_position = NavigationServer3D.map_get_closest_point(map, Vector3(33.5, 0, 8)) + Vector3.UP * 0.05
+	player.global_position = NavigationServer3D.map_get_closest_point(map, Vector3(25.1, 0, 6.0)) + Vector3.UP * 0.05
 	await _frames(20)
 	var far: Array = (get_nodes_in_group(&"enemies") + get_nodes_in_group(&"enemies_asleep")).filter(func(e: Node) -> bool: return (e as Node3D).global_position.distance_to(player.global_position) > PerfManager.SLEEP_FAR + 5.0)
 	var asleep := far.filter(func(e: Node) -> bool: return e.process_mode == Node.PROCESS_MODE_DISABLED)
@@ -133,7 +133,7 @@ func _manager() -> void:
 	var members: Array = (get_nodes_in_group(&"enemies") + get_nodes_in_group(&"enemies_asleep")).filter(func(e: Node) -> bool: return e.get("camp") == camp)
 	var was_asleep := members.all(func(e: Node) -> bool: return e.process_mode == Node.PROCESS_MODE_DISABLED)
 	var cp := camp.global_position
-	var dir := (Vector3(33.5, 0, 8) - cp).normalized()
+	var dir := (Vector3(25.1, 0, 6.0) - cp).normalized()
 	player.global_position = NavigationServer3D.map_get_closest_point(map, cp + dir * (PerfManager.WAKE_NEAR - 6.0)) + Vector3.UP * 0.05
 	await _frames(20)
 	var woke := members.all(func(e: Node) -> bool: return is_instance_valid(e) and e.process_mode != Node.PROCESS_MODE_DISABLED)

@@ -16,6 +16,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE, "o42_lib.py")).read())
 _src = open(os.path.join(HERE, "outpost42_compact.py"), encoding="utf-8").read()
 exec(_src[_src.index("CON = 0.8"):_src.index("def Wv(v):")])          # (the compact pass's warp: W, f)
+if bpy.context.scene.get("o42_shrink"):
+    # (the shrink pass has run: the old layout's points go through the compact warp, then the shrink map S)
+    exec(open(os.path.join(HERE, "o42_shrink_map.py"), encoding="utf-8").read())
+    _W_compact = W
+
+    def W(x, y):
+        return S(*_W_compact(x, y))
+
+    def W_plain(x, y):
+        """W without the doorways' stretches (S2): a flight's width from the squeeze alone."""
+        return S2(*_W_compact(x, y))
+else:
+    W_plain = W
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 DRY = "--dry" in ARGS

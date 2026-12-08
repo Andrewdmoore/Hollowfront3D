@@ -484,9 +484,13 @@ def side_landings():
         if floor(end + nd * LANDING, top):
             continue
         side = None
-        for sgn in (1, -1):
-            if floor(end - nd * 0.5 + pp * sgn * (w / 2 + 1.0), top):
-                side = sgn
+        reach = 1.0
+        for off in (1.0, 1.4, 1.8):                      # (how far out the floor beside it starts)
+            for sgn in (1, -1):
+                if floor(end - nd * 0.5 + pp * sgn * (w / 2 + off), top):
+                    side, reach = sgn, off
+                    break
+            if side is not None:
                 break
         if side is None:
             print("[o42_stairs] %s: NO floor straight on or beside its top" % name)
@@ -503,16 +507,17 @@ def side_landings():
             b = a + nd * L + Vector((0, 0, rise * L / R))
             rp.beam(a, b, 0.08, rail_m)
         rp.finish(coll)
-        # the bridge: from the flight's edge 1.2 m out, along its last SIDE m, at the top's height
+        # the bridge: from the flight's edge out onto that floor, along its last SIDE m, at the top's height
+        bw = reach + 0.2
         bp = Part("O42Fix_Stairs_" + name + "_SideLanding")
-        c = end - nd * (SIDE / 2) + pp * side * (w / 2 + 0.6)
-        bp.box((c.x, c.y, top - 0.08), (SIDE, 1.2, 0.16), "Grate", yaw=math.atan2(nd.y, nd.x))
+        c = end - nd * (SIDE / 2) + pp * side * (w / 2 + bw / 2)
+        bp.box((c.x, c.y, top - 0.08), (SIDE, bw, 0.16), "Grate", yaw=math.atan2(nd.y, nd.x))
         bp.finish(coll)
         # what stands in the gap: instanced railings and posts out
         pts = []
         xx = R - SIDE
         while xx <= R + 1e-6:
-            for lat in (w / 2 - 0.1, w / 2 + 0.2, w / 2 + 0.5, w / 2 + 0.8, w / 2 + 1.1):
+            for lat in [w / 2 - 0.1] + [w / 2 + 0.2 + 0.3 * i for i in range(int(bw / 0.3) + 1)]:
                 q = foot + nd * xx + pp * side * lat
                 for h in (0.1, 0.5, 0.9):
                     pts.append((q.x, q.y, top + h))
@@ -625,6 +630,11 @@ def well(f, x_open, cross=True):
     p.finish(coll)
 
 
+## Flights set aside from their warped line (m, to their right going up): the Docks' catwalk stairs ran 0.23 m under
+## the edge of the catwalk deck along the hangar wall beside them (you brushed it on the way down).
+SHIFT = {"Docks_Catwalk_1": -0.35, "Docks_Catwalk_-1": 0.35}
+
+
 def rebuild(spec, coll):
     """The polish's flight (or the Concourse's), at RISE_V2 / TREAD_V2, ending at the same warped landing."""
     name, start, d, width, rise, run, n_old, rails, _ = spec
@@ -633,10 +643,12 @@ def rebuild(spec, coll):
     f0 = W3(*start.xy)
     nd = (t - f0).normalized() if (t - f0).length > 0.01 else (W3(start.x + d.x, start.y + d.y) - f0).normalized()
     pp_old = Vector((-d.y, d.x, 0))
-    side = W3(start.x + pp_old.x, start.y + pp_old.y) - f0
-    w = max(1.6, min(width, width * side.length))
+    # its width: from the squeeze alone, not a doorway's stretch (one at its foot made a Concourse flight 7.5 m wide,
+    # under balustrades warped for 6 m)
+    k = (Vector(W_plain(*(start + pp_old).xy)) - Vector(W_plain(*start.xy))).length
+    w = max(1.6, min(width, width * k))
     n = max(2, int(math.ceil(rise / RISE_V2 - 1e-6)))
-    foot = t - nd * (n * TREAD_V2)
+    foot = t - nd * (n * TREAD_V2) + Vector((-nd.y, nd.x, 0.0)) * SHIFT.get(name, 0.0)
     R = flight(name, foot, nd, w, start.z, rise, coll, m="Floor" if start.z >= -1 else "Grate",
                rail_m="Hazard" if spec[8] in ("ArrivalDocks", "Underdecks") else "Bronze", rails=rails)
     print("[o42_stairs] %-20s %d steps of %.2f m, %.1f m long, %.1f m wide" % (name, n, rise / n, R, w))
@@ -670,11 +682,54 @@ def booth_stairs():
         bm.to_mesh(ob.data)
         ob.data.update()
         bm.free()
-        nd = Vector((s, 0.0, 0.0))
-        n = int(math.ceil(15.2 / RISE_V2 - 1e-6))
-        foot = Vector((top_x, sy, 0.0)) - nd * (n * TREAD_V2)
-        R = flight("Docks_BoothStair_%d" % s, foot, nd, 1.6, 0.0, 15.2, ob.users_collection[0], m="Grate", rail_m="Hazard")
-        print("[o42_stairs] booth %d: %d faces of old stair out; new flight %.1f m from x %.1f" % (s, len(set(kill)), R, foot.x))
+        R, fx = booth_flight(s, ob)
+        print("[o42_stairs] booth %d: %d faces of old stair out; new flight %.1f m from x %.1f" % (s, len(set(kill)), R, fx))
+
+
+
+
+def booth_flight(s, ob):
+    """A booth's stair: a switchback beside it, on the hangar floor. From a landing at its door a flight runs down into
+    the hangar (+y) along the booth's side, turns on a landing half way down and comes back beside itself to the floor
+    by the hangar's inner wall. Both legs stand outside the mouth of the way to the Concourse (|x| 17.1 m): a straight
+    flight from the floor was 24 m long and, with the city shrunk, walled that mouth off; one from the catwalk ring left
+    the controllers out of the navmesh (the catwalk is 1.3 m of grating). Returns (length, foot x)."""
+    vs = [ob.matrix_world @ v.co for v in ob.data.vertices]
+    cx = (max(v.x for v in vs) + min(v.x for v in vs)) / 2
+    y0 = min(v.y for v in vs)
+    door = cx - s * BOOTH[0] / 2
+    sy = y0 + (DOOR[0] + DOOR[1]) / 2
+    w, gap, top = 1.6, 0.2, 15.2
+    n = int(math.ceil(top / RISE_V2 - 1e-6))
+    n1 = n // 2
+    z_mid = top * (n - n1) / n                       # (the lower leg takes the odd step)
+    run1 = n1 * TREAD_V2
+    run2 = (n - n1) * TREAD_V2
+    x1 = door - s * (0.25 + w / 2)                   # the upper leg, next to the booth
+    x2 = x1 - s * (w + gap)                          # the lower leg, inside it
+    ya = sy + 0.8                                    # the door landing's far edge: the upper leg's top
+    yb = ya + max(run1, run2)                        # the turn landing's near edge
+    coll = ob.users_collection[0]
+    R1 = flight("Docks_BoothStair_%d_Upper" % s, Vector((x1, ya + run1, 0.0)), Vector((0.0, -1.0, 0.0)), w, z_mid,
+                top - z_mid, coll, m="Grate", rail_m="Hazard")
+    R2 = flight("Docks_BoothStair_%d" % s, Vector((x2, yb - run2, 0.0)), Vector((0.0, 1.0, 0.0)), w, 0.0, z_mid, coll,
+                m="Grate", rail_m="Hazard")
+    xo, xi = door - s * 0.05, x2 - s * (w / 2 + 0.05)        # outer and inner x of the turn landing
+    lp = Part("O42Fix_Stairs_Docks_BoothStair_%d_Landing" % s)
+    # at the door (it bridges the booth's sill to the upper leg)
+    lp.box(((door + x1 - s * (w / 2)) / 2, sy, top - 0.1), (abs(door - (x1 - s * (w / 2))), 1.6, 0.2), "Grate")
+    ex = x1 - s * (w / 2 + 0.06)
+    lp.beam((ex, sy - 0.8, top + 1.0), (ex, ya, top + 1.0), 0.08, "Hazard")
+    lp.beam((door, sy - 0.86, top + 1.0), (ex, sy - 0.86, top + 1.0), 0.08, "Hazard")
+    # the turn
+    lp.box(((xo + xi) / 2, yb + 0.9, z_mid - 0.1), (abs(xo - xi), 1.8, 0.2), "Grate")
+    if run2 > run1:                                  # the upper leg ends short of yb: its landing tongue
+        lp.box((x1, (ya + run1 + yb) / 2, z_mid - 0.1), (w + 0.1, yb - ya - run1, 0.2), "Grate")
+    lp.beam((xo, yb + 1.86, z_mid + 1.0), (xi, yb + 1.86, z_mid + 1.0), 0.08, "Hazard")
+    lp.beam((xo + s * 0.06, yb - (yb - ya - run1), z_mid + 1.0), (xo + s * 0.06, yb + 1.86, z_mid + 1.0), 0.08, "Hazard")
+    lp.beam((xi - s * 0.06, yb, z_mid + 1.0), (xi - s * 0.06, yb + 1.86, z_mid + 1.0), 0.08, "Hazard")
+    lp.finish(coll)
+    return R1 + R2, x2
 
 
 def clear_mine():
@@ -714,17 +769,9 @@ def main():
         booth_stairs()
     else:
         # (re-run: the booths' flights were cleared with the rest; lay them again)
-        for x in (-70.0, 70.0):
-            s = 1 if x > 0 else -1
-            ob = bpy.data.objects.get("O42Fix_Booth_%d" % s)
-            cx = W(x, 376.0)[0]
-            wall_y = W(70.0, 372.0)[1]
-            door = cx - s * BOOTH[0] / 2
-            sy = wall_y + 0.6 + (DOOR[0] + DOOR[1]) / 2
-            n = int(math.ceil(15.2 / RISE_V2 - 1e-6))
-            nd = Vector((s, 0.0, 0.0))
-            foot = Vector((door - s * 0.15, sy, 0.0)) - nd * (n * TREAD_V2)
-            flight("Docks_BoothStair_%d" % s, foot, nd, 1.6, 0.0, 15.2, ob.users_collection[0], m="Grate", rail_m="Hazard")
+        for s in (-1, 1):
+            R, fx = booth_flight(s, bpy.data.objects["O42Fix_Booth_%d" % s])
+            print("[o42_stairs] booth %d: flight %.1f m from x %.1f" % (s, R, fx))
     clear_overhead()
     clear_instances()
     lips()

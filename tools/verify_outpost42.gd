@@ -166,7 +166,7 @@ func _goto(local: Vector3) -> void:
 
 func _streaming() -> void:
 	print("[o42] streaming")
-	await _goto(Vector3(69.3, 0.0, -69.3))
+	await _goto(Vector3(55.2, 0.0, -55.2))
 	_check(_city.is_loaded("CommerceRing"), "the Commerce Ring streams in round its streets")
 	var mm_label := ""
 	for m in _scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Minimap):
@@ -190,7 +190,7 @@ func _streaming() -> void:
 	_check(mm.size() > 0 and inst > 20, "Commerce Ring's repeated pieces as MultiMesh (%d meshes, %d placements)" % [mm.size(), inst])
 	var body := (_city.chunks["CommerceRing"].node as Node3D).find_child("InstanceCollision", true, false)
 	_check(body != null and body.get_child_count() > 0, "the placements' collision (%d shapes)" % (body.get_child_count() if body else 0))
-	await _goto(Vector3(0.0, 0.0, 184.9))
+	await _goto(Vector3(0.0, 0.0, 142.9))
 	_check(_city.is_loaded("LeisureDeck"), "the Leisure Deck streams in")
 	_check(not _city.is_loaded("CommerceRing"), "the Commerce Ring streams out behind")
 	_check(_city.shadowed_lights() <= Outpost42City.SHADOW_BUDGET, "at most %d lights cast shadows (%d)" % [Outpost42City.SHADOW_BUDGET, _city.shadowed_lights()])
@@ -257,11 +257,11 @@ func _npcs() -> void:
 	NavigationServer3D.free_rid(region)
 	NavigationServer3D.free_rid(map)
 	# each district's people come with it
-	for group: Array in [[Vector3(76.4, 0.0, 76.4), ["O42_Trainer_Soldier", "O42_Trainer_Corpsman", "O42_Trainer_Operator"]],
-			[Vector3(69.3, 0.0, -69.3), ["O42_Vendor_Armor", "O42_Vendor_Weapons", "O42_Vendor_General"]],
-			[Vector3(51.9, 0.0, 174.7), ["O42_Bartender"]],
-			[Vector3(-40.0, 0.0, -16.0), ["O42_Concierge"]],
-			[Vector3(-28.3, 0.0, -184.9), ["O42_ShipTerminalAttendant", "O42_CeremonySpeaker"]]]:
+	for group: Array in [[Vector3(61.3, 0.0, 61.2), ["O42_Trainer_Soldier", "O42_Trainer_Corpsman", "O42_Trainer_Operator"]],
+			[Vector3(55.2, 0.0, -55.2), ["O42_Vendor_Armor", "O42_Vendor_Weapons", "O42_Vendor_General"]],
+			[Vector3(41.9, 0.0, 136.6), ["O42_Bartender"]],
+			[Vector3(-30.1, 0.0, -11.6), ["O42_Concierge"]],
+			[Vector3(-22.9, 0.0, -143.9), ["O42_ShipTerminalAttendant", "O42_CeremonySpeaker"]]]:
 		await _goto(group[0])
 		await _frames(150)
 		var missing: Array = (group[1] as Array).filter(func(s: String) -> bool: return _city.people.npc(s) == null)
@@ -358,7 +358,7 @@ func _places() -> void:
 func _beacon() -> void:
 	print("[o42] recall beacon")
 	RecallBeacon.instant = true
-	await _goto(Vector3(0.0, 0.0, 140.9))
+	await _goto(Vector3(-0.1, 0.0, 114.2))
 	RecallBeacon.set_bind("outpost42")
 	_ql.set_flag("recall_ready_at", 0.0)
 	RecallBeacon.activate(_player)

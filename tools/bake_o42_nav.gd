@@ -69,7 +69,7 @@ func _run() -> void:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1
-	nm.cell_size = 0.3
+	nm.cell_size = 0.15         # (0.3 ceiled the 0.45 m agent radius to 0.6: a 3 m door at 45 deg to the grid was a coin toss)
 	nm.cell_height = 0.2
 	nm.agent_radius = 0.45
 	nm.agent_height = 1.8
@@ -77,7 +77,7 @@ func _run() -> void:
 	nm.agent_max_slope = 46.0
 	nm.region_min_size = 8.0
 	nm.edge_max_error = 1.6
-	nm.filter_baking_aabb = AABB(Vector3(-520.0, -14.0, -620.0), Vector3(1060.0, 46.0, 1240.0))
+	nm.filter_baking_aabb = AABB(Vector3(-235.0, -14.0, -235.0), Vector3(470.0, 46.0, 470.0))   # (the shrunk city, with room)
 	var src := NavigationMeshSourceGeometryData3D.new()
 	var t0 := Time.get_ticks_msec()
 	NavigationServer3D.parse_source_geometry_data(nm, src, _city)
@@ -193,7 +193,9 @@ func _npc_reach(spawn: Vector3) -> Dictionary:
 		var yaw := atan2(-face.x, -face.z) if face.length() > 0.3 else atan2(-fw.x, -fw.z)
 		spots[n] = [snappedf(best.x, 0.01), snappedf(best.y, 0.01), snappedf(best.z, 0.01), yaw]
 		talk[n] = [snappedf(best.x, 0.01), snappedf(best.y, 0.01), snappedf(best.z, 0.01)]
-		print("[o42_nav] %s can't be walked up to: stands %.1f m from its marker" % [n, best.distance_to(at)])
+		var near := NavigationServer3D.map_get_closest_point(_map, at)
+		var why := ("navmesh %.1f m from it, not joined to the arrival" % near.distance_to(at)) if near.distance_to(at) < TALK 				else ("no navmesh within %.1f m: the nearest is %.1f m off at %s" % [TALK, near.distance_to(at), near.snappedf(0.1)])
+		print("[o42_nav] %s can't be walked up to: stands %.1f m from its marker (%s)" % [n, best.distance_to(at), why])
 	return {"talk": talk, "spots": spots}
 
 

@@ -19,19 +19,19 @@ var OUT := OUT_DIR + "ingame"
 var _game_cam := false
 ## name: [camera (city space), look at, fov]
 const SHOTS := {
-	"arrival": [Vector3(-6.6, 6.5, -179.4), Vector3(0.9, 7.0, -206.6), 62.0],
-	"ceremony": [Vector3(34.4, 4.4, -183.5), Vector3(39.6, 2.4, -176.7), 60.0],
-	"concourse": [Vector3(11.2, 3.2, 40.0), Vector3(0.0, 9.0, -0.0), 70.0],
-	"commerce": [Vector3(74.7, 2.4, -62.7), Vector3(86.1, 1.6, -46.2), 64.0],
-	"bar": [Vector3(47.1, 2.4, 167.2), Vector3(55.6, 1.4, 175.3), 70.0],
-	"tram": [Vector3(-17.9, 15.5, -149.9), Vector3(2.8, 12.4, -143.4), 58.0],
-	"facade": [Vector3(25.7, 2.0, -90.9), Vector3(27.6, 11.0, -97.6), 72.0],
-	"stairs": [Vector3(1.5, 3.2, -133.0), Vector3(-8.0, 4.5, -123.5), 66.0],
-	"docks": [Vector3(24.0, 1.7, -186.0), Vector3(-12.0, 7.0, -201.0), 70.0],
-	"spire": [Vector3(128.0, 1.7, 2.0), Vector3(170.0, 22.0, 0.0), 70.0],
-	"booth_stairs": [Vector3(2.0, 1.7, -165.0), Vector3(20.0, 7.0, -171.7), 66.0],
-	"overview": [Vector3(0.0, 520.0, 1.0), Vector3(0.0, 0.0, 0.0), 60.0],
-	"lounge": [Vector3(3.3, 1.7, 242.7), Vector3(6.6, -80.0, 296.1), 74.0],
+	"arrival": [Vector3(-5.3, 6.5, -140.4), Vector3(0.7, 7.0, -158.1), 62.0],
+	"ceremony": [Vector3(27.6, 4.4, -143.1), Vector3(32.1, 2.4, -139.3), 60.0],
+	"concourse": [Vector3(-4.0, 3.2, 30.0), Vector3(0.0, 9.0, -0.0), 70.0],
+	"commerce": [Vector3(59.4, 2.4, -50.0), Vector3(68.5, 1.6, -36.8), 64.0],
+	"bar": [Vector3(37.9, 2.4, 131.8), Vector3(45.3, 1.4, 136.4), 70.0],
+	"tram": [Vector3(-14.1, 15.5, -121.7), Vector3(2.2, 12.4, -116.0), 58.0],
+	"facade": [Vector3(20.4, 2.0, -72.2), Vector3(21.9, 11.0, -77.5), 72.0],
+	"stairs": [Vector3(1.2, 3.2, -108.3), Vector3(-6.3, 4.5, -100.2), 66.0],
+	"docks": [Vector3(19.4, 1.7, -144.7), Vector3(-9.5, 7.0, -154.2), 70.0],
+	"spire": [Vector3(103.9, 1.7, 1.6), Vector3(137.1, 22.0, 0.0), 70.0],
+	"booth_stairs": [Vector3(8.0, 1.7, -133.0), Vector3(21.0, 7.0, -144.0), 66.0],
+	"overview": [Vector3(0.0, 520.0, 0.8), Vector3(0.0, 0.0, 0.0), 60.0],
+	"lounge": [Vector3(2.7, 1.7, 178.8), Vector3(5.3, -80.0, 230.9), 74.0],
 }
 
 const TestEnv := preload("res://tools/test_env.gd")

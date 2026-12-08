@@ -641,3 +641,40 @@ stands in the walking space. It loads every chunk within 40 m of a flight first.
 6. `verify_stairs.gd`, `verify_outpost42.gd`, `verify_performance.gd -- city`.
 
 Shots are in `assets/renders/outpost42/color_stairs/before|after/`.
+
+## Shrink pass
+
+The compact city still took 80–90 s to cross at a run. `tools/blender/outpost42_shrink.py` pulled it in about 20 % more,
+once, on the committed .blend (`scene["o42_shrink"]` stops a second run). **The compact pass's numbers above are the old
+ones.**
+
+- **The result:** the walk on the navmesh from the arrival to the Observation Lounge is 375 m (it was 486), about 61–69 s
+  at a run. The ring's outer edge is at r 122 (151); the arrival marker at z −151 (−196).
+- **The map** (`o42_shrink_map.py`): S2 squeezes the Concourse, the ring and the streets more than the lots, and pulls
+  the outer modules in and shortens them, blended into the radial map over 6 m so there is no seam. On top of S2, four
+  per-axis stretches (along x, y and both diagonals) undo the squeeze round every **anchor**: a doorway or narrow way
+  the compact navmesh runs through (`o42_shrink_anchors.py` finds them; `o42_shrink_anchors.json`). Round an anchor,
+  the map is rigid along the opening, so doors, gates, booths and alleys keep their width. Composed one axis at a time,
+  the map has no folds (its smallest Jacobian is 0.12).
+- **What stays full size:** doors, stairs, counters, seats, kiosks, sign plates and every pack prop and character move
+  whole. A loose part next to an anchor moves with the opening's own displacement (`_rigid_shift`), not its centre's,
+  so two counters either side of a 1.8 m door keep it 1.8 m. Flat parts and thin upright panels follow the walls per
+  vertex instead (moved whole, a jamb's bottom cap lay across its doorway, and the ring gates' wall panels stuck
+  0.9 m into them).
+- **Facades:** re-UV'd as in the polish, so the windows keep their proportions. Faces the map would turn over are
+  triangulated and subdivided until none do (`unfold_faces`).
+- **By hand:** `ADJUST` moves Residential_Pod_001_0 1 m clear of a Concourse pillar; `MARKER_ADJUST` moves
+  Secret_2_Exit off the pod above it.
+- **Stairs:** `outpost42_stairs.py` reads the shrink and rebuilds every flight at full size. A flight's width comes
+  from the squeeze alone (`W_plain`), not from a doorway's stretch at its foot. The Docks' control booths are reached
+  by a switchback on the hangar floor (`Docks_BoothStair_±1` and `_Upper`, with a turn landing), not by the catwalk.
+  The catwalk flights sit 0.35 m clear of the deck edge beside them.
+- **Navmesh:** 0.15 m cells. Path checks use `query_path` with `path_search_max_polygons = 0`; `map_get_path`'s
+  default limit of 4096 polygons reports long paths at that cell size as unreachable.
+- **Streaming:** unchanged. Distances are measured to chunk bounds, which shrank with the city.
+- **Rebuild chain:** `git checkout` the .blend, then `outpost42_shrink.py`, `outpost42_stairs.py`,
+  `outpost42_signs.py`, then export, force a reimport and `bake_o42_nav.gd`.
+  The bake must report 0 "can't be walked" and 0 unreachable.
+- **Tests:** `verify_performance` (the city averages 144 fps, with 1 % lows of 125 fps), `verify_outpost42`,
+  `verify_stairs`. The tests and `o42_shots.gd` use the shrunk coordinates.
+- **Shots:** `assets/renders/outpost42/audit/shrink/`.
