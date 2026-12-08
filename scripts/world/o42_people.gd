@@ -76,13 +76,18 @@ static func look(section: String) -> Dictionary:
 ## A random citizen (face, hair, skin from `rng`) in outfit `family`; body "m" / "f" / "" (either); colours: three
 ## [r, g, b, a] tints or null (the pack's own colours, or random tints half the time).
 static func dress(rng: RandomNumberGenerator, family: String, body := "", cols: Variant = null) -> Dictionary:
-	var a := CharacterAppearance.random(rng, ["npc_only"])
+	# (the human face is a "player" part; v7's only npc_only face is the suited aliens', which drawn from npc_only
+	# alone gave the whole city one alien head: about one in five keeps it)
+	var a := CharacterAppearance.random(rng, ["player", "npc_only"])
 	if body != "":
 		var want := "masculine" if body == "m" else "feminine"
 		var tries := 0
 		while a.body_type != want and tries < 12:
-			a = CharacterAppearance.random(rng, ["npc_only"])
+			a = CharacterAppearance.random(rng, ["player", "npc_only"])
 			tries += 1
+	var human := a.head.replace("_head_alien", "_head_human")
+	if human != a.head and CharacterParts.has_part(human) and rng.randf() < 0.6:
+		a.set_face(human)
 	var b := "m" if a.body_type == "masculine" else "f"
 	for slot in ["torso", "legs", "feet", "hands", "waist"]:
 		var id := "%s_%s_%s" % [b, family, slot]

@@ -178,3 +178,33 @@ held to v4's never-rolled-forward band. Its old band comment called the droop th
   the fist's centre, scaled by hand length), so each weapon, blade and the rod sits in the Synty fist as in v4's.
 - `verify_gear_fit`'s spike test ignores garment more than 10 cm behind a point (another surface: the far sleeve seen
   past a hem's edge, which the bent arms now put there).
+
+## Audit (V7_AUDIT.png)
+
+`assets/renders/characters/v7/V7_AUDIT.png` covers:
+
+- both body types, still and in motion: idle, walk, run, rifle aimed, running fire, a blade swing, and seated on a 0.45 m
+  bench;
+- the hands, relaxed and round each kind of weapon;
+- the creator's faces, hair, beards and face details, plus Randomize and the creator screens;
+- the class starters and every gear family;
+- the named NPCs of Ashfall and Outpost-42, the guards, and Outpost-42's crowd pool.
+
+Rebuild it with:
+
+1. `tools/v7_shots.gd` for the sets `bodies motion faces attach details random creator starters families npcs o42 crowds`;
+2. `tools/hands_shots.gd -- hands audit`;
+3. `python tools/v7_sheet.py --audit`.
+
+- **Fixed:** Outpost-42's named NPCs and its crowd all had the suited aliens' head. `o42_people.dress()` drew faces
+  from `npc_only` alone, and in v7 the alien head is the only `npc_only` face. It now draws from `player` and
+  `npc_only`, and keeps about one alien in five.
+- **Fixed (the shot tool):** seated shots put the model on the bench backwards. The seat anchor was the model's root,
+  which CharacterBuilder turns half round.
+- **Open:** on Frame A's undersuit, forearm skin under the long sleeve shows through at the inner elbow when the arm
+  bends (Idle, Walk, seated). The fault is in the pack's Civilian mesh. Fixing it needs the skin under the sleeve culled
+  in `tools/v7_build_parts.gd`, then the gear refitted.
+- **Open:** rifles are held one-handed at arm's length. Aiming (`Idle_Gun_Pointing`) and running fire (`Run_Shoot`) are
+  pistol clips, and there is no two-handed rifle pose.
+- **Note:** Outpost-42's crowd uses the creator's full hair palette, pink and blue included, which is loud next to
+  Ashfall's hand-made roster.

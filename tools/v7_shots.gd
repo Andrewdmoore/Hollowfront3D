@@ -13,6 +13,10 @@ extends SceneTree
 ##   families stage 2: each gear family's armour (Field-Tested), both frames
 ##   details  stage 2: the creator's face details (scars, eyewear, paint, piercings) on both frames' human face
 ##   npcs     stage 2: the roster's named NPCs, guards and Cinder Rats as the game builds them
+##   motion   audit: both body types (default look) in Idle, Walk, Run, combat (rifle aimed, running fire, a blade
+##            swing) and seated on a 0.45 m bench, three-quarter view
+##   o42      audit: Outpost-42's named NPCs (every [O42_*] roster section, its look as o42_people.gd dresses it)
+##   crowds   audit: Outpost-42's walker pool as o42_people.gd builds it (6 security troopers, then citizens)
 ## Tiles: <tile_dir>/<set>/<name>.png (default assets/packs/synty/v7_work/tiles, ignored).
 
 const V7 := preload("res://tools/v7_lib.gd")
@@ -118,6 +122,42 @@ func _initialize() -> void:
 					await _shot(id, m, 150.0 if slot == "back" else 30.0, true)
 					var m2 := CharacterBuilder.build(look)
 					await _shot(id + "_side", m2, 90.0, true)
+		"motion":
+			const RIFLE := "scrap_pipe_rifle"
+			for body: String in ["masculine", "feminine"]:
+				for v: Array in [["idle", "Idle", 0.3, ""], ["walk", "Walk", 0.25, ""], ["run", "Run", 0.25, ""],
+						["aim", "Idle_Gun_Pointing", 0.3, RIFLE], ["runfire", "Run_Shoot", 0.25, RIFLE],
+						["slash", "Sword_Slash", 0.45, "loot_blade"], ["sit", "Idle", 0.3, ""]]:
+					var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
+					if v[3] != "":
+						GearCatalog.attach(m, String(v[3]), "standard_issue")
+					await _shot("%s_%s" % [body.left(1), v[0]], m, 55.0, true, "body", String(v[1]), float(v[2]), v[0] == "sit")
+		"o42":
+			var people: GDScript = load("res://scripts/world/o42_people.gd")
+			var cfg := CharacterCatalog.config()
+			for id: String in cfg.get_sections():
+				if not id.begins_with("O42_"):
+					continue
+				if not cfg.has_section_key(id, "appearance"):
+					cfg.set_value(id, "appearance", people.look(id))
+				var m := CharacterCatalog.instantiate_for(id)
+				if m:
+					await _shot(id.trim_prefix("O42_"), m, 20.0, true, "body", String(cfg.get_value(id, "idle_animation", "Idle")))
+		"crowds":
+			var people: GDScript = load("res://scripts/world/o42_people.gd")
+			var made := 0
+			var seed := 0
+			while made < 18:
+				seed += 1
+				var rng := RandomNumberGenerator.new()
+				rng.seed = seed * 7919
+				var fams: Array = people.CITIZEN_FAMILIES
+				var app: Dictionary = people.dress(rng, "trooper", "", people.SECURITY) if made < 6 else people.dress(rng, String(fams[rng.randi() % fams.size()]))
+				var m := CharacterBuilder.build(CharacterAppearance.from_dict(app))
+				if m == null:
+					continue
+				await _shot("%s_%02d" % ["security" if made < 6 else "citizen", made], m, 20.0, true, "body", "Walk" if made % 2 else "Idle", 0.25)
+				made += 1
 		"attach":
 			for body: String in ["masculine", "feminine"]:
 				for slot in ["hair", "facial_hair"]:
@@ -193,10 +233,38 @@ func _glass() -> StandardMaterial3D:
 	return m
 
 
-func _shot(name: String, m: Node3D, turn: float, animate: bool, view := "body") -> void:
+func _shot(name: String, m: Node3D, turn: float, animate: bool, view := "body", clip := "Idle", at := 0.3, seated := false) -> void:
 	var pivot := Node3D.new()
 	_stage.add_child(pivot)
 	pivot.add_child(m)
+	if seated:
+		# a 0.45 m bench under the model's origin (raised onto its top), the studio floor solid for the feet's ray
+		var bench := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.5, 0.45, 0.45)
+		cs.shape = box
+		bench.add_child(cs)
+		var bm := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = box.size
+		bm.mesh = bx
+		bench.add_child(bm)
+		bench.position = Vector3(0, 0.225, 0.12)          # (behind the sitter, who faces the pivot's -Z)
+		pivot.add_child(bench)
+		var ground := StaticBody3D.new()
+		var gs := CollisionShape3D.new()
+		gs.shape = WorldBoundaryShape3D.new()
+		ground.add_child(gs)
+		pivot.add_child(ground)
+		m.position.y = 0.45
+		var seat := Node3D.new()                           # (the seat: origin on the bench top, -Z the way the sitter faces;
+		seat.position.y = 0.45                             # not the model's root, which CharacterBuilder turns half round)
+		pivot.add_child(seat)
+		var sit := SitPoseModifier.new()
+		sit.name = "SitPose"
+		sit.anchor = seat
+		m.get_node("%GeneralSkeleton").add_child(sit)
 	# (the camera looks from +Z: the pack's own models face +Z, CharacterBuilder's are turned to face -Z)
 	pivot.rotation.y = deg_to_rad(turn) + (PI if m.get_node_or_null("%GeneralSkeleton") and CharacterBuilder.appearance_of(m) else 0.0)
 	if animate:
@@ -204,11 +272,11 @@ func _shot(name: String, m: Node3D, turn: float, animate: bool, view := "body") 
 		m.add_child(ap)
 		ap.root_node = ap.get_path_to(m)
 		ap.add_animation_library(&"", _lib)
-		ap.play(&"Idle")
-		ap.seek(ap.current_animation_length * 0.3, true)
+		ap.play(StringName(clip) if _lib.has_animation(clip) else &"Idle")
+		ap.seek(ap.current_animation_length * at, true)
 		ap.pause()
 		await process_frame
-		ap.seek(ap.current_animation_length * 0.3, true)
+		ap.seek(ap.current_animation_length * at, true)
 	await process_frame
 	if view == "head":
 		var sk := m.get_node("%GeneralSkeleton") as Skeleton3D

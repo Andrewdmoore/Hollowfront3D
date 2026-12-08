@@ -2,6 +2,13 @@
 
     python tools/v7_sheet.py [<tile_dir>] [<out.png>]
     python tools/v7_sheet.py --stage2 [<tile_dir>] [<out.png>]
+    python tools/v7_sheet.py --audit [<tile_dir>] [<out.png>]
+
+V7_AUDIT.png (--audit; tiles: tools/v7_shots.gd bodies / motion / faces / attach / details / random / creator / starters /
+families / npcs / o42 / crowds, and tools/hands_shots.gd hands audit): the character audit -- both body types still
+and in motion (idle, walk, run, combat, seated), the creator's options, class starters, gear families, the named NPCs
+of Ashfall and Outpost-42, guards and crowds, and the hands relaxed and round each weapon; the issues found are
+listed at the foot (ISSUES below).
 
 V7_STAGE2.png (--stage2; tiles: tools/v7_shots.gd base / starters / families / details / npcs / random / packgear): the base
 look, each class's starter set, each gear family (ours refitted, the pack's three), the face details, the pack's worn
@@ -59,14 +66,86 @@ def row(sheet, d, y, title, note, items, small):
             y += lh + 30
             lh = 0
         sheet.paste(im, (x, y))
-        d.text((x + 4, y + im.height + 3), label[:34], font=small, fill=INK)
+        label = label[:34]
+        while len(label) > 4 and d.textlength(label, font=small) > im.width - 6:
+            label = label[:-1]                      # (cut to the tile's width: small tiles' labels ran together)
+        d.text((x + 4, y + im.height + 3), label, font=small, fill=INK)
         x += im.width + 8
         lh = max(lh, im.height)
     return y + lh + 40
 
 
+## The audit's findings, printed at the foot of V7_AUDIT.png (kept in step with docs/V7_STAGE2.md "Audit").
+ISSUES = [
+    "FIXED  verify tool: seated shots sat the model backwards (the anchor was the model's root, which CharacterBuilder turns half round)",
+    "OPEN   Frame A undersuit: forearm skin under the long sleeve pokes through at the inner elbow when it bends (Idle, Walk, Sit) -- the pack's Civilian mesh",
+    "FIXED  Outpost-42's named NPCs and crowds all wore the suited aliens' head (o42_people.dress drew faces from npc_only, v7's only npc_only face); now human, about one in five alien",
+    "OPEN   rifles are held one-handed at arm's length: aim (Idle_Gun_Pointing) and running fire (Run_Shoot) are pistol clips; no two-handed rifle pose",
+    "NOTE   Outpost-42 crowds take the creator's full hair palette (pink, blue): loud beside Ashfall's hand-made roster -- a style call",
+]
+
+
+def audit(args):
+    src = args[0] if len(args) > 0 else os.path.join(ROOT, "assets", "packs", "synty", "v7_work", "tiles")
+    out = args[1] if len(args) > 1 else os.path.join(ROOT, "assets", "renders", "characters", "v7", "V7_AUDIT.png")
+    g = lambda pat: sorted(glob.glob(os.path.join(src, pat)))
+    body = (130, 110, 130, 70)
+    head = (130, 230, 130, 250)
+    small = font(16)
+    states = ["idle", "walk", "run", "aim", "runfire", "slash", "sit"]
+    st_lab = ["idle", "walk", "run", "combat: rifle aimed", "combat: running fire", "combat: blade swing", "seated (0.45 m)"]
+    kinds = ["rifle", "pistol", "injector", "baton", "blade", "axe", "rod"]
+    fams = ["scrap", "salvager", "frontier_guard", "cinder_rat", "kessler_containment", "brood_chitin", "scavenger", "trooper", "spacer"]
+    hand = lambda b: [os.path.join(src, "hands", "audit", n + ".png") for n in ["relaxed_%s_Idle" % b, "relaxed_%s_Walk" % b] + ["grip_%s_%s" % (b, k) for k in kinds]]
+    npcs = g("npcs/*.png")
+    sections = [
+        ("Body types", "the creator's default look per frame, front / side / back, Idle",
+         tiles(g("bodies/masculine_*.png") + g("bodies/feminine_*.png"), body, 400)),
+        ("Frame A in motion", "three-quarter view, the clip's pose at a fixed point",
+         tiles([os.path.join(src, "motion", "m_%s.png" % n) for n in states], body, 400, st_lab)),
+        ("Frame B in motion", "the same clips and points",
+         tiles([os.path.join(src, "motion", "f_%s.png" % n) for n in states], body, 400, st_lab)),
+        ("Hands, Frame A", "right hand relaxed (Idle, Walk) and round one weapon of each kind in its own clip",
+         tiles(hand("m"), (0, 120, 0, 120), 300, ["relaxed (Idle)", "relaxed (Walk)"] + kinds)),
+        ("Hands, Frame B", "the same",
+         tiles(hand("f"), (0, 120, 0, 120), 300, ["relaxed (Idle)", "relaxed (Walk)"] + kinds)),
+        ("Creator: faces", "every face type of both frames", tiles(g("faces/*.png"), head, 220)),
+        ("Creator: hair and beards", "every hairstyle and beard the creator offers",
+         tiles(g("attach/m_hair_*.png") + g("attach/m_facial_hair_*.png") + g("attach/f_hair_*.png"), head, 170)),
+        ("Creator: face details", "scars, eyewear, face paint, piercings (shown bald)",
+         tiles(g("details/m_*.png") + g("details/f_*.png"), head, 150)),
+        ("Creator: 8 random characters", "the creator's Randomize, fixed seeds", tiles(g("random/*.png"), body, 380)),
+        ("The creator", "BODY and HEAD tabs", tiles(g("creator/*.png"), (0, 0, 0, 0), 620)),
+        ("Class starters", "Soldier, Operator, Corpsman on both frames", tiles(g("starters/*.png"), body, 400)),
+        ("Gear families", "Field-Tested armour, both frames",
+         tiles(sum([g("families/family_%s_*.png" % f) for f in fams], []), body, 330)),
+        ("Ashfall's named NPCs", "the roster as the game builds it", tiles([n for n in npcs if not os.path.basename(n).startswith("Guard_")], body, 290)),
+        ("Guards", "the roster's Guard_ sections", tiles([n for n in npcs if os.path.basename(n).startswith("Guard_")], body, 290)),
+        ("Outpost-42's named NPCs", "every [O42_*] roster section as o42_people.gd dresses it, in its own idle", tiles(g("o42/*.png"), body, 270)),
+        ("Outpost-42 crowds", "the walker pool as built: 6 security troopers, then citizens (Idle / Walk)", tiles(g("crowds/*.png"), body, 330)),
+    ]
+    sheet = Image.new("RGB", (W, 24000), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((PAD, 14), "v7 character audit: bodies in motion, hands, the creator, starters, gear, NPCs, guards, crowds", font=font(40), fill=INK)
+    y = 80
+    for title, note, items in sections:
+        if items:
+            y = row(sheet, d, y, title, note, items, small)
+    d.text((PAD, y), "Issues", font=font(30), fill=ACCENT)
+    y += 44
+    for line in ISSUES:
+        d.text((PAD, y), line, font=font(20), fill=INK)
+        y += 30
+    sheet = sheet.crop((0, 0, W, y + 20))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.save(out)
+    print("%s (%d x %d)" % (out, W, y + 20))
+
+
 def main():
     args = sys.argv[1:]
+    if "--audit" in args:
+        return audit([a for a in args if a != "--audit"])
     if "--hands" in args:
         return hands([a for a in args if a != "--hands"])
     if "--slim" in args:
