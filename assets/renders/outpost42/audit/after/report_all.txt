@@ -1,0 +1,701 @@
+[integrity] ===== ashfall
+[integrity] Ashfall Station's box: [P: (-151.1212, -10004.0, -152.5274), S: (299.0034, 20008.0, 295.8659)]
+[integrity] navmesh: 579 pieces apart by shared edges, 0 of them reached by a path
+[integrity] navmesh: 63103 of 78198 polygons reachable from the arrival
+[integrity] ashfall: 1240 props, 758 architecture bodies, 83206 walkable samples (1.0 m grid) in 71 s
+[integrity]   floors checked (95 s)
+[integrity]   views checked (96 s)
+[integrity]   props checked (96 s)
+[integrity]   stairs and doors checked (96 s)
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.1,   -35.0) x8   the void through a gap, looking east, 75 deg down
+[integrity]   FAIL VOID_VIEW     (  -30.0,   2.1,   -35.0) x7   the void through a gap, looking east, 75 deg down
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.1,   -10.0) x3   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (    0.0,   3.6,   -45.0) x3   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.1,    15.0) x2   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  110.0,   2.1,    10.0) x2   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   90.0,   5.9,    -5.0) x2   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -40.0,   2.3,   -35.0) x2   the void through a gap, looking east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.2,   -35.0) x2   the void through a gap, looking south-east, 75 deg down
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.1,   -35.0) x2   the void through a gap, looking west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   55.0,   5.5,    40.0) x1   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.1,    30.0) x1   the void through a gap, looking north-west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.4,    -5.0) x1   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL STAIR_NOWHERE (   28.0,   3.1,    18.1) x1   Walkway_Stair_East: no walkable ground at its top
+[integrity]   FAIL STAIR_NOWHERE (    8.1,   0.1,   -25.0) x1   Walkway_Stair_North: its foot can't be reached from the arrival
+[integrity]   FAIL STAIR_NOWHERE (   15.5,   3.1,   -25.0) x1   Walkway_Stair_North: no walkable ground at its top
+[integrity]   FAIL STAIR_NOWHERE (  -37.0,   3.1,     1.1) x1   Walkway_Stair_West: no walkable ground at its top
+[integrity]   FAIL PROP_SUNK     (   11.5,   1.6,    13.2) x1   LandingPad_LightMast_2 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.5,   1.6,    25.2) x1   LandingPad_LightMast_3 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   23.5,   1.6,    25.2) x1   LandingPad_LightMast_4 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.8,   1.8,    -4.1) x1   LastLight_Booth_01_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   16.5,   1.8,   -13.8) x1   LastLight_Booth_02_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   20.2,   1.8,   -12.8) x1   LastLight_Booth_03_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   21.2,   1.8,    -8.2) x1   LastLight_Booth_04_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.9,   3.0,    -7.6) x1   LastLight_Door_Parapet [Outpost] sunk 0.34 m into the floor
+[integrity]   FAIL PROP_SUNK     (   20.5,   0.3,    27.0) x1   SFW_LandingPad_Prop_BatteryPack_03_1_NoCol [Outpost] sunk 0.28 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -339.7,  11.3,   -28.0) x1   SensorArray_ControlHut_Door [Zone] sunk 0.32 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -340.0,  11.8,   -30.0) x1   SensorArray_ControlHut [Zone] sunk 0.32 m into the floor
+[integrity]   FAIL PROP_SUNK     (  355.2,  13.7,    51.6) x1   QuarantineClinic_WarningLight [Zone] sunk 0.30 m into the floor
+[integrity]   FAIL PROP_SUNK     (  357.2,  13.6,    50.8) x1   QuarantineClinic_Decon_Showers [Zone] sunk 0.45 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -344.5,  29.0,   105.3) x1   PumpStation_Smokestack [Zone] sunk 0.25 m into the floor
+[integrity]   FAIL PROP_SUNK     (  153.3,   8.0,   -57.6) x1   Foundry_Crucible [Zone] sunk 0.35 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -163.7,   5.1,   -31.9) x1   SupplyCamp_Crate_04 [Zone] sunk 0.71 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -38.6,   0.3,    27.7) x1   Station_Junk_01_rust_NoCol [Outpost] sunk 0.73 m into the floor
+[integrity]   FAIL PROP_SUNK     (   23.5,   1.6,    13.2) x1   LandingPad_LightMast_1 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -40.0,   2.8,    -8.0) x1   Gate_West_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     (    2.0,   2.8,   -28.0) x1   Gate_North_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     (   31.0,   2.8,     7.0) x1   Gate_East_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -175.1,   1.4,   -17.0) x1   Zone_RoadBeacon_19 [Zone] sunk 0.33 m into the floor
+[integrity]   FAIL PROP_IN_WALL  (  224.3, -10.5,    80.8) x1   Cave_SealedTunnel_Rubble [Zone] 2.26 m into Terrain_Cave_SealedTunnel
+[integrity]   FAIL PROP_IN_WALL  (  263.2,  -8.2,    53.8) x1   Cave_Tunnel_TimberSets_Broken [Zone] 4.19 m into Cave_MineRails_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   74.0,   2.5,    77.0) x1   WorkerCamp_Tent_4 [Zone] 1.57 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (  147.2,  10.0,   -69.8) x1   Foundry_Furnace_1 [Zone] 1.53 m into Foundry_Annex_Pillars
+[integrity]   FAIL PROP_IN_WALL  ( -251.8,   9.5,  -148.8) x1   MiningRig_Excavator_Body [Zone] 1.95 m into Terrain_Zone_W
+[integrity]   FAIL PROP_IN_WALL  ( -262.0,   9.6,  -140.0) x1   MiningRig_WellHead [Zone] 0.90 m into MiningRig_ToppledTower
+[integrity]   FAIL PROP_IN_WALL  ( -319.5,  26.7,   114.5) x1   PumpStation_Graffiti_NoCol [Zone] 1.44 m into PumpStation_WaterTower_Tank
+[integrity]   FAIL PROP_IN_WALL  (   74.0,   2.6,    77.0) x1   WorkerCamp_Tent_4_Poles [Zone] 0.30 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -337.3,  18.9,   115.1) x1   PumpStation_Valves [Zone] 4.49 m into PumpStation_Walls
+[integrity]   FAIL PROP_IN_WALL  (  349.7,  13.2,  -172.5) x1   WorkersBlock_Graffiti_Red_NoCol [Zone] 4.18 m into WorkersBlock_StairRamp
+[integrity]   FAIL PROP_IN_WALL  (  362.9,  11.4,    47.4) x1   QuarantineClinic_IVStands [Zone] 1.41 m into QuarantineClinic_Beds
+[integrity]   FAIL PROP_IN_WALL  (  358.1,  17.4,  -161.5) x1   WorkersBlock_Office_Graffiti_NoCol [Zone] 0.37 m into WorkersBlock_Walls
+[integrity]   FAIL PROP_IN_WALL  (  355.2,  13.7,    51.6) x1   QuarantineClinic_WarningLight [Zone] 4.28 m into QuarantineClinic_InnerWalls
+[integrity]   FAIL PROP_IN_WALL  (  190.0,   2.6,    -6.0) x1   SFW_Roadside_Veh_Buggy_01_1_NoCol [Zone] 2.26 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -146.9,  26.2,   -62.5) x1   RelayStation_Mast_Dish [Zone] 1.54 m into RelayStation_Mast
+[integrity]   FAIL PROP_IN_WALL  (  233.8,  14.6,    71.2) x1   SFW_Breach_Prop_PowerGenerator_03_1_NoCol [Zone] 0.74 m into Terrain_Zone_E
+[integrity]   FAIL PROP_IN_WALL  ( -223.2,   8.4,    15.3) x1   SFW_BreakersYard_Veh_Hover_Bike_02_1_NoCol [Zone] 1.46 m into Terrain_Pad_BreakersYard
+[integrity]   FAIL PROP_IN_WALL  ( -250.6,  11.4,  -144.0) x1   SFW_MiningRig_Prop_Drill_02_1_NoCol [Zone] 2.18 m into Terrain_Zone_W
+[integrity]   FAIL PROP_IN_WALL  ( -346.6,  17.2,    96.7) x1   SFW_PumpStation_Bld_Watertank_01_1_NoCol [Zone] 1.03 m into Terrain_Pad_PumpStation
+[integrity]   FAIL PROP_IN_WALL  ( -130.3,  12.4,   -82.0) x1   SFW_RelayStation_Prop_Satellite_05_1_NoCol [Zone] 1.22 m into Terrain_Drift_RelayStation
+[integrity]   FAIL PROP_IN_WALL  (  -76.0,   5.7,  -120.0) x1   SFW_Roadside_Bld_Scav_Wreckage_03_1_NoCol [Zone] 1.90 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   16.8,   1.1,    -6.5) x1   LastLight_Bar_Counter_Top [Outpost] 1.71 m into LastLight_Bottles_Glass_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -19.3,   0.0,    15.2) x1   DrillHall_Rubble_NoCol [Outpost] 1.17 m into Station_SandDrifts_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -19.4,   2.3,    16.0) x1   DrillHall_Breach_Scorch_NoCol [Outpost] 1.06 m into DrillHall_Walls
+[integrity]   FAIL PROP_IN_WALL  ( -169.5,   3.5,   -32.8) x1   SupplyCamp_Sandbags_2 [Zone] 2.01 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.1,    72.0) x1   WorkerCamp_FirePit [Zone] 0.67 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -153.2,   3.9,    -8.4) x1   SupplyCamp_Sandbags_1 [Zone] 1.95 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    72.0) x1   WorkerCamp_FirePit_Ash_NoCol [Zone] 0.54 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (  -39.7,   1.6,    11.4) x1   Station_Graffiti_04_NoCol [Outpost] 0.75 m into PerimeterWall_Post_039
+[integrity]   FAIL PROP_IN_WALL  (   30.7,   1.5,   -10.0) x1   Station_Graffiti_05_NoCol [Outpost] 0.47 m into PerimeterWall_Post_020
+[integrity]   FAIL PROP_IN_WALL  (   30.7,   1.2,   -10.1) x1   Station_Graffiti_Drips_7_NoCol [Outpost] 0.34 m into Station_Patches_6_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -39.3,   0.1,    27.1) x1   Station_Junk_01_ash_grey_dark_NoCol [Outpost] 0.39 m into PerimeterWall_Seg_036
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    65.0) x1   WorkerCamp_Tent_2 [Zone] 0.81 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   11.9,   0.1,   -27.5) x1   Station_Junk_06_ash_grey_dark_NoCol [Outpost] 0.62 m into PerimeterWall_Post_032
+[integrity]   FAIL PROP_IN_WALL  (   12.4,   0.1,   -26.4) x1   Station_Junk_06_rust_NoCol [Outpost] 0.84 m into Walkway_Stair_North
+[integrity]   FAIL PROP_IN_WALL  (   47.0,   0.5,    19.0) x1   Wastes_Campfire_Logs [Terrain] 0.42 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -164.1,   3.9,   -33.0) x1   SupplyCamp_Crawler_Wheels [Zone] 2.89 m into SupplyCamp_Crawler_Hull
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    65.0) x1   WorkerCamp_Tent_2_Poles [Zone] 1.20 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (  347.2,   6.2,  -133.3) x1   SFW_WorkersBlock_Veh_Buggy_01_1_NoCol [Zone] 2.43 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  324.0,   8.4,  -160.0) x1   SFW_WorkersBlock_Prop_PowerGenerator_02_1_NoCol [Zone] 3.50 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  359.5,  10.6,  -179.2) x1   SFW_WorkersBlock_Prop_Container_01_1_NoCol [Zone] 2.20 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  262.2, -10.7,    58.4) x1   Cave_OreCart_Wheels [Zone] 0.60 m into Terrain_Cave_Tunnel_Floor
+[integrity]   FAIL PROP_IN_WALL  (  359.8,  12.7,  -153.0) x1   SFW_WorkersBlock_Bld_Watertank_01_1_NoCol [Zone] 1.10 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_FLOAT    (   72.7,   2.1,    44.0) x1   Zone_RoadBeacon_32 [Zone] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   75.0,   5.7,    74.8) x1   WorkerCamp_Crates [Zone] touches nothing (1.70 m over what's below)
+[integrity]   FAIL PROP_FLOAT    ( -147.2,  33.5,   -63.1) x1   RelayStation_Mast_Antenna_NoCol [Zone] touches nothing (4.00 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  224.3, -10.5,    80.8) x1   Cave_SealedTunnel_Rubble [Zone] stands on nothing
+[integrity]   FAIL PROP_FLOAT    ( -248.9,   9.8,   -22.0) x1   BreakersYard_ScrapHeap_Girder_NoCol [Zone] hangs 1.45 m over the floor
+[integrity]   FAIL PROP_FLOAT    (  110.0,   0.5,    12.2) x1   Wastes_RoadBeacon_06 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   96.0,   0.9,    12.7) x1   Wastes_RoadBeacon_05 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   82.0,   0.6,    12.5) x1   Wastes_RoadBeacon_04 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   54.0,   0.6,    12.1) x1   Wastes_RoadBeacon_02 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (    4.8,   1.0,    -7.4) x1   Plaza_Planter_03_Scrub_NoCol [Outpost] touches nothing (0.54 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -32.0,   1.8,    62.2) x1   Debris_13 [Outpost] touches nothing (0.58 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -29.8,   1.4,    51.3) x1   Debris_11 [Outpost] touches nothing (0.32 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   -8.4,   4.6,   -65.8) x1   Debris_06 [Outpost] touches nothing (0.66 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -59.2,   0.1,   -39.3) x1   Debris_04 [Outpost] touches nothing (40.00 m over what's below)
+[integrity]   FAIL NAV_HOLE      (  -59.0,   1.1,     6.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   45.0,   2.2,   -19.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL FLOOR_HOLE    (  110.0,   3.3,   118.0) x4   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (  112.0,   3.5,   119.0) x3   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (  114.0,   4.1,   121.0) x2   no floor under walkable ground
+[integrity]   FAIL DOOR_NOWHERE  (   19.0,   1.1,   -22.0) x1   ForemanOffice_Door_Bar: no open floor on either side
+[integrity]   FAIL DOOR_DROP     (   11.6,   2.4,    -7.6) x1   LastLight_Door_CageLamp_Brackets_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.1,    -7.6) x1   LastLight_Door_CageLamp_Bulbs_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.1,    -7.6) x1   LastLight_Door_CageLamp_Cages_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.9,   3.0,    -7.6) x1   LastLight_Door_Parapet opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.6,    -7.6) x1   LastLight_Door_Shutter_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     ( -330.2,  13.1,   119.2) x1   PumpStation_MaintenanceDoor_Sign_NoCol opens onto a drop
+[integrity]   info LEDGE         ( -131.9,  11.3,   -69.0) x2   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         ( -135.0,  11.3,   -67.0) x2   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         ( -139.0,  11.3,   -65.0) x2   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         ( -141.0,  11.3,   -64.0) x2   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         ( -143.0,  11.3,   -63.0) x2   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         ( -137.0,  11.3,   -66.0) x1   an unguarded drop of 4.5 m
+[integrity]   info LEDGE         (   69.0,   3.6,  -126.0) x1   an unguarded drop of 2.6 m
+[integrity] ashfall: 115 spots by type { "LEDGE": 7, "NAV_HOLE": 2, "FLOOR_HOLE": 3, "VOID_VIEW": 13, "PROP_FLOAT": 14, "PROP_IN_WALL": 43, "PROP_SUNK": 22, "STAIR_NOWHERE": 4, "DOOR_NOWHERE": 1, "DOOR_DROP": 6 }; 108 fail
+[integrity] ===== reaches
+[integrity] Ashfall Station's box: [P: (-151.1212, -10004.0, -152.5274), S: (299.0034, 20008.0, 295.8659)]
+[integrity] navmesh: 579 pieces apart by shared edges, 0 of them reached by a path
+[integrity] navmesh: 63103 of 78198 polygons reachable from the arrival
+[integrity] reaches: 1240 props, 758 architecture bodies, 61616 walkable samples (2.0 m grid) in 69 s
+[integrity]   floors checked (216 s)
+[integrity]   views checked (216 s)
+[integrity]   props checked (216 s)
+[integrity]   stairs and doors checked (217 s)
+[integrity]   FAIL VOID_VIEW     (  192.0,   2.1,    12.0) x1   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  -84.0,   2.5,  -204.0) x1   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL STAIR_NOWHERE ( -343.5,  15.5,   104.7) x1   PumpStation_BasementRamp: its top can't be reached from the arrival
+[integrity]   FAIL PROP_SUNK     (   11.8,   1.8,    -4.1) x1   LastLight_Booth_01_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   23.5,   1.6,    25.2) x1   LandingPad_LightMast_4 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.5,   1.6,    25.2) x1   LandingPad_LightMast_3 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   20.5,   0.3,    27.0) x1   SFW_LandingPad_Prop_BatteryPack_03_1_NoCol [Outpost] sunk 0.28 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.5,   1.6,    13.2) x1   LandingPad_LightMast_2 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (   23.5,   1.6,    13.2) x1   LandingPad_LightMast_1 [Outpost] sunk 0.26 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -40.0,   2.8,    -8.0) x1   Gate_West_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -163.7,   5.1,   -31.9) x1   SupplyCamp_Crate_04 [Zone] sunk 0.71 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -38.6,   0.3,    27.7) x1   Station_Junk_01_rust_NoCol [Outpost] sunk 0.73 m into the floor
+[integrity]   FAIL PROP_SUNK     (  355.2,  13.7,    51.6) x1   QuarantineClinic_WarningLight [Zone] sunk 0.30 m into the floor
+[integrity]   FAIL PROP_SUNK     (   31.0,   2.8,     7.0) x1   Gate_East_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     (    2.0,   2.8,   -28.0) x1   Gate_North_Pillars [Outpost] sunk 3.60 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -340.0,  11.8,   -30.0) x1   SensorArray_ControlHut [Zone] sunk 0.32 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -339.7,  11.3,   -28.0) x1   SensorArray_ControlHut_Door [Zone] sunk 0.32 m into the floor
+[integrity]   FAIL PROP_SUNK     (  153.3,   8.0,   -57.6) x1   Foundry_Crucible [Zone] sunk 0.35 m into the floor
+[integrity]   FAIL PROP_SUNK     (   11.9,   3.0,    -7.6) x1   LastLight_Door_Parapet [Outpost] sunk 0.34 m into the floor
+[integrity]   FAIL PROP_SUNK     (   21.2,   1.8,    -8.2) x1   LastLight_Booth_04_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (   20.2,   1.8,   -12.8) x1   LastLight_Booth_03_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -175.1,   1.4,   -17.0) x1   Zone_RoadBeacon_19 [Zone] sunk 0.33 m into the floor
+[integrity]   FAIL PROP_SUNK     ( -344.5,  29.0,   105.3) x1   PumpStation_Smokestack [Zone] sunk 0.25 m into the floor
+[integrity]   FAIL PROP_SUNK     (   16.5,   1.8,   -13.8) x1   LastLight_Booth_02_Shade_NoCol [Outpost] sunk 0.55 m into the floor
+[integrity]   FAIL PROP_SUNK     (  357.2,  13.6,    50.8) x1   QuarantineClinic_Decon_Showers [Zone] sunk 0.45 m into the floor
+[integrity]   FAIL PROP_IN_WALL  (  147.2,  10.0,   -69.8) x1   Foundry_Furnace_1 [Zone] 1.53 m into Foundry_Annex_Pillars
+[integrity]   FAIL PROP_IN_WALL  ( -146.9,  26.2,   -62.5) x1   RelayStation_Mast_Dish [Zone] 1.54 m into RelayStation_Mast
+[integrity]   FAIL PROP_IN_WALL  ( -251.8,   9.5,  -148.8) x1   MiningRig_Excavator_Body [Zone] 1.95 m into Terrain_Zone_W
+[integrity]   FAIL PROP_IN_WALL  (  355.2,  13.7,    51.6) x1   QuarantineClinic_WarningLight [Zone] 4.28 m into QuarantineClinic_InnerWalls
+[integrity]   FAIL PROP_IN_WALL  (  362.9,  11.4,    47.4) x1   QuarantineClinic_IVStands [Zone] 1.41 m into QuarantineClinic_Beds
+[integrity]   FAIL PROP_IN_WALL  (  -19.3,   0.0,    15.2) x1   DrillHall_Rubble_NoCol [Outpost] 1.17 m into Station_SandDrifts_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   47.0,   0.5,    19.0) x1   Wastes_Campfire_Logs [Terrain] 0.42 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   12.4,   0.1,   -26.4) x1   Station_Junk_06_rust_NoCol [Outpost] 0.84 m into Walkway_Stair_North
+[integrity]   FAIL PROP_IN_WALL  (   11.9,   0.1,   -27.5) x1   Station_Junk_06_ash_grey_dark_NoCol [Outpost] 0.62 m into PerimeterWall_Post_032
+[integrity]   FAIL PROP_IN_WALL  ( -337.3,  18.9,   115.1) x1   PumpStation_Valves [Zone] 4.49 m into PumpStation_Walls
+[integrity]   FAIL PROP_IN_WALL  (  -19.4,   2.3,    16.0) x1   DrillHall_Breach_Scorch_NoCol [Outpost] 1.06 m into DrillHall_Walls
+[integrity]   FAIL PROP_IN_WALL  ( -262.0,   9.6,  -140.0) x1   MiningRig_WellHead [Zone] 0.90 m into MiningRig_ToppledTower
+[integrity]   FAIL PROP_IN_WALL  (  -39.3,   0.1,    27.1) x1   Station_Junk_01_ash_grey_dark_NoCol [Outpost] 0.39 m into PerimeterWall_Seg_036
+[integrity]   FAIL PROP_IN_WALL  (   30.7,   1.2,   -10.1) x1   Station_Graffiti_Drips_7_NoCol [Outpost] 0.34 m into Station_Patches_6_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   30.7,   1.5,   -10.0) x1   Station_Graffiti_05_NoCol [Outpost] 0.47 m into PerimeterWall_Post_020
+[integrity]   FAIL PROP_IN_WALL  ( -319.5,  26.7,   114.5) x1   PumpStation_Graffiti_NoCol [Zone] 1.44 m into PumpStation_WaterTower_Tank
+[integrity]   FAIL PROP_IN_WALL  (  -39.7,   1.6,    11.4) x1   Station_Graffiti_04_NoCol [Outpost] 0.75 m into PerimeterWall_Post_039
+[integrity]   FAIL PROP_IN_WALL  (  263.2,  -8.2,    53.8) x1   Cave_Tunnel_TimberSets_Broken [Zone] 4.19 m into Cave_MineRails_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  224.3, -10.5,    80.8) x1   Cave_SealedTunnel_Rubble [Zone] 2.26 m into Terrain_Cave_SealedTunnel
+[integrity]   FAIL PROP_IN_WALL  (  262.2, -10.7,    58.4) x1   Cave_OreCart_Wheels [Zone] 0.60 m into Terrain_Cave_Tunnel_Floor
+[integrity]   FAIL PROP_IN_WALL  (  358.1,  17.4,  -161.5) x1   WorkersBlock_Office_Graffiti_NoCol [Zone] 0.37 m into WorkersBlock_Walls
+[integrity]   FAIL PROP_IN_WALL  (  349.7,  13.2,  -172.5) x1   WorkersBlock_Graffiti_Red_NoCol [Zone] 4.18 m into WorkersBlock_StairRamp
+[integrity]   FAIL PROP_IN_WALL  (   74.0,   2.6,    77.0) x1   WorkerCamp_Tent_4_Poles [Zone] 0.30 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   74.0,   2.5,    77.0) x1   WorkerCamp_Tent_4 [Zone] 1.57 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    65.0) x1   WorkerCamp_Tent_2_Poles [Zone] 1.20 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    65.0) x1   WorkerCamp_Tent_2 [Zone] 0.81 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   16.8,   1.1,    -6.5) x1   LastLight_Bar_Counter_Top [Outpost] 1.71 m into LastLight_Bottles_Glass_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.0,    72.0) x1   WorkerCamp_FirePit_Ash_NoCol [Zone] 0.54 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (   78.0,   5.1,    72.0) x1   WorkerCamp_FirePit [Zone] 0.67 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -169.5,   3.5,   -32.8) x1   SupplyCamp_Sandbags_2 [Zone] 2.01 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -153.2,   3.9,    -8.4) x1   SupplyCamp_Sandbags_1 [Zone] 1.95 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -164.1,   3.9,   -33.0) x1   SupplyCamp_Crawler_Wheels [Zone] 2.89 m into SupplyCamp_Crawler_Hull
+[integrity]   FAIL PROP_IN_WALL  (  347.2,   6.2,  -133.3) x1   SFW_WorkersBlock_Veh_Buggy_01_1_NoCol [Zone] 2.43 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  324.0,   8.4,  -160.0) x1   SFW_WorkersBlock_Prop_PowerGenerator_02_1_NoCol [Zone] 3.50 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  359.5,  10.6,  -179.2) x1   SFW_WorkersBlock_Prop_Container_01_1_NoCol [Zone] 2.20 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  359.8,  12.7,  -153.0) x1   SFW_WorkersBlock_Bld_Watertank_01_1_NoCol [Zone] 1.10 m into Terrain_Pad_WorkersBlock
+[integrity]   FAIL PROP_IN_WALL  (  190.0,   2.6,    -6.0) x1   SFW_Roadside_Veh_Buggy_01_1_NoCol [Zone] 2.26 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  (  -76.0,   5.7,  -120.0) x1   SFW_Roadside_Bld_Scav_Wreckage_03_1_NoCol [Zone] 1.90 m into Terrain_Ground
+[integrity]   FAIL PROP_IN_WALL  ( -130.3,  12.4,   -82.0) x1   SFW_RelayStation_Prop_Satellite_05_1_NoCol [Zone] 1.22 m into Terrain_Drift_RelayStation
+[integrity]   FAIL PROP_IN_WALL  ( -346.6,  17.2,    96.7) x1   SFW_PumpStation_Bld_Watertank_01_1_NoCol [Zone] 1.03 m into Terrain_Pad_PumpStation
+[integrity]   FAIL PROP_IN_WALL  ( -250.6,  11.4,  -144.0) x1   SFW_MiningRig_Prop_Drill_02_1_NoCol [Zone] 2.18 m into Terrain_Zone_W
+[integrity]   FAIL PROP_IN_WALL  ( -223.2,   8.4,    15.3) x1   SFW_BreakersYard_Veh_Hover_Bike_02_1_NoCol [Zone] 1.46 m into Terrain_Pad_BreakersYard
+[integrity]   FAIL PROP_IN_WALL  (  233.8,  14.6,    71.2) x1   SFW_Breach_Prop_PowerGenerator_03_1_NoCol [Zone] 0.74 m into Terrain_Zone_E
+[integrity]   FAIL PROP_FLOAT    (    4.8,   1.0,    -7.4) x1   Plaza_Planter_03_Scrub_NoCol [Outpost] touches nothing (0.54 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -32.0,   1.8,    62.2) x1   Debris_13 [Outpost] touches nothing (0.58 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -29.8,   1.4,    51.3) x1   Debris_11 [Outpost] touches nothing (0.32 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  224.3, -10.5,    80.8) x1   Cave_SealedTunnel_Rubble [Zone] stands on nothing
+[integrity]   FAIL PROP_FLOAT    ( -248.9,   9.8,   -22.0) x1   BreakersYard_ScrapHeap_Girder_NoCol [Zone] hangs 1.45 m over the floor
+[integrity]   FAIL PROP_FLOAT    (  110.0,   0.5,    12.2) x1   Wastes_RoadBeacon_06 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   72.7,   2.1,    44.0) x1   Zone_RoadBeacon_32 [Zone] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   96.0,   0.9,    12.7) x1   Wastes_RoadBeacon_05 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   82.0,   0.6,    12.5) x1   Wastes_RoadBeacon_04 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (   75.0,   5.7,    74.8) x1   WorkerCamp_Crates [Zone] touches nothing (1.70 m over what's below)
+[integrity]   FAIL PROP_FLOAT    ( -147.2,  33.5,   -63.1) x1   RelayStation_Mast_Antenna_NoCol [Zone] touches nothing (4.00 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   54.0,   0.6,    12.1) x1   Wastes_RoadBeacon_02 [Terrain] stands on nothing
+[integrity]   FAIL PROP_FLOAT    (  -59.2,   0.1,   -39.3) x1   Debris_04 [Outpost] touches nothing (40.00 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   -8.4,   4.6,   -65.8) x1   Debris_06 [Outpost] touches nothing (0.66 m over what's below)
+[integrity]   FAIL NAV_HOLE      (  214.0,   4.0,   -12.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  322.0,  10.2,   -58.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  172.0,   6.5,  -134.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  358.0,  18.2,  -166.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  356.0,  11.0,  -166.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      ( -266.0,   9.1,   108.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  210.0,   6.0,   226.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL FLOOR_HOLE    (   72.0,   3.1,   152.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   70.0,   3.2,   152.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   70.0,   3.1,   150.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   68.0,   3.3,   150.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   62.0,   5.7,   156.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   66.0,   3.5,   148.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   60.0,   6.1,   156.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   66.0,   3.4,   146.0) x1   no floor under walkable ground
+[integrity]   FAIL FLOOR_HOLE    (   60.0,   5.6,   154.0) x1   no floor under walkable ground
+[integrity]   FAIL FALL_VOID     ( -208.5,   5.8,  -150.0) x1   an open edge over nothing (from (-210.0, 5.76, -150.0))
+[integrity]   FAIL FALL_VOID     ( -211.6,   5.8,  -150.0) x1   an open edge over nothing (from (-210.0, 5.76, -150.0))
+[integrity]   FAIL FALL_VOID     (  340.0,   9.9,    40.5) x1   an open edge over nothing (from (340.0, 9.86, 42.0))
+[integrity]   FAIL DOOR_NOWHERE  (   19.0,   1.1,   -22.0) x1   ForemanOffice_Door_Bar: no open floor on either side
+[integrity]   FAIL DOOR_DROP     (   11.6,   2.4,    -7.6) x1   LastLight_Door_CageLamp_Brackets_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.1,    -7.6) x1   LastLight_Door_CageLamp_Bulbs_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.1,    -7.6) x1   LastLight_Door_CageLamp_Cages_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.9,   3.0,    -7.6) x1   LastLight_Door_Parapet opens onto a drop
+[integrity]   FAIL DOOR_DROP     (   11.4,   2.6,    -7.6) x1   LastLight_Door_Shutter_NoCol opens onto a drop
+[integrity]   FAIL DOOR_DROP     ( -330.2,  13.1,   119.2) x1   PumpStation_MaintenanceDoor_Sign_NoCol opens onto a drop
+[integrity]   info LEDGE         ( -333.6,  15.8,   104.0) x2   an unguarded drop of 4.7 m
+[integrity]   info LEDGE         (  275.6,   9.6,   -30.0) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         ( -168.0,   5.8,   -28.4) x1   an unguarded drop of 3.1 m
+[integrity]   info LEDGE         (  275.6,   9.1,   -32.0) x1   an unguarded drop of 3.2 m
+[integrity]   info LEDGE         (  275.6,   8.6,   -34.0) x1   an unguarded drop of 3.1 m
+[integrity]   info LEDGE         (  374.4,   8.3,  -100.0) x1   an unguarded drop of 3.9 m
+[integrity]   info LEDGE         (  226.5,  11.2,  -118.0) x1   an unguarded drop of 2.9 m
+[integrity]   info LEDGE         (  215.6,  12.3,  -140.0) x1   an unguarded drop of 3.1 m
+[integrity]   info LEDGE         (  362.0,  14.3,  -171.6) x1   an unguarded drop of 3.4 m
+[integrity]   info LEDGE         (  356.0,  18.5,  -175.6) x1   an unguarded drop of 7.7 m
+[integrity]   info LEDGE         (  346.4,  19.0,  -176.0) x1   an unguarded drop of 8.0 m
+[integrity]   info LEDGE         (  264.4,  10.3,  -212.0) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         ( -160.0,   9.3,  -225.6) x1   an unguarded drop of 2.9 m
+[integrity]   info LEDGE         (  266.4,  11.4,  -214.0) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         (  266.4,  11.3,  -216.0) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         ( -293.6,   9.4,  -224.0) x1   an unguarded drop of 3.8 m
+[integrity]   info LEDGE         ( -293.6,   8.8,  -226.0) x1   an unguarded drop of 3.6 m
+[integrity]   info LEDGE         ( -293.6,   8.9,  -228.0) x1   an unguarded drop of 3.0 m
+[integrity]   info LEDGE         ( -336.0,  10.6,  -233.6) x1   an unguarded drop of 3.5 m
+[integrity]   info LEDGE         ( -376.0,  10.4,  -243.6) x1   an unguarded drop of 3.5 m
+[integrity]   info LEDGE         ( -378.0,   9.6,  -243.6) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         ( -374.0,  10.4,  -243.6) x1   an unguarded drop of 3.4 m
+[integrity]   info LEDGE         ( -116.0,  11.7,  -224.5) x1   an unguarded drop of 3.0 m
+[integrity]   info LEDGE         ( -246.0,  13.7,  -253.6) x1   an unguarded drop of 3.4 m
+[integrity]   info LEDGE         ( -277.6,  12.3,   242.0) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         ( -375.6,  18.3,   262.0) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         ( -294.4,  16.9,   230.0) x1   an unguarded drop of 3.9 m
+[integrity]   info LEDGE         ( -294.4,  17.1,   232.0) x1   an unguarded drop of 3.1 m
+[integrity]   info LEDGE         ( -294.4,  17.2,   234.0) x1   an unguarded drop of 3.0 m
+[integrity]   info LEDGE         ( -274.4,  12.0,   190.0) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         ( -216.0,  16.0,   154.5) x1   an unguarded drop of 3.1 m
+[integrity]   info LEDGE         ( -254.5,  22.9,   160.0) x1   an unguarded drop of 3.3 m
+[integrity]   info LEDGE         (  274.4,  15.4,    30.0) x1   an unguarded drop of 4.6 m
+[integrity]   info LEDGE         (  274.4,  15.7,    28.0) x1   an unguarded drop of 4.2 m
+[integrity]   info LEDGE         (  274.4,  15.8,    26.0) x1   an unguarded drop of 4.2 m
+[integrity]   info LEDGE         (  306.0,  10.0,    16.4) x1   an unguarded drop of 2.9 m
+[integrity]   info LEDGE         (  304.0,   9.9,    16.4) x1   an unguarded drop of 2.8 m
+[integrity]   info LEDGE         (  302.0,   9.8,    16.4) x1   an unguarded drop of 2.9 m
+[integrity]   info LEDGE         (  300.0,   9.7,    16.4) x1   an unguarded drop of 3.0 m
+[integrity]   info LEDGE         (  298.0,   9.5,    16.4) x1   an unguarded drop of 2.8 m
+[integrity]   info LEDGE         (  284.0,   9.3,    16.4) x1   an unguarded drop of 2.5 m
+[integrity]   info LEDGE         (  372.0,   9.7,    16.4) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         ( -373.6,  11.7,    16.0) x1   an unguarded drop of 2.7 m
+[integrity]   info LEDGE         ( -373.6,  12.0,    14.0) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         (  275.6,  11.7,   -24.0) x1   an unguarded drop of 2.8 m
+[integrity]   info LEDGE         (  273.6,  11.1,   -18.0) x1   an unguarded drop of 2.6 m
+[integrity]   info LEDGE         (  275.6,  10.7,   -20.0) x1   an unguarded drop of 3.9 m
+[integrity]   info LEDGE         (  275.6,  11.6,   -22.0) x1   an unguarded drop of 3.0 m
+[integrity] reaches: 156 spots by type { "LEDGE": 48, "NAV_HOLE": 7, "FALL_VOID": 3, "FLOOR_HOLE": 9, "VOID_VIEW": 2, "PROP_FLOAT": 14, "PROP_IN_WALL": 43, "PROP_SUNK": 22, "STAIR_NOWHERE": 1, "DOOR_NOWHERE": 1, "DOOR_DROP": 6 }; 108 fail
+[integrity] ===== city
+[integrity] navmesh: 755 pieces apart by shared edges, 0 of them reached by a path
+[integrity] navmesh: 10582 of 18974 polygons reachable from the arrival
+[integrity] city: 1774 props, 1887 architecture bodies, 45693 walkable samples (1.0 m grid) in 28 s
+[integrity]   floors checked (46 s)
+[integrity]   views checked (48 s)
+[integrity]   props checked (48 s)
+[integrity]   stairs and doors checked (48 s)
+[integrity]   FAIL VOID_VIEW     (  125.0,   2.0,     0.0) x27  the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   90.0,   2.0,    20.0) x26  the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -55.0,   2.0,   -25.0) x22  the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -65.0,   2.0,   -65.0) x18  the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -30.0,   2.0,   -50.0) x17  the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -50.0,   2.0,   -45.0) x17  the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -65.0,   2.0,   -75.0) x17  the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,   2.4,   135.0) x16  the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  120.0,   2.0,   -10.0) x15  the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -75.0,   2.0,   -70.0) x15  the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -100.0,   2.0,   -25.0) x14  the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.0,   -35.0) x14  the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -120.0, -10.0,     5.0) x14  the void through a gap, looking west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   25.0,   2.0,    90.0) x14  the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.0,   -55.0) x13  the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -75.0,   2.0,   -60.0) x13  the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,   2.0,    90.0) x12  the void through a gap, looking north, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  115.0,  12.8,   -15.0) x12  the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -115.0,  13.0,    15.0) x12  the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.0,   105.0) x12  the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   80.0,   2.1,    15.0) x12  the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -40.0,   2.0,   -25.0) x11  the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  125.0,   2.0,    10.0) x10  the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -55.0,   2.0,   -35.0) x10  the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,   2.0,   -95.0) x10  the void through a gap, looking south, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   -5.0,   2.0,   120.0) x10  the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.2,    55.0) x10  the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -55.0,   2.0,   -65.0) x10  the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -135.0,   2.0,    10.0) x10  the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -130.0,   2.0,    -5.0) x10  the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   25.0,   2.0,    70.0) x10  the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -115.0,  12.9,   -20.0) x10  the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -170.0,   5.8,     5.0) x10  the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.0,   160.0) x9   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     ( -120.0,   2.0,    -5.0) x9   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -85.0,   2.0,   -10.0) x9   the void through a gap, looking south-east, 75 deg down
+[integrity]   FAIL VOID_VIEW     ( -135.0,   2.0,   -20.0) x9   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  115.0,  13.0,    15.0) x9   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -65.0,   2.0,   -45.0) x8   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -15.0,   2.0,  -135.0) x8   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     ( -140.0,   2.0,   -30.0) x8   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   -5.0,   2.0,  -135.0) x8   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  -65.0,   2.0,   -55.0) x8   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -95.0,   2.0,   -10.0) x8   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -35.0,   2.1,   -70.0) x7   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -140.0,   2.0,     0.0) x7   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   30.0,   2.0,    50.0) x7   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   75.0,   2.3,   -20.0) x7   the void through a gap, looking south, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   25.0,   2.0,    80.0) x7   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -35.0,   2.0,   -60.0) x7   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.1,   -75.0) x7   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,   -30.0) x7   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -115.0,  12.8,     5.0) x7   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -140.0,   2.0,   -10.0) x7   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -40.0,   2.0,   -45.0) x7   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.0,   -85.0) x6   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -50.0,   2.0,   -75.0) x6   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.0,   -75.0) x6   the void through a gap, looking south-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.0,   -75.0) x6   the void through a gap, looking east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.1,   -65.0) x6   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.0,   -50.0) x6   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -70.0,   2.1,   -35.0) x6   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -35.0,   2.0,   150.0) x6   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -95.0,   2.0,   -35.0) x6   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  130.0,   2.0,   -10.0) x6   the void through a gap, looking straight up
+[integrity]   FAIL VOID_VIEW     (  -40.0,   2.0,   160.0) x6   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.1,    40.0) x5   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    5.0,   2.0,  -135.0) x5   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  -50.0,  12.9,   105.0) x5   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -125.0,   2.0,     5.0) x5   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,    90.0) x5   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  105.0,   2.0,    10.0) x5   the void through a gap, looking north-west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   90.0,   2.0,    10.0) x5   the void through a gap, looking west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   50.0,   2.0,    25.0) x5   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.0,    85.0) x5   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  105.0,  13.0,    50.0) x5   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -105.0,  13.0,    50.0) x5   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -105.0,   2.0,   -10.0) x5   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   60.0,   2.0,   -25.0) x5   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,   -10.0) x5   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,   -40.0) x5   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.0,   160.0) x5   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,    55.0) x5   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,   -55.0) x5   the void through a gap, looking west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  105.0,  13.0,   -50.0) x5   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,   2.6,   140.0) x5   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   65.0,   2.0,   -65.0) x5   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   60.0,   2.1,    50.0) x5   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    5.0,   2.0,   120.0) x5   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,   -95.0) x5   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   65.0,   2.0,    70.0) x5   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   50.0,  12.8,   105.0) x5   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   50.0,  13.0,  -105.0) x5   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -50.0,  12.9,  -105.0) x5   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -180.0,   5.8,    -5.0) x4   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   90.0,   2.0,    30.0) x4   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -115.0,   2.0,   -15.0) x4   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   55.0,   2.0,    15.0) x4   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   30.0,   2.0,   150.0) x4   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,   -20.0) x4   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -115.0,  13.0,   -10.0) x4   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  105.0,   2.0,    20.0) x4   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   50.0,   2.0,   -30.0) x4   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -65.0,   2.0,   -25.0) x4   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -35.0,   2.0,   -35.0) x4   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -105.0,  12.8,   -50.0) x4   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -85.0,   2.0,   -55.0) x4   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   60.0,   2.0,    80.0) x3   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  100.0,  12.9,    60.0) x3   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.1,    75.0) x3   the void through a gap, looking east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -60.0,  12.9,   100.0) x3   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,  13.0,   115.0) x3   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -15.0,   2.0,   120.0) x3   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.0,   120.0) x3   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,   2.0,   130.0) x3   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,   2.0,   150.0) x3   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.5,   135.0) x3   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.0,   180.0) x3   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -25.0,   2.0,   -65.0) x3   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.0,   -85.0) x3   the void through a gap, looking north-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,   -90.0) x3   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.1,   -95.0) x3   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   60.0,  13.0,  -100.0) x3   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -40.0,   2.0,  -135.0) x3   the void through a gap, looking south-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     ( -110.0,  12.9,   -40.0) x3   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,  -150.0) x3   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,     0.0) x3   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -75.0,   2.0,   -20.0) x3   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -75.0,   2.0,     0.0) x3   the void through a gap, looking south, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   90.0,   2.0,   -10.0) x3   the void through a gap, looking west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   75.0,   2.1,    25.0) x3   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -165.0,   5.8,    20.0) x3   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -110.0,  13.0,    40.0) x3   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   55.0,   2.2,    40.0) x3   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0, -10.2,    50.0) x3   the void through a gap, looking north-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (  115.0,  12.9,    -5.0) x2   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  100.0,  12.8,   -60.0) x2   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.0,   140.0) x2   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -25.0,   2.0,   130.0) x2   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   80.0,   2.0,   -55.0) x2   the void through a gap, looking south-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -15.0,   2.0,   175.0) x2   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,   2.0,   160.0) x2   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (   25.0,   2.0,   175.0) x2   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -30.0,   2.0,   165.0) x2   the void through a gap, looking south, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -85.0,   2.0,   -45.0) x2   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -180.0,   5.8,     5.0) x2   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,   140.0) x2   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -100.0,  12.9,   -60.0) x2   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,   130.0) x2   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   20.0,   2.0,   155.0) x2   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,   2.0,   155.0) x2   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -35.0,   2.0,   -80.0) x2   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.0,   -95.0) x2   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -60.0,  12.9,  -100.0) x2   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.0,  -135.0) x2   the void through a gap, looking south-west, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   30.0,   2.0,   100.0) x2   the void through a gap, looking straight up
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,    10.0) x2   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  110.0,  12.9,    40.0) x2   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.0,    65.0) x2   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   80.0,   2.0,    55.0) x2   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.1,    60.0) x2   the void through a gap, looking east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (    0.0, -10.2,    50.0) x2   the void through a gap, looking north-west, 35 deg down
+[integrity]   FAIL VOID_VIEW     ( -180.0,   5.8,   -25.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   40.0,   2.0,   -25.0) x1   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   40.0,   2.1,   -70.0) x1   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   90.0,   2.0,    40.0) x1   the void through a gap, looking east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -160.0,   5.8,    30.0) x1   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,   165.0) x1   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   50.0,   2.0,   -20.0) x1   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   50.0,   2.1,   -60.0) x1   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,  12.9,  -115.0) x1   the void through a gap, looking west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   55.0,  11.0,    10.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -25.0,   2.0,  -135.0) x1   the void through a gap, looking east, 12 deg down
+[integrity]   FAIL VOID_VIEW     ( -150.0,   2.0,   -30.0) x1   the void through a gap, looking south-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   70.0,   2.0,   -30.0) x1   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   70.0,   2.1,    15.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -95.0,   2.0,    70.0) x1   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -20.0,   2.0,   -40.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,  13.0,   115.0) x1   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   25.0,   2.0,   -40.0) x1   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -80.0,   2.0,   -35.0) x1   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   85.0,   2.0,   -45.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -55.0,  11.0,    10.0) x1   the void through a gap, looking north-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -180.0,   5.8,    25.0) x1   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   45.0,   2.0,  -140.0) x1   the void through a gap, looking north, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,    70.0) x1   the void through a gap, looking north, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -170.0,   5.8,    -5.0) x1   the void through a gap, looking south, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   35.0,   2.0,   -80.0) x1   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   10.0,   2.0,   -95.0) x1   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   95.0,   2.0,     0.0) x1   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -20.0,  12.8,   115.0) x1   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -95.0,   2.0,     0.0) x1   the void through a gap, looking north-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  -45.0,   2.0,   -15.0) x1   the void through a gap, looking west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   60.0,   2.0,     0.0) x1   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   -5.0, -10.0,   115.0) x1   the void through a gap, looking south-east, 12 deg down
+[integrity]   FAIL VOID_VIEW     ( -135.0,   2.0,    20.0) x1   the void through a gap, looking north-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -150.0,   2.0,    30.0) x1   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -10.0,  12.9,  -115.0) x1   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (   60.0,  12.8,   100.0) x1   the void through a gap, looking south-east, 60 deg up
+[integrity]   FAIL VOID_VIEW     (    0.0,   2.1,    50.0) x1   the void through a gap, looking south-west, 12 deg down
+[integrity]   FAIL VOID_VIEW     (  105.0,   2.0,    45.0) x1   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     ( -105.0,   2.0,    45.0) x1   the void through a gap, looking south, 60 deg up
+[integrity]   FAIL VOID_VIEW     (  -75.0, -10.2,    60.0) x1   the void through a gap, looking north-east, 35 deg down
+[integrity]   FAIL VOID_VIEW     (   65.0,   2.0,    40.0) x1   the void through a gap, looking north-east, 25 deg up
+[integrity]   FAIL VOID_VIEW     (  -90.0,  12.9,   -75.0) x1   the void through a gap, looking north, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   30.0,   2.0,   -70.0) x1   the void through a gap, looking east, 25 deg up
+[integrity]   FAIL VOID_VIEW     ( -100.0,  12.9,    60.0) x1   the void through a gap, looking south-west, 60 deg up
+[integrity]   FAIL VOID_VIEW     (   15.0,   2.0,   175.0) x1   the void through a gap, looking north-west, 25 deg up
+[integrity]   FAIL PROP_SUNK     (  -33.5,   0.5,   138.4) x2   O42_Prop_Chair_03 [LeisureDeck] sunk 0.80 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -38.1,   0.5,   136.5) x2   O42_Prop_Chair_03 [LeisureDeck] sunk 0.81 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -38.6,   0.5,   139.2) x2   O42_Prop_Chair_03 [LeisureDeck] sunk 0.80 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -65.4, -11.3,    66.0) x1   O42G_Prop_Crate_07 [Underdecks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -76.1, -11.4,    65.8) x1   O42G_Prop_Crate_05 [Underdecks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (    5.7,   0.7,  -129.2) x1   O42_Prop_Monitor_05 [ArrivalDocks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   -1.2,   0.7,  -129.3) x1   O42_Prop_Monitor_05 [ArrivalDocks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   12.3,   0.7,  -128.9) x1   O42_Prop_Monitor_05 [ArrivalDocks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   -8.1,   0.7,  -129.1) x1   O42_Prop_Monitor_05 [ArrivalDocks] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   69.5,   0.7,   -59.3) x1   O42_Prop_Crate_09 [CommerceRing] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   48.5,   0.3,    16.3) x1   O42_Prop_Hydroponic_Planter_01 [AcademyWing] sunk 0.40 m into the floor
+[integrity]   FAIL PROP_SUNK     (   76.2,   0.6,   -50.9) x1   O42_Prop_Crate_08 [CommerceRing] sunk 1.10 m into the floor
+[integrity]   FAIL PROP_SUNK     (   49.3,   1.0,    14.4) x1   Academy_Botany_Planter_1_NoCol [AcademyWing] sunk 0.40 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -42.9,   0.5,   135.7) x1   O42_Prop_Chair_03 [LeisureDeck] sunk 0.80 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -42.4,   0.5,   138.4) x1   O42_Prop_Chair_03 [LeisureDeck] sunk 0.80 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -33.7,   0.5,   135.9) x1   O42_Prop_Chair_03 [LeisureDeck] sunk 0.81 m into the floor
+[integrity]   FAIL PROP_SUNK     (   64.5,   1.9,   -48.1) x1   O42_Bld_Light_01 [CommerceRing] sunk 2.74 m into the floor
+[integrity]   FAIL PROP_SUNK     (  -42.5,   1.0,   138.7) x1   Leisure_GameRoom_Fill_NoCol#25 [LeisureDeck] sunk 0.80 m into the floor
+[integrity]   FAIL PROP_IN_WALL  (  -53.8,   0.2,  -107.7) x1   O42_Prop_Bench_Seat_01 [RingPromenade_N] 0.95 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (   18.8,   0.2,  -118.6) x1   O42_Prop_Bench_Seat_01 [RingPromenade_N] 1.05 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (   54.6,   0.2,  -107.4) x1   O42_Prop_Bench_Seat_01 [RingPromenade_N] 0.53 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (   46.1,   0.3,   -60.3) x1   O42_Prop_Hydroponic_Planter_01 [CommerceRing] 1.40 m into Commerce_NeonStreet_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  107.0,   0.2,   -54.5) x1   O42_Prop_Bench_Seat_01 [RingPromenade_E] 0.55 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  100.6,   0.2,   -65.0) x1   O42_Prop_Bench_Seat_01 [RingPromenade_E] 1.06 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  112.3,   0.2,    43.1) x1   O42_Prop_Bench_Seat_01 [RingPromenade_E] 0.62 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  118.4,   0.2,    18.8) x1   O42_Prop_Bench_Seat_01 [RingPromenade_E] 0.86 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  -66.2, -10.9,    51.3) x1   O42G_Prop_Crate_12 [Underdecks] 0.60 m into Underdecks_Vault_Crate_3_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -74.3, -11.6,    73.9) x1   O42G_Prop_Crate_01 [Underdecks] 0.45 m into Underdecks_Shell
+[integrity]   FAIL PROP_IN_WALL  (   67.1,   1.6,   -45.3) x1   O42_Prop_Vending_Machine_04 [CommerceRing] 0.74 m into Commerce_Neon_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -90.3,   3.2,   -66.0) x1   O42_Env_Plant_Palm_01 [RingPromenade_W] 1.99 m into Ring_Shell
+[integrity]   FAIL PROP_IN_WALL  (  112.1,   0.2,   -42.9) x1   O42_Prop_Bench_Seat_01 [RingPromenade_E] 0.52 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  ( -101.0,   0.2,    64.9) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.91 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (   38.0,   1.6,   -71.5) x1   O42_Prop_Vending_Machine_04 [CommerceRing] 0.52 m into Commerce_Neon_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   20.4,   1.9,   -20.4) x1   O42_Bld_Light_01 [GrandConcourse] 0.31 m into O42Fix_Stairs_Concourse_1_Steps_NoCol
+[integrity]   FAIL PROP_IN_WALL  ( -107.2,   0.2,    54.3) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.92 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  ( -112.4,   0.2,    43.1) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.47 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  -20.4,   1.9,   -20.5) x1   O42_Bld_Light_01 [GrandConcourse] 0.36 m into O42Fix_Stairs_Concourse_2_Steps_NoCol
+[integrity]   FAIL PROP_IN_WALL  (   20.4,   1.9,    20.4) x1   O42_Bld_Light_01 [GrandConcourse] 0.38 m into O42Fix_Stairs_Concourse_4_Steps_NoCol
+[integrity]   FAIL PROP_IN_WALL  (  -69.0,   0.9,    18.9) x1   O42_Prop_Crate_06 [ResidentialRing] 0.40 m into Residential_Buildings
+[integrity]   FAIL PROP_IN_WALL  ( -118.6,   0.2,   -18.8) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 1.02 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  ( -116.0,   0.2,   -31.4) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.59 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  ( -112.4,   0.2,   -43.2) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.57 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  ( -103.1,   0.2,   -64.5) x1   O42_Prop_Bench_Seat_01 [RingPromenade_W] 0.47 m into Ring_Shell
+[integrity]   FAIL PROP_IN_WALL  (   34.5,   3.2,   106.2) x1   O42_Env_Plant_Palm_01 [RingPromenade_S] 1.85 m into Ring_Shell
+[integrity]   FAIL PROP_IN_WALL  (   74.8,   0.2,    93.5) x1   O42_Prop_Bench_Seat_01 [RingPromenade_S] 0.83 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (   53.7,   0.2,   107.7) x1   O42_Prop_Bench_Seat_01 [RingPromenade_S] 0.95 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  -54.6,   0.2,   107.5) x1   O42_Prop_Bench_Seat_01 [RingPromenade_S] 0.45 m into Ring_Bulkheads
+[integrity]   FAIL PROP_IN_WALL  (  -74.8,   0.2,   -93.5) x1   O42_Prop_Bench_Seat_01 [RingPromenade_N] 0.82 m into Ring_Bulkheads
+[integrity]   FAIL PROP_FLOAT    (  -48.3,   6.8,    10.3) x1   O42_Bld_Billboard_07 [Boulevards_W] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   -8.1,   6.3,    85.6) x1   O42_Bld_Billboard_08 [Boulevards_S] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -48.3,   6.8,   -10.2) x1   O42_Bld_Billboard_07 [Boulevards_W] touches nothing (1.77 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -85.5,   6.3,     8.0) x1   O42_Bld_Billboard_08 [Boulevards_W] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -85.5,   6.3,    -7.9) x1   O42_Bld_Billboard_08 [Boulevards_W] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -10.2,   6.8,    48.3) x1   O42_Bld_Billboard_07 [Boulevards_S] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   26.5,   6.6,   -41.6) x1   O42_Env_Plant_Palm_01 [CommerceRing] hangs 0.40 m over the floor
+[integrity]   FAIL PROP_FLOAT    (   10.2,   6.8,    48.3) x1   O42_Bld_Billboard_07 [Boulevards_S] touches nothing (1.77 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   53.3,   6.4,    16.6) x1   Academy_Guild_Botany_Symbol_NoCol [AcademyWing] touches nothing (5.92 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   -8.0,   6.3,   -85.5) x1   O42_Bld_Billboard_08 [Boulevards_N] touches nothing (1.77 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   48.3,   6.8,    10.2) x1   O42_Bld_Billboard_07 [Boulevards_E] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (  -10.4,   6.8,   -48.2) x1   O42_Bld_Billboard_07 [Boulevards_N] touches nothing (1.53 m over what's below)
+[integrity]   FAIL PROP_FLOAT    (   29.8,   6.6,   -43.9) x1   O42_Env_Plant_Palm_01 [CommerceRing] hangs 0.40 m over the floor
+[integrity]   FAIL PROP_FLOAT    (   10.4,   6.8,   -48.5) x1   O42_Bld_Billboard_07 [Boulevards_N] touches nothing (1.77 m over what's below)
+[integrity]   FAIL NAV_HOLE      (  -32.0,   0.6,   160.0) x5   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   28.0,   0.6,    71.0) x4   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   31.0,   0.6,   160.0) x4   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   -3.0,   0.6,   173.0) x4   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   66.0,   0.3,    33.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -19.0,   1.2,   166.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (    0.0,   0.6,   173.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -24.0,   1.2,   163.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   41.0,   0.6,    66.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   10.0,   0.6,   172.0) x3   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   55.0,   0.3,    49.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   -7.0, -12.0,    54.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   71.0,   0.6,    30.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   46.0,   0.3,    41.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   41.0,   0.3,    46.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   45.0,   0.4,    16.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (    5.0,   9.0,    38.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -15.0,   9.0,    35.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -36.0,   9.0,    15.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -16.0,   0.6,   171.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   36.0,   9.0,    15.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -15.0,   9.0,   -36.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   -9.0,   1.2,   169.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -35.0,   9.0,   -15.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   36.0,   9.0,   -15.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (    8.0,   1.2,   169.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   38.0,   9.0,     5.0) x2   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -19.0,   0.6,   170.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   16.0,   0.6,   171.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   19.0,   0.6,   170.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -11.0,   0.6,   172.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (    5.0,   0.6,   173.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   50.0,   0.3,    36.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   -5.0,   9.0,    38.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   38.0,   9.0,    -5.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -38.0,   9.0,    -5.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   36.0,   0.3,    50.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   27.0,   0.3,    55.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   49.0,   0.3,    55.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (    5.0,   9.0,   -38.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   -5.0,   9.0,   -38.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   35.0,   0.3,    65.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   43.0,   0.3,    60.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   52.0,   0.4,    14.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   16.0,   1.2,   167.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -16.0,   1.2,   167.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -12.0,   1.2,   168.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   51.0,   0.4,    18.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   77.0,   0.6,    19.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -38.0,   9.0,     5.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   30.0,   0.6,   164.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   13.0,   1.2,   168.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (   54.0,   0.3,    30.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL NAV_HOLE      (  -22.0,   0.6,   169.0) x1   open floor without navmesh, walkable all round
+[integrity]   FAIL FALL_VOID     (    4.0,   0.4,  -132.9) x10  an open edge over nothing (from (4.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (   -4.0,   0.4,  -132.9) x10  an open edge over nothing (from (-4.0, 0.41, -134.0))
+[integrity]   FAIL FALL_VOID     (  -27.0,   0.4,   153.1) x10  an open edge over nothing (from (-27.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     (  -13.0,   0.4,  -132.9) x6   an open edge over nothing (from (-13.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (    7.0,   0.4,  -132.9) x6   an open edge over nothing (from (7.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (   10.0,   0.4,  -132.9) x6   an open edge over nothing (from (10.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (  -32.0,   0.4,   153.1) x6   an open edge over nothing (from (-32.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     (  -18.0,   0.4,   153.1) x6   an open edge over nothing (from (-18.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     ( -132.9,   0.4,   -25.0) x6   an open edge over nothing (from (-134.0, 0.4, -25.0))
+[integrity]   FAIL FALL_VOID     (  -21.0,   0.4,   153.1) x6   an open edge over nothing (from (-21.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     (  -24.0,   0.4,   153.1) x6   an open edge over nothing (from (-24.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     (  -10.0,   0.4,  -132.9) x6   an open edge over nothing (from (-10.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (   -1.0,   0.4,  -132.9) x6   an open edge over nothing (from (-1.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (  -78.0,   0.4,   -10.0) x6   an open edge over nothing (from (-78.0, 0.4, -11.0))
+[integrity]   FAIL FALL_VOID     (   77.0,   0.4,     9.1) x5   an open edge over nothing (from (77.0, 0.4, 8.0))
+[integrity]   FAIL FALL_VOID     (    9.1,   0.4,    77.0) x5   an open edge over nothing (from (8.0, 0.4, 77.0))
+[integrity]   FAIL FALL_VOID     (  -10.0,   0.4,   -78.0) x5   an open edge over nothing (from (-11.0, 0.43, -78.0))
+[integrity]   FAIL FALL_VOID     (   76.0,   0.4,   -10.0) x5   an open edge over nothing (from (76.0, 0.4, -11.0))
+[integrity]   FAIL FALL_VOID     (   10.0,   0.4,   -77.0) x5   an open edge over nothing (from (11.0, 0.43, -77.0))
+[integrity]   FAIL FALL_VOID     (  -16.0,   0.4,  -132.9) x4   an open edge over nothing (from (-16.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (   13.0,   0.4,  -132.9) x4   an open edge over nothing (from (13.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (   44.1,   7.6,  -143.0) x3   an open edge over nothing (from (43.0, 7.6, -143.0))
+[integrity]   FAIL FALL_VOID     (  -15.0,   0.4,   153.1) x3   an open edge over nothing (from (-15.0, 0.4, 152.0))
+[integrity]   FAIL FALL_VOID     (   -1.0, -11.8,    49.0) x3   an open edge over nothing (from (-1.0, -11.8, 50.0))
+[integrity]   FAIL FALL_VOID     (   -4.0, -11.8,    49.0) x3   an open edge over nothing (from (-4.0, -11.8, 50.0))
+[integrity]   FAIL FALL_VOID     ( -130.0,   0.4,   -25.9) x2   an open edge over nothing (from (-130.0, 0.4, -27.0))
+[integrity]   FAIL FALL_VOID     ( -108.0,   3.0,     8.1) x2   an open edge over nothing (from (-108.0, 3.04, 7.0))
+[integrity]   FAIL FALL_VOID     (   41.1,   0.4,  -143.0) x2   an open edge over nothing (from (40.0, 0.4, -143.0))
+[integrity]   FAIL FALL_VOID     (   -7.0,   0.4,  -132.9) x2   an open edge over nothing (from (-7.0, 0.4, -134.0))
+[integrity]   FAIL FALL_VOID     (  -77.0,   0.4,     9.1) x1   an open edge over nothing (from (-77.0, 0.4, 8.0))
+[integrity]   FAIL FALL_VOID     (   -7.0, -11.6,   121.1) x1   an open edge over nothing (from (-7.0, -11.6, 120.0))
+[integrity]   FAIL FALL_VOID     (  103.0,   6.1,     5.0) x1   an open edge over nothing (from (103.0, 6.09, 6.0))
+[integrity]   FAIL FALL_VOID     ( -103.0,   6.2,     5.0) x1   an open edge over nothing (from (-103.0, 6.18, 6.0))
+[integrity]   FAIL FALL_VOID     (   -5.0,   6.2,  -103.0) x1   an open edge over nothing (from (-6.0, 6.2, -103.0))
+[integrity]   FAIL FALL_VOID     (    5.0,   6.1,  -103.0) x1   an open edge over nothing (from (6.0, 6.12, -103.0))
+[integrity]   FAIL FALL_VOID     (  103.0,   6.2,    -5.0) x1   an open edge over nothing (from (103.0, 6.15, -6.0))
+[integrity]   FAIL FALL_VOID     ( -103.0,   6.1,    -5.0) x1   an open edge over nothing (from (-103.0, 6.08, -6.0))
+[integrity]   FAIL FALL_VOID     (    5.0,   6.2,   103.0) x1   an open edge over nothing (from (6.0, 6.17, 103.0))
+[integrity]   info LEDGE         (  -89.0,  11.2,   -77.0) x6   an unguarded drop of 11.2 m
+[integrity]   info LEDGE         (  -76.0,  11.4,    86.0) x5   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (   90.0,  10.7,    77.0) x5   an unguarded drop of 10.7 m
+[integrity]   info LEDGE         (  -51.0,  11.4,   103.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (   10.0,  11.4,   117.1) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -51.0,  11.4,  -103.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (   58.1,  11.3,   102.0) x4   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (  -77.0,  11.2,    90.0) x4   an unguarded drop of 11.2 m
+[integrity]   info LEDGE         (   76.0,  11.3,    86.0) x4   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (   87.0,  11.4,   -75.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -77.0,  11.4,   -85.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -98.0,  11.4,   -60.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -87.0,  11.4,    75.0) x4   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (   70.0,  11.3,   -91.0) x4   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (  108.0,  11.4,    39.0) x3   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (   23.1,   8.0,  -150.0) x3   an unguarded drop of 8.0 m
+[integrity]   info LEDGE         (  113.0,  11.2,   -17.0) x3   an unguarded drop of 11.2 m
+[integrity]   info LEDGE         (  -18.9,   6.9,  -147.0) x3   an unguarded drop of 6.9 m
+[integrity]   info LEDGE         (  -21.1,   4.9,  -144.0) x3   an unguarded drop of 4.9 m
+[integrity]   info LEDGE         (   12.0,  11.4,   114.0) x3   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -18.9,   4.9,  -144.0) x3   an unguarded drop of 4.9 m
+[integrity]   info LEDGE         (  -12.0,  11.3,  -114.0) x3   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (  -93.0,   7.6,   -73.0) x3   an unguarded drop of 7.6 m
+[integrity]   info LEDGE         ( -109.0,  11.2,    38.0) x3   an unguarded drop of 11.2 m
+[integrity]   info LEDGE         (  -23.1,   9.8,  -146.0) x3   an unguarded drop of 9.8 m
+[integrity]   info LEDGE         (   51.0,  11.3,   103.0) x3   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (  -18.9,   8.0,  -150.0) x3   an unguarded drop of 8.0 m
+[integrity]   info LEDGE         (   10.0,   9.2,    42.1) x3   an unguarded drop of 9.2 m
+[integrity]   info LEDGE         (   76.0,  11.4,   -86.0) x3   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  110.1,  11.3,    41.0) x3   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (  -29.0,  11.3,  -114.1) x3   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (   72.0,  11.3,   -93.0) x3   an unguarded drop of 11.3 m
+[integrity]   info LEDGE         (   18.9,   7.9,  -149.0) x3   an unguarded drop of 7.9 m
+[integrity]   info LEDGE         ( -115.0,  11.4,     0.0) x3   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -70.0,  11.4,   -91.0) x3   an unguarded drop of 11.4 m
+[integrity]   info LEDGE         (  -60.1,  11.2,  -101.0) x3   an unguarded drop of 11.2 m
+[integrity]   info LEDGE         (  -20.0,  11.4,  -116.1) x3   an unguarded drop of 7.8 m
+[integrity]   info LEDGE         (  -12.0,  11.3,   114.0) x3   an unguarded drop of 11.3 m
+[integrity] city: 796 spots by type { "LEDGE": 405, "FALL_VOID": 38, "NAV_HOLE": 54, "VOID_VIEW": 208, "PROP_SUNK": 18, "PROP_FLOAT": 14, "PROP_IN_WALL": 37, "STAIR_NOWHERE": 2, "DOOR_DROP": 20 }; 362 fail
+[integrity] FAILED (ashfall 108, reaches 108, city 362)

@@ -678,3 +678,55 @@ ones.**
 - **Tests:** `verify_performance` (the city averages 144 fps, with 1 % lows of 125 fps), `verify_outpost42`,
   `verify_stairs`. The tests and `o42_shots.gd` use the shrunk coordinates.
 - **Shots:** `assets/renders/outpost42/audit/shrink/`.
+
+## World integrity
+
+`tools/verify_world_integrity.gd` checks a world for holes and loose props. Run it with
+`godot --headless --path . -s res://tools/verify_world_integrity.gd -- city ashfall reaches`.
+Add `--step N` to change the grid spacing. Add `AUDIT_PROBE="x,y,z>x,y,z;..."` to print every hit along the rays you give it.
+
+It drops rays on a grid across the walkable ground and checks for:
+
+- holes and cracks in floors (`FLOOR_HOLE`);
+- views out into the void (`VOID_VIEW`) and open edges with nothing below (`FALL_VOID`);
+- navmesh missing from open floor (`NAV_HOLE`);
+- floating, sunk or in-wall props (`PROP_FLOAT`, `PROP_SUNK`, `PROP_IN_WALL`);
+- stairs whose top or foot can't be reached from the arrival (`STAIR_NOWHERE`);
+- doors that open onto a wall or a drop (`DOOR_NOWHERE`, `DOOR_DROP`).
+
+Spots for each world go to `assets/renders/outpost42/audit/<world>_spots.json`. Before-shots and the baseline report are
+in `audit/before/`; after-shots and the current report are in `audit/after/`.
+
+- **Allowed by design:** `tools/world_integrity_allow.json` lists the exceptions, each with its reason:
+  - the Docks booths built into the hangar wall;
+  - garage doors set into the shell;
+  - the radar on the security tower;
+  - district doors in glass fronts;
+  - the Arboretum presets;
+  - the player-only Docks catwalk, which is too narrow for an NPC;
+  - the spokes' closed shop-front doors.
+- **How the audit reads the city:**
+  - Instanced props: the audit gets their transforms from the city's instance table, because a headless
+    MultiMesh returns none.
+  - Doors: the "wall" ray starts at the door's face, not inside its own collision.
+  - Sunk props: a prop only counts as sunk if a floor rises beside it. Props bedded in terrain outdoors don't count.
+  - Floor rays: each one retries a few centimetres to the side, because a ray down a terrain triangle edge can slip
+    through.
+- **The settle pass** (`tools/blender/outpost42_settle.py`) runs after the signs pass, on the committed .blend. It:
+  - pushes pack props and loose props out of walls (174 and 6). Palms in planters move with their planters.
+    Ring_Palm_144 and 288 are still in their ribs;
+  - moves the GameRoom's 32 arcade cabinets together, about 7 m, off the Gambit Lounge's back wall;
+  - lays grate plates across the gaps at the tops of 10 flights (Concourse_2 and 4, Docks_Stage, Tram_1–8);
+  - lays 23 floor plates over the cracks listed in `tools/blender/o42_floor_cracks.json`. That list was frozen from
+    the report taken before any patching. Openings wider than 1 m are reported as `HOLE` and not patched.
+- **Rebuild chain:** shrink, stairs, signs, **settle**, then export, reimport and bake.
+- **Result for the city:**
+  - Failing spots went from 970 to 362.
+  - `PROP_IN_WALL` went from 466 to 30, `PROP_SUNK` from 115 to 18, and `FLOOR_HOLE` from 31 to 0.
+  - `STAIR_NOWHERE`: every flight's top and foot can now be reached; the only ones left are the catwalk ends, which
+    the allow file covers.
+  - Still open:
+    - `VOID_VIEW`: 208 spots where the starfield shows through gaps between the shell and the modules;
+    - `FALL_VOID`: 38;
+    - `NAV_HOLE`: 54, mostly floor under tables and in booths that is too tight for the agent;
+    - `PROP_FLOAT`: 14 billboards hanging off facades by design, and two Commerce palms 0.4 m up.

@@ -1,0 +1,1471 @@
+[
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.1,
+			-35.0
+		],
+		"dir": [
+			0.26,
+			-0.97,
+			0.0
+		],
+		"fail": true,
+		"n": 8,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 75 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-30.0,
+			2.1,
+			-35.0
+		],
+		"dir": [
+			0.26,
+			-0.97,
+			0.0
+		],
+		"fail": true,
+		"n": 7,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 75 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			35.0,
+			2.1,
+			-10.0
+		],
+		"dir": [
+			0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			3.62,
+			-45.0
+		],
+		"dir": [
+			0.69,
+			-0.21,
+			0.69
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			35.0,
+			2.1,
+			15.0
+		],
+		"dir": [
+			0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			110.0,
+			2.1,
+			10.0
+		],
+		"dir": [
+			0.69,
+			-0.21,
+			0.69
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			5.9,
+			-5.0
+		],
+		"dir": [
+			0.69,
+			-0.21,
+			0.69
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.26,
+			-35.0
+		],
+		"dir": [
+			0.98,
+			-0.21,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			15.0,
+			2.19,
+			-35.0
+		],
+		"dir": [
+			0.18,
+			-0.97,
+			0.18
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 75 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.1,
+			-35.0
+		],
+		"dir": [
+			-0.82,
+			-0.57,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			55.0,
+			5.45,
+			40.0
+		],
+		"dir": [
+			-0.69,
+			-0.21,
+			-0.69
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-45.0,
+			2.12,
+			30.0
+		],
+		"dir": [
+			-0.58,
+			-0.57,
+			-0.58
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			45.0,
+			2.39,
+			-5.0
+		],
+		"dir": [
+			-0.69,
+			-0.21,
+			-0.69
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			27.98,
+			3.07,
+			18.05
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Walkway_Stair_East: no walkable ground at its top"
+	},
+	{
+		"allowed": "",
+		"at": [
+			8.05,
+			0.13,
+			-24.98
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Walkway_Stair_North: its foot can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			15.45,
+			3.07,
+			-24.98
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Walkway_Stair_North: no walkable ground at its top"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-36.97,
+			3.07,
+			1.05
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Walkway_Stair_West: no walkable ground at its top"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.49,
+			1.6,
+			13.19
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.26,
+		"what": "LandingPad_LightMast_2 [Outpost] sunk 0.26 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.49,
+			1.6,
+			25.21
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.26,
+		"what": "LandingPad_LightMast_3 [Outpost] sunk 0.26 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			23.51,
+			1.6,
+			25.21
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.26,
+		"what": "LandingPad_LightMast_4 [Outpost] sunk 0.26 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.8,
+			1.78,
+			-4.1
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.55,
+		"what": "LastLight_Booth_01_Shade_NoCol [Outpost] sunk 0.55 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			16.5,
+			1.78,
+			-13.8
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.55,
+		"what": "LastLight_Booth_02_Shade_NoCol [Outpost] sunk 0.55 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.23,
+			1.78,
+			-12.84
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.55,
+		"what": "LastLight_Booth_03_Shade_NoCol [Outpost] sunk 0.55 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			21.2,
+			1.78,
+			-8.2
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.55,
+		"what": "LastLight_Booth_04_Shade_NoCol [Outpost] sunk 0.55 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.91,
+			3.0,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.34,
+		"what": "LastLight_Door_Parapet [Outpost] sunk 0.34 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.5,
+			0.33,
+			27.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.28,
+		"what": "SFW_LandingPad_Prop_BatteryPack_03_1_NoCol [Outpost] sunk 0.28 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-339.65,
+			11.3,
+			-28.02
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.32,
+		"what": "SensorArray_ControlHut_Door [Zone] sunk 0.32 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-340.0,
+			11.8,
+			-30.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.32,
+		"what": "SensorArray_ControlHut [Zone] sunk 0.32 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			355.2,
+			13.72,
+			51.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.3,
+		"what": "QuarantineClinic_WarningLight [Zone] sunk 0.30 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			357.15,
+			13.64,
+			50.77
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.45,
+		"what": "QuarantineClinic_Decon_Showers [Zone] sunk 0.45 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-344.46,
+			29.0,
+			105.26
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.25,
+		"what": "PumpStation_Smokestack [Zone] sunk 0.25 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			153.32,
+			8.03,
+			-57.59
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.35,
+		"what": "Foundry_Crucible [Zone] sunk 0.35 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-163.74,
+			5.1,
+			-31.94
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.71,
+		"what": "SupplyCamp_Crate_04 [Zone] sunk 0.71 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-38.55,
+			0.26,
+			27.7
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.73,
+		"what": "Station_Junk_01_rust_NoCol [Outpost] sunk 0.73 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			23.51,
+			1.6,
+			13.19
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.26,
+		"what": "LandingPad_LightMast_1 [Outpost] sunk 0.26 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.8,
+			-8.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 3.6,
+		"what": "Gate_West_Pillars [Outpost] sunk 3.60 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			2.0,
+			2.8,
+			-28.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 3.6,
+		"what": "Gate_North_Pillars [Outpost] sunk 3.60 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			31.0,
+			2.8,
+			7.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 3.6,
+		"what": "Gate_East_Pillars [Outpost] sunk 3.60 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-175.07,
+			1.38,
+			-17.02
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.33,
+		"what": "Zone_RoadBeacon_19 [Zone] sunk 0.33 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			224.26,
+			-10.51,
+			80.77
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.26,
+		"what": "Cave_SealedTunnel_Rubble [Zone] 2.26 m into Terrain_Cave_SealedTunnel"
+	},
+	{
+		"allowed": "",
+		"at": [
+			263.2,
+			-8.15,
+			53.75
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 4.19,
+		"what": "Cave_Tunnel_TimberSets_Broken [Zone] 4.19 m into Cave_MineRails_NoCol"
+	},
+	{
+		"allowed": "",
+		"at": [
+			74.0,
+			2.53,
+			77.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.57,
+		"what": "WorkerCamp_Tent_4 [Zone] 1.57 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			147.15,
+			10.0,
+			-69.84
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.53,
+		"what": "Foundry_Furnace_1 [Zone] 1.53 m into Foundry_Annex_Pillars"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-251.78,
+			9.46,
+			-148.82
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.95,
+		"what": "MiningRig_Excavator_Body [Zone] 1.95 m into Terrain_Zone_W"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-262.0,
+			9.6,
+			-140.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.9,
+		"what": "MiningRig_WellHead [Zone] 0.90 m into MiningRig_ToppledTower"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-319.48,
+			26.71,
+			114.49
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.44,
+		"what": "PumpStation_Graffiti_NoCol [Zone] 1.44 m into PumpStation_WaterTower_Tank"
+	},
+	{
+		"allowed": "",
+		"at": [
+			74.0,
+			2.55,
+			77.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.3,
+		"what": "WorkerCamp_Tent_4_Poles [Zone] 0.30 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-337.34,
+			18.95,
+			115.12
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 4.49,
+		"what": "PumpStation_Valves [Zone] 4.49 m into PumpStation_Walls"
+	},
+	{
+		"allowed": "",
+		"at": [
+			349.73,
+			13.15,
+			-172.54
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 4.18,
+		"what": "WorkersBlock_Graffiti_Red_NoCol [Zone] 4.18 m into WorkersBlock_StairRamp"
+	},
+	{
+		"allowed": "",
+		"at": [
+			362.86,
+			11.42,
+			47.42
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.41,
+		"what": "QuarantineClinic_IVStands [Zone] 1.41 m into QuarantineClinic_Beds"
+	},
+	{
+		"allowed": "",
+		"at": [
+			358.14,
+			17.35,
+			-161.51
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.37,
+		"what": "WorkersBlock_Office_Graffiti_NoCol [Zone] 0.37 m into WorkersBlock_Walls"
+	},
+	{
+		"allowed": "",
+		"at": [
+			355.2,
+			13.72,
+			51.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 4.28,
+		"what": "QuarantineClinic_WarningLight [Zone] 4.28 m into QuarantineClinic_InnerWalls"
+	},
+	{
+		"allowed": "",
+		"at": [
+			190.0,
+			2.55,
+			-6.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.26,
+		"what": "SFW_Roadside_Veh_Buggy_01_1_NoCol [Zone] 2.26 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-146.86,
+			26.2,
+			-62.47
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.54,
+		"what": "RelayStation_Mast_Dish [Zone] 1.54 m into RelayStation_Mast"
+	},
+	{
+		"allowed": "",
+		"at": [
+			233.77,
+			14.63,
+			71.16
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.74,
+		"what": "SFW_Breach_Prop_PowerGenerator_03_1_NoCol [Zone] 0.74 m into Terrain_Zone_E"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-223.21,
+			8.4,
+			15.27
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.46,
+		"what": "SFW_BreakersYard_Veh_Hover_Bike_02_1_NoCol [Zone] 1.46 m into Terrain_Pad_BreakersYard"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-250.63,
+			11.36,
+			-144.03
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.18,
+		"what": "SFW_MiningRig_Prop_Drill_02_1_NoCol [Zone] 2.18 m into Terrain_Zone_W"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-346.56,
+			17.17,
+			96.73
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.03,
+		"what": "SFW_PumpStation_Bld_Watertank_01_1_NoCol [Zone] 1.03 m into Terrain_Pad_PumpStation"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-130.25,
+			12.39,
+			-82.01
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.22,
+		"what": "SFW_RelayStation_Prop_Satellite_05_1_NoCol [Zone] 1.22 m into Terrain_Drift_RelayStation"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-76.0,
+			5.72,
+			-120.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.9,
+		"what": "SFW_Roadside_Bld_Scav_Wreckage_03_1_NoCol [Zone] 1.90 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			16.8,
+			1.06,
+			-6.5
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.71,
+		"what": "LastLight_Bar_Counter_Top [Outpost] 1.71 m into LastLight_Bottles_Glass_NoCol"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-19.33,
+			0.04,
+			15.18
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.17,
+		"what": "DrillHall_Rubble_NoCol [Outpost] 1.17 m into Station_SandDrifts_NoCol"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-19.35,
+			2.26,
+			15.95
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.06,
+		"what": "DrillHall_Breach_Scorch_NoCol [Outpost] 1.06 m into DrillHall_Walls"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-169.53,
+			3.51,
+			-32.77
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.01,
+		"what": "SupplyCamp_Sandbags_2 [Zone] 2.01 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			78.0,
+			5.06,
+			72.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.67,
+		"what": "WorkerCamp_FirePit [Zone] 0.67 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-153.22,
+			3.92,
+			-8.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.95,
+		"what": "SupplyCamp_Sandbags_1 [Zone] 1.95 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			78.0,
+			5.0,
+			72.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.54,
+		"what": "WorkerCamp_FirePit_Ash_NoCol [Zone] 0.54 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-39.68,
+			1.61,
+			11.4
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.75,
+		"what": "Station_Graffiti_04_NoCol [Outpost] 0.75 m into PerimeterWall_Post_039"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.69,
+			1.51,
+			-9.99
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.47,
+		"what": "Station_Graffiti_05_NoCol [Outpost] 0.47 m into PerimeterWall_Post_020"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.69,
+			1.24,
+			-10.14
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.34,
+		"what": "Station_Graffiti_Drips_7_NoCol [Outpost] 0.34 m into Station_Patches_6_NoCol"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-39.32,
+			0.11,
+			27.11
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.39,
+		"what": "Station_Junk_01_ash_grey_dark_NoCol [Outpost] 0.39 m into PerimeterWall_Seg_036"
+	},
+	{
+		"allowed": "",
+		"at": [
+			78.0,
+			4.96,
+			65.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.81,
+		"what": "WorkerCamp_Tent_2 [Zone] 0.81 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.93,
+			0.07,
+			-27.52
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.62,
+		"what": "Station_Junk_06_ash_grey_dark_NoCol [Outpost] 0.62 m into PerimeterWall_Post_032"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.38,
+			0.09,
+			-26.35
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.84,
+		"what": "Station_Junk_06_rust_NoCol [Outpost] 0.84 m into Walkway_Stair_North"
+	},
+	{
+		"allowed": "",
+		"at": [
+			47.0,
+			0.52,
+			19.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.42,
+		"what": "Wastes_Campfire_Logs [Terrain] 0.42 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-164.13,
+			3.94,
+			-33.04
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.89,
+		"what": "SupplyCamp_Crawler_Wheels [Zone] 2.89 m into SupplyCamp_Crawler_Hull"
+	},
+	{
+		"allowed": "",
+		"at": [
+			78.0,
+			4.98,
+			65.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.2,
+		"what": "WorkerCamp_Tent_2_Poles [Zone] 1.20 m into Terrain_Ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			347.22,
+			6.19,
+			-133.26
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.43,
+		"what": "SFW_WorkersBlock_Veh_Buggy_01_1_NoCol [Zone] 2.43 m into Terrain_Pad_WorkersBlock"
+	},
+	{
+		"allowed": "",
+		"at": [
+			324.0,
+			8.44,
+			-160.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 3.5,
+		"what": "SFW_WorkersBlock_Prop_PowerGenerator_02_1_NoCol [Zone] 3.50 m into Terrain_Pad_WorkersBlock"
+	},
+	{
+		"allowed": "",
+		"at": [
+			359.54,
+			10.63,
+			-179.24
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.2,
+		"what": "SFW_WorkersBlock_Prop_Container_01_1_NoCol [Zone] 2.20 m into Terrain_Pad_WorkersBlock"
+	},
+	{
+		"allowed": "",
+		"at": [
+			262.2,
+			-10.65,
+			58.44
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.6,
+		"what": "Cave_OreCart_Wheels [Zone] 0.60 m into Terrain_Cave_Tunnel_Floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			359.8,
+			12.71,
+			-153.04
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.1,
+		"what": "SFW_WorkersBlock_Bld_Watertank_01_1_NoCol [Zone] 1.10 m into Terrain_Pad_WorkersBlock"
+	},
+	{
+		"allowed": "",
+		"at": [
+			72.72,
+			2.09,
+			44.02
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Zone_RoadBeacon_32 [Zone] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			75.02,
+			5.69,
+			74.82
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 1.7,
+		"what": "WorkerCamp_Crates [Zone] touches nothing (1.70 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-147.16,
+			33.5,
+			-63.07
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 4.0,
+		"what": "RelayStation_Mast_Antenna_NoCol [Zone] touches nothing (4.00 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			224.26,
+			-10.51,
+			80.77
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Cave_SealedTunnel_Rubble [Zone] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-248.86,
+			9.85,
+			-21.97
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 1.45,
+		"what": "BreakersYard_ScrapHeap_Girder_NoCol [Zone] hangs 1.45 m over the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			110.0,
+			0.52,
+			12.21
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Wastes_RoadBeacon_06 [Terrain] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			96.0,
+			0.87,
+			12.69
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Wastes_RoadBeacon_05 [Terrain] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			82.0,
+			0.56,
+			12.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Wastes_RoadBeacon_04 [Terrain] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			54.0,
+			0.59,
+			12.11
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 3.0,
+		"what": "Wastes_RoadBeacon_02 [Terrain] stands on nothing"
+	},
+	{
+		"allowed": "",
+		"at": [
+			4.77,
+			1.03,
+			-7.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.54,
+		"what": "Plaza_Planter_03_Scrub_NoCol [Outpost] touches nothing (0.54 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-32.02,
+			1.84,
+			62.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.58,
+		"what": "Debris_13 [Outpost] touches nothing (0.58 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-29.81,
+			1.37,
+			51.32
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.32,
+		"what": "Debris_11 [Outpost] touches nothing (0.32 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-8.36,
+			4.63,
+			-65.75
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.66,
+		"what": "Debris_06 [Outpost] touches nothing (0.66 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-59.17,
+			0.13,
+			-39.34
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 40.0,
+		"what": "Debris_04 [Outpost] touches nothing (40.00 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-59.0,
+			1.1,
+			6.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			45.0,
+			2.17,
+			-19.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			110.0,
+			3.25,
+			118.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			112.0,
+			3.54,
+			119.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			114.0,
+			4.13,
+			121.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			19.0,
+			1.11,
+			-22.01
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_NOWHERE",
+		"value": 0.0,
+		"what": "ForemanOffice_Door_Bar: no open floor on either side"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.55,
+			2.4,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "LastLight_Door_CageLamp_Brackets_NoCol opens onto a drop"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.38,
+			2.11,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "LastLight_Door_CageLamp_Bulbs_NoCol opens onto a drop"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.38,
+			2.12,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "LastLight_Door_CageLamp_Cages_NoCol opens onto a drop"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.91,
+			3.0,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "LastLight_Door_Parapet opens onto a drop"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.44,
+			2.62,
+			-7.6
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "LastLight_Door_Shutter_NoCol opens onto a drop"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-330.24,
+			13.1,
+			119.16
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_DROP",
+		"value": 0.0,
+		"what": "PumpStation_MaintenanceDoor_Sign_NoCol opens onto a drop"
+	}
+]

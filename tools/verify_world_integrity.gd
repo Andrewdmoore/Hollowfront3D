@@ -51,7 +51,12 @@ const FILL := ["Fill", "Dress", "Clutter", "Furniture", "Props", "Seating", "Boo
 ## Never props (architecture, or merged sheets of hanging things).
 const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceiling", "Glass", "Streets", "Skylights",
 	"Wall", "Vault", "Dome", "Deck", "Track", "Ring", "Terrain", "Ground", "Cliff", "Rock", "Hull", "Gallery", "Arcade",
-	"Platform", "Ramp", "Stair", "Steps", "Pylon", "Drum", "Spire", "Tower", "Window", "Overhead", "HangingNeon"]
+	"Platform", "Ramp", "Stair", "Steps", "Pylon", "Drum", "Spire", "Tower", "Window", "Overhead", "HangingNeon",
+	# (the pack's building kit: railings, bridges, lift shafts, silos, pods, columns, barriers meet walls and decks
+	# by design -- a railing's posts go into its deck)
+	"Railing", "Bridge", "Elevator", "Silo", "Pod_", "Corp_", "Column", "Barrier", "Greeble"]
+## The ground outdoors: props bedded into it (half-buried wreckage, a crate's downhill edge on a slope) aren't sunk.
+const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap"]
 ## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.
 const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
 	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
@@ -292,9 +297,18 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 			var shape := _shape(mm.mesh)
 			var nm := String(mmi.name).replace("LIB__", "")
 			var maabb := mm.mesh.get_aabb()
-			var floorish := nm.contains("Platform") or nm.contains("Tile")
+			var floorish := nm.contains("Platform") or nm.contains("Tile") or _has(nm, ARCH)
+			# (headless, the rendering server is a dummy: a MultiMesh reads back zero transforms -- every instance at
+			# the origin. The city's instances come from its own table, as Outpost42City._build_instances laid them)
+			var table: Array = []
+			if _city and _city.instances.has(chunk) and (_city.instances[chunk] as Dictionary).has(String(mmi.name)):
+				var e: Dictionary = _city.instances[chunk][String(mmi.name)]
+				table = (e.col as Array) + (e.nocol as Array)
 			for i in mm.instance_count:
-				var xf := mmi.global_transform * mm.get_instance_transform(i)
+				var lx := Outpost42City._xf(table[i]) if i < table.size() else mm.get_instance_transform(i)
+				if lx.basis.determinant() == 0.0:
+					continue
+				var xf := mmi.global_transform * lx
 				var rid := _body(holder, shape, xf, nm)
 				var box := xf * maabb
 				if floorish or _too_big(box):
@@ -328,6 +342,20 @@ static func _shown(n: Node3D, top: Node) -> bool:
 			return false
 		x = x.get_parent()
 	return true
+
+
+## The floor just outside a prop's box, on at least two sides, above its base by SUNK_DEPTH: it is sunk into that
+## floor. (Only overhead -- a table top over a tucked-in chair, a canopy over a lamp -- it isn't.)
+func _floor_up_beside(box: AABB, bottom: float, rid: RID) -> bool:
+	var c := box.get_center()
+	var up := 0
+	for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var x := c.x + o.x * (box.size.x * 0.5 + 0.3)
+		var z := c.z + o.y * (box.size.z * 0.5 + 0.3)
+		var h := _ray(Vector3(x, bottom + 1.2, z), Vector3(x, bottom - 1.0, z), VIS_LAYER, [rid])
+		if not h.is_empty() and (h.position as Vector3).y - bottom > SUNK_DEPTH and (h.position as Vector3).y - bottom < 1.2:
+			up += 1
+	return up >= 2
 
 
 func _too_big(b: AABB) -> bool:
@@ -415,9 +443,12 @@ func _nav(nm: NavigationMesh) -> void:
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(region, _map)
 	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	# (an iteration id alone isn't the region's polygons in the map: until they are, closest points come back as the
+	# origin and every path is empty)
+	var probe := nm.vertices[nm.get_polygon(0)[0]] if nm.get_polygon_count() > 0 else Vector3.ZERO
 	for i in 600:
 		await physics_frame
-		if NavigationServer3D.map_get_iteration_id(_map) > 0:
+		if NavigationServer3D.map_get_iteration_id(_map) > 0 and NavigationServer3D.map_get_closest_point(_map, probe).distance_to(probe) < 1.0:
 			break
 
 
@@ -458,6 +489,34 @@ func _sample_nav(nm: NavigationMesh, station: AABB, outside: bool, links: Array)
 			join.call(p0, p1)
 	var start := _poly_at(nm, NavigationServer3D.map_get_closest_point(_map, _spawn))
 	var home: int = find.call(start) if start >= 0 else -1
+	# (the map also joins edges that only lie close -- edge_connection_margin -- which shared vertices miss: every
+	# other piece gets one real path query from the arrival, uncapped)
+	if home >= 0:
+		var asked := {}
+		var joined := 0
+		var from := NavigationServer3D.map_get_closest_point(_map, _spawn)
+		for p in n:
+			var r: int = find.call(p)
+			if r == find.call(home) or asked.has(r):
+				continue
+			asked[r] = true
+			var poly := nm.get_polygon(p)
+			var c := NavigationServer3D.map_get_closest_point(_map, (verts[poly[0]] + verts[poly[1]] + verts[poly[2]]) / 3.0)
+			if _poly_at(nm, c) >= 0 and find.call(_poly_at(nm, c)) != r:
+				continue                                 # (its closest point is another piece's: not this one)
+			var q := NavigationPathQueryParameters3D.new()
+			q.map = _map
+			q.start_position = from
+			q.target_position = c
+			q.path_search_max_polygons = 0
+			var res := NavigationPathQueryResult3D.new()
+			NavigationServer3D.query_path(q, res)
+			var path := res.path
+			if path.size() > 0 and path[path.size() - 1].distance_to(c) < 0.5:
+				join.call(home, r)
+				joined += 1
+		home = find.call(home)
+		print("[integrity] navmesh: %d pieces apart by shared edges, %d of them reached by a path" % [asked.size(), joined])
 	var kept := 0
 	for p in n:
 		if home >= 0 and find.call(p) != home:
@@ -545,10 +604,20 @@ func _check_floors() -> void:
 	for k: Vector3i in _samples:
 		var p: Vector3 = _samples[k]
 		var h := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, WORLD)
+		# (a sample on a whole metre lies on the terrain's triangle edges, and a ray straight down an edge can slip
+		# between its two triangles: a hole only if it misses a few centimetres round too)
+		for o: Vector3 in [Vector3(0.07, 0, 0.05), Vector3(-0.05, 0, 0.07), Vector3(-0.07, 0, -0.05), Vector3(0.05, 0, -0.07)]:
+			if not h.is_empty():
+				break
+			h = _ray(p + o + Vector3.UP * 0.6, p + o + Vector3.DOWN * 1.2, WORLD)
 		if h.is_empty():
 			_add("FLOOR_HOLE", p, "no floor under walkable ground")
 			continue
 		var v := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, VIS_LAYER)
+		for o: Vector3 in [Vector3(0.07, 0, 0.05), Vector3(-0.05, 0, 0.07), Vector3(-0.07, 0, -0.05), Vector3(0.05, 0, -0.07)]:
+			if not v.is_empty():
+				break
+			v = _ray(p + o + Vector3.UP * 0.6, p + o + Vector3.DOWN * 1.2, VIS_LAYER)
 		if v.is_empty():
 			_add("UNSEEN_FLOOR", p, "a floor you walk on that nothing draws (%s)" % _name_of(h))
 		for d: Vector2i in DIRS:
@@ -712,6 +781,8 @@ func _check_props() -> void:
 				var a := _ray(Vector3(x, top, z), Vector3(x, bottom - 0.6, z), VIS_LAYER, ex2)
 				if a.is_empty():
 					break
+				if _arch.has(a.rid) and (a.normal as Vector3).y > 0.7 and _has(_name_of(a), TERRAIN):
+					break                                 # (bedded into the ground: by design outdoors)
 				if _arch.has(a.rid) and (a.normal as Vector3).y > 0.7:
 					var d := (a.position as Vector3).y - bottom
 					if d > SUNK_DEPTH and d < box.size.y:
@@ -723,9 +794,11 @@ func _check_props() -> void:
 			_add("PROP_FLOAT", c, "%s hangs %.2f m over the floor" % [label, gaps.min()], gaps.min())
 		elif not supported and gaps.is_empty() and not _held(q, box):
 			_add("PROP_FLOAT", c, "%s stands on nothing" % label, 3.0)
-		if sunk >= 3:
+		if sunk >= 3 and _floor_up_beside(box, bottom, rid):
 			_add("PROP_SUNK", c, "%s sunk %.2f m into the floor" % [label, sunk_d], sunk_d)
-		# into a wall?
+		# into a wall? (not a door: it stands in its wall)
+		if _has(nm, DOOR) and not _has(nm, NOT_DOOR):
+			continue
 		var y := bottom + minf(0.6, box.size.y * 0.5)
 		for ax in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 			var half := absf((ax as Vector3).dot(box.size)) * 0.5
@@ -783,7 +856,16 @@ func _check_ways() -> void:
 			if not _on_nav(at, 1.0, 0.6):
 				_add("STAIR_NOWHERE", at, "%s: no walkable ground at its %s" % [f[0], end[1]])
 				continue
-			var path := NavigationServer3D.map_get_path(_map, start, NavigationServer3D.map_get_closest_point(_map, at), true)
+			# (query_path, no polygon limit: map_get_path stops at 4096 polygons, short of the far side of the city
+			# at 0.15 m cells)
+			var q := NavigationPathQueryParameters3D.new()
+			q.map = _map
+			q.start_position = start
+			q.target_position = NavigationServer3D.map_get_closest_point(_map, at)
+			q.path_search_max_polygons = 0
+			var res := NavigationPathQueryResult3D.new()
+			NavigationServer3D.query_path(q, res)
+			var path := res.path
 			if path.is_empty() or path[path.size() - 1].distance_to(at) > 1.5:
 				_add("STAIR_NOWHERE", at, "%s: its %s can't be reached from the arrival" % [f[0], end[1]])
 	for p: Dictionary in _props:
@@ -833,7 +915,9 @@ func _check_door(p: Dictionary) -> void:
 	for s: float in [-1.0, 1.0]:
 		var side := Vector3(c.x, foot, c.z) + n * s * (absf(n.dot(box.size)) * 0.5 + 0.7)
 		var fl := _ray(side + Vector3.UP * 0.5, side + Vector3.DOWN * 1.0, WORLD)
-		var wall := _ray(Vector3(c.x, foot + 1.0, c.z), side + Vector3.UP * 1.0 + n * s * 0.3, WORLD)
+		# (from just outside its face: an instanced door's own collision is part of its chunk's one body)
+		var face := Vector3(c.x, foot + 1.0, c.z) + n * s * (absf(n.dot(box.size)) * 0.5 + 0.05)
+		var wall := _ray(face, side + Vector3.UP * 1.0 + n * s * 0.3, WORLD)
 		if not fl.is_empty() and wall.is_empty():
 			open += 1
 		elif fl.is_empty() and wall.is_empty():
