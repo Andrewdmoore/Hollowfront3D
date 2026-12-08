@@ -9,7 +9,8 @@ extends SceneTree
 ##   tram.png           the maglev on the Ring Promenade, a car at the Docks station
 ##   lounge.png         the Observation Lounge: Ashfall through the glass
 ## Run (windowed): godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd [-- <shot> ...]
-## (no names: all of them; a name the list doesn't know is a city-space spot "x,y,z>x,y,z" for a look round.)
+## (no names: all of them; a name the list doesn't know is a city-space spot "x,y,z>x,y,z" for a look round, or
+## "name=x,y,z>x,y,z" to save it as name.png.)
 
 const OUT_DIR := "res://assets/renders/outpost42/"
 ## -- --game: the player's own camera (third person, behind them), the player standing at the shot's camera spot
@@ -75,9 +76,13 @@ func _run() -> void:
 		if SHOTS.has(n):
 			s = SHOTS[n]
 		else:
+			var label := ""
+			if n.contains("="):                         # (name=x,y,z>x,y,z: a named spot, e.g. the audit's)
+				label = n.get_slice("=", 0)
+				n = n.get_slice("=", 1)
 			var parts := n.split(">")
 			s = [_v(parts[0]), _v(parts[1]), 66.0]
-			n = "look_" + n.replace(",", "_").replace(">", "__").replace(".", "p")
+			n = label if label != "" else "look_" + n.replace(",", "_").replace(">", "__").replace(".", "p")
 		var from := _city.to_global(s[0])
 		var at := _city.to_global(s[1])
 		player.global_position = from + (from - at).normalized() * 2.5 - Vector3.UP * (from.y - _city.global_position.y - 0.2)

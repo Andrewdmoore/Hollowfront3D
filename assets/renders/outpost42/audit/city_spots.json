@@ -1,0 +1,5115 @@
+[
+	{
+		"allowed": "",
+		"at": [
+			160.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 11,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-120.0,
+			2.0,
+			-20.0
+		],
+		"dir": [
+			0.0,
+			-0.21,
+			0.98
+		],
+		"fail": true,
+		"n": 9,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			120.0,
+			2.0,
+			20.0
+		],
+		"dir": [
+			0.0,
+			-0.21,
+			-0.98
+		],
+		"fail": true,
+		"n": 9,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			120.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 8,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-120.0,
+			-10.0,
+			70.0
+		],
+		"dir": [
+			0.58,
+			-0.57,
+			-0.58
+		],
+		"fail": true,
+		"n": 8,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 7,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-160.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 7,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-150.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 6,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 6,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.1,
+			-70.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 6,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 6,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			0.91
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-170.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			0.5,
+			0.87,
+			0.0
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			-120.0
+		],
+		"dir": [
+			0.98,
+			-0.21,
+			0.0
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			160.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.4,
+			170.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			100.0,
+			2.11,
+			20.0
+		],
+		"dir": [
+			0.49,
+			-0.21,
+			-0.85
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-170.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.98,
+			-0.21,
+			0.0
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.08,
+			-60.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			0.91
+		],
+		"fail": true,
+		"n": 5,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.4,
+			170.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			160.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			-0.43,
+			0.87,
+			-0.25
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.47,
+			170.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.0,
+			-110.0
+		],
+		"dir": [
+			-0.35,
+			0.87,
+			-0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.0,
+			80.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			-0.23
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			-120.0
+		],
+		"dir": [
+			-0.98,
+			-0.21,
+			0.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.0,
+			90.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.13,
+			-70.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			-0.23
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.14,
+			100.0
+		],
+		"dir": [
+			-0.35,
+			0.87,
+			0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			2.16,
+			20.0
+		],
+		"dir": [
+			-0.69,
+			-0.21,
+			-0.69
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-130.0,
+			2.0,
+			-20.0
+		],
+		"dir": [
+			0.35,
+			0.87,
+			0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			130.0,
+			2.0,
+			20.0
+		],
+		"dir": [
+			-0.35,
+			0.87,
+			-0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			100.0,
+			2.11,
+			-20.0
+		],
+		"dir": [
+			0.49,
+			-0.21,
+			0.85
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			110.0
+		],
+		"dir": [
+			0.35,
+			0.87,
+			0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			150.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			0.35,
+			0.87,
+			0.35
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-160.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			0.0,
+			0.87,
+			-0.5
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-110.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			-0.5,
+			0.87,
+			0.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-160.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			130.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 4,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-110.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-150.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.06,
+			-60.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.2,
+			70.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-150.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			-0.35,
+			0.87,
+			-0.35
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.0,
+			0.87,
+			0.5
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			0.0,
+			-0.57,
+			-0.82
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.09,
+			-90.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			70.0
+		],
+		"dir": [
+			0.82,
+			-0.57,
+			0.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.06,
+			-70.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.82,
+			-0.57,
+			0.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-30.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-100.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			30.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			-0.82,
+			-0.57,
+			0.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-170.0,
+			2.0,
+			30.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-90.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.01,
+			60.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			0.21,
+			-0.57,
+			0.79
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.0,
+			-90.0
+		],
+		"dir": [
+			-0.43,
+			0.87,
+			-0.25
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-90.0,
+			2.0,
+			-80.0
+		],
+		"dir": [
+			-0.43,
+			0.87,
+			-0.25
+		],
+		"fail": true,
+		"n": 3,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.0,
+			210.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			-0.91
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-100.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.04,
+			70.0
+		],
+		"dir": [
+			-0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.15,
+			120.0
+		],
+		"dir": [
+			-0.94,
+			-0.21,
+			-0.25
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-90.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			0.0,
+			-0.57,
+			0.82
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.16,
+			-50.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.0,
+			60.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.0,
+			2.11,
+			70.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			80.0
+		],
+		"dir": [
+			0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			120.0,
+			2.0,
+			50.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			1.84,
+			70.0
+		],
+		"dir": [
+			-0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.03,
+			-30.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.01,
+			50.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.0,
+			2.08,
+			-80.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			2.0,
+			150.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-90.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			2.0,
+			-80.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			150.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			30.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			-80.0
+		],
+		"dir": [
+			0.71,
+			-0.57,
+			0.41
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			-80.0
+		],
+		"dir": [
+			-0.71,
+			-0.57,
+			0.41
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			-0.41,
+			-0.57,
+			-0.71
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			-0.21,
+			-0.57,
+			-0.79
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.11,
+			-80.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			0.43,
+			0.87,
+			-0.25
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.03,
+			-100.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.03,
+			-100.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-90.0,
+			2.0,
+			-90.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			210.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			-0.91
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-100.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.0,
+			-110.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			130.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			0.13,
+			0.87,
+			-0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-120.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			-0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			-100.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			2.2,
+			80.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.19,
+			-80.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.08,
+			-80.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			-0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			-190.0
+		],
+		"dir": [
+			0.25,
+			-0.21,
+			0.94
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 12 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			-140.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			-140.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			-0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.16,
+			-70.0
+		],
+		"dir": [
+			0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-130.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-100.0,
+			2.08,
+			-50.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.19,
+			-70.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.0,
+			2.0,
+			-70.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.0,
+			-130.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			-110.0
+		],
+		"dir": [
+			0.0,
+			0.87,
+			-0.5
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			-0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			100.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-130.0,
+			2.0,
+			-60.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			-0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			-50.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.4,
+			180.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			210.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-180.0,
+			2.0,
+			40.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.4,
+			180.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			-0.91
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			40.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			20.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.59,
+			180.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			-0.91
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			210.0
+		],
+		"dir": [
+			0.0,
+			0.42,
+			-0.91
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			210.0
+		],
+		"dir": [
+			-0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.4,
+			180.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-140.0,
+			-10.0,
+			0.0
+		],
+		"dir": [
+			-0.87,
+			0.0,
+			0.5
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			170.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-30.0,
+			2.0,
+			170.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-140.0,
+			-10.0,
+			10.0
+		],
+		"dir": [
+			-0.87,
+			0.0,
+			-0.5
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-110.0,
+			2.0,
+			0.0
+		],
+		"dir": [
+			-0.91,
+			0.42,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			130.0,
+			2.0,
+			60.0
+		],
+		"dir": [
+			0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-130.0,
+			2.0,
+			60.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			50.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			110.0,
+			2.0,
+			50.0
+		],
+		"dir": [
+			0.5,
+			0.87,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			40.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			2.05,
+			50.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			-0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-170.0,
+			2.0,
+			40.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			120.0,
+			2.0,
+			40.0
+		],
+		"dir": [
+			0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			30.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			20.0
+		],
+		"dir": [
+			0.43,
+			0.87,
+			-0.25
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.0,
+			10.0
+		],
+		"dir": [
+			-0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			30.0,
+			2.0,
+			170.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			170.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			-0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.45,
+			190.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			-0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.42,
+			190.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			2.0,
+			-20.0
+		],
+		"dir": [
+			-0.43,
+			0.87,
+			0.25
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			-20.0
+		],
+		"dir": [
+			-0.43,
+			0.87,
+			0.25
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-120.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			-0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			2.0,
+			-30.0
+		],
+		"dir": [
+			0.78,
+			0.42,
+			-0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			2.0,
+			110.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			-0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			2.0,
+			120.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			100.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			90.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			2.0,
+			90.0
+		],
+		"dir": [
+			-0.13,
+			0.87,
+			0.48
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-170.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			0.23,
+			0.42,
+			0.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			80.0
+		],
+		"dir": [
+			-0.58,
+			-0.57,
+			0.58
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.08,
+			80.0
+		],
+		"dir": [
+			-0.78,
+			0.42,
+			0.45
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-180.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			-40.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-190.0,
+			2.0,
+			-20.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			80.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			70.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			-0.58,
+			-0.57,
+			-0.58
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-west, 35 deg down"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-30.0,
+			2.0,
+			160.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			-0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-30.0,
+			2.0,
+			200.0
+		],
+		"dir": [
+			0.45,
+			0.42,
+			-0.78
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking north-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			2.0,
+			150.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			140.0,
+			2.0,
+			-10.0
+		],
+		"dir": [
+			0.64,
+			0.42,
+			0.64
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			2.0,
+			150.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			-0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			0.88,
+			0.42,
+			0.23
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 25 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			20.0,
+			2.0,
+			140.0
+		],
+		"dir": [
+			-0.25,
+			0.87,
+			0.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-60.0,
+			2.0,
+			130.0
+		],
+		"dir": [
+			-0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking west, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			2.0,
+			130.0
+		],
+		"dir": [
+			0.48,
+			0.87,
+			0.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking east, 60 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.17,
+			130.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			-10.0,
+			140.0
+		],
+		"dir": [
+			0.71,
+			0.0,
+			0.71
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south-east, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			110.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			-10.2,
+			110.0
+		],
+		"dir": [
+			0.26,
+			0.0,
+			0.97
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-10.2,
+			120.0
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "VOID_VIEW",
+		"value": 0.0,
+		"what": "the void through a gap, looking south, 0 deg up"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-110.87,
+			10.8,
+			-96.92
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_8: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-96.92,
+			10.8,
+			110.87
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_6: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-81.97,
+			0.0,
+			122.09
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_6: its foot can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			9.88,
+			10.8,
+			146.91
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_5: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			110.87,
+			10.8,
+			96.92
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_4: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			146.91,
+			10.8,
+			-9.88
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_3: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			96.92,
+			10.8,
+			-110.87
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_2: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-9.88,
+			10.8,
+			-146.91
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Tram_1: its top can't be reached from the arrival"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-53.74,
+			10.0,
+			-175.21
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Docks_Catwalk_-1: no walkable ground at its top"
+	},
+	{
+		"allowed": "",
+		"at": [
+			53.74,
+			10.0,
+			-175.21
+		],
+		"fail": true,
+		"n": 1,
+		"type": "STAIR_NOWHERE",
+		"value": 0.0,
+		"what": "Docks_Catwalk_1: no walkable ground at its top"
+	},
+	{
+		"allowed": "",
+		"at": [
+			64.31,
+			0.98,
+			18.81
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_SUNK",
+		"value": 0.4,
+		"what": "Academy_Botany_Planter_1_NoCol sunk 0.40 m into the floor"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			0.43,
+			0.0
+		],
+		"fail": true,
+		"n": 6,
+		"type": "PROP_IN_WALL",
+		"value": 0.3,
+		"what": "O42_Prop_Bench_Seat_02 0.30 m into O42_Bld_Platform_Barrier_Long_01"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			0.44,
+			0.0
+		],
+		"fail": true,
+		"n": 5,
+		"type": "PROP_IN_WALL",
+		"value": 0.73,
+		"what": "O42_Prop_Table_Large_01 0.73 m into O42_Bld_Platform_Barrier_Long_01"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-73.98,
+			-11.53,
+			93.96
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.5,
+		"what": "Underdecks_Market_Crate_3_NoCol 0.50 m into Underdecks_Shell"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-80.72,
+			-11.58,
+			93.84
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.42,
+		"what": "Underdecks_Market_Crate_2_NoCol 0.42 m into Underdecks_Shell"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-115.05,
+			3.68,
+			-66.43
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 2.7,
+		"what": "Civic_SecurityHQ_Radar 2.70 m into Civic_SecurityHQ_Tower"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-24.31,
+			1.74,
+			-89.96
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.64,
+		"what": "Civic_MedBay_Door_NoCol 1.64 m into Civic_Glass"
+	},
+	{
+		"allowed": "",
+		"at": [
+			32.77,
+			10.3,
+			-172.13
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.5,
+		"what": "O42Fix_Booth_1 1.50 m into Docks_Shell"
+	},
+	{
+		"allowed": "",
+		"at": [
+			25.47,
+			1.74,
+			101.77
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 1.9,
+		"what": "Academy_Medical_Door_NoCol 1.90 m into Academy_Glass"
+	},
+	{
+		"allowed": "",
+		"at": [
+			63.05,
+			0.98,
+			22.75
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_IN_WALL",
+		"value": 0.51,
+		"what": "Academy_Botany_Planter_3_NoCol 0.51 m into Academy_Glass"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-31.06,
+			-8.94,
+			145.84
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.79,
+		"what": "Underdecks_Pipeway_Greeble_258_NoCol touches nothing (0.79 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-148.43,
+			-8.96,
+			15.62
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 0.76,
+		"what": "Underdecks_Pipeway_Greeble_186_NoCol touches nothing (0.76 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-9.57,
+			149.3
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 2.0,
+		"what": "Underdecks_Pipeway_Greeble_270_NoCol touches nothing (2.00 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			68.68,
+			6.4,
+			21.24
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 5.92,
+		"what": "Academy_Guild_Botany_Symbol_NoCol touches nothing (5.92 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-34.51,
+			4.0,
+			178.73
+		],
+		"fail": true,
+		"n": 1,
+		"type": "PROP_FLOAT",
+		"value": 1.26,
+		"what": "Leisure_GameRoom_Fill_NoCol#64 touches nothing (1.26 m over what's below)"
+	},
+	{
+		"allowed": "",
+		"at": [
+			52.0,
+			0.3,
+			60.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			60.0,
+			0.3,
+			52.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-210.0,
+			4.06,
+			-20.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-214.0,
+			4.06,
+			-20.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			9.0,
+			-6.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			0.6,
+			232.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			18.0,
+			0.6,
+			230.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-34.0,
+			0.6,
+			222.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			36.0,
+			0.6,
+			220.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-214.0,
+			4.06,
+			20.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			34.0,
+			0.6,
+			222.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-36.0,
+			0.6,
+			220.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-38.0,
+			0.6,
+			218.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			70.0,
+			0.3,
+			38.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			0.3,
+			62.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			62.0,
+			0.3,
+			50.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			38.0,
+			0.6,
+			218.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			6.0,
+			9.0,
+			50.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			48.0,
+			0.3,
+			80.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			44.0,
+			0.3,
+			66.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			36.0,
+			0.6,
+			90.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-70.0,
+			0.62,
+			-68.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			6.0,
+			9.0,
+			-50.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-6.0,
+			9.0,
+			-50.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			10.0,
+			0.6,
+			232.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-14.0,
+			0.6,
+			232.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			14.0,
+			0.6,
+			232.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-20.0,
+			0.6,
+			230.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			28.0,
+			0.6,
+			226.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			24.0,
+			0.6,
+			228.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-24.0,
+			0.6,
+			228.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-28.0,
+			0.6,
+			226.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-40.0,
+			0.6,
+			214.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			0.6,
+			214.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			40.0,
+			0.3,
+			84.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-10.0,
+			-12.0,
+			70.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			36.0,
+			0.3,
+			72.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-6.0,
+			9.0,
+			50.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			0.6,
+			56.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			80.0,
+			0.3,
+			48.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			84.0,
+			0.3,
+			40.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			62.0,
+			0.4,
+			22.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			9.0,
+			-6.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			50.0,
+			9.0,
+			6.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-50.0,
+			9.0,
+			6.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "NAV_HOLE",
+		"value": 0.0,
+		"what": "open floor without navmesh, walkable all round"
+	},
+	{
+		"allowed": "",
+		"at": [
+			56.0,
+			9.24,
+			14.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-14.0,
+			9.29,
+			56.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			14.0,
+			9.31,
+			56.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-56.0,
+			9.29,
+			14.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-56.0,
+			9.3,
+			-14.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-14.0,
+			9.24,
+			-56.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			14.0,
+			9.22,
+			-56.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			56.0,
+			9.22,
+			-14.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FLOOR_HOLE",
+		"value": 0.0,
+		"what": "no floor under walkable ground"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-164.0,
+			0.4,
+			-32.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 5,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-164.0, 0.4, -34.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			94.0,
+			0.4,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (94.0, 0.4, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-98.0,
+			0.41,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-98.0, 0.41, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-12.45,
+			0.46,
+			-98.0
+		],
+		"dir": [
+			1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-14.0, 0.46, -98.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.45,
+			0.47,
+			-98.0
+		],
+		"dir": [
+			-1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (14.0, 0.47, -98.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			98.0,
+			0.4,
+			11.55
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 4,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (98.0, 0.4, 10.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			52.0,
+			0.4,
+			-184.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (52.0, 0.4, -186.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.45,
+			0.43,
+			94.0
+		],
+		"dir": [
+			-1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 3,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (14.0, 0.43, 94.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-94.0,
+			0.4,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-94.0, 0.4, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			98.0,
+			0.4,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (98.0, 0.4, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			94.0,
+			0.43,
+			12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			-1.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (94.0, 0.43, 14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.45,
+			0.44,
+			-94.0
+		],
+		"dir": [
+			-1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (14.0, 0.44, -94.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-12.45,
+			0.44,
+			-94.0
+		],
+		"dir": [
+			1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-14.0, 0.44, -94.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-4.0,
+			-11.8,
+			64.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			-1.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-4.0, -11.8, 66.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.45,
+			0.42,
+			90.0
+		],
+		"dir": [
+			-1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (14.0, 0.42, 90.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			11.55,
+			0.4,
+			98.0
+		],
+		"dir": [
+			1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (10.0, 0.4, 98.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-98.0,
+			0.4,
+			11.55
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 2,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-98.0, 0.4, 10.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			0.0,
+			-11.8,
+			64.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			-1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (0.0, -11.8, 66.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			12.45,
+			0.42,
+			-90.0
+		],
+		"dir": [
+			-1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (14.0, 0.42, -90.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-12.45,
+			0.43,
+			-90.0
+		],
+		"dir": [
+			1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-14.0, 0.43, -90.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			0.43,
+			12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			-1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (90.0, 0.43, 14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-118.45,
+			-11.6,
+			68.0
+		],
+		"dir": [
+			1.0,
+			0.0,
+			0.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-120.0, -11.6, 68.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-90.0,
+			0.4,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (-90.0, 0.4, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			90.0,
+			0.4,
+			-12.45
+		],
+		"dir": [
+			0.0,
+			0.0,
+			1.0
+		],
+		"fail": true,
+		"n": 1,
+		"type": "FALL_VOID",
+		"value": 80.0,
+		"what": "an open edge over nothing (from (90.0, 0.4, -14.0))"
+	},
+	{
+		"allowed": "",
+		"at": [
+			-24.31,
+			1.74,
+			-89.96
+		],
+		"fail": true,
+		"n": 1,
+		"type": "DOOR_NOWHERE",
+		"value": 0.0,
+		"what": "Civic_MedBay_Door_NoCol: no open floor on either side"
+	}
+]

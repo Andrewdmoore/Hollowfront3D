@@ -1,0 +1,926 @@
+extends SceneTree
+## World integrity audit: holes, floating props, navmesh holes and dead-end doors and stairs, measured with rays
+## (docs/OUTPOST42.md "World integrity"). Three worlds:
+##   city      Outpost-42: every chunk (tools/bake_o42_nav.gd's way), its baked navmesh (city/nav.res)
+##   ashfall   Ashfall Station: the outpost model, the scene's navmesh round it
+##   reaches   the Ashen Reaches: the terrain and the zone, the same navmesh outside the station
+## Two collision layers are read:
+##   world     layer 1, what the player stands on and walks into
+##   visual    everything drawn: a trimesh of every visible mesh, one body per prop (MultiMesh instances and the loose
+##             parts of the merged "fill" meshes each get their own), on VIS_LAYER, both faces -- built by this tool
+## The walkable area is the navmesh, sampled on a STEP m grid. The checks:
+##   FLOOR_HOLE      walkable, but no world floor under it: you fall through
+##   UNSEEN_FLOOR    a world floor nothing draws: you see the void under your feet
+##   FALL_VOID       off a walkable edge, nothing in the way and no floor below for 80 m: a drop into space
+##   VOID_VIEW       from eye height, a ray (all round, down and up in the city; down and level outdoors) leaves the
+##                   world without touching anything drawn: a gap you see the void through
+##   NAV_HOLE        floor with headroom and nothing standing on it, walkable all round, but no navmesh: NPCs and
+##                   crowds route round a hole that isn't there
+##   PROP_FLOAT      a prop touching nothing (FLY props -- holograms, drones, ships -- excepted), or a standing prop
+##                   with nothing under it for more than FLOAT_GAP
+##   PROP_SUNK       a standing prop whose floor is more than SUNK_DEPTH above its base
+##   PROP_IN_WALL    a standing prop more than IN_WALL into a wall / building (and more than a quarter of its depth)
+##   STAIR_NOWHERE   a flight whose foot or top has no navmesh, or isn't reachable from the arrival
+##   DOOR_NOWHERE    a door with no open floor on either side; DOOR_DROP: one side opens onto a drop
+## Exceptions on purpose (the hangar mouth's open side, say) are listed with their reasons in ALLOW.
+## Report: user://test_runs/verify_world_integrity/<world>.json, and the findings' spots for the shot tool in
+## assets/renders/outpost42/audit/<world>_spots.json.
+## Run: godot --headless --path . -s res://tools/verify_world_integrity.gd [-- city ashfall reaches]  (exit 1 on a FAIL)
+
+const TestEnv := preload("res://tools/test_env.gd")
+const BakeNav := preload("res://tools/bake_o42_nav.gd")
+
+const VIS_LAYER := 1 << 19
+const WORLD := 1
+const ALLOW := "res://tools/world_integrity_allow.json"
+const SPOTS_DIR := "res://assets/renders/outpost42/audit/"
+const STEP := {"city": 1.0, "ashfall": 1.0, "reaches": 2.0}
+## Void-view rays are cast from every VIEW_EVERY-th sample on each axis.
+const VIEW_EVERY := {"city": 5, "ashfall": 5, "reaches": 6}
+const VIEW_LEN := 320.0
+const EYE := 1.6
+const FLOAT_GAP := 0.12
+const SUNK_DEPTH := 0.2
+const IN_WALL := 0.3
+const CLUSTER := {"VOID_VIEW": 8.0, "FALL_VOID": 3.0, "NAV_HOLE": 2.5}
+## Props bigger than this (any side) are architecture, not props.
+const PROP_MAX := 12.0
+## Merged meshes whose loose parts are props, each tested on its own.
+const FILL := ["Fill", "Dress", "Clutter", "Furniture", "Props", "Seating", "Booth", "Bar", "Stall", "Craft",
+	"GameRoom", "Arboretum", "Lounge", "EventHorizon", "Range", "Barracks", "Medical", "Terminal", "Customs", "Stage"]
+## Never props (architecture, or merged sheets of hanging things).
+const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceiling", "Glass", "Streets", "Skylights",
+	"Wall", "Vault", "Dome", "Deck", "Track", "Ring", "Terrain", "Ground", "Cliff", "Rock", "Hull", "Gallery", "Arcade",
+	"Platform", "Ramp", "Stair", "Steps", "Pylon", "Drum", "Spire", "Tower", "Window", "Overhead", "HangingNeon"]
+## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.
+const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
+	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
+## Hang on walls and ceilings: only "touches something" is asked of them.
+const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
+	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
+	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead"]
+## Exits: a door's floor may be the lift car's, a hatch's, etc.
+## Never split into loose parts (a tree's leaf clusters float by design): tested whole, as architecture.
+const NO_ISLANDS := ["Preset", "Plant", "Tree", "Palm", "Foliage", "Flower", "Bush", "Fern", "Grass", "Vine"]
+const DOOR := ["Door"]
+const NOT_DOOR := ["Doorway", "Garage", "Elevator", "Hatch", "Frame", "Indoor", "Outdoor"]
+
+var _ok := true
+var _space: PhysicsDirectSpaceState3D
+var _map: RID
+var _root3: Node3D
+var _world := ""
+var _samples := {}            # Vector3i(ix, iy, iz) -> Vector3 (on the navmesh)
+var _step := 1.0
+var _findings: Array = []     # {type, at: Vector3, what, value, dir?}
+var _props: Array = []        # {name, aabb, rid, kind, xf}
+var _arch := {}               # body RID -> true (architecture: floors, walls, buildings)
+var _shapes := {}             # Mesh -> ConcavePolygonShape3D
+var _allow: Array = []
+var _spawn := Vector3.ZERO
+var _city: Outpost42City
+var _scene: Node3D
+## -- --step <m>: a coarser grid (quick looks); -- --only <chunk>: the city's samples in that chunk only
+var _step_override := 0.0
+var _only := ""
+
+
+func _initialize() -> void:
+	# (the real clock: nothing here is timed or random, and the output then streams as it goes)
+	if not TestEnv.start(self, "verify_world_integrity", "", false, 7200.0):
+		return
+	_run()
+
+
+func _run() -> void:
+	var all := Array(OS.get_cmdline_user_args())
+	if "--step" in all:
+		_step_override = float(all[all.find("--step") + 1])
+		all.remove_at(all.find("--step") + 1)
+	if "--only" in all:
+		_only = String(all[all.find("--only") + 1])
+		all.remove_at(all.find("--only") + 1)
+	var args := all.filter(func(a: String) -> bool: return not a.begins_with("--"))
+	var worlds: Array = args if not args.is_empty() else ["city", "ashfall", "reaches"]
+	var allow: Variant = JSON.parse_string(FileAccess.get_file_as_string(ALLOW)) if FileAccess.file_exists(ALLOW) else []
+	_allow = allow if allow is Array else []
+	var summary := []
+	for w: String in worlds:
+		var fails := await _audit(w)
+		summary.append("%s %d" % [w, fails])
+	print("[integrity] %s (%s)" % ["ALL OK" if _ok else "FAILED", ", ".join(summary)])
+	quit(0 if _ok else 1)
+
+
+# ------------------------------------------------------------------ the worlds
+
+func _audit(w: String) -> int:
+	_world = w
+	_step = _step_override if _step_override > 0.0 else float(STEP[w])
+	_findings.clear()
+	_props.clear()
+	_arch.clear()
+	_samples.clear()
+	var t0 := Time.get_ticks_msec()
+	print("[integrity] ===== %s" % w)
+	if w == "city":
+		await _load_city()
+	else:
+		await _load_ashfall()
+	for i in 4:
+		await physics_frame
+	_space = _root3.get_world_3d().direct_space_state
+	print("[integrity] %s: %d props, %d architecture bodies, %d walkable samples (%.1f m grid) in %d s" % [
+		w, _props.size(), _arch.size(), _samples.size(), _step, (Time.get_ticks_msec() - t0) / 1000])
+	if OS.get_environment("AUDIT_PROBE") != "":
+		_probe(OS.get_environment("AUDIT_PROBE"))
+		return 0
+	_check_floors()
+	print("[integrity]   floors checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	_check_views()
+	print("[integrity]   views checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	_check_props()
+	print("[integrity]   props checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	await _check_ways()
+	print("[integrity]   stairs and doors checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	var fails := _report()
+	_unload()
+	for i in 4:
+		await process_frame
+	return fails
+
+
+func _load_city() -> void:
+	_root3 = Node3D.new()
+	_root3.name = "Audit"
+	root.add_child(_root3)
+	current_scene = _root3
+	await process_frame
+	_city = Outpost42City.new()
+	_city.name = "Outpost42City"
+	_root3.add_child(_city)
+	_city.global_position = Vector3.ZERO
+	for k: String in _city.chunks:
+		if k != "Views":
+			_city._request(k)
+	while true:
+		var pending := 0
+		for k: String in _city.chunks:
+			_city._poll(k)
+			if _city.chunks[k].state == "loading":
+				pending += 1
+		if pending == 0:
+			break
+		await process_frame
+	for i in 3:
+		await physics_frame
+	_spawn = (_city.markers["Spawn_Arrival"].xform as Transform3D).origin
+	for k: String in _city.chunks:
+		var node: Node3D = _city.chunks[k].node
+		if node:
+			_visual_from(node, k)
+	var nm := load(Outpost42City.DIR + "nav.res") as NavigationMesh
+	await _nav(nm)
+	var links := BakeNav.links_for(_city, _map)
+	for i in 30:
+		await physics_frame
+	_sample_nav(nm, AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5)), false, links)
+
+
+## Ashfall Station or the Ashen Reaches: the game's scene, static world only; the station's box splits the two.
+func _load_ashfall() -> void:
+	_scene = load("res://scenes/test/outpost_test.tscn").instantiate()
+	for n in ["Npcs", "Enemies", "Navigation"]:
+		if _scene.has_node(n):
+			_scene.get_node(n).free()
+	root.add_child(_scene)
+	current_scene = _scene
+	_root3 = _scene
+	for i in 20:
+		await physics_frame
+	var player := _scene.get_node_or_null("TestPlayer3D") as Node3D
+	if player:
+		_spawn = player.global_position
+		var co := player as CollisionObject3D
+		co.collision_layer = 0
+		co.collision_mask = 0
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+	for c in _scene.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	var station := _box_of(_scene.get_node("Outpost"))
+	print("[integrity] Ashfall Station's box: %s" % station)
+	for n in ["Outpost", "Terrain", "Zone"]:
+		_visual_from(_scene.get_node(n), n)
+	var nm := load("res://assets/navigation/outpost_navmesh.res") as NavigationMesh
+	await _nav(nm)
+	_sample_nav(nm, station, _world == "reaches", [])
+
+
+func _unload() -> void:
+	if _map.is_valid():
+		NavigationServer3D.free_rid(_map)
+	_map = RID()
+	if _root3:
+		_root3.queue_free()
+	_root3 = null
+	_city = null
+	_scene = null
+	_shapes.clear()
+
+
+## The horizontal box round a model's meshes (y unbounded).
+func _box_of(n: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var b := mi.global_transform * mi.get_aabb()
+		if b.size.x > 400.0 or b.size.z > 400.0:
+			continue                                     # (the terrain skirt under the station)
+		box = b if first else box.merge(b)
+		first = false
+	box.position.y = -1e4
+	box.size.y = 2e4
+	return box.grow(4.0)
+
+
+# ------------------------------------------------------------------ the visual layer and the props
+
+func _shape(mesh: Mesh) -> ConcavePolygonShape3D:
+	if not _shapes.has(mesh):
+		var s := mesh.create_trimesh_shape()
+		if s:
+			s.backface_collision = true
+		_shapes[mesh] = s
+	return _shapes[mesh]
+
+
+func _body(parent: Node, shape: Shape3D, xf: Transform3D, what: String) -> RID:
+	var b := StaticBody3D.new()
+	b.collision_layer = VIS_LAYER
+	b.collision_mask = 0
+	b.set_meta(&"what", what)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	b.add_child(cs)
+	parent.add_child(b)
+	b.global_transform = xf
+	return b.get_rid()
+
+
+static func _has(nm: String, list: Array) -> bool:
+	for s: String in list:
+		if nm.contains(s):
+			return true
+	return false
+
+
+func _visual_from(node: Node3D, chunk: String) -> void:
+	var holder := Node3D.new()
+	holder.name = "VisualLayer_" + chunk
+	_root3.add_child(holder)
+	for g in node.find_children("*", "GeometryInstance3D", true, false):
+		if not _shown(g as Node3D, node):
+			continue
+		if g is MultiMeshInstance3D:
+			var mmi := g as MultiMeshInstance3D
+			var mm := mmi.multimesh
+			if mm == null or mm.mesh == null:
+				continue
+			var shape := _shape(mm.mesh)
+			var nm := String(mmi.name).replace("LIB__", "")
+			var maabb := mm.mesh.get_aabb()
+			var floorish := nm.contains("Platform") or nm.contains("Tile")
+			for i in mm.instance_count:
+				var xf := mmi.global_transform * mm.get_instance_transform(i)
+				var rid := _body(holder, shape, xf, nm)
+				var box := xf * maabb
+				if floorish or _too_big(box):
+					_arch[rid] = true
+				else:
+					_props.append({"name": nm, "aabb": box, "rid": rid, "xf": xf, "chunk": chunk})
+		elif g is MeshInstance3D:
+			var mi := g as MeshInstance3D
+			if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+				continue
+			var nm := String(mi.name)
+			var box := mi.global_transform * mi.get_aabb()
+			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and _has(nm, FILL) and _too_big(box):
+				_islands(holder, mi, chunk)
+				continue
+			var shape := _shape(mi.mesh)
+			if shape == null:
+				continue
+			var rid := _body(holder, shape, mi.global_transform, nm)
+			if _too_big(box) or _has(nm, ARCH):
+				_arch[rid] = true
+			else:
+				_props.append({"name": nm, "aabb": box, "rid": rid, "xf": mi.global_transform, "chunk": chunk})
+
+
+## Drawn when its world is shown (the city hides itself until you enter it): itself and its parents up to `top`.
+static func _shown(n: Node3D, top: Node) -> bool:
+	var x: Node = n
+	while x and x != top:
+		if x is Node3D and not (x as Node3D).visible:
+			return false
+		x = x.get_parent()
+	return true
+
+
+func _too_big(b: AABB) -> bool:
+	return b.size.x > PROP_MAX or b.size.z > PROP_MAX or b.size.y > PROP_MAX * 2.0
+
+
+## A merged mesh's loose parts (faces joined through shared vertex positions), each its own body and prop.
+func _islands(holder: Node3D, mi: MeshInstance3D, chunk: String) -> void:
+	var tris := PackedVector3Array()
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ii: Variant = arr[Mesh.ARRAY_INDEX]
+		if ii != null and (ii as PackedInt32Array).size() > 0:
+			for i in ii:
+				tris.append(vs[i])
+		else:
+			tris.append_array(vs)
+	var nt := tris.size() / 3
+	# union-find over welded vertex positions
+	var key_of := func(v: Vector3) -> Vector3i: return Vector3i(roundi(v.x * 200.0), roundi(v.y * 200.0), roundi(v.z * 200.0))
+	var vid := {}
+	var parent := PackedInt32Array()
+	var tri_v := PackedInt32Array()
+	tri_v.resize(nt * 3)
+	for t in nt * 3:
+		var k: Vector3i = key_of.call(tris[t])
+		if not vid.has(k):
+			vid[k] = parent.size()
+			parent.append(parent.size())
+		tri_v[t] = vid[k]
+	var find := func(x: int) -> int:
+		var r := x
+		while parent[r] != r:
+			r = parent[r]
+		var y := x
+		while parent[y] != r:
+			var nx := parent[y]
+			parent[y] = r
+			y = nx
+		return r
+	for t in nt:
+		var a: int = find.call(tri_v[t * 3])
+		for j in [1, 2]:
+			var b: int = find.call(tri_v[t * 3 + j])
+			if a != b:
+				parent[b] = a
+	var groups := {}
+	for t in nt:
+		var r: int = find.call(tri_v[t * 3])
+		if not groups.has(r):
+			groups[r] = PackedVector3Array()
+		var g: PackedVector3Array = groups[r]
+		g.append(tris[t * 3])
+		g.append(tris[t * 3 + 1])
+		g.append(tris[t * 3 + 2])
+		groups[r] = g
+	var xf := mi.global_transform
+	var nm := String(mi.name)
+	var n := 0
+	for r: int in groups:
+		var faces: PackedVector3Array = groups[r]
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces)
+		shape.backface_collision = true
+		var rid := _body(holder, shape, xf, nm)
+		var box := AABB(xf * faces[0], Vector3.ZERO)
+		for v in faces:
+			box = box.expand(xf * v)
+		if _too_big(box):
+			_arch[rid] = true
+		else:
+			_props.append({"name": "%s#%d" % [nm, n], "aabb": box, "rid": rid, "xf": xf, "chunk": chunk})
+		n += 1
+
+
+# ------------------------------------------------------------------ the navmesh and its samples
+
+func _nav(nm: NavigationMesh) -> void:
+	_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(_map, nm.cell_size)
+	NavigationServer3D.map_set_cell_height(_map, nm.cell_height)
+	NavigationServer3D.map_set_active(_map, true)
+	NavigationServer3D.map_set_link_connection_radius(_map, 4.0)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, _map)
+	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	for i in 600:
+		await physics_frame
+		if NavigationServer3D.map_get_iteration_id(_map) > 0:
+			break
+
+
+## Samples the navmesh's polygons reachable from the arrival (shared edges, and the lifts' and passages' links):
+## rooftops and sealed rooms the bake covered but nobody can get to aren't walkable ground.
+func _sample_nav(nm: NavigationMesh, station: AABB, outside: bool, links: Array) -> void:
+	var verts := nm.vertices
+	var n := nm.get_polygon_count()
+	var parent := PackedInt32Array()
+	parent.resize(n)
+	for i in n:
+		parent[i] = i
+	var find := func(x: int) -> int:
+		while parent[x] != x:
+			parent[x] = parent[parent[x]]
+			x = parent[x]
+		return x
+	var join := func(a: int, b: int) -> void:
+		var ra: int = find.call(a)
+		var rb: int = find.call(b)
+		if ra != rb:
+			parent[rb] = ra
+	var edges := {}
+	for i in n:
+		var poly := nm.get_polygon(i)
+		for j in poly.size():
+			var a := poly[j]
+			var b := poly[(j + 1) % poly.size()]
+			var k := Vector2i(mini(a, b), maxi(a, b))
+			if edges.has(k):
+				join.call(i, edges[k])
+			else:
+				edges[k] = i
+	for l: RID in links:
+		var p0 := _poly_at(nm, NavigationServer3D.link_get_start_position(l))
+		var p1 := _poly_at(nm, NavigationServer3D.link_get_end_position(l))
+		if p0 >= 0 and p1 >= 0:
+			join.call(p0, p1)
+	var start := _poly_at(nm, NavigationServer3D.map_get_closest_point(_map, _spawn))
+	var home: int = find.call(start) if start >= 0 else -1
+	var kept := 0
+	for p in n:
+		if home >= 0 and find.call(p) != home:
+			continue
+		kept += 1
+		var poly := nm.get_polygon(p)
+		for t in range(1, poly.size() - 1):
+			_sample_tri(verts[poly[0]], verts[poly[t]], verts[poly[t + 1]], station, outside)
+	print("[integrity] navmesh: %d of %d polygons reachable from the arrival" % [kept, n])
+
+
+## The polygon under point `q` (within 1 m above or below), -1 if none.
+func _poly_at(nm: NavigationMesh, q: Vector3) -> int:
+	var verts := nm.vertices
+	var best := -1
+	var best_d := 1.0
+	for i in nm.get_polygon_count():
+		var poly := nm.get_polygon(i)
+		var pts := PackedVector2Array()
+		var y := 0.0
+		for v in poly:
+			pts.append(Vector2(verts[v].x, verts[v].z))
+			y += verts[v].y
+		y /= poly.size()
+		if absf(y - q.y) < best_d and Geometry2D.is_point_in_polygon(Vector2(q.x, q.z), pts):
+			best_d = absf(y - q.y)
+			best = i
+	return best
+
+
+func _sample_tri(a: Vector3, b: Vector3, c: Vector3, box: AABB, outside: bool) -> void:
+	var lo := Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z)))
+	var hi := Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z)))
+	var d := (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)
+	if absf(d) < 1e-6:
+		return
+	for ix in range(ceili(lo.x / _step), floori(hi.x / _step) + 1):
+		for iz in range(ceili(lo.y / _step), floori(hi.y / _step) + 1):
+			var x := ix * _step
+			var z := iz * _step
+			var w1 := ((b.x - x) * (c.z - z) - (c.x - x) * (b.z - z)) / d
+			var w2 := ((c.x - x) * (a.z - z) - (a.x - x) * (c.z - z)) / d
+			var w3 := 1.0 - w1 - w2
+			if w1 < -1e-4 or w2 < -1e-4 or w3 < -1e-4:
+				continue
+			var p := Vector3(x, a.y * w1 + b.y * w2 + c.y * w3, z)
+			if _world != "city" and box.has_point(p) == outside:
+				continue
+			if _only != "" and _city and _city.chunk_at(p) != _only:
+				continue
+			_samples[Vector3i(ix, roundi(p.y), iz)] = p
+
+
+func _on_nav(q: Vector3, horiz := 0.5, vert := 0.6) -> bool:
+	var c := NavigationServer3D.map_get_closest_point(_map, q)
+	return Vector2(c.x - q.x, c.z - q.z).length() <= horiz and absf(c.y - q.y) <= vert
+
+
+func _ray(from: Vector3, to: Vector3, mask: int, exclude: Array[RID] = []) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask, exclude)
+	q.hit_back_faces = true
+	return _space.intersect_ray(q)
+
+
+func _add(type: String, at: Vector3, what: String, value := 0.0, extra := {}) -> void:
+	var f := {"type": type, "at": at, "what": what, "value": value}
+	f.merge(extra)
+	_findings.append(f)
+
+
+# ------------------------------------------------------------------ floors, edges, nav holes
+
+const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+func _sample_at(ix: int, iz: int, y: float) -> bool:
+	for dy in [-1, 0, 1]:
+		var k := Vector3i(ix, roundi(y) + dy, iz)
+		if _samples.has(k) and absf((_samples[k] as Vector3).y - y) < 0.7:
+			return true
+	return false
+
+
+func _check_floors() -> void:
+	for k: Vector3i in _samples:
+		var p: Vector3 = _samples[k]
+		var h := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, WORLD)
+		if h.is_empty():
+			_add("FLOOR_HOLE", p, "no floor under walkable ground")
+			continue
+		var v := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, VIS_LAYER)
+		if v.is_empty():
+			_add("UNSEEN_FLOOR", p, "a floor you walk on that nothing draws (%s)" % _name_of(h))
+		for d: Vector2i in DIRS:
+			if _sample_at(k.x + d.x, k.z + d.y, p.y):
+				continue
+			var dir := Vector3(d.x, 0.0, d.y)
+			var q := p + dir * (_step * 0.5 + 0.55)
+			if _on_nav(q, 0.35):
+				continue
+			# an edge: is it walled, and what's past it?
+			var low := _ray(p + Vector3.UP * 0.4, q + Vector3.UP * 0.4 + dir * 0.8, WORLD)
+			var high := _ray(p + Vector3.UP * 1.2, q + Vector3.UP * 1.2 + dir * 0.8, WORLD)
+			if low.is_empty() and high.is_empty():
+				var down := _ray(q + Vector3.UP * 0.5, q + Vector3.DOWN * 80.0, WORLD)
+				if down.is_empty():
+					_add("FALL_VOID", q, "an open edge over nothing (from %s)" % p.snapped(Vector3.ONE * 0.01), 80.0, {"dir": dir})
+				elif p.y - (down.position as Vector3).y > 2.5:
+					_add("LEDGE", q, "an unguarded drop of %.1f m" % (p.y - (down.position as Vector3).y), p.y - (down.position as Vector3).y, {"dir": dir})
+			# a nav hole: floor, headroom and nothing there, with walkable ground all round it
+			var c := p + dir * _step
+			var fl := _ray(c + Vector3.UP * 0.6, c + Vector3.DOWN * 0.5, WORLD)
+			if fl.is_empty() or (fl.normal as Vector3).y < 0.85:
+				continue
+			var fp: Vector3 = fl.position
+			if absf(fp.y - p.y) > 0.3:
+				continue                               # (a tabletop, a step: not this floor)
+			if not _ray(fp + Vector3.UP * 0.1, fp + Vector3.UP * 1.9, WORLD).is_empty():
+				continue
+			if _blocked(fp):
+				continue
+			var round_n := 0
+			for e: Vector2i in DIRS:
+				if _on_nav(fp + Vector3(e.x, 0.0, e.y) * 2.5, 0.4, 0.5):
+					round_n += 1
+			if round_n == 4:
+				_add("NAV_HOLE", fp, "open floor without navmesh, walkable all round")
+
+
+## AUDIT_PROBE="x,y,z>x,y,z;...": every hit along each ray on both layers (what's there, for fixing).
+func _probe(spec: String) -> void:
+	for seg in spec.split(";"):
+		var a := _v3(seg.get_slice(">", 0))
+		var b := _v3(seg.get_slice(">", 1))
+		for layer: int in [WORLD, VIS_LAYER]:
+			var ex: Array[RID] = []
+			var hits := []
+			for i in 8:
+				var h := _ray(a, b, layer, ex)
+				if h.is_empty():
+					break
+				hits.append("%s @%s n%s" % [_name_of(h), (h.position as Vector3).snapped(Vector3.ONE * 0.01), (h.normal as Vector3).snapped(Vector3.ONE * 0.1)])
+				ex.append(h.rid)
+			print("[probe] %s %s: %s" % ["world " if layer == WORLD else "visual", seg, hits])
+
+
+static func _v3(t: String) -> Vector3:
+	var p := t.split(",")
+	return Vector3(float(p[0]), float(p[1]), float(p[2]))
+
+
+func _blocked(fp: Vector3) -> bool:
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.55
+	sh.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.transform = Transform3D(Basis.IDENTITY, fp + Vector3.UP * 0.95)
+	q.collision_mask = WORLD
+	return not _space.intersect_shape(q, 1).is_empty()
+
+
+func _name_of(h: Dictionary) -> String:
+	var o: Object = h.get("collider")
+	if o is Node:
+		var n := o as Node
+		if n.has_meta(&"what"):
+			return String(n.get_meta(&"what"))
+		var p := n.get_parent()
+		return "%s/%s" % [p.name if p else "", n.name]
+	return "?"
+
+
+func _check_views() -> void:
+	var every := int(VIEW_EVERY[_world])
+	var elev: Array = [-75.0, -35.0, -12.0, 0.0, 25.0, 60.0, 90.0] if _world == "city" else [-75.0, -35.0, -12.0]
+	for k: Vector3i in _samples:
+		if posmod(k.x, every) != 0 or posmod(k.z, every) != 0:
+			continue
+		var eye: Vector3 = _samples[k] + Vector3.UP * EYE
+		for e: float in elev:
+			var n := 1 if e == 90.0 else 24
+			for i in n:
+				var az := TAU * i / n
+				var er := deg_to_rad(e)
+				var dir := Vector3(cos(az) * cos(er), sin(er), sin(az) * cos(er))
+				if _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER).is_empty():
+					_add("VOID_VIEW", eye, "the void through a gap, looking %s" % _dir_name(dir), 0.0, {"dir": dir})
+
+
+static func _dir_name(d: Vector3) -> String:
+	if d.y > 0.95:
+		return "straight up"
+	var az := fposmod(rad_to_deg(atan2(-d.z, d.x)), 360.0)
+	var names := ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"]
+	var s: String = names[int(round(az / 45.0)) % 8]
+	return "%s, %d deg %s" % [s, absi(int(round(rad_to_deg(asin(d.y))))), "down" if d.y < 0.0 else "up"]
+
+
+# ------------------------------------------------------------------ props
+
+func _check_props() -> void:
+	for p: Dictionary in _props:
+		var nm := String(p.name)
+		var label := "%s [%s]" % [nm, p.chunk]
+		if _only != "" and String(p.chunk) != _only:
+			continue
+		if _has(nm, FLY):
+			continue
+		var box: AABB = p.aabb
+		var rid: RID = p.rid
+		var ex: Array[RID] = [rid]
+		var c := box.get_center()
+		var bottom := box.position.y
+		if box.size.length() < 0.05:
+			continue
+		# touching anything at all?
+		var q := PhysicsShapeQueryParameters3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = box.size + Vector3.ONE * 0.2
+		q.shape = bs
+		q.transform = Transform3D(Basis.IDENTITY, c)
+		q.collision_mask = VIS_LAYER
+		q.exclude = ex
+		var touching := _space.intersect_shape(q, 4)
+		if touching.is_empty():
+			var below := _ray(Vector3(c.x, bottom, c.z), Vector3(c.x, bottom - 40.0, c.z), VIS_LAYER, ex)
+			var gap := bottom - (below.position as Vector3).y if not below.is_empty() else 40.0
+			_add("PROP_FLOAT", c, "%s touches nothing (%.2f m over what's below)" % [label, gap], gap)
+			continue
+		if _has(nm, HANG):
+			continue
+		# a standing prop: what's under its foot, and where is the floor?
+		var pts := [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]
+		var supported := false
+		var gaps: Array[float] = []
+		var sunk := 0
+		var sunk_d := 0.0
+		for o: Vector2 in pts:
+			var x := c.x + o.x * box.size.x
+			var z := c.z + o.y * box.size.z
+			var h := _ray(Vector3(x, bottom + 0.06, z), Vector3(x, bottom - 3.0, z), VIS_LAYER, ex)
+			if not h.is_empty():
+				var g := bottom - (h.position as Vector3).y
+				gaps.append(g)
+				if g <= FLOAT_GAP:
+					supported = true
+			# the architecture's floor from above (through anything else standing here)
+			var top := box.end.y + 0.2
+			var ex2: Array[RID] = [rid]
+			for j in 4:
+				var a := _ray(Vector3(x, top, z), Vector3(x, bottom - 0.6, z), VIS_LAYER, ex2)
+				if a.is_empty():
+					break
+				if _arch.has(a.rid) and (a.normal as Vector3).y > 0.7:
+					var d := (a.position as Vector3).y - bottom
+					if d > SUNK_DEPTH and d < box.size.y:
+						sunk += 1
+						sunk_d = maxf(sunk_d, d)
+					break
+				ex2.append(a.rid)
+		if not supported and not gaps.is_empty() and gaps.min() < 3.0 and not _held(q, box):
+			_add("PROP_FLOAT", c, "%s hangs %.2f m over the floor" % [label, gaps.min()], gaps.min())
+		elif not supported and gaps.is_empty() and not _held(q, box):
+			_add("PROP_FLOAT", c, "%s stands on nothing" % label, 3.0)
+		if sunk >= 3:
+			_add("PROP_SUNK", c, "%s sunk %.2f m into the floor" % [label, sunk_d], sunk_d)
+		# into a wall?
+		var y := bottom + minf(0.6, box.size.y * 0.5)
+		for ax in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			var half := absf((ax as Vector3).dot(box.size)) * 0.5
+			var from := Vector3(c.x, y, c.z)
+			var a := _ray(from, from + (ax as Vector3) * half, VIS_LAYER, ex)
+			if a.is_empty() or not _arch.has(a.rid):
+				continue
+			var depth := half - from.distance_to(a.position)
+			if depth > IN_WALL and depth > half * 0.5:
+				_add("PROP_IN_WALL", c, "%s %.2f m into %s" % [label, depth, _name_of(a)], depth)
+				break
+
+
+## Held by what it touches low down: a contact in the lower 40 % of it (resting on a ledge or a bracket, a screen
+## on its cabinet's face, a tabletop on its pedestal). One touching it only up top or not at all, over a gap, floats.
+func _held(q: PhysicsShapeQueryParameters3D, box: AABB) -> bool:
+	var pts := _space.collide_shape(q, 32)
+	var low := box.position.y + box.size.y * 0.4 + 0.1
+	var high := box.end.y - box.size.y * 0.15 - 0.05
+	for i in range(1, pts.size(), 2):
+		var y := (pts[i] as Vector3).y
+		if y <= low or y >= high:                # (resting on something, or hung from above: a pendant lamp's cable)
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ stairs and doors
+
+func _check_ways() -> void:
+	var flights: Array = []                    # [name, foot, top]
+	if _world == "city":
+		for s: Dictionary in (Outpost42City._json(Outpost42City.DIR + "stairs.json").get("stairs", []) as Array):
+			flights.append([String(s.name), _v(s.foot), _v(s.top)])
+	elif _world == "ashfall":
+		for nm in ["MainHall_Stair", "Walkway_Stair_East", "Walkway_Stair_North", "Walkway_Stair_West"]:
+			var n := _scene.find_child(nm, true, false) as Node3D
+			if n:
+				flights.append(_ends(nm, n))
+	else:
+		for nm in ["WorkersBlock_StairRamp", "PumpStation_BasementRamp"]:
+			var n := _scene.find_child(nm, true, false) as Node3D
+			if n:
+				flights.append(_ends(nm, n))
+	var start := NavigationServer3D.map_get_closest_point(_map, _spawn)
+	for f: Array in flights:
+		if (f[1] as Vector3) == Vector3.INF:
+			_add("STAIR_NOWHERE", f[2], "%s: its two ends not found" % f[0])
+			continue
+		var foot: Vector3 = f[1]
+		var top: Vector3 = f[2]
+		var along := (top - foot) * Vector3(1, 0, 1)
+		along = along.normalized()
+		for end in [[foot - along * 0.8, "foot"], [top + along * 0.8, "top"]]:
+			var at: Vector3 = end[0]
+			if not _on_nav(at, 1.0, 0.6):
+				_add("STAIR_NOWHERE", at, "%s: no walkable ground at its %s" % [f[0], end[1]])
+				continue
+			var path := NavigationServer3D.map_get_path(_map, start, NavigationServer3D.map_get_closest_point(_map, at), true)
+			if path.is_empty() or path[path.size() - 1].distance_to(at) > 1.5:
+				_add("STAIR_NOWHERE", at, "%s: its %s can't be reached from the arrival" % [f[0], end[1]])
+	for p: Dictionary in _props:
+		var nm := String(p.name)
+		if _only != "" and String(p.chunk) != _only:
+			continue
+		if not _has(nm, DOOR) or _has(nm, NOT_DOOR):
+			continue
+		_check_door(p)
+
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+## A flight model's low and high ends: along its long side, the floor heights at both ends.
+func _ends(nm: String, n: Node3D) -> Array:
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, true) + ([n] if n is MeshInstance3D else []):
+		var b := (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return [nm, Vector3.INF, n.global_position]
+	var c := box.get_center()
+	var ax := Vector3.RIGHT * box.size.x * 0.5 if box.size.x > box.size.z else Vector3.BACK * box.size.z * 0.5
+	var ends := []
+	for s: float in [-1.0, 1.0]:
+		var e := c + ax * s * 0.92
+		var h := _ray(Vector3(e.x, box.end.y + 1.0, e.z), Vector3(e.x, box.position.y - 1.0, e.z), WORLD)
+		ends.append(Vector3(e.x, (h.position as Vector3).y if not h.is_empty() else box.position.y, e.z))
+	if (ends[0] as Vector3).y > (ends[1] as Vector3).y:
+		ends.reverse()
+	return [nm, ends[0], ends[1]]
+
+
+func _check_door(p: Dictionary) -> void:
+	var box: AABB = p.aabb
+	var xf: Transform3D = p.xf
+	var c := box.get_center()
+	# its face: the thinner of its two horizontal sides
+	var n := Vector3.RIGHT if box.size.x < box.size.z else Vector3.BACK
+	var foot := box.position.y
+	var open := 0
+	var drop := false
+	for s: float in [-1.0, 1.0]:
+		var side := Vector3(c.x, foot, c.z) + n * s * (absf(n.dot(box.size)) * 0.5 + 0.7)
+		var fl := _ray(side + Vector3.UP * 0.5, side + Vector3.DOWN * 1.0, WORLD)
+		var wall := _ray(Vector3(c.x, foot + 1.0, c.z), side + Vector3.UP * 1.0 + n * s * 0.3, WORLD)
+		if not fl.is_empty() and wall.is_empty():
+			open += 1
+		elif fl.is_empty() and wall.is_empty():
+			var deep := _ray(side + Vector3.UP * 0.5, side + Vector3.DOWN * 60.0, WORLD)
+			if deep.is_empty() or foot - (deep.position as Vector3).y > 1.2:
+				drop = true
+	if drop:
+		_add("DOOR_DROP", c, "%s opens onto a drop" % p.name)
+	elif open == 0:
+		_add("DOOR_NOWHERE", c, "%s: no open floor on either side" % p.name)
+
+
+# ------------------------------------------------------------------ the report
+
+const FAIL := ["FLOOR_HOLE", "UNSEEN_FLOOR", "FALL_VOID", "VOID_VIEW", "NAV_HOLE", "PROP_FLOAT", "PROP_SUNK",
+	"PROP_IN_WALL", "STAIR_NOWHERE", "DOOR_NOWHERE", "DOOR_DROP"]
+
+
+func _allowed(f: Dictionary) -> String:
+	for a: Dictionary in _allow:
+		if String(a.get("world", _world)) != _world or String(a.get("type", f.type)) != String(f.type):
+			continue
+		if a.has("what") and not String(f.what).contains(String(a.what)):
+			continue
+		if a.has("near"):
+			var at: Vector3 = f.at
+			if at.distance_to(_v(a.near)) > float(a.get("radius", 3.0)):
+				continue
+		return String(a.get("why", "allowed"))
+	return ""
+
+
+func _report() -> int:
+	# clusters: one finding per spot (CLUSTER m, else 2 m) and type
+	var groups: Array = []
+	for f: Dictionary in _findings:
+		var r := float(CLUSTER.get(f.type, 2.0))
+		var put := false
+		for g: Dictionary in groups:
+			if g.type == f.type and (g.at as Vector3).distance_to(f.at) < r and (g.what as String).get_slice(" ", 0) == (f.what as String).get_slice(" ", 0):
+				g.n += 1
+				g.value = maxf(float(g.value), float(f.value))
+				put = true
+				break
+		if not put:
+			var g := f.duplicate()
+			g.n = 1
+			groups.append(g)
+	var by_type := {}
+	var fails := 0
+	var out: Array = []
+	for g: Dictionary in groups:
+		var why := _allowed(g)
+		var fail: bool = g.type in FAIL and why == ""
+		by_type[g.type] = int(by_type.get(g.type, 0)) + 1
+		if fail:
+			fails += 1
+		var at: Vector3 = g.at
+		var rec := {"type": g.type, "at": [snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01)], "what": g.what,
+			"value": snappedf(float(g.value), 0.01), "n": g.n, "fail": fail, "allowed": why}
+		if g.has("dir"):
+			var d: Vector3 = g.dir
+			rec["dir"] = [snappedf(d.x, 0.01), snappedf(d.y, 0.01), snappedf(d.z, 0.01)]
+		out.append(rec)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return [int(a.fail), String(a.type)] > [int(b.fail), String(b.type)] if a.fail != b.fail or a.type != b.type else int(a.n) > int(b.n))
+	var limit := 400
+	for rec: Dictionary in out:
+		if not rec.fail and rec.type != "LEDGE":
+			continue
+		if limit <= 0:
+			break
+		limit -= 1
+		var at: Array = rec.at
+		print("[integrity]   %s %-13s (%7.1f, %5.1f, %7.1f) x%-3d %s%s" % ["FAIL" if rec.fail else "info", rec.type, at[0], at[1], at[2], rec.n, rec.what,
+			("  [allowed: %s]" % rec.allowed) if rec.allowed != "" else ""])
+	print("[integrity] %s: %d spots by type %s; %d fail" % [_world, out.size(), by_type, fails])
+	var path := TestEnv.dir().path_join(_world + ".json")
+	var fh := FileAccess.open(path, FileAccess.WRITE)
+	if fh:
+		fh.store_string(JSON.stringify({"world": _world, "findings": out}, "\t"))
+		fh.close()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SPOTS_DIR))
+	var spots := FileAccess.open(SPOTS_DIR + _world + "_spots.json", FileAccess.WRITE)
+	if spots:
+		spots.store_string(JSON.stringify(out.filter(func(r: Dictionary) -> bool: return r.fail), "\t"))
+		spots.close()
+	if fails > 0:
+		_ok = false
+	return fails
