@@ -8,7 +8,7 @@ extends Node
 ##   the pond     the Arboretum pond's angling spot (FishingSpot, pool "arboretum_pond": its own catches)
 ##   secrets      Secret_n -> Secret_n_Exit (the Event Horizon's back-room hatch, the Pipeway's loose panel, the west
 ##                ladder), Secret_3 the smugglers' vault door; Cache_n: a hidden cache each (Secrets.open_city_cache)
-##   for fun      chess tables (a placeholder: chess comes later), arcade cabinets (play a round), telescopes (Ashfall,
+##   for fun      chess tables (sit down and play: ChessWindow), arcade cabinets (play a round), telescopes (Ashfall,
 ##                close up), notice boards (the city's notices)
 ##   barriers     the hangar mouth's force field and the Kessler Spire's sealed gate (invisible walls); the gate tells
 ##                you so; the Docks' shuttle terminal home (ShuttleTerminal "docks")
@@ -258,7 +258,7 @@ const NOTICES := ["MAGLEV SERVICE: all eight stations, all cycle. Mind the gap."
 	"LOST: one Kessler survey badge, grey and amber. Reward. Ask at the Embassy. No questions.",
 	"THE EVENT HORIZON: open every cycle. The stage awaits a voice from down the Well.",
 	"KESSLER SPIRE: closed to visitors by order of the Directorate.",
-	"THE GAMBIT LOUNGE: chess tables reserved for the Grand Tournament (date to be announced)."]
+	"THE GAMBIT LOUNGE: chess tables open to all. Take a seat: the house computer plays at three strengths, or bring a friend."]
 
 
 func _fun() -> void:
@@ -293,7 +293,7 @@ func use_fun(p: O42Panel) -> void:
 	match p.kind:
 		"chess":
 			QuestLog.instance().set_flag("o42_chess_seen")
-			reader.open("Chess Table", "The Gambit Lounge", "The pieces stand ready on the inlaid board, white to move. A brass plate on the table's edge: RESERVED FOR THE GRAND TOURNAMENT.\n\n(Chess is coming in a later update.)", p)
+			sit_at_chess(String(p.data.get("marker", "")), player)
 		"arcade":
 			var score := randi_range(1200, 98000)
 			QuestLog.instance().record_secret("o42_arcade")
@@ -303,6 +303,34 @@ func use_fun(p: O42Panel) -> void:
 			reader.open("Telescope", "The Observation Lounge", "Ashfall fills the eyepiece: the ash bands, the dark scar of the Reaches, and -- if you know where to look -- a pinprick of light that is Ashfall Station, still burning its lamps.", p)
 		"notices":
 			reader.open("Notice Board", "Outpost-42", "\n\n".join(NOTICES), p)
+
+
+## Chess_Table_n: the player takes the nearer free chair (Sit_Chess_n_0 / _1) and the board opens (ChessWindow); held
+## in the seat while it's open, stood up when it closes.
+func sit_at_chess(table: String, player: Node3D) -> void:
+	var n := table.trim_prefix("Chess_Table_")
+	var chair: Sittable = null
+	var best := 1e9
+	for k in ["0", "1"]:
+		var s := seat("Sit_Chess_%s_%s" % [n, k])
+		if s and player and (s.is_free() or s.occupant == player) and s.global_position.distance_to(player.global_position) < best:
+			best = s.global_position.distance_to(player.global_position)
+			chair = s
+	if chair and player and player.has_method("sit_on"):
+		player.sit_on(chair)
+		player.set("seat_locked", true)
+	var w := ChessWindow.instance()
+	w.open(table, chair)
+	if not w.closed.is_connected(_chess_closed):
+		w.closed.connect(_chess_closed)
+
+
+func _chess_closed() -> void:
+	var player := Interaction.instance().get_player()
+	if player:
+		player.set("seat_locked", false)
+		if player.has_method("stand_up") and player.get("seat") != null:
+			player.stand_up()
 
 
 # ------------------------------------------------------------------ barriers

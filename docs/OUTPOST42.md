@@ -507,7 +507,7 @@ godot --path . --resolution 1920x1080 -s res://tools/o42_shots.gd               
 - **Secrets:** the hidden passages `Secret_n` → `Secret_n_Exit` (the Event Horizon's hatch, the Pipeway's loose panel,
   the west ladder), the smugglers' vault door, and seven stashes (`Cache_n`: `Secrets.open_cache(n, "o42cache")`).
 - **Placeholders and toys:**
-  - chess tables: a placeholder for the chess minigame;
+  - chess tables: sit down and play (docs/CHESS.md);
   - arcade cabinets, telescopes and notice boards.
 - **Barriers:**
   - the hangar mouth's force field is an invisible wall;
@@ -564,7 +564,6 @@ use the player's own camera (`assets/renders/outpost42/compact/`; `overview` is 
 
 ## Not yet
 
-- The chess minigame (the Gambit Lounge's tables are placeholders).
 - Kassius at the Event Horizon (his marker is reserved).
 - The bank, auction house and mail.
 - Housing.
