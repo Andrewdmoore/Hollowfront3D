@@ -13,8 +13,9 @@ extends SceneTree
 ## normals averaged): a skin point is COVERED when a ray out along its normal and four tilted RAY_TILT degrees about it
 ## all meet the part's cloth within REACH. Near an opening (a cuff, the neckline) a tilted ray escapes, so a band of
 ## skin is kept and nobody sees into an empty sleeve.
-##   - a skin triangle whose three corners and middle are covered is deleted;
-##   - a covered corner of a triangle that stays is tucked TUCK inward (against its normal), so the part of the
+##   - (with DELETE, off) a skin triangle whose three corners and middle are covered is deleted;
+##   - nothing within WRIST_KEEP of the hand joint (the cuff's edge) or ARMPIT_KEEP of the upper arm's is touched;
+##   - a covered corner is tucked TUCK inward (or less: never through cloth behind it) (against its normal), so the part of the
 ##     triangle under the cloth sits deeper and doesn't reach through it when the joint bends.
 ## First, rips (_close_rips): a patch of skin the garment surrounds on every side is a tear showing the body -- on
 ## Frame A's undersuit, the Civilian shirt's torn right flank: the pale diamond in Idle -- and becomes cloth.
@@ -33,6 +34,19 @@ const WELD := 0.0005
 ## A rip is small: a bigger patch of skin the cloth surrounds is a design (a bare forearm between an armband and a
 ## glove, a sleeveless top's arms) and stays skin.
 const RIP_MAX := 16
+## The wrist: skin within WRIST_KEEP of the hand joint (along the arm, rest pose) is left as it is -- not deleted, not
+## tucked. A cuff ends there, and skin pulled in under its edge opens a slit between cuff and hand.
+const WRIST_KEEP := 0.06
+## Delete wholly covered skin (rather than only tucking it in)? Off: on the pack outfits the skin is the piece's own
+## surface, and a deleted triangle is a hole you see the garment's inside through from some angle (verify_gear_fit's
+## inverted faces: the scav jacket). Tucked 1.5 cm in, covered skin stays under the cloth when the joint bends.
+const DELETE := false
+var _cloth_n := PackedVector3Array()                  # (the part's cloth triangles' outward normals, one each)
+var _wrist_x := INF                                    # (the part's body's |hand joint x|, metres, Blender axes)
+## The armpit: skin within ARMPIT_KEEP of the upper arm's joint is left alone too. In the rest pose the jacket folds
+## there, and a tucked corner lets its inside show (verify_gear_fit: the scav jacket).
+const ARMPIT_KEEP := 0.12
+var _arm := Vector3.INF                                # (the body's LeftUpperArm joint, Blender axes; mirrored for the right)
 
 
 func _initialize() -> void:
@@ -43,6 +57,9 @@ func _initialize() -> void:
 		var p: Dictionary = parts[id]
 		if not String(p.get("slot", "")) in SLOTS or String(p.get("scene", "")) == "":
 			continue
+		_wrist_x = _hand_x(String(p.get("body", "")))
+		_arm = _hand_cache.get(String(p.get("body", "")) + ":arm", Vector3.INF)
+		_cloth_n.clear()
 		var r := _cull(String(p.scene))
 		if r.is_empty():
 			continue
@@ -81,12 +98,18 @@ func _cull(path: String) -> Dictionary:
 		if roles[s] == "Skin":
 			skin_s.append(s)
 		elif not String(roles[s]).begins_with("Skin"):
-			for i: int in arrs[s][Mesh.ARRAY_INDEX]:
-				cloth.append(v[i] * TO_M)
+			var vn: PackedVector3Array = arrs[s][Mesh.ARRAY_NORMAL]
+			var ii: PackedInt32Array = arrs[s][Mesh.ARRAY_INDEX]
+			for k in ii.size():
+				cloth.append(v[ii[k]] * TO_M)
+				if k % 3 == 2:
+					_cloth_n.append((vn[ii[k - 2]] + vn[ii[k - 1]] + vn[ii[k]]).normalized())
 	if skin_s.is_empty() or cloth.is_empty():
 		node.free()
 		return {}
 	var grid := _grid(cloth)
+	if _cloth_n.size() != cloth.size() / 3:
+		push_error("cloth normals out of step")
 	var new_mesh := ArrayMesh.new()
 	for s in arrs.size():
 		var arr: Array = arrs[s]
@@ -284,32 +307,56 @@ func _cull_surface(arr: Array, cloth: PackedVector3Array, grid: Dictionary, out:
 			nrm[keys[key]] += vn[vi] * area           # (the stored normals point out; area-weighted)
 	var covered := []
 	for i in pos.size():
-		covered.append(_covered(pos[i], (nrm[i] as Vector3).normalized(), cloth, grid))
+		var q: Vector3 = pos[i]
+		var armpit := Vector3(absf(q.x), q.y, q.z).distance_to(_arm) < ARMPIT_KEEP
+		covered.append(absf(q.x) < _wrist_x - WRIST_KEEP and not armpit and _covered(pos[i], (nrm[i] as Vector3).normalized(), cloth, grid))
 	var keep := PackedInt32Array()
 	out.skin += idx.size() / 3
 	for t in idx.size() / 3:
 		var ks := [key_of[idx[t * 3]], key_of[idx[t * 3 + 1]], key_of[idx[t * 3 + 2]]]
 		var mid := (v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) * TO_M / 3.0
 		var fn := (vn[idx[t * 3]] + vn[idx[t * 3 + 1]] + vn[idx[t * 3 + 2]]).normalized()
-		if covered[ks[0]] and covered[ks[1]] and covered[ks[2]] and _covered(mid, fn, cloth, grid):
+		if DELETE and covered[ks[0]] and covered[ks[1]] and covered[ks[2]] and _covered(mid, fn, cloth, grid):
 			out.deleted += 1
 			continue
 		for k in 3:
 			keep.append(idx[t * 3 + k])
 	# tuck the covered corners that stay
 	var tucked := {}
+	var depth := {}
 	for i in keep:
 		var k := key_of[i]
 		if covered[k]:
-			v[i] = (pos[k] - (nrm[k] as Vector3).normalized() * TUCK) / TO_M
-			tucked[k] = true
+			if not depth.has(k):
+				depth[k] = _tuck_depth(pos[k], (nrm[k] as Vector3).normalized(), cloth, grid)
+			if depth[k] > 0.0:
+				v[i] = (pos[k] - (nrm[k] as Vector3).normalized() * float(depth[k])) / TO_M
+				tucked[k] = true
 	out.tucked += tucked.size()
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_INDEX] = keep
 	return arr
 
 
-## True when rays from `p` out along `n` and four tilted about it all meet cloth within REACH.
+var _hand_cache := {}
+
+
+## |x| of the body's hand joints at rest (Blender axes, metres: the parts' mesh space x 100).
+func _hand_x(body: String) -> float:
+	if body == "":
+		return INF
+	if not _hand_cache.has(body):
+		var b := (load(CharacterParts.body_scene(body)) as PackedScene).instantiate()
+		var sk := b.get_node("%GeneralSkeleton") as Skeleton3D
+		_hand_cache[body] = absf(sk.get_bone_global_rest(sk.find_bone("LeftHand")).origin.x)
+		var o := sk.get_bone_global_rest(sk.find_bone("LeftUpperArm")).origin
+		_hand_cache[body + ":arm"] = Vector3(absf(o.x), -o.z, o.y)
+		b.free()
+	return _hand_cache[body]
+
+
+## True when rays from `p` out along `n` and four tilted about it all meet the outside of the cloth (a face turned
+## the way the ray goes) within REACH.
 func _covered(p: Vector3, n: Vector3, cloth: PackedVector3Array, grid: Dictionary) -> bool:
 	if n.length() < 0.5:
 		return false
@@ -322,14 +369,29 @@ func _covered(p: Vector3, n: Vector3, cloth: PackedVector3Array, grid: Dictionar
 	for d: Vector3 in [n, n.rotated(t1, tilt), n.rotated(t1, -tilt), n.rotated(t2, tilt), n.rotated(t2, -tilt)]:
 		var from := p + d * 0.002
 		var to := p + d * REACH
+		# (the nearest cloth must be the garment's outside, a face turned the way the ray goes: a lining facing in --
+		# an open jacket's inner face -- would show its back once the skin in front of it moves)
 		var hit := false
+		var best := INF
 		for t: int in cand:
-			if Geometry3D.segment_intersects_triangle(from, to, cloth[t * 3], cloth[t * 3 + 1], cloth[t * 3 + 2]) != null:
-				hit = true
-				break
+			var h: Variant = Geometry3D.segment_intersects_triangle(from, to, cloth[t * 3], cloth[t * 3 + 1], cloth[t * 3 + 2])
+			if h != null and (h as Vector3).distance_to(from) < best:
+				best = (h as Vector3).distance_to(from)
+				hit = _cloth_n[t].dot(d) > 0.0
 		if not hit:
 			return false
 	return true
+
+
+## How far in a covered point may go: TUCK, or short of any cloth behind it (an armpit's fold, a lining) -- skin pushed
+## through a layer leaves that layer's back showing where the skin was.
+func _tuck_depth(p: Vector3, n: Vector3, cloth: PackedVector3Array, grid: Dictionary) -> float:
+	var best := TUCK
+	for t: int in _near(p, grid):
+		var h: Variant = Geometry3D.segment_intersects_triangle(p, p - n * (TUCK + 0.003), cloth[t * 3], cloth[t * 3 + 1], cloth[t * 3 + 2])
+		if h != null:
+			best = minf(best, (h as Vector3).distance_to(p) - 0.003)
+	return maxf(best, 0.0)
 
 
 ## Cloth triangles by grid cell (cell = REACH): each triangle in every cell its bounds touch.

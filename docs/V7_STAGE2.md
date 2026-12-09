@@ -9,7 +9,9 @@ dressed on v7. Review sheet: `assets/renders/characters/v7/V7_STAGE2.png`.
 ```
 godot --headless --path . -s res://tools/v7_build_parts.gd     # base layer, faces, hair, pack outfits + worn pieces
 godot --headless --path . -s res://tools/v7_refit_gear.gd      # our gear + face details from v4, pack outfits to the other frame, migrate
-godot --headless --path . -s res://tools/v7_cull_covered_skin.gd   # skin under the clothes out / tucked in, rips closed
+godot --headless --path . -s res://tools/v7_slim_gear.gd       # starters and families from the pack's own outfit cuts (docs/V7_SLIM_GEAR.md)
+godot --headless --path . -s res://tools/v7_slim_npc_gear.gd   # the named NPCs' garments, the same way
+godot --headless --path . -s res://tools/v7_cull_covered_skin.gd   # skin under the clothes tucked in, rips closed
 python tools/v7_pack_families.py                               # the pack families in data/gear_catalog.json (text edit)
 godot --path . --resolution 1280x720 -s res://tools/build_gear_icons.gd -- <new item ids>   # then restore assets/renders/gear/icons.png, --import
 ```
@@ -229,15 +231,25 @@ Render: `assets/renders/characters/v7/V7_RIFLE_BEFORE_AFTER.png`.
 
 ## Skin under clothes
 
-`tools/v7_cull_covered_skin.gd` (run after the refit) edits each torso / legs / feet part's own skin:
+`tools/v7_cull_covered_skin.gd` is the last step of the parts pipeline. It runs after the refit and the two slim
+passes, `v7_slim_gear.gd` and `v7_slim_npc_gear.gd`, and edits the skin of every torso / legs / feet part:
 
-- **Deleting covered skin.** A skin triangle that the part's cloth covers on every side is deleted. Coverage is tested
-  with rays along the normal and four rays tilted 35° from it, each within 7 cm, so a band at each cuff and the
-  neckline stays.
-- **Tucking corners.** A covered corner that stays is tucked 1.5 cm inward.
+- **What counts as covered.** A skin point is covered when two conditions hold:
+  - a ray along its normal and four rays tilted 35° from it each meet cloth within 7 cm;
+  - the nearest cloth on each ray is the garment's outside (a face turned the way the ray goes), not a lining.
+  At each cuff and at the neckline a tilted ray escapes, so a band of skin stays.
+- **Tucking.** A covered corner is tucked up to 1.5 cm inward, stopping short of any cloth behind it. Under a sleeve,
+  the skin then stays inside the cloth when the elbow bends.
+- **Nothing is deleted** (`DELETE` is off). On the pack outfits the skin is the piece's own surface, so a deleted
+  triangle is a hole. Through that hole you see the garment's inside: verify_gear_fit counts inverted faces on the
+  scav jacket.
+- **Wrists and armpits are left alone.** Nothing within 6 cm of the hand joint is touched, and nothing within 12 cm of
+  the upper arm's joint. The cuff ends at the wrist, and skin pulled in under its edge opened a slit (verify_creator's
+  wrist seam). At the armpit the jacket folds in the rest pose.
 - **Closing rips.** A patch of at most 16 skin triangles that the cloth surrounds on every edge is a tear, and becomes
   cloth. The Civilian shirt's torn flank, and the pale diamond seen at Frame A's elbow, were such tears. Bigger
   enclosed patches are left as skin, because they are design: bare forearms between an armband and a glove.
 
-The pass skips parts already marked `skin_culled`. Renders: `V7_ELBOWS_BEFORE_AFTER(_2).png`, and
-`V7_ELBOWS_SKIN_CHECK.png` (skin drawn red: Idle, Rifle_Aim and Sword_Slash from four sides, both frames).
+The pass skips parts already marked `skin_culled`. On the current parts it closes 155 rip triangles and tucks 368
+corners, over 52 parts. Render: `V7_ELBOWS_BEFORE_AFTER.png` (Idle and Rifle_Aim, both frames, the base look, the
+starters and the families).
