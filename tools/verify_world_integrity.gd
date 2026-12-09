@@ -18,10 +18,12 @@ extends SceneTree
 ##                   crowds route round a hole that isn't there
 ##   PROP_FLOAT      a prop touching nothing (FLY props -- holograms, drones, ships -- excepted), or a standing prop
 ##                   with nothing under it for more than FLOAT_GAP
-##   PROP_SUNK       a standing prop whose floor is more than SUNK_DEPTH above its base
+##   PROP_SUNK       a standing prop whose floor is more than SUNK_DEPTH above its base (a deck a tall prop passes up
+##                   through, with a floor under it, isn't its floor)
 ##   PROP_IN_WALL    a standing prop more than IN_WALL into a wall / building (and more than a quarter of its depth)
 ##   STAIR_NOWHERE   a flight whose foot or top has no navmesh, or isn't reachable from the arrival
-##   DOOR_NOWHERE    a door with no open floor on either side; DOOR_DROP: one side opens onto a drop
+##   DOOR_NOWHERE    a door with no open floor on either side; DOOR_DROP: one side opens onto a drop (pieces under
+##                   DOOR_MIN_H tall are the doorway's trim, not doors)
 ## Exceptions on purpose (the hangar mouth's open side, say) are listed with their reasons in ALLOW.
 ## Report: user://test_runs/verify_world_integrity/<world>.json, and the findings' spots for the shot tool in
 ## assets/renders/outpost42/audit/<world>_spots.json.
@@ -31,6 +33,9 @@ const TestEnv := preload("res://tools/test_env.gd")
 const BakeNav := preload("res://tools/bake_o42_nav.gd")
 
 const VIS_LAYER := 1 << 19
+## The city's exterior (the Views chunk: the outer ring, the planet, the far stations), drawn behind every window: a
+## view ray ending on it sees the station outside, not the void. Only view rays test it.
+const VIEWS_LAYER := 1 << 20
 const WORLD := 1
 const ALLOW := "res://tools/world_integrity_allow.json"
 const SPOTS_DIR := "res://assets/renders/outpost42/audit/"
@@ -54,7 +59,7 @@ const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceili
 	"Platform", "Ramp", "Stair", "Steps", "Pylon", "Drum", "Spire", "Tower", "Window", "Overhead", "HangingNeon",
 	# (the pack's building kit: railings, bridges, lift shafts, silos, pods, columns, barriers meet walls and decks
 	# by design -- a railing's posts go into its deck)
-	"Railing", "Bridge", "Elevator", "Silo", "Pod_", "Corp_", "Column", "Barrier", "Greeble"]
+	"Railing", "Bridge", "Elevator", "Silo", "Pod_", "Corp_", "Column", "Barrier", "Greeble", "Parapet", "Backing"]
 ## The ground outdoors: props bedded into it (half-buried wreckage, a crate's downhill edge on a slope) aren't sunk.
 const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap"]
 ## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.
@@ -63,11 +68,19 @@ const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier",
 ## Hang on walls and ceilings: only "touches something" is asked of them.
 const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
 	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
-	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead"]
+	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight"]
 ## Exits: a door's floor may be the lift car's, a hatch's, etc.
 ## Never split into loose parts (a tree's leaf clusters float by design): tested whole, as architecture.
 const NO_ISLANDS := ["Preset", "Plant", "Tree", "Palm", "Foliage", "Flower", "Bush", "Fern", "Grass", "Vine"]
 const DOOR := ["Door"]
+## A "Door" piece shorter than this is the doorway's trim (a lamp, sign, shutter box or bar over it), not a way through.
+const DOOR_MIN_H := 1.6
+## Eyes and floor samples sit this far off the sampling grid: a ray cast along a whole-metre line runs exactly down the
+## edges of a 2.5 m terrain grid and slips between its triangles (a crack that isn't there).
+## The navmesh bakes this clear of walls (bake_navmesh.gd agent_radius 0.75, plus a cell): floor closer to a wall
+## than this has no navmesh by design.
+const NAV_CLEAR := 1.05
+const GRID_OFF := Vector3(0.013, 0.0, 0.017)
 const NOT_DOOR := ["Doorway", "Garage", "Elevator", "Hatch", "Frame", "Indoor", "Outdoor"]
 
 var _ok := true
@@ -97,11 +110,20 @@ func _initialize() -> void:
 	_run()
 
 
+## --voids: every view ray that escapes, unclustered, to SPOTS_DIR <world>_void_rays.json ([eye xyz, dir xyz]):
+## tools/blender/outpost42_edges.py backs the gaps they escape through.
+var _dump_voids := false
+var _void_rays: Array = []
+
+
 func _run() -> void:
 	var all := Array(OS.get_cmdline_user_args())
 	if "--step" in all:
 		_step_override = float(all[all.find("--step") + 1])
 		all.remove_at(all.find("--step") + 1)
+	if "--voids" in all:
+		_dump_voids = true
+		all.erase("--voids")
 	if "--only" in all:
 		_only = String(all[all.find("--only") + 1])
 		all.remove_at(all.find("--only") + 1)
@@ -144,6 +166,10 @@ func _audit(w: String) -> int:
 	print("[integrity]   floors checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
 	_check_views()
 	print("[integrity]   views checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	if _dump_voids:
+		var f := FileAccess.open(SPOTS_DIR + "%s_void_rays.json" % w, FileAccess.WRITE)
+		f.store_string(JSON.stringify(_void_rays))
+		print("[integrity]   %d escaping view rays -> %s_void_rays.json" % [_void_rays.size(), w])
 	_check_props()
 	print("[integrity]   props checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
 	await _check_ways()
@@ -166,8 +192,7 @@ func _load_city() -> void:
 	_root3.add_child(_city)
 	_city.global_position = Vector3.ZERO
 	for k: String in _city.chunks:
-		if k != "Views":
-			_city._request(k)
+		_city._request(k)
 	while true:
 		var pending := 0
 		for k: String in _city.chunks:
@@ -182,7 +207,9 @@ func _load_city() -> void:
 	_spawn = (_city.markers["Spawn_Arrival"].xform as Transform3D).origin
 	for k: String in _city.chunks:
 		var node: Node3D = _city.chunks[k].node
-		if node:
+		if node and k == "Views":
+			_views_from(node)
+		elif node:
 			_visual_from(node, k)
 	var nm := load(Outpost42City.DIR + "nav.res") as NavigationMesh
 	await _nav(nm)
@@ -218,7 +245,19 @@ func _load_ashfall() -> void:
 		_visual_from(_scene.get_node(n), n)
 	var nm := load("res://assets/navigation/outpost_navmesh.res") as NavigationMesh
 	await _nav(nm)
-	_sample_nav(nm, station, _world == "reaches", [])
+	# (the scene's own links: the wall walk's flights)
+	var links: Array[RID] = []
+	for ln in _scene.find_children("*", "NavigationLink3D", true, false):
+		var lk := ln as NavigationLink3D
+		var l := NavigationServer3D.link_create()
+		NavigationServer3D.link_set_map(l, _map)
+		NavigationServer3D.link_set_bidirectional(l, lk.bidirectional)
+		NavigationServer3D.link_set_start_position(l, NavigationServer3D.map_get_closest_point(_map, lk.global_transform * lk.start_position))
+		NavigationServer3D.link_set_end_position(l, NavigationServer3D.map_get_closest_point(_map, lk.global_transform * lk.end_position))
+		links.append(l)
+	for i in 3:
+		await physics_frame
+	_sample_nav(nm, station, _world == "reaches", links)
 
 
 func _unload() -> void:
@@ -262,9 +301,22 @@ func _shape(mesh: Mesh) -> ConcavePolygonShape3D:
 	return _shapes[mesh]
 
 
-func _body(parent: Node, shape: Shape3D, xf: Transform3D, what: String) -> RID:
+## The Views chunk on VIEWS_LAYER alone (not floors, props or architecture).
+func _views_from(node: Node3D) -> void:
+	var holder := Node3D.new()
+	holder.name = "ViewsLayer"
+	_root3.add_child(holder)
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+			continue
+		var shape := _shape(mi.mesh)
+		if shape:
+			_body(holder, shape, mi.global_transform, String(mi.name), VIEWS_LAYER)
+
+
+func _body(parent: Node, shape: Shape3D, xf: Transform3D, what: String, layer := VIS_LAYER) -> RID:
 	var b := StaticBody3D.new()
-	b.collision_layer = VIS_LAYER
+	b.collision_layer = layer
 	b.collision_mask = 0
 	b.set_meta(&"what", what)
 	var cs := CollisionShape3D.new()
@@ -570,6 +622,15 @@ func _sample_tri(a: Vector3, b: Vector3, c: Vector3, box: AABB, outside: bool) -
 			_samples[Vector3i(ix, roundi(p.y), iz)] = p
 
 
+## Any wall within `r` of `p` (rays all round at 1 m)?
+func _wall_near(p: Vector3, r: float) -> bool:
+	for i in 8:
+		var d := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0))
+		if not _ray(p + Vector3.UP, p + Vector3.UP + d * r, WORLD).is_empty():
+			return true
+	return false
+
+
 func _on_nav(q: Vector3, horiz := 0.5, vert := 0.6) -> bool:
 	var c := NavigationServer3D.map_get_closest_point(_map, q)
 	return Vector2(c.x - q.x, c.z - q.z).length() <= horiz and absf(c.y - q.y) <= vert
@@ -627,6 +688,10 @@ func _check_floors() -> void:
 			var q := p + dir * (_step * 0.5 + 0.55)
 			if _on_nav(q, 0.35):
 				continue
+			# (on a slope, measured from the floor at q: the sample's own height is off by the rise)
+			var qf := _ray(q + Vector3.UP * 0.8, q + Vector3.DOWN * 0.8, WORLD)
+			if not qf.is_empty() and _on_nav(qf.position, 0.35):
+				continue
 			# an edge: is it walled, and what's past it?
 			var low := _ray(p + Vector3.UP * 0.4, q + Vector3.UP * 0.4 + dir * 0.8, WORLD)
 			var high := _ray(p + Vector3.UP * 1.2, q + Vector3.UP * 1.2 + dir * 0.8, WORLD)
@@ -641,6 +706,8 @@ func _check_floors() -> void:
 			var fl := _ray(c + Vector3.UP * 0.6, c + Vector3.DOWN * 0.5, WORLD)
 			if fl.is_empty() or (fl.normal as Vector3).y < 0.85:
 				continue
+			if _has(_name_of(fl), ["Rock", "Outcrop"]):
+				continue                               # (a rock's crown, above the bake's climb: nobody paths onto it)
 			var fp: Vector3 = fl.position
 			if absf(fp.y - p.y) > 0.3:
 				continue                               # (a tabletop, a step: not this floor)
@@ -648,6 +715,8 @@ func _check_floors() -> void:
 				continue
 			if _blocked(fp):
 				continue
+			if _wall_near(fp, NAV_CLEAR):
+				continue                               # (the bake's clearance beside a wall: thin inner walls)
 			var round_n := 0
 			for e: Vector2i in DIRS:
 				if _on_nav(fp + Vector3(e.x, 0.0, e.y) * 2.5, 0.4, 0.5):
@@ -701,19 +770,21 @@ func _name_of(h: Dictionary) -> String:
 
 
 func _check_views() -> void:
+	_void_rays.clear()
 	var every := int(VIEW_EVERY[_world])
 	var elev: Array = [-75.0, -35.0, -12.0, 0.0, 25.0, 60.0, 90.0] if _world == "city" else [-75.0, -35.0, -12.0]
 	for k: Vector3i in _samples:
 		if posmod(k.x, every) != 0 or posmod(k.z, every) != 0:
 			continue
-		var eye: Vector3 = _samples[k] + Vector3.UP * EYE
+		var eye: Vector3 = _samples[k] + Vector3.UP * EYE + GRID_OFF
 		for e: float in elev:
 			var n := 1 if e == 90.0 else 24
 			for i in n:
 				var az := TAU * i / n
 				var er := deg_to_rad(e)
 				var dir := Vector3(cos(az) * cos(er), sin(er), sin(az) * cos(er))
-				if _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER).is_empty():
+				if _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER | VIEWS_LAYER).is_empty():
+					_void_rays.append([eye.x, eye.y, eye.z, dir.x, dir.y, dir.z])
 					_add("VOID_VIEW", eye, "the void through a gap, looking %s" % _dir_name(dir), 0.0, {"dir": dir})
 
 
@@ -785,7 +856,15 @@ func _check_props() -> void:
 					break                                 # (bedded into the ground: by design outdoors)
 				if _arch.has(a.rid) and (a.normal as Vector3).y > 0.7:
 					var d := (a.position as Vector3).y - bottom
-					if d > SUNK_DEPTH and d < box.size.y:
+					# (a tall prop standing on the floor below, up through a deck -- gate pillars through the wall walk:
+					# the deck isn't its floor)
+					var through := false
+					if d > 1.0:
+						var ex3: Array[RID] = ex2.duplicate()
+						ex3.append(a.rid)
+						var low := _ray((a.position as Vector3) + Vector3.DOWN * 0.1, Vector3(x, bottom - 0.6, z), VIS_LAYER, ex3)
+						through = not low.is_empty() and (low.normal as Vector3).y > 0.7
+					if d > SUNK_DEPTH and d < box.size.y and not through:
 						sunk += 1
 						sunk_d = maxf(sunk_d, d)
 					break
@@ -872,7 +951,7 @@ func _check_ways() -> void:
 		var nm := String(p.name)
 		if _only != "" and String(p.chunk) != _only:
 			continue
-		if not _has(nm, DOOR) or _has(nm, NOT_DOOR):
+		if not _has(nm, DOOR) or _has(nm, NOT_DOOR) or (p.aabb as AABB).size.y < DOOR_MIN_H:
 			continue
 		_check_door(p)
 

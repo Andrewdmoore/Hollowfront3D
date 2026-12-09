@@ -110,6 +110,12 @@ const QUEST_PICKUPS := [
 ]
 
 
+## [flight, foot (open ground before its first step), its landing] (Godot coordinates)
+const WALKWAY_LINKS := [["Walkway_Stair_East", Vector3(28.0, 0.1, 10.0), Vector3(28.0, 3.2, 18.4)],
+	["Walkway_Stair_North", Vector3(7.4, 0.1, -25.0), Vector3(15.8, 3.2, -25.0)],
+	["Walkway_Stair_West", Vector3(-37.0, 0.1, -7.0), Vector3(-37.0, 3.2, 1.4)]]
+
+
 func _init() -> void:
 	_save(_build_outpost(load("res://scenes/test/test_player_3d.tscn")), "res://scenes/test/outpost_test.tscn")
 	quit()
@@ -456,6 +462,18 @@ func _build_outpost(player_scene: PackedScene) -> Node:
 	nav.name = "Navigation"
 	nav.navigation_mesh = load("res://assets/navigation/outpost_navmesh.res")
 	_own(nav, root, root)
+	# the wall walk's three flights (1.75 m between their rails) are narrower than the bake's 0.75 m agent radius leaves
+	# a path on: a link from each foot to its landing (tools/blender/station_integrity_fix.py) puts the walk on the map
+	var nav_links := Node3D.new()
+	nav_links.name = "NavLinks"
+	_own(nav_links, root, root)
+	for l: Array in WALKWAY_LINKS:
+		var link := NavigationLink3D.new()
+		link.name = "NavLink_%s" % l[0]
+		link.bidirectional = true
+		link.start_position = l[1]
+		link.end_position = l[2]
+		_own(link, nav_links, root)
 	var enemies := Node3D.new()
 	enemies.name = "Enemies"
 	_own(enemies, root, root)

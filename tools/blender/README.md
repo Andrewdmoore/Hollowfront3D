@@ -103,6 +103,16 @@ Then, in Godot: `--import`, `tools/build_seats.gd`, `tools/bake_navmesh.gd`, `to
 `assets/renders/station_v2/`. `tools/verify_outpost_test.gd` walks a capsule along a route into every building, up
 the stair and onto the balcony; add a route when you add a building.
 
+**Integrity fixes (tools/verify_world_integrity.gd's ashfall report), already applied to the .blend:**
+`station_integrity_fix.py`.
+- Props sunk into the deck or floating are set down: the landing-pad light masts, the battery pack, junk and debris,
+  the plaza planter and the west gate's pillars.
+- The East, North and West walkway stairs get deck landings with rails at the top.
+- The North guard booth moves 2 m off the North stair's foot.
+- Every step is keyed on a scene flag, so the script can be rerun.
+
+The stairs' nav links are `WALKWAY_LINKS` in `tools/build_outpost_test.gd`.
+
 ## Ashen Reaches build order
 
 Where everything stands is `zone_layout.py`: the zone's extent (±420 m east-west, ±300 m north-south), the three quest
@@ -201,6 +211,10 @@ the map. Every sand surface (`sand_pad`, the Relay Station's drift) tapers its h
 towards its open edges for the same reason: an edge standing off the ground is a tent you can walk in under.
 `verify_terrain.gd` sweeps the whole zone for holes, open seams and such crawl spaces.
 
+**Integrity fixes (the reaches report):** `zone_integrity_fix.py` is already applied to `ashen_reaches.blend`. It
+moves the WorkerCamp crates down onto the ground, and sets down or lifts the supply crate, the sensor hut, the clinic's
+warning light and showers, the pump station's smokestack, the foundry crucible and road beacon 19.
+
 ## Buildings: rules that keep them walkable
 
 Walkable here means for the 1.8 m player and for the navmesh (agent radius 0.75 m, height 1.75 m, climb 0.5 m), as
@@ -296,3 +310,10 @@ stage 1d: edit the .blend in Blender from now on.
   `_Markers`. `O42_Views` holds the scenery outside the station; `O42_RenderOnly` is for review renders only.
 - **Renders:** `blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_city_render.py -- 01_ 03_`.
   Render 2–3 shots per run (memory); the render never saves the .blend.
+- **Fix passes, in order, after the build:** `outpost42_shrink.py`, `outpost42_stairs.py`, `outpost42_signs.py`,
+  `outpost42_settle.py`, then `outpost42_edges.py`.
+  - The edges pass lays the ceiling decks, the backing panels over gaps that show the sky, the guard rails at the open
+    edges, and moves the ring palms and the Commerce trees (docs/OUTPOST42.md "The edges pass").
+  - Before the edges pass, run `tools/verify_world_integrity.gd -- city --voids` so that it has the current escaping
+    view rays.
+  - The settle pass is not idempotent (it adds floor plates each run). The edges pass is.
