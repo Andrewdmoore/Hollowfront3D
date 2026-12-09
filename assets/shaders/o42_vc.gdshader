@@ -29,6 +29,7 @@ void fragment() {
 	}
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	c *= mix(1.0, 0.7, smoothstep(0.35, 0.8, lum));        // (the pack's pale panels: steel, not white, under ACES)
+	c = max(c, vec3(0.05));                                // (and its black swatches charcoal: a big black piece read as a hole)
 	if (glow <= 0.0) {
 		c *= tint.rgb;
 		// grime: darker and browner, most near each level's floor (the Underdecks)

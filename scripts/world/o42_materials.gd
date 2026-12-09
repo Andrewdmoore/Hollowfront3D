@@ -69,8 +69,8 @@ const PALETTE := {
 	"Cloth_Red": [Color(0.50, 0.10, 0.10), 0.0, 1.0, 0.8, 0.0],
 	"MedWhite": [Color(0.90, 0.93, 0.92), 0.0, 1.0, 0.5, 0.0],
 	"MedGreen": [Color(0.20, 0.62, 0.45), 0.0, 1.0, 0.5, 0.0],
-	"Grime": [Color(0.28, 0.27, 0.25), 0.0, 1.0, 0.9, 0.1],
-	"GrimeWall": [Color(0.28, 0.26, 0.23), 0.0, 1.0, 0.9, 0.1],
+	"Grime": [Color(0.40, 0.38, 0.35), 0.0, 1.0, 0.9, 0.1],
+	"GrimeWall": [Color(0.40, 0.37, 0.33), 0.0, 1.0, 0.9, 0.1],
 	"Grate": [Color(0.30, 0.30, 0.28), 0.0, 1.0, 0.6, 0.6],
 	"Rust": [Color(0.40, 0.20, 0.10), 0.0, 1.0, 0.9, 0.3],
 	"Pipe": [Color(0.38, 0.35, 0.30), 0.0, 1.0, 0.5, 0.6],
@@ -97,7 +97,7 @@ const PALETTE := {
 	"NeonFlickerV": [Color(1, 1, 1), 8.0, 1.0, 0.3, 0.0],
 	"HoloAd": [Color(1, 1, 1), 2.6, 0.55, 0.3, 0.0],
 	"HoloLogo": [Color(1, 1, 1), 4.0, 1.0, 0.3, 0.0],
-	"Puddle": [Color(0.02, 0.025, 0.035), 0.0, 1.0, 0.02, 0.0],
+	"Puddle": [Color(0.22, 0.24, 0.28), 0.0, 1.0, 0.22, 0.0],   # (a dark wet sheen: a black mirror reflected black space -- holes in the floor)
 	"Glow_Bio": [Color(0.30, 1.0, 0.75), 6.0, 1.0, 0.5, 0.0],
 	"Drone": [Color(0.30, 0.32, 0.36), 0.0, 1.0, 0.3, 0.7],
 }
@@ -143,7 +143,7 @@ const LOOKS := {
 		"accent": Color(0.85, 0.62, 0.3), "window": Color(1.0, 0.8, 0.5), "detail": 0.6, "hazard": 0.0},
 	"LeisureDeck": {"facade": Color(0.95, 0.55, 1.0), "variant": 6, "tint": Color(0.82, 0.72, 0.85), "grime": 0.0, "hull": Color(0.78, 0.7, 0.86),
 		"accent": Color(0.9, 0.25, 0.85), "window": Color(0.95, 0.5, 0.9), "detail": 1.0, "hazard": 0.0},
-	"Underdecks": {"facade": Color(0.9, 0.6, 0.35), "variant": 5, "tint": Color(0.7, 0.66, 0.58), "grime": 1.0, "hull": Color(0.72, 0.66, 0.56),
+	"Underdecks": {"facade": Color(0.9, 0.6, 0.35), "variant": 5, "tint": Color(0.86, 0.81, 0.72), "grime": 1.0, "hull": Color(0.72, 0.66, 0.56),
 		"accent": Color(0.75, 0.55, 0.12), "window": Color(1.0, 0.6, 0.3), "detail": 0.5, "hazard": 1.0},
 	"AcademyWing": {"facade": Color(0.75, 1.0, 0.95), "variant": 10, "tint": Color(0.96, 1.0, 1.02), "grime": 0.0, "hull": Color(0.96, 1.02, 1.04),
 		"accent": Color(0.2, 0.85, 0.7), "window": Color(0.8, 0.95, 1.0), "detail": 0.9, "hazard": 0.0},

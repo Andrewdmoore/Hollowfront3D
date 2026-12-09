@@ -150,8 +150,13 @@ func _run(popin: bool) -> void:
 	_exit(0 if _ok else 1)
 
 
+## Quits; a windowed run can hang in the engine's teardown, so a thread kills the process if it is still here 15 s on.
 func _exit(code: int) -> void:
 	quit(code)
+	var t := Thread.new()
+	t.start(func() -> void:
+		OS.delay_msec(15000)
+		OS.kill(OS.get_process_id()))
 
 
 ## The world's local frame (the city's own space; Ashfall's world space) to world space and back.
