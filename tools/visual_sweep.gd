@@ -80,8 +80,10 @@ func _initialize() -> void:
 	_world = String(args[0]) if not args.is_empty() and not String(args[0]).begins_with("--") else "city"
 	if "--compare" in args:
 		var i := args.find("--compare")
-		_compare(String(args[i + 1]), String(args[i + 2]))
-		quit()
+		var lim := int(args[args.find("--limit") + 1]) if "--limit" in args else 32
+		await process_frame
+		await _compare(String(args[i + 1]), String(args[i + 2]), lim)
+		_exit(0)
 		return
 	# (in this process, not relaunched on the fixed clock: a long walk's output overflowed the relaunching parent's
 	# buffer; the clock is pinned below instead)
@@ -607,7 +609,8 @@ func _sheet(rows: Array, dirs: Array, path: String, title: String) -> void:
 
 
 ## Before / after: the spots flagged in run a, each shown from run a and then run b.
-func _compare(a: String, b: String) -> void:
+## Before / after sheets: the `limit` spots worst in run `a` (most views flagged, then darkest), each beside run `b`.
+func _compare(a: String, b: String, limit := 32) -> void:
 	var da := OUT + "%s_%s/" % [_world, a]
 	var db := OUT + "%s_%s/" % [_world, b]
 	var ia: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(da + "index.json"))
@@ -623,6 +626,16 @@ func _compare(a: String, b: String) -> void:
 		r["views_by"] = {da: s.views, db: (by_b.get(int(s.id), {}) as Dictionary).get("views", {})}
 		r["tags"] = [a, b]
 		rows.append(r)
+	var flagged := rows.size()
+	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		var fx := (x.views as Dictionary).values().filter(func(m: Dictionary) -> bool: return m.flag).size()
+		var fy := (y.views as Dictionary).values().filter(func(m: Dictionary) -> bool: return m.flag).size()
+		if fx != fy:
+			return fx > fy
+		return int(x.id) < int(y.id))
+	rows = rows.slice(0, limit)
+	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x.id) < int(y.id))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHEETS + _world))
 	var still := 0
 	for r: Dictionary in rows:
 		still += int((r.views_by[db] as Dictionary).values().any(func(m: Dictionary) -> bool: return m.flag))
@@ -631,7 +644,7 @@ func _compare(a: String, b: String) -> void:
 		await _sheet(rows.slice(i, i + SPOTS_PER_SHEET / 2), [da, db], SHEETS + "%s/%s_%s_%03d.jpg" % [_world, a, b, n],
 			"%s: %s / %s (the spots flagged in %s)" % [_world, a, b, a])
 		n += 1
-	print("[sweep] %s: %d spots flagged in %s; %d still flagged in %s; %d sheets -> %s%s/" % [_world, rows.size(), a, still, b, n, SHEETS, _world])
+	print("[sweep] %s: %d spots flagged in %s (the worst %d shown); of those, %d still flagged in %s; %d sheets -> %s%s/" % [_world, flagged, a, rows.size(), still, b, n, SHEETS, _world])
 
 
 # ------------------------------------------------------------------ pop-in
