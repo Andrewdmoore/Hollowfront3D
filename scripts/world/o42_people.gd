@@ -14,6 +14,8 @@ extends Node
 
 const CROWD_PER_ROUTE := 2
 const SITTERS := 0.22
+## Share of the crowd with dyed hair (teal, pink); the rest natural.
+const DYED_HAIR := 0.15
 const MAX_CROWD := 64
 const SPAWN_PER_FRAME := 1
 const NPC_FAR := 45.0
@@ -85,6 +87,12 @@ static func dress(rng: RandomNumberGenerator, family: String, body := "", cols: 
 		while a.body_type != want and tries < 12:
 			a = CharacterAppearance.random(rng, ["player", "npc_only"])
 			tries += 1
+	# hair: natural, dyed (teal, pink) about one in seven -- a city, but not a parade; beards and brows natural
+	a.hair_color = CharacterAppearance.pick_hair(rng, DYED_HAIR)
+	if a.facial_hair_color.a > 0.0:
+		a.facial_hair_color = CharacterAppearance.pick_hair(rng)
+	if a.brow_color.a > 0.0:
+		a.brow_color = CharacterAppearance.pick_hair(rng)
 	var human := a.head.replace("_head_alien", "_head_human")
 	if human != a.head and CharacterParts.has_part(human) and rng.randf() < 0.6:
 		a.set_face(human)

@@ -209,7 +209,7 @@ func _build_model() -> void:
 	app.eyewear = ""
 	app.piercing = ""
 	app.skin_tone = CharacterAppearance.SKIN_TONES[rng.randi() % CharacterAppearance.SKIN_TONES.size()]
-	app.hair_color = CharacterAppearance.HAIR_COLORS[rng.randi() % 6]
+	app.hair_color = CharacterAppearance.pick_hair(rng)
 	model = CharacterBuilder.build(app)
 	model.name = "Model"
 	add_child(model)

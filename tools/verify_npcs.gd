@@ -52,6 +52,7 @@ func _run() -> void:
 	var hub := Interaction.instance()
 	print("[npcs] spawned=%d %s" % [spawner.spawned.size(), spawner.spawned.keys()])
 	await _looks(spawner)
+	_hair_colours(spawner)
 
 	for id in ORDER:
 		var npc: Npc3D = spawner.spawned.get(id)
@@ -311,6 +312,42 @@ func _player_map(scene: Node3D, box: AABB) -> RID:
 
 
 ## The named NPCs' looks (see the file doc).
+## Hair: Ashfall's people (the roster, companions, shuttle passengers, rats: CharacterAppearance.pick_hair with no dye)
+## have natural hair; Outpost-42's crowd (O42People.dress) is natural but for about 15% dyed (teal, pink).
+func _hair_colours(spawner: NpcSpawner) -> void:
+	var dyed := PackedStringArray()
+	for id: String in spawner.spawned:
+		var look: Variant = CharacterCatalog.get_value(id, "appearance", null)
+		if look is Dictionary:
+			for k in ["hair_color", "facial_hair_color", "brow_color"]:
+				var c: Variant = (look as Dictionary).get(k, null)
+				if c is Array and CharacterAppearance.is_dyed(Color(c[0], c[1], c[2])):
+					dyed.append("%s %s" % [id, k])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var ash := 0
+	for i in 400:
+		if CharacterAppearance.is_dyed(CharacterAppearance.pick_hair(rng)):
+			ash += 1
+	var people: GDScript = load("res://scripts/world/o42_people.gd")
+	var city := 0
+	var n := 300
+	var fams: Array = people.CITIZEN_FAMILIES
+	for i in n:
+		var hc: Array = people.dress(rng, String(fams[i % fams.size()])).hair_color
+		if CharacterAppearance.is_dyed(Color(hc[0], hc[1], hc[2])):
+			city += 1
+	var share := float(city) / n
+	var looks := 0
+	for id: String in spawner.spawned:
+		looks += 1 if CharacterCatalog.get_value(id, "appearance", null) is Dictionary else 0
+	if looks > 0 and dyed.is_empty() and ash == 0 and share > 0.08 and share < 0.22:
+		print("[npcs]   ok   hair: Ashfall natural (roster: %d looks, 400 generated: 0 dyed); Outpost-42 crowd %.0f%% dyed (%d of %d)"
+			% [looks, share * 100.0, city, n])
+	else:
+		_fail("hair: roster dyed %s, Ashfall generated dyed %d, Outpost-42 crowd %.0f%% dyed" % [dyed, ash, share * 100.0])
+
+
 func _looks(spawner: NpcSpawner) -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(NPC_MANIFEST)).pieces
 	var bodies := {}

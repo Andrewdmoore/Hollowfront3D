@@ -188,7 +188,7 @@ func _volunteer(i: int) -> Node3D:
 	if body == "masculine" and rng.randf() < 0.5:
 		app.facial_hair = _pick(rng, CharacterParts.parts_for(body, "facial_hair", ["player"], app.head))
 	app.skin_tone = CharacterAppearance.SKIN_TONES[rng.randi() % CharacterAppearance.SKIN_TONES.size()]
-	app.hair_color = CharacterAppearance.HAIR_COLORS[rng.randi() % 6]
+	app.hair_color = CharacterAppearance.pick_hair(rng)
 	var m := CharacterBuilder.build(app)
 	var fam: Dictionary = GearCatalog.data().get("families", {}).get("scrap", {})
 	var worn := {}

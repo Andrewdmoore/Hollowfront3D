@@ -15,6 +15,24 @@ const SKIN_TONES: Array[Color] = [Color(1.0, 0.86, 0.74), Color(0.96, 0.78, 0.62
 	Color(0.58, 0.4, 0.28), Color(0.42, 0.28, 0.19), Color(0.3, 0.2, 0.14)]
 const HAIR_COLORS: Array[Color] = [Color(0.08, 0.07, 0.06), Color(0.28, 0.18, 0.1), Color(0.5, 0.33, 0.18), Color(0.86, 0.72, 0.45),
 	Color(0.62, 0.25, 0.12), Color(0.75, 0.75, 0.74), Color(0.2, 0.55, 0.65), Color(0.75, 0.2, 0.45)]
+## HAIR_COLORS' first NATURAL_HAIR are natural (black, browns, blonde, auburn, grey); the rest are dyes (teal, pink).
+const NATURAL_HAIR := 6
+
+
+## A hair colour for a generated person: natural, or a dye `dyed` of the time (Outpost-42's crowd 0.15; Ashfall 0).
+static func pick_hair(rng: RandomNumberGenerator, dyed := 0.0) -> Color:
+	if dyed > 0.0 and rng.randf() < dyed:
+		return HAIR_COLORS[NATURAL_HAIR + rng.randi() % (HAIR_COLORS.size() - NATURAL_HAIR)]
+	return HAIR_COLORS[rng.randi() % NATURAL_HAIR]
+
+
+static func is_dyed(c: Color) -> bool:
+	for i in range(NATURAL_HAIR, HAIR_COLORS.size()):
+		if c.is_equal_approx(HAIR_COLORS[i]):
+			return true
+	return false
+
+
 ## Dark brown, hazel, amber, green, blue, grey, ice, red (implants glow in the eye colour).
 const EYE_COLORS: Array[Color] = [Color(0.16, 0.1, 0.06), Color(0.42, 0.3, 0.12), Color(0.75, 0.5, 0.12), Color(0.2, 0.45, 0.2),
 	Color(0.18, 0.38, 0.7), Color(0.45, 0.5, 0.52), Color(0.55, 0.85, 0.95), Color(0.75, 0.12, 0.1)]

@@ -100,7 +100,7 @@ func _build_model(data: Dictionary) -> Node3D:
 	app.eyewear = ""
 	app.piercing = ""
 	app.skin_tone = CharacterAppearance.SKIN_TONES[rng.randi() % CharacterAppearance.SKIN_TONES.size()]
-	app.hair_color = CharacterAppearance.HAIR_COLORS[rng.randi() % 6]
+	app.hair_color = CharacterAppearance.pick_hair(rng)
 	# the body under the gear: one of the type's pack outfits, where the library has it (v7)
 	var outfits: Array = (data.get("pack_outfits", []) as Array).filter(func(o: String) -> bool:
 		return CharacterParts.outfit_part(body, o, "torso") != "")
