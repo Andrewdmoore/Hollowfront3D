@@ -18,15 +18,18 @@ const TEX := "res://assets/models/zones/outpost42/"
 ## Emission strength in Blender -> Godot's emission energy (the WorldEnvironment glows above 2.0: strips and signs
 ## bloom, windows and screens just glow).
 const EMIT_SCALE := 0.35
+## Metalness, halved: in orbit every reflection is of black space, so a metal facing no lamp read as a black hole.
+const METAL_SCALE := 0.5
 ## The lit window facades a shade down (they washed out white in the compact city's narrow streets).
 const FACADE_GLOW := 0.6
 
-## name: [colour (sRGB), emission, alpha, roughness, metallic] -- tools/blender/o42_lib.py PALETTE.
+## name: [colour (sRGB), emission, alpha, roughness, metallic] -- tools/blender/o42_lib.py PALETTE. Nothing darker than
+## ~0.25: a 0.15 grey (sRGB) is 0.02 linear, black under the city's lamps and ambient (the visual sweep's "dark").
 const PALETTE := {
 	"Hull": [Color(0.60, 0.62, 0.66), 0.0, 1.0, 0.55, 0.1],
 	"HullWarm": [Color(0.66, 0.62, 0.56), 0.0, 1.0, 0.55, 0.1],
 	"HullMid": [Color(0.33, 0.35, 0.39), 0.0, 1.0, 0.5, 0.2],
-	"HullDark": [Color(0.13, 0.145, 0.17), 0.0, 1.0, 0.45, 0.3],
+	"HullDark": [Color(0.30, 0.32, 0.36), 0.0, 1.0, 0.45, 0.3],
 	"Shutter": [Color(0.40, 0.42, 0.45), 0.0, 1.0, 0.45, 0.55],
 	"Velvet": [Color(0.30, 0.10, 0.34), 0.0, 1.0, 0.85, 0.0],
 	"Bronze": [Color(0.52, 0.34, 0.17), 0.0, 1.0, 0.35, 0.6],
@@ -55,7 +58,7 @@ const PALETTE := {
 	"SignCyan": [Color(0.30, 0.85, 1.0), 7.0, 1.0, 0.5, 0.0],
 	"Light_Red": [Color(1.0, 0.12, 0.08), 12.0, 1.0, 0.5, 0.0],
 	"Light_Green": [Color(0.20, 1.0, 0.35), 12.0, 1.0, 0.5, 0.0],
-	"Rail": [Color(0.18, 0.19, 0.22), 0.0, 1.0, 0.3, 0.7],
+	"Rail": [Color(0.34, 0.35, 0.38), 0.0, 1.0, 0.3, 0.7],
 	"Target": [Color(0.80, 0.78, 0.70), 0.0, 1.0, 0.8, 0.0],
 	"TargetRed": [Color(0.70, 0.12, 0.10), 0.0, 1.0, 0.8, 0.0],
 	"Felt": [Color(0.08, 0.30, 0.18), 0.0, 1.0, 0.9, 0.0],
@@ -66,11 +69,11 @@ const PALETTE := {
 	"Cloth_Red": [Color(0.50, 0.10, 0.10), 0.0, 1.0, 0.8, 0.0],
 	"MedWhite": [Color(0.90, 0.93, 0.92), 0.0, 1.0, 0.5, 0.0],
 	"MedGreen": [Color(0.20, 0.62, 0.45), 0.0, 1.0, 0.5, 0.0],
-	"Grime": [Color(0.20, 0.19, 0.17), 0.0, 1.0, 0.9, 0.1],
+	"Grime": [Color(0.28, 0.27, 0.25), 0.0, 1.0, 0.9, 0.1],
 	"GrimeWall": [Color(0.28, 0.26, 0.23), 0.0, 1.0, 0.9, 0.1],
-	"Grate": [Color(0.16, 0.16, 0.15), 0.0, 1.0, 0.6, 0.6],
+	"Grate": [Color(0.30, 0.30, 0.28), 0.0, 1.0, 0.6, 0.6],
 	"Rust": [Color(0.40, 0.20, 0.10), 0.0, 1.0, 0.9, 0.3],
-	"Pipe": [Color(0.30, 0.27, 0.22), 0.0, 1.0, 0.5, 0.6],
+	"Pipe": [Color(0.38, 0.35, 0.30), 0.0, 1.0, 0.5, 0.6],
 	"PipeCopper": [Color(0.50, 0.30, 0.18), 0.0, 1.0, 0.4, 0.7],
 	"Hazard": [Color(0.80, 0.60, 0.10), 0.0, 1.0, 0.7, 0.0],
 	"Steam": [Color(0.85, 0.87, 0.88), 0.4, 0.22, 0.9, 0.0],
@@ -79,7 +82,7 @@ const PALETTE := {
 	"GasRing": [Color(0.80, 0.72, 0.58), 0.0, 0.6, 0.9, 0.0],
 	"Deck": [Color(0.78, 0.80, 0.82), 0.0, 1.0, 0.35, 0.1],
 	"DeckBlue": [Color(0.46, 0.55, 0.64), 0.0, 1.0, 0.35, 0.2],
-	"DeckMarble": [Color(0.24, 0.24, 0.27), 0.0, 1.0, 0.15, 0.2],
+	"DeckMarble": [Color(0.30, 0.30, 0.33), 0.0, 1.0, 0.15, 0.2],
 	"FacadeA": [Color(1, 1, 1), 1.6, 1.0, 0.3, 0.0],
 	"FacadeB": [Color(1, 1, 1), 1.4, 1.0, 0.4, 0.0],
 	"FacadeC": [Color(1, 1, 1), 1.5, 1.0, 0.4, 0.0],
@@ -96,7 +99,7 @@ const PALETTE := {
 	"HoloLogo": [Color(1, 1, 1), 4.0, 1.0, 0.3, 0.0],
 	"Puddle": [Color(0.02, 0.025, 0.035), 0.0, 1.0, 0.02, 0.0],
 	"Glow_Bio": [Color(0.30, 1.0, 0.75), 6.0, 1.0, 0.5, 0.0],
-	"Drone": [Color(0.20, 0.22, 0.26), 0.0, 1.0, 0.3, 0.7],
+	"Drone": [Color(0.30, 0.32, 0.36), 0.0, 1.0, 0.3, 0.7],
 }
 ## name: [texture, lit by the texture]
 const TEXTURED := {
@@ -199,7 +202,7 @@ static func _build(n: String) -> Material:
 		hm0.set_shader_parameter("tex", load(TEX + String(TEXTURED[n][0])))
 		hm0.set_shader_parameter("base", (p0[0] as Color) * (FLOOR_TONE if n in FLOORS else 1.0))
 		hm0.set_shader_parameter("roughness_v", float(p0[3]))
-		hm0.set_shader_parameter("metallic_v", float(p0[4]))
+		hm0.set_shader_parameter("metallic_v", float(p0[4]) * METAL_SCALE)
 		hm0.set_shader_parameter("windows", 0.0 if n in ["Hull", "White", "MedWhite"] else 1.0)
 		return hm0
 	if NEON.has(n):
@@ -227,7 +230,7 @@ static func _build(n: String) -> Material:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(col, alpha)
 	m.roughness = p[3]
-	m.metallic = p[4]
+	m.metallic = float(p[4]) * METAL_SCALE
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if n in FLOORS:
 		m.albedo_color = Color(col * FLOOR_TONE, alpha)     # (floors face every lamp and the key light: a shade down)
@@ -335,6 +338,24 @@ static func apply_mesh(mesh: Mesh) -> int:
 	return n
 
 
+## The ceiling decks' lit plating (assets/shaders/o42_ceiling.gdshader), its light panels in the district's window
+## colour; one per district look.
+static func ceiling_material(look: Dictionary) -> ShaderMaterial:
+	var key := "__ceiling_%s" % str(look.get("window", Color.WHITE))
+	_lock.lock()
+	var m: ShaderMaterial = _cache.get(key)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/o42_ceiling.gdshader")
+		var w: Color = look.get("window", Color(1.0, 0.86, 0.66))
+		m.set_shader_parameter(&"light_tint", w.lerp(Color.WHITE, 0.35))
+		var h: Color = look.get("hull", Color.WHITE)
+		m.set_shader_parameter(&"plate", Color(0.42 * h.r, 0.44 * h.g, 0.48 * h.b))
+		_cache[key] = m
+	_lock.unlock()
+	return m
+
+
 ## A chunk's district look (LOOKS) on everything in it that wears the pack atlas or our hull walls: per-instance
 ## shader parameters (the materials stay shared, one per name -- batching unchanged). Main thread (Outpost42City).
 static func dress(node: Node, district: String) -> void:
@@ -343,6 +364,10 @@ static func dress(node: Node, district: String) -> void:
 		return
 	for g in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi := g as GeometryInstance3D
+		if String(gi.name).contains("_Ceiling_Deck"):
+			gi.material_override = ceiling_material(look)
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		var mesh: Mesh = null
 		if gi is MeshInstance3D:
 			mesh = (gi as MeshInstance3D).mesh

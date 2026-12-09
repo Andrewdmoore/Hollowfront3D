@@ -29,7 +29,7 @@ PALETTE = {
     "HullWarm": ((0.66, 0.62, 0.56), 0, 1, 0.55, 0.1),
     "HullMid": ((0.33, 0.35, 0.39), 0, 1, 0.5, 0.2),
     "Shutter": ((0.40, 0.42, 0.45), 0, 1, 0.45, 0.55),          # (a closed front's rolled shutter: ribbed in the game, o42_shutter.gdshader)
-    "HullDark": ((0.13, 0.145, 0.17), 0, 1, 0.45, 0.3),
+    "HullDark": ((0.30, 0.32, 0.36), 0, 1, 0.45, 0.3),
     "Velvet": ((0.30, 0.10, 0.34), 0, 1, 0.85, 0.0),            # (Starlight Karaoke's walls: outpost42_qol.py)
     "Bronze": ((0.52, 0.34, 0.17), 0, 1, 0.35, 0.6),
     "Gold": ((0.78, 0.60, 0.28), 0, 1, 0.3, 0.8),
@@ -57,7 +57,7 @@ PALETTE = {
     "SignCyan": (CYAN, 7.0, 1, 0.5, 0.0),
     "Light_Red": ((1.0, 0.12, 0.08), 12.0, 1, 0.5, 0.0),
     "Light_Green": ((0.20, 1.0, 0.35), 12.0, 1, 0.5, 0.0),
-    "Rail": ((0.18, 0.19, 0.22), 0, 1, 0.3, 0.7),
+    "Rail": ((0.34, 0.35, 0.38), 0, 1, 0.3, 0.7),
     "Target": ((0.80, 0.78, 0.70), 0, 1, 0.8, 0.0),
     "TargetRed": ((0.70, 0.12, 0.10), 0, 1, 0.8, 0.0),
     "Felt": ((0.08, 0.30, 0.18), 0, 1, 0.9, 0.0),
@@ -69,11 +69,11 @@ PALETTE = {
     "MedWhite": ((0.90, 0.93, 0.92), 0, 1, 0.5, 0.0),
     "MedGreen": ((0.20, 0.62, 0.45), 0, 1, 0.5, 0.0),
     # the Underdecks: grimy, rusty, dim
-    "Grime": ((0.20, 0.19, 0.17), 0, 1, 0.9, 0.1),
+    "Grime": ((0.28, 0.27, 0.25), 0, 1, 0.9, 0.1),
     "GrimeWall": ((0.28, 0.26, 0.23), 0, 1, 0.9, 0.1),
-    "Grate": ((0.16, 0.16, 0.15), 0, 1, 0.6, 0.6),
+    "Grate": ((0.30, 0.30, 0.28), 0, 1, 0.6, 0.6),
     "Rust": ((0.40, 0.20, 0.10), 0, 1, 0.9, 0.3),
-    "Pipe": ((0.30, 0.27, 0.22), 0, 1, 0.5, 0.6),
+    "Pipe": ((0.38, 0.35, 0.30), 0, 1, 0.5, 0.6),
     "PipeCopper": ((0.50, 0.30, 0.18), 0, 1, 0.4, 0.7),
     "Hazard": ((0.80, 0.60, 0.10), 0, 1, 0.7, 0.0),
     "Steam": ((0.85, 0.87, 0.88), 0.4, 0.25, 0.9, 0.0),
@@ -86,7 +86,7 @@ PALETTE.update({
     # our own textures (tools/outpost42_textures.py): deck plating and wall panels tinted, facades and screens lit
     "Deck": ((0.78, 0.80, 0.82), 0, 1, 0.35, 0.1),                 # the city's deck (Synty platform grey-white)
     "DeckBlue": ((0.46, 0.55, 0.64), 0, 1, 0.35, 0.2),             # the hangar's (Synty platform blue-grey)
-    "DeckMarble": ((0.24, 0.24, 0.27), 0, 1, 0.15, 0.2),           # the Spire's polished dark
+    "DeckMarble": ((0.30, 0.30, 0.33), 0, 1, 0.15, 0.2),           # the Spire's polished dark
     "FacadeA": ((1.0, 1.0, 1.0), 1.6, 1, 0.3, 0.0),
     "FacadeB": ((1.0, 1.0, 1.0), 1.4, 1, 0.4, 0.0),
     "Screen": ((1.0, 1.0, 1.0), 2.2, 1, 0.2, 0.0),
@@ -107,7 +107,7 @@ PALETTE.update({
     "FacadeC": ((1.0, 1.0, 1.0), 1.5, 1, 0.4, 0.0),
     "Puddle": ((0.02, 0.025, 0.035), 0, 1, 0.02, 0.0),
     "Glow_Bio": ((0.30, 1.0, 0.75), 6.0, 1, 0.5, 0.0),
-    "Drone": ((0.20, 0.22, 0.26), 0, 1, 0.3, 0.7),
+    "Drone": ((0.30, 0.32, 0.36), 0, 1, 0.3, 0.7),
 })
 TEXDIR = r"C:\Dev\hollowfront3d\assets\models\zones\outpost42"
 NEON_MATS = {"Neon": ("T_O42_Neon.png", "h"), "NeonFlicker": ("T_O42_Neon.png", "h"), "HoloLogo": ("T_O42_Neon.png", "h"),

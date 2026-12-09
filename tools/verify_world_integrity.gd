@@ -340,6 +340,7 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 	var holder := Node3D.new()
 	holder.name = "VisualLayer_" + chunk
 	_root3.add_child(holder)
+	var done := {}
 	for g in node.find_children("*", "GeometryInstance3D", true, false):
 		if not _shown(g as Node3D, node):
 			continue
@@ -348,17 +349,22 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 			var mm := mmi.multimesh
 			if mm == null or mm.mesh == null:
 				continue
+			# (the city splits a library mesh's placements into cells, each its own MultiMesh: its table is read once)
+			var key := String(mmi.get_meta(&"lib", mmi.name))
+			if done.has(key):
+				continue
+			done[key] = true
 			var shape := _shape(mm.mesh)
-			var nm := String(mmi.name).replace("LIB__", "")
+			var nm := key.replace("LIB__", "")
 			var maabb := mm.mesh.get_aabb()
 			var floorish := nm.contains("Platform") or nm.contains("Tile") or _has(nm, ARCH)
 			# (headless, the rendering server is a dummy: a MultiMesh reads back zero transforms -- every instance at
 			# the origin. The city's instances come from its own table, as Outpost42City._build_instances laid them)
 			var table: Array = []
-			if _city and _city.instances.has(chunk) and (_city.instances[chunk] as Dictionary).has(String(mmi.name)):
-				var e: Dictionary = _city.instances[chunk][String(mmi.name)]
+			if _city and _city.instances.has(chunk) and (_city.instances[chunk] as Dictionary).has(key):
+				var e: Dictionary = _city.instances[chunk][key]
 				table = (e.col as Array) + (e.nocol as Array)
-			for i in mm.instance_count:
+			for i in (table.size() if not table.is_empty() else mm.instance_count):
 				var lx := Outpost42City._xf(table[i]) if i < table.size() else mm.get_instance_transform(i)
 				if lx.basis.determinant() == 0.0:
 					continue

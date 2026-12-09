@@ -53,6 +53,8 @@ const POP_SIZE := 1.0
 const POP_NEAR := 40.0
 const SPRINT := 8.0
 const METRIC := Vector2i(160, 90)
+## Ashfall's clock, pinned.
+const HOUR := 14.0
 
 var _world := "city"
 var _tag := "sweep"
@@ -80,7 +82,9 @@ func _initialize() -> void:
 		_compare(String(args[i + 1]), String(args[i + 2]))
 		quit()
 		return
-	if not TestEnv.start(self, "visual_sweep", "operator", true, 60000.0):
+	# (in this process, not relaunched on the fixed clock: a long walk's output overflowed the relaunching parent's
+	# buffer; the clock is pinned below instead)
+	if not TestEnv.start(self, "visual_sweep", "operator", false, 60000.0):
 		return
 	for i in args.size():
 		match String(args[i]):
@@ -108,6 +112,10 @@ func _run(popin: bool) -> void:
 	current_scene = _scene
 	for i in 20:
 		await physics_frame
+	var sun := _scene.get_node_or_null("Sun") as DayNightCycle
+	if sun:                                         # (Ashfall and the Reaches at early afternoon, every run alike)
+		sun.paused = true
+		sun.set_hour(HOUR)
 	_player = _scene.get_node("TestPlayer3D") as CharacterBody3D
 	_pivot = _player.get("_pivot") as Node3D
 	_arm = _player.get("_arm") as SpringArm3D
@@ -134,7 +142,11 @@ func _run(popin: bool) -> void:
 	else:
 		await _shoot(spots)
 	print("[sweep] %s" % ("ALL OK" if _ok else "FAILED"))
-	quit(0 if _ok else 1)
+	_exit(0 if _ok else 1)
+
+
+func _exit(code: int) -> void:
+	quit(code)
 
 
 ## The world's local frame (the city's own space; Ashfall's world space) to world space and back.
@@ -331,6 +343,12 @@ func _shoot(spots: Array) -> void:
 			var m := await _measure(img)
 			var flag: bool = m.dark > FLAG_DARK or m.lum < FLAG_DIM or (String(v[0]) in LEVEL_VIEWS and m.void > FLAG_VOID)
 			m["flag"] = flag
+			var dpx: PackedInt32Array = m._dark_px
+			m.erase("_dark_px")
+			if flag and dpx.size() > 0:
+				m["dark_by"] = await _identify(dpx)
+				for e: Array in m.dark_by:
+					_dark_total[e[0]] = float(_dark_total.get(e[0], 0.0)) + float(e[1])
 			rec.views[v[0]] = m
 			var th := img.duplicate() as Image
 			th.resize(THUMB.x, THUMB.y, Image.INTERPOLATE_BILINEAR)
@@ -352,6 +370,11 @@ func _shoot(spots: Array) -> void:
 		return (s.views as Dictionary).values().any(func(m: Dictionary) -> bool: return m.flag))
 	print("[sweep] %s %s: %d spots, %d views flagged at %d spots, %d sheets -> %s" % [_world, _tag, index.spots.size(), flagged,
 		spots_flagged.size(), sheet, ProjectSettings.globalize_path(_dir)])
+	var worst := _dark_total.keys()
+	worst.sort_custom(func(x: String, y: String) -> bool: return float(_dark_total[x]) > float(_dark_total[y]))
+	print("[sweep] what the dark is (summed share of the frame over the flagged views):")
+	for k: String in worst.slice(0, 40):
+		print("[sweep]   %6.2f  %s" % [float(_dark_total[k]), k])
 	print("[sweep] flagged spots: %s" % ", ".join(spots_flagged.map(func(s: Dictionary) -> String:
 		return "%d (%s)" % [s.id, ",".join((s.views as Dictionary).keys().filter(func(k: String) -> bool: return s.views[k].flag))])))
 
@@ -396,6 +419,7 @@ func _measure(img: Image) -> Dictionary:
 	var nd := 0
 	var lum := 0.0
 	var ns := 0
+	var dpx := PackedInt32Array()
 	for y in METRIC.y:
 		for x in METRIC.x:
 			var s := sky.get_pixel(x, y)
@@ -408,8 +432,80 @@ func _measure(img: Image) -> Dictionary:
 			lum += l
 			if l < DARK:
 				nd += 1
+				dpx.append(y * METRIC.x + x)
 	var n := float(METRIC.x * METRIC.y)
-	return {"dark": snappedf(nd / n, 0.001), "void": snappedf(nv / n, 0.001), "lum": snappedf(lum / maxf(ns, 1), 0.001)}
+	return {"dark": snappedf(nd / n, 0.001), "void": snappedf(nv / n, 0.001), "lum": snappedf(lum / maxf(ns, 1), 0.001), "_dark_px": dpx}
+
+
+## What the dark pixels are: the view drawn again with every mesh flat in a colour of its own (unshaded, no tonemap,
+## fog or glow), the dark pixels' colours counted back to meshes. [[name, share of the frame], ...], the top few.
+var _dark_total := {}
+var _id_mats: Array[StandardMaterial3D] = []
+
+
+func _id_mat(i: int) -> StandardMaterial3D:
+	while _id_mats.size() <= i:
+		var k := _id_mats.size()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color8((k % 32) * 8 + 4, ((k / 32) % 32) * 8 + 4, ((k / 1024) % 32) * 8 + 4)
+		m.disable_fog = true
+		_id_mats.append(m)
+	return _id_mats[i]
+
+
+func _identify(px: PackedInt32Array) -> Array:
+	var cam := root.get_viewport().get_camera_3d()
+	var env: Environment = cam.environment if cam and cam.environment else root.find_world_3d().environment
+	var keep := {}
+	if env:
+		keep = {"background_mode": env.background_mode, "background_color": env.background_color, "fog_enabled": env.fog_enabled,
+			"volumetric_fog_enabled": env.volumetric_fog_enabled, "glow_enabled": env.glow_enabled, "tonemap_mode": env.tonemap_mode,
+			"tonemap_exposure": env.tonemap_exposure, "background_energy_multiplier": env.background_energy_multiplier}
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color.BLACK
+		env.fog_enabled = false
+		env.volumetric_fog_enabled = false
+		env.glow_enabled = false
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
+	var nodes: Array = [null]
+	var saved: Array = []
+	for g in (_city if _city else _scene).find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi is Label3D or gi is GPUParticles3D or gi is CPUParticles3D or not gi.is_visible_in_tree():
+			continue
+		saved.append([gi, gi.material_override, gi.transparency])
+		gi.material_override = _id_mat(nodes.size())
+		gi.transparency = 0.0
+		nodes.append(gi)
+	for i in 2:
+		await process_frame
+	var ids := await _grab()
+	for e: Array in saved:
+		if is_instance_valid(e[0]):
+			(e[0] as GeometryInstance3D).material_override = e[1]
+			(e[0] as GeometryInstance3D).transparency = e[2]
+	if env:
+		for k: String in keep:
+			env.set(k, keep[k])
+	ids.resize(METRIC.x, METRIC.y, Image.INTERPOLATE_NEAREST)
+	var count := {}
+	for q in px:
+		var c := ids.get_pixel(q % METRIC.x, q / METRIC.x)
+		var k := roundi((c.r8 - 4) / 8.0) + roundi((c.g8 - 4) / 8.0) * 32 + roundi((c.b8 - 4) / 8.0) * 1024
+		var nm := "(nothing: the background)"
+		if c.r8 >= 2 or c.g8 >= 2 or c.b8 >= 2:
+			nm = "(unknown)"
+			if k > 0 and k < nodes.size() and is_instance_valid(nodes[k]):
+				var gi: GeometryInstance3D = nodes[k]
+				nm = "%s/%s" % [gi.get_parent().name, String(gi.get_meta(&"lib", gi.name))]
+		count[nm] = int(count.get(nm, 0)) + 1
+	var out: Array = []
+	for k: String in count:
+		out.append([k, snappedf(count[k] / float(METRIC.x * METRIC.y), 0.001)])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return float(x[1]) > float(y[1]))
+	return out.slice(0, 4)
 
 
 static func _magenta(c: Color) -> bool:
@@ -522,6 +618,7 @@ func _compare(a: String, b: String) -> void:
 
 var _geo := {}                  # instance id -> record
 var _pops: Array = []
+var _why := {"changes": 0, "small": 0, "far": 0, "off screen": 0, "behind a wall": 0}
 var _cam: Camera3D
 var _space: PhysicsDirectSpaceState3D
 
@@ -564,7 +661,7 @@ func _popin(spots: Array) -> void:
 			await process_frame
 			_check()
 		if si % 25 == 0:
-			print("[sweep] popin: spot %d / %d, %.0f m walked, %d pops (%.1f min)" % [si, last, walked, _pops.size(), (Time.get_ticks_msec() - t0) / 60000.0])
+			print("[sweep] popin: spot %d / %d, %.0f m walked, %d pops (%.1f min) %s, %d drawn things" % [si, last, walked, _pops.size(), (Time.get_ticks_msec() - t0) / 60000.0, _why, _geo.size()])
 	# the report
 	var by := {}
 	for p: Dictionary in _pops:
@@ -583,7 +680,8 @@ func _popin(spots: Array) -> void:
 
 ## Registers what draws in the world now (fresh = everything already there counts as seen).
 func _scan(fresh: bool) -> void:
-	var roots: Array[Node] = [_city] if _city else [_scene]
+	var roots: Array[Node] = []
+	roots.append(_city if _city else _scene)
 	var seen := {}
 	for r in roots:
 		for g in r.find_children("*", "GeometryInstance3D", true, false):
@@ -612,8 +710,10 @@ func _record(gi: GeometryInstance3D) -> Dictionary:
 
 
 func _drawn(r: Dictionary) -> bool:
+	if not is_instance_valid(r.node):
+		return false
 	var gi: GeometryInstance3D = r.node
-	if not is_instance_valid(gi) or not gi.is_visible_in_tree():
+	if not gi.is_visible_in_tree():
 		return false
 	var d := _cam.global_position.distance_to(r.centre)
 	return (float(r.end) <= 0.0 or d < float(r.end) + float(r.margin)) and d >= float(r.begin)
@@ -631,7 +731,8 @@ func _check() -> void:
 	for id in _geo:
 		var r: Dictionary = _geo[id]
 		var now := _drawn(r)
-		if now and not bool(r.drawn):
+		if now and not bool(r.drawn) and is_instance_valid(r.node):
+			_why.changes += 1
 			var why := "streamed in" if float(r.end) <= 0.0 or cp.distance_to(r.centre) < float(r.end) - 2.0 else "draw range %.0f m" % (float(r.end) + float(r.margin))
 			var gi: GeometryInstance3D = r.node
 			if gi is MultiMeshInstance3D:
@@ -648,17 +749,21 @@ func _check() -> void:
 func _pop_if(gi: GeometryInstance3D, b: AABB, why: String) -> void:
 	var size := maxf(b.size.x, maxf(b.size.y, b.size.z))
 	if size <= POP_SIZE:
+		_why.small += 1
 		return
 	var cp := _cam.global_position
 	var near := Vector3(clampf(cp.x, b.position.x, b.end.x), clampf(cp.y, b.position.y, b.end.y), clampf(cp.z, b.position.z, b.end.z))
 	var d := cp.distance_to(near)
 	if d > POP_NEAR:
+		_why.far += 1
 		return
 	var c := b.get_center()
 	if not (_cam.is_position_in_frustum(c) or _cam.is_position_in_frustum(near)):
+		_why["off screen"] += 1
 		return
 	var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(cp, c, 1, [_player.get_rid()]))
 	if not hit.is_empty() and not b.grow(0.6).has_point(hit.position) and cp.distance_to(hit.position) < cp.distance_to(c) - size * 0.5 - 0.5:
+		_why["behind a wall"] += 1
 		return                                         # (behind a wall)
 	var path := String(gi.get_path())
 	var at := _l(near)

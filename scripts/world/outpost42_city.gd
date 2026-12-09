@@ -36,18 +36,30 @@ signal prepared
 const DIR := "res://assets/models/zones/outpost42/city/"
 const ORIGIN := Vector3(-6000.0, 0.0, 6000.0)
 const DISPLAY_NAME := "Outpost-42"
-const LOAD_DIST := 45.0
-const UNLOAD_DIST := 75.0
+const LOAD_DIST := 60.0
+const UNLOAD_DIST := 90.0
+## Streaming looks ahead: the chunks round where the player will be in PREFETCH s at their current pace load too (a
+## district is in before it comes into view, not as it does).
+const PREFETCH := 3.0
 const LOAD_DIST_BY := {"KesslerSpire": 260.0, "ArrivalDocks": 80.0}
 const STREAM_TICK := 0.25
 const SHADOW_BUDGET := 3
 ## Every chunk light's imported energy (scenes/outpost42/o42_import.gd) times this: the city's overall brightness.
 const LIGHT_SCALE := 0.4
-## The compact city's draw distances: lights fade from LIGHT_FADE m, the import's size-based mesh ranges times
-## RANGE_SCALE, MultiMesh pieces by size (INSTANCE_RANGES: [largest size, range]).
+## The station's fill: an even ambient (no corner is pitch black: the visual sweep, tools/visual_sweep.gd, measures it)
+## and a soft shadowless key from above, so walls and steps read by their faces.
+const AMBIENT := 1.1
+const KEY_ENERGY := 0.3
+## The compact city's draw distances: lights fade from LIGHT_FADE m; every mesh and MultiMesh cell draws to a range by
+## its size (RANGES: [largest size below, range]; bigger than the last always draws: buildings, facades, the shells), and
+## fades in and out over the last RANGE_FADE of it (dithered) instead of snapping. Only small clutter is short-range;
+## nothing over a metre starts drawing nearer than ~45 m (tools/visual_sweep.gd --popin checks it).
 const LIGHT_FADE := 30.0
-const RANGE_SCALE := 0.6
-const INSTANCE_RANGES := [[1.5, 30.0], [4.0, 55.0], [10.0, 100.0]]
+const RANGES := [[0.9, 36.0], [3.5, 75.0], [9.0, 140.0], [24.0, 260.0]]
+const RANGE_FADE := 0.15
+## MultiMesh pieces are split into cells this big: a MultiMesh's draw range is measured from its bounds' centre, so a
+## district-wide one came and went all at once, wherever its pieces stood.
+const INSTANCE_CELL := 24.0
 const LIGHT_TICK := 0.4
 ## A box part of a chunk mesh at least this big in two directions occludes (m).
 const OCCLUDE_MIN := 6.0
@@ -87,6 +99,7 @@ var _lights: Array[Light3D] = []
 var _anims: Array = []        # [node, kind, base transform, phase, radius]
 var _cranes: Array = []
 var _stream_t := 0.0
+var _stream_last := Vector3.INF
 var _last_add_frame := -1
 ## Chunks loaded and built on the main thread instead of the loader / worker threads: under the headless dummy
 ## renderer (the verify tools, a dedicated server) whose resource tables aren't thread-safe -- meshes and materials
@@ -410,8 +423,11 @@ func _unload(k: String) -> void:
 	c.state = "out"
 
 
-## Every chunk in reach of city-space point `p` loads, every one past its unload distance goes (always-loaded ones stay).
-func stream(p: Vector3) -> void:
+## Every chunk in reach of city-space point `p` (or of `ahead`, where the player is heading) loads, every one past its
+## unload distance from both goes (always-loaded ones stay).
+func stream(p: Vector3, ahead := Vector3.INF) -> void:
+	if ahead == Vector3.INF:
+		ahead = p
 	var in_drum := Vector2(p.x, p.z).length() < CONCOURSE_R - 6.0 and p.y > -2.0
 	for k: String in chunks:
 		var c: Dictionary = chunks[k]
@@ -419,7 +435,7 @@ func stream(p: Vector3) -> void:
 		if bool(c.spec.always):
 			_request(k)
 			continue
-		var d := _cell_distance(c.spec, p)
+		var d := minf(_cell_distance(c.spec, p), _cell_distance(c.spec, ahead))
 		var near := _load_dist(k)
 		if d < near and in_drum and String(c.spec.district) in BEHIND_DRUM and c.state == "out":
 			continue
@@ -478,33 +494,43 @@ func _build_instances(k: String, node: Node3D) -> void:
 			push_warning("Outpost42City: no library mesh %s" % key)
 			continue
 		var list: Array = (ci[key].col as Array) + (ci[key].nocol as Array)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = list.size()
-		var box := AABB()
 		var maabb := mesh.get_aabb()
+		var s := maabb.size
+		var size := maxf(s.x, maxf(s.y, s.z))
+		var r := range_for(size)
+		# (ranged pieces: one MultiMesh per INSTANCE_CELL cell, its range measured from its own few pieces)
+		var cells := {}
 		for i in list.size():
 			var x := _xf(list[i])
-			mm.set_instance_transform(i, x)
-			box = (x * maabb) if i == 0 else box.merge(x * maabb)
-		mm.custom_aabb = box                      # (its bounds stated: culling never has to guess them)
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = key
-		mmi.multimesh = mm
-		var s := mesh.get_aabb().size
-		var size := maxf(s.x, maxf(s.y, s.z))
-		for rr: Array in INSTANCE_RANGES:
-			if size < float(rr[0]):
-				mmi.visibility_range_end = float(rr[1])
-				break
-		if key.contains("Platform"):
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if key.contains("Platform_Large"):
-				mmi.material_override = O42Materials.tile_material()   # (the deck's panels on the pack's plain slabs)
-		elif size < 2.0:
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mmi)
+			var ck := Vector2i(floori(x.origin.x / INSTANCE_CELL), floori(x.origin.z / INSTANCE_CELL)) if r > 0.0 else Vector2i.ZERO
+			if not cells.has(ck):
+				cells[ck] = []
+			cells[ck].append(x)
+		var n := 0
+		for ck: Vector2i in cells:
+			var xs: Array = cells[ck]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = xs.size()
+			var box := AABB()
+			for i in xs.size():
+				mm.set_instance_transform(i, xs[i])
+				box = ((xs[i] as Transform3D) * maabb) if i == 0 else box.merge((xs[i] as Transform3D) * maabb)
+			mm.custom_aabb = box                      # (its bounds stated: culling never has to guess them)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = key if cells.size() == 1 else "%s_%d" % [key, n]
+			mmi.set_meta(&"lib", key)
+			mmi.multimesh = mm
+			set_range(mmi, size)
+			if key.contains("Platform"):
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if key.contains("Platform_Large"):
+					mmi.material_override = O42Materials.tile_material()   # (the deck's panels on the pack's plain slabs)
+			elif size < 2.0:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mmi)
+			n += 1
 		var shape: Shape3D = null
 		for x: Array in ci[key].col:
 			if shape == null:
@@ -514,6 +540,21 @@ func _build_instances(k: String, node: Node3D) -> void:
 			cs.transform = _xf(x)
 			body.add_child(cs)
 			cs.set_meta(&"lib", key)                    # (which prop: tools/verify_stairs.gd names what's in the way)
+
+
+## Draw range by size (RANGES), fading in over its last RANGE_FADE; 0 = always.
+static func range_for(size: float) -> float:
+	for r: Array in RANGES:
+		if size < float(r[0]):
+			return float(r[1])
+	return 0.0
+
+
+static func set_range(gi: GeometryInstance3D, size: float) -> void:
+	var r := range_for(size)
+	gi.visibility_range_end = r
+	gi.visibility_range_end_margin = maxf(4.0, r * RANGE_FADE) if r > 0.0 else 0.0
+	gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if r > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 
 func _register(node: Node3D) -> void:
@@ -527,9 +568,11 @@ func _register(node: Node3D) -> void:
 		_lights.append(li)
 	for g in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi := g as GeometryInstance3D
-		if gi.visibility_range_end > 0.0 and not gi.has_meta(&"o42_ranged"):
-			gi.set_meta(&"o42_ranged", true)
-			gi.visibility_range_end *= RANGE_SCALE
+		if gi.has_meta(&"o42_ranged") or gi is MultiMeshInstance3D or gi.visibility_range_end <= 0.0:
+			continue                              # (the import leaves the shells, landmarks and Views unranged)
+		gi.set_meta(&"o42_ranged", true)
+		var sz := (gi.global_transform.basis * gi.get_aabb().size).abs()
+		set_range(gi, maxf(sz.x, maxf(sz.y, sz.z)))
 	for n in node.find_children("*", "Node3D", true, false):
 		var ex: Dictionary = n.get_meta("extras", {}) if n.has_meta("extras") else {}
 		var kind := String(ex.get("o42_anim", ""))
@@ -557,8 +600,8 @@ func _build_sky() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.42, 0.46, 0.56)
-	environment.ambient_light_energy = 0.32
+	environment.ambient_light_color = Color(0.52, 0.56, 0.66)
+	environment.ambient_light_energy = AMBIENT
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.0
@@ -585,7 +628,7 @@ func _build_sky() -> void:
 	key_light = DirectionalLight3D.new()
 	key_light.name = "StationKeyLight"
 	key_light.light_color = Color(0.80, 0.86, 1.0)
-	key_light.light_energy = 0.12
+	key_light.light_energy = KEY_ENERGY
 	key_light.shadow_enabled = false
 	key_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	key_light.visible = false
@@ -744,7 +787,12 @@ func _process(delta: float) -> void:
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = STREAM_TICK
-		stream(to_local(player.global_position))
+		var lp := to_local(player.global_position)
+		var v := (lp - _stream_last) / STREAM_TICK if _stream_last != Vector3.INF else Vector3.ZERO
+		_stream_last = lp
+		if v.length() > 20.0:                     # (a teleport, not a pace)
+			v = Vector3.ZERO
+		stream(lp, lp + Vector3(v.x, 0.0, v.z) * PREFETCH)
 	_light_t -= delta
 	if _light_t <= 0.0:
 		_light_t = LIGHT_TICK
