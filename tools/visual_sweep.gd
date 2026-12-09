@@ -65,6 +65,7 @@ var _from := 0
 var _spots_from := ""
 var _scene: Node3D
 var _player: CharacterBody3D
+var _atmo: Atmosphere
 var _pivot: Node3D
 var _arm: SpringArm3D
 var _zoom := 4.0
@@ -133,6 +134,10 @@ func _run(popin: bool) -> void:
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
 	_player.set_physics_process(false)            # (placed by hand: no falling, no walking off)
+	for n in root.find_children("*", "Node3D", true, false):
+		if n is Atmosphere:
+			_atmo = n
+			break
 	var spots := await _spots()
 	print("[sweep] %s: %d spots (%.0f m grid)" % [_world, spots.size(), _step])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir + "t"))
@@ -311,6 +316,16 @@ func _place(p: Vector3, frames := 20) -> void:
 	_player.velocity = Vector3.ZERO
 	for i in frames:
 		await process_frame
+	# the atmosphere eases its indoor / cave / ruin light in over a second or so (as the player walks in): wait for it
+	# to settle, or a cave is shot with the sky's light and no lamp
+	if _atmo:
+		var last := -1.0
+		for i in 240:
+			var b := _atmo.indoor_blend + 2.0 * _atmo.cave_blend + 4.0 * _atmo.ruin_blend
+			if i > 2 and absf(b - last) < 1e-4:
+				break
+			last = b
+			await process_frame
 
 
 func _aim(yaw: float, pitch: float) -> void:

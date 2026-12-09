@@ -81,7 +81,7 @@ const CANTINA_HAZE_DENSITY := 0.07
 const CANTINA_FAN_SPEED := 0.6        # rad/s
 ## The cave's rock shells; their bounds are the "underground" areas.
 const CAVE_SHELLS := ["Terrain_Cave_Tunnel", "Terrain_Cave_Cavern", "Terrain_Cave_SealedTunnel"]
-const CAVE_AMBIENT := 0.16          # ambient light scale underground
+const CAVE_AMBIENT := 0.34          # ambient light scale underground (moody, but never black: visual_sweep)
 const CAVE_AMBIENT_TINT := Color(0.36, 0.5, 0.48)   # the cave's ambient: a little teal from the resin
 ## the neutral ambient indoors (colour, energy)
 const INDOOR_AMBIENT := [Color(0.56, 0.54, 0.52), 0.6]
@@ -90,7 +90,7 @@ const INDOOR_AMBIENT := [Color(0.56, 0.54, 0.52), 0.6]
 const CAVE_EXTRA_LAMPS := [Vector3(267.3, -6.2, 52.0), Vector3(259.7, -8.0, 59.0), Vector3(249.0, -9.6, 62.5),
 	Vector3(236.5, -10.0, 73.0)]
 ## the light that rides with the player underground: energy at full cave_blend, range (m), colour, height (m)
-const PLAYER_LIGHT := [0.75, 5.5, Color(1.0, 0.93, 0.82), 1.4]
+const PLAYER_LIGHT := [1.0, 7.5, Color(1.0, 0.93, 0.82), 1.4]
 const CAVE_FOG := 0.25              # fog density scale underground
 const CANTINA_SCREENS := ["LastLight_WallScreens_Screen_NoCol", "LastLight_Hub_Screens_NoCol"]
 
@@ -858,6 +858,32 @@ func _build_cave_lamps() -> void:
 		var dying := _dying(37.0 * (_cave_lamps.size() + 1))
 		_cave_lamps.append([light, light.light_energy, dying])
 		_pulsing.append([glow, glow.emission_energy_multiplier, dying])
+	_build_cavern_glow()
+
+
+## The brood cavern's roof and far walls fell to black past the player's own light: a few dim, shadowless teal fills
+## under its roof (the resin's glow), a grid over the cavern's bounds, faded in with the cave like its lamps (so they
+## never light the ground above).
+func _build_cavern_glow() -> void:
+	var cavern := _find_mesh("Terrain_Cave_Cavern")
+	if cavern == null:
+		return
+	var box := cavern.global_transform * cavern.get_aabb()
+	var nx := clampi(int(round(box.size.x / 16.0)), 1, 3)
+	var nz := clampi(int(round(box.size.z / 16.0)), 1, 3)
+	var reach := maxf(box.size.x / nx, box.size.z / nz) * 0.95
+	for ix in nx:
+		for iz in nz:
+			var light := OmniLight3D.new()
+			light.name = "Light_CaveInterior_ResinGlow_%d%d" % [ix, iz]
+			light.light_color = Color(0.45, 0.85, 0.75)
+			light.omni_range = reach
+			light.omni_attenuation = 0.8
+			light.shadow_enabled = false
+			add_child(light)
+			light.global_position = Vector3(box.position.x + box.size.x * (ix + 0.5) / nx,
+				box.position.y + box.size.y * 0.6, box.position.z + box.size.z * (iz + 0.5) / nz)
+			_cave_lamps.append([light, 0.55, func(_t: float) -> float: return cave_blend])
 
 
 ## Another underground place (The Underdeep, scripts/world/underdeep.gd, loaded later): `box` (world space) counts as the

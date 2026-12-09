@@ -840,3 +840,54 @@ Game: `scripts/world/o42_doors.gd`, plus the map, tram, player and prompt change
     audit could not reach before, because the Residential sector was cut off. Rays cast in Blender escape the same
     way before and after the pass.
   - Every prop the pass had pushed into a wall or a shutter is clear.
+
+## Visual sweep and pop-in
+
+`tools/visual_sweep.gd` looks at a world the way a player does. It walks the game's own third-person camera, at its
+normal zoom, across every walkable spot and shoots each one. It works for any of the three worlds:
+`godot --path . --resolution 1600x900 -s res://tools/visual_sweep.gd -- <city|ashfall|reaches>`.
+
+- **Spots:**
+  - The navmesh on a 12 m grid, one spot per cell and level (decks, galleries, stairs, the Underdecks, tram
+    platforms), plus the middle of every venue.
+  - Only ground reachable from the arrival counts. Lifts and passages are included.
+  - At each spot it takes six views: north, east, south, west, up and down. The HUD is hidden.
+- **What each view is measured for:**
+  - The view is drawn a second time with the sky swapped for flat magenta, with fog and glow off.
+  - A pixel that turns magenta is the void: sky or space. Every other pixel is a surface.
+  - `dark` is the share of surface pixels drawn near-black. `void` is the share of sky. `lum` is the surfaces' mean
+    brightness.
+  - A view is flagged when `dark` > 12%, when `lum` < 0.07 (pitch dark), or when a level view is more than 40% void.
+- **ID pass:** each flagged view is drawn once more with every mesh in a flat colour of its own. The dark pixels are
+  counted back to the meshes they belong to. At the end of the run, the objects that make the dark are ranked, which
+  points straight at what to fix.
+- **Output:** written to `user://visual_sweep/<world>_<tag>/`:
+  - a thumbnail of every view;
+  - a full-size copy of every flagged view;
+  - contact sheets, one row per spot, with flagged views framed red;
+  - `index.json`.
+- **Re-shooting the same spots:** use `--spots-from <tag>`. `--compare <a> <b>` writes before / after sheets of the
+  spots flagged in run `a` to `assets/renders/visual_sweep/<world>/`.
+- **Pop-in walk** (`--popin`): walks the spots as one route at sprint speed (8 m/s), along the navmesh's path, with the
+  camera looking where it goes. It watches everything that draws. Anything over 1 m that starts drawing within 40 m,
+  in view and not behind a wall, is pop-in. The check fails on any.
+
+**Light (the city):**
+- The ambient light is 1.1, a cool grey (it was 0.32). The station's shadowless key light is 0.3 (it was 0.12).
+- Metalness is halved (`O42Materials.METAL_SCALE`). In orbit every reflection is of black space, so a metal surface
+  facing no lamp rendered black.
+- The darkest palette colours are lifted to about 0.3 sRGB. A 0.15 grey is 0.02 linear: black under any lamp the city
+  has.
+- The ceiling decks over the districts' lattices wear `o42_ceiling.gdshader`: hull plating with recessed light panels
+  in the district's colour.
+
+**Draw distances (the city, `Outpost42City.RANGES`):**
+- Every mesh draws to a range set by its size: 36, 75, 140 or 260 m, and anything bigger always draws. It fades over
+  the last 15% of the range (dithered) rather than snapping.
+- Library MultiMeshes are split into 24 m cells. A MultiMesh's draw range is measured from the centre of its bounds,
+  so one that spread across a whole district appeared all at once, wherever its pieces stood.
+- Chunks load at 60 m and unload at 90 m. Streaming also loads round the point the player will reach in 3 s at their
+  current pace.
+- Ashfall and the Reaches already ranged their meshes by size with a fade (`PerfManager.RANGES`: 45 m under 0.6 m,
+  90 m or more above).
+- Godot generates LODs for every imported chunk mesh (`meshes/generate_lods`).

@@ -1,9 +1,9 @@
 shader_type spatial;
 // Outpost-42's rolled shutters (the QOL pass's closed fronts: tools/blender/outpost42_qol.py): horizontal slats in
 // world space -- a ridge every SLAT m, a dark groove between, scuffs that run down the slats -- on brushed steel.
-uniform vec3 base : source_color = vec3(0.40, 0.42, 0.45);
+uniform vec3 base : source_color = vec3(0.52, 0.54, 0.57);
 uniform float slat = 0.11;
-uniform float metal = 0.55;
+uniform float metal = 0.25;           // (low: in orbit a metal reflects black space)
 
 varying vec3 wpos;
 
