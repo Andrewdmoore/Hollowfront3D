@@ -63,14 +63,16 @@ const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceili
 	# (Outpost-42's QOL pass: a storefront's bay walls meet the building they close, by design)
 	"ShopBay"]
 ## The ground outdoors: props bedded into it (half-buried wreckage, a crate's downhill edge on a slope) aren't sunk.
-const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap"]
+const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap", "SandDrift"]
 ## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.
 const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
 	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
 ## Hang on walls and ceilings: only "touches something" is asked of them.
 const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
 	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
-	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight"]
+	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight",
+	# (painted or burnt onto a wall, and fittings plumbed into one: they're meant to sit in it)
+	"Graffiti", "Scorch", "Drips", "Stain", "Valves"]
 ## Exits: a door's floor may be the lift car's, a hatch's, etc.
 ## Never split into loose parts (a tree's leaf clusters float by design): tested whole, as architecture.
 const NO_ISLANDS := ["Preset", "Plant", "Tree", "Palm", "Foliage", "Flower", "Bush", "Fern", "Grass", "Vine"]
@@ -893,10 +895,20 @@ func _check_props() -> void:
 			var a := _ray(from, from + (ax as Vector3) * half, VIS_LAYER, ex)
 			if a.is_empty() or not _arch.has(a.rid):
 				continue
+			if _has(_name_of(a), TERRAIN) or _same_assembly(nm, _name_of(a)):
+				continue                                  # (bedded into a slope outdoors; a part of its own machine)
 			var depth := half - from.distance_to(a.position)
 			if depth > IN_WALL and depth > half * 0.5:
 				_add("PROP_IN_WALL", c, "%s %.2f m into %s" % [label, depth, _name_of(a)], depth)
 				break
+
+
+## True if prop `a` and the piece it meets are parts of one thing: "SupplyCamp_Crawler_Wheels" and
+## "SupplyCamp_Crawler_Body", "RelayStation_Mast_Dish" and "RelayStation_Mast" (their names agree up to the part).
+static func _same_assembly(a: String, b: String) -> bool:
+	var pa := a.trim_prefix("SFW_").split("_")
+	var pb := b.trim_prefix("SFW_").split("_")
+	return pa.size() >= 3 and pb.size() >= 2 and pa[0] == pb[0] and pa[1] == pb[1]
 
 
 ## Held by what it touches low down: a contact in the lower 40 % of it (resting on a ledge or a bracket, a screen

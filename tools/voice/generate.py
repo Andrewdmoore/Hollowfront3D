@@ -236,8 +236,7 @@ def main():
                 el = time.time() - t
                 print("[generate] %d/%d  %s  %.0f s elapsed, ~%.0f min left" % (
                     done, len(todo), v, el, el / done * (len(todo) - done) / 60), flush=True)
-                if done % 60 < len(group):
-                    write_manifest(manifest, old, cast)
+                write_manifest(manifest, old, cast)          # (every batch: an interrupted run loses nothing)
         free(clone)
         stats["lines_s"] = time.time() - t
 

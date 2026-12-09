@@ -1,10 +1,92 @@
 [
-	{"world": "city", "type": "PROP_IN_WALL", "what": "O42Fix_Booth_", "why": "the Docks' control booths are built into the hangar wall, their windows out over the floor"},
-	{"world": "city", "type": "PROP_IN_WALL", "what": "Bld_Door_Garage", "why": "the hangar's garage doors are set into its shell"},
-	{"world": "city", "type": "PROP_IN_WALL", "what": "Civic_SecurityHQ_Radar", "why": "the radar is mounted on the Security HQ tower"},
-	{"world": "city", "type": "PROP_IN_WALL", "what": "_Door_NoCol", "why": "a district door is set into its glass front"},
-	{"world": "city", "type": "PROP_IN_WALL", "what": "Preset_", "why": "the Arboretum's planting presets grow through each other"},
-	{"world": "city", "type": "STAIR_NOWHERE", "what": "Docks_Catwalk_", "why": "the hangar catwalk is a player-only walkway, narrower than an NPC; the booths have their own floor stairs"},
-	{"world": "city", "type": "DOOR_DROP", "what": "O42_Bld_Door_Double_", "why": "the spokes' shop fronts: closed doors (they have collision) on buildings with no interior"},
-	{"world": "city", "type": "DOOR_NOWHERE", "what": "O42_Bld_Door_Double_", "why": "the spokes' shop fronts: closed doors (they have collision) on buildings with no interior"}
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "O42Fix_Booth_",
+		"why": "the Docks' control booths are built into the hangar wall, their windows out over the floor"
+	},
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "Bld_Door_Garage",
+		"why": "the hangar's garage doors are set into its shell"
+	},
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "Civic_SecurityHQ_Radar",
+		"why": "the radar is mounted on the Security HQ tower"
+	},
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "_Door_NoCol",
+		"why": "a district door is set into its glass front"
+	},
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "Preset_",
+		"why": "the Arboretum's planting presets grow through each other"
+	},
+	{
+		"world": "city",
+		"type": "STAIR_NOWHERE",
+		"what": "Docks_Catwalk_",
+		"why": "the hangar catwalk is a player-only walkway, narrower than an NPC; the booths have their own floor stairs"
+	},
+	{
+		"world": "city",
+		"type": "DOOR_DROP",
+		"what": "O42_Bld_Door_Double_",
+		"why": "the spokes' shop fronts: closed doors (they have collision) on buildings with no interior"
+	},
+	{
+		"world": "city",
+		"type": "DOOR_NOWHERE",
+		"what": "O42_Bld_Door_Double_",
+		"why": "the spokes' shop fronts: closed doors (they have collision) on buildings with no interior"
+	},
+	{
+		"world": "reaches",
+		"type": "PROP_IN_WALL",
+		"what": "Cave_Tunnel_TimberSets_Broken",
+		"why": "the collapsed tunnel's broken timber sets lie across its rails"
+	},
+	{
+		"world": "ashfall",
+		"type": "PROP_IN_WALL",
+		"what": "Cave_Tunnel_TimberSets_Broken",
+		"why": "the collapsed tunnel's broken timber sets lie across its rails"
+	},
+	{
+		"world": "reaches",
+		"type": "PROP_IN_WALL",
+		"what": "MiningRig_WellHead",
+		"why": "the toppled rig tower lies across its wellhead"
+	},
+	{
+		"world": "ashfall",
+		"type": "PROP_IN_WALL",
+		"what": "MiningRig_WellHead",
+		"why": "the toppled rig tower lies across its wellhead"
+	},
+	{
+		"world": "reaches",
+		"type": "PROP_FLOAT",
+		"what": "BreakersYard_ScrapHeap_Girder",
+		"why": "a girder leant against the scrap heap, its foot on the heap"
+	},
+	{
+		"world": "ashfall",
+		"type": "PROP_FLOAT",
+		"what": "BreakersYard_ScrapHeap_Girder",
+		"why": "a girder leant against the scrap heap, its foot on the heap"
+	},
+	{
+		"world": "ashfall",
+		"type": "PROP_IN_WALL",
+		"what": "LastLight_Bar_Counter_Top",
+		"why": "the bottles stand on the bar counter (glass bottles, not a glass wall)"
+	}
 ]
