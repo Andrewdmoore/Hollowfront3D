@@ -37,3 +37,7 @@ assets/renders/mob_ai/frames/
 
 # Hand close-up renders (tools/hand_shots.gd), local only
 assets/renders/characters/hands/
+
+# Voice-over QA reports (tools/voice/qa.py)
+tools/voice/qa_*.json
+tools/voice/__pycache__/

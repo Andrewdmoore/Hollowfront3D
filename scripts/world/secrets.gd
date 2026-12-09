@@ -73,6 +73,7 @@ static func discover(key: String) -> bool:
 	ql.grant(xp, 0)
 	ql.notify.emit("Discovered: %s (+%.0f XP)" % [discovery_name(key), xp], "system")
 	ql.discovered.emit(key)
+	VoiceOver.instance().say_if_quiet(VoiceCast.NARRATOR, discovery_name(key))     # (the narrator names the place)
 	return true
 
 

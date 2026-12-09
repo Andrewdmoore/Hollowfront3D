@@ -326,6 +326,8 @@ static func fighting_at(tree: SceneTree, p: Vector3) -> BossEncounter:
 ## An emote in chat ("The Maw inhales deeply..."); with `warning`, the raid warning too, its timer `seconds`.
 func emote(text: String, warning := "", seconds := 0.0) -> void:
 	Chat.instance().boss(text)
+	if text in [intro_line, aggro_line, death_line]:          # (the narrator reads these out: VoiceOver)
+		VoiceOver.instance().say(VoiceCast.NARRATOR, text)
 	if warning != "":
 		BossBar.instance(get_tree()).warn(warning, seconds)
 

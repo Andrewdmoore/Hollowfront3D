@@ -14,7 +14,7 @@ extends Node
 ## foot of the shuttle's ramp on the landing pad, facing the Command Post, Mira's "!" waiting there. Skipping (hold
 ## Esc / Space / the controller's back button) or finishing always ends the same way (arrive()).
 ## Letterbox bars, fades between shots, subtitles (speaker, line) at the bottom, the skip prompt. A line's voice is
-## assets/audio/voice/intro_<n>.mp3 if it's there; otherwise the subtitles run at reading speed. Sound (Synth, all of it
+## its voice-over file (VoiceOver.path_for: the speaker's voice, tools/voice) if it's there; otherwise the subtitles run at reading speed. Sound (Synth, all of it
 ## under the music): quiet atmosphere -- space's low hum, the wind on the ground, the shuttle's hum in the cabin, a gust
 ## as the ramp drops -- and radio static only as accents: a soft crackle fading in over the first shot, a surge as
 ## Kassius cuts out (shot 6), a light crackle under Mira's broadcast (shot 7). A guitar note now and then and a soft
@@ -26,7 +26,6 @@ const SCENE := "res://scenes/intro/intro.tscn"
 const GAME_SCENE := "res://scenes/test/outpost_test.tscn"
 const TITLE_SCENE := "res://scenes/title/title_screen.tscn"
 const DATA := "res://data/intro.json"
-const VOICE := "res://assets/audio/voice/intro_%d.mp3"
 const FADE := 0.7
 const HOLD_SKIP := 1.0
 const BAR := 128.0
@@ -134,8 +133,9 @@ func _load_shots() -> void:
 		n += 1
 		var text := String(s.get("text", ""))
 		var voice: AudioStream = voice_override.get(n)
-		if voice == null and ResourceLoader.exists(VOICE % n):
-			voice = load(VOICE % n)
+		var vpath := VoiceOver.path_for(VoiceCast.for_name(String(s.get("speaker", ""))), text)   # (tools/voice)
+		if voice == null and ResourceLoader.exists(vpath):
+			voice = load(vpath)
 		var pages := _pages(text)
 		var words := text.split(" ", false).size()
 		var line := voice.get_length() if voice else words / wps + 0.25 * pages.size()
@@ -755,6 +755,8 @@ func _build_sound() -> void:
 	_hum = _player_for(Synth.hum(), -60.0)
 	_gust = _player_for(Synth.gust(), -18.0)
 	_voice = _player_for(null, 0.0)
+	_voice.bus = GameSettings.VOICE_BUS
+	GameSettings.apply_voice_volume()
 	if ResourceLoader.exists(TitleScreen.MUSIC):
 		var m := load(TitleScreen.MUSIC) as AudioStream
 		if m is AudioStreamMP3:

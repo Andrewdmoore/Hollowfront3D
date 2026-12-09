@@ -18,6 +18,8 @@ extends CanvasLayer
 ## Both are in the shared window frame (UIWindow: the NPC's name / WANTED BOARD in the header, drag it, the position
 ## is kept). Space = Continue / Accept / Turn In, Esc = Decline / Close (the newest window first). The mouse is freed while a panel is open so buttons can be
 ## clicked, and recaptured afterwards. Walking away closes everything (Interaction.instance().force_close).
+## Voice-over (VoiceOver): each line is spoken in the NPC's voice as it comes up (auto-play setting) and stops when the
+## next line comes, the window closes or gives way to another; Replay says the current line again.
 
 const DATA := "res://data/npc_dialogue.json"
 const BOARD_GIVER := "Wanted Board"
@@ -58,6 +60,10 @@ var _prof_button: Button
 var _prof_trainer := false
 ## Cooks the raw fish in the bags (shown on the last line when the NPC cooks: Tamsin).
 var _cook_button: Button
+## Says the current line again (shown when it has a voice: VoiceOver).
+var _replay_button: Button
+## The voice of each line (VoiceOver.conversation_voices: the NPC's, the narrator's, whoever is patched through).
+var _line_voices: Array = []
 var _cook := false
 ## The line index that hands over the rod (Pip's first meeting); -1 = none.
 var _gift_line := -1
@@ -90,6 +96,13 @@ func _ready() -> void:
 	_close_button.get_parent().add_child(_cook_button)
 	_close_button.get_parent().move_child(_cook_button, _close_button.get_index())
 	_cook_button.pressed.connect(_on_cook)
+	_replay_button = _close_button.duplicate() as Button
+	_replay_button.name = "ReplayButton"
+	_replay_button.text = "Replay"
+	_replay_button.tooltip_text = "Hear this line again"
+	_close_button.get_parent().add_child(_replay_button)
+	_close_button.get_parent().move_child(_replay_button, 0)
+	_replay_button.pressed.connect(func() -> void: _speak(true))
 	_apply_style()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if parsed is Dictionary:
@@ -186,10 +199,12 @@ func _on_npc_interacted(npc: Node) -> void:
 	UIWindow.of(_panel).set_title(String(npc.display_name).to_upper())
 	_show_portrait(String(entry.get("portrait", "")))
 	_build_conversation(id, String(npc.display_name), entry)
+	_line_voices = VoiceOver.conversation_voices(VoiceCast.for_section(id), _lines)
 	QuestLog.instance().set_flag("met:" + id)
 	if _vendor and _end_action == "none" and _quest_free:
 		var shop := get_tree().get_first_node_in_group(&"shop_window")
 		if shop and shop.open(npc, String(_lines[0])):
+			VoiceOver.instance().say_for_npc(npc, String(_lines[0]))
 			return
 	_line_index = 0
 	_body_label.text = String(_lines[0])
@@ -427,6 +442,7 @@ func _advance() -> void:
 
 ## A line came up: Pip's rod line hands the rod over (and teaches Angling).
 func _line_shown() -> void:
+	_speak()
 	if _line_index == _gift_line:
 		_gift_line = -1
 		Angling.teach()
@@ -443,6 +459,7 @@ func _refresh_buttons() -> void:
 	_train_button.visible = is_last and _trainer and _end_action != "turn_in"
 	_cook_button.visible = is_last and _cook and _end_action != "turn_in"      # (beside a quest offer too)
 	_prof_button.visible = is_last and _prof_trainer and _end_action != "turn_in"
+	_replay_button.visible = _line_voice() != ""
 
 
 ## The Trade button: the dialogue gives way to the vendor's shop (the conversation stays open).
@@ -494,7 +511,33 @@ func _close() -> void:
 	Interaction.instance().close()
 
 
+## Says the current line in the NPC's voice (`force`: even with auto-play off -- the Replay button).
+func _speak(force := false) -> bool:
+	var v := _line_voice()
+	if v == "":
+		VoiceOver.instance().stop()
+		return false
+	return VoiceOver.instance().say(v, String(_lines[_line_index]), force)
+
+
+## The voice the current line has a file in ("" if none): its conversation voice, else the NPC's or the narrator's.
+func _line_voice() -> String:
+	if _line_index >= _lines.size():
+		return ""
+	var t := String(_lines[_line_index])
+	if _line_index < _line_voices.size() and VoiceOver.has_line(String(_line_voices[_line_index]), t):
+		return String(_line_voices[_line_index])
+	return VoiceOver.npc_line_voice(_npc, t)
+
+
+## The line being said (tests: verify_voice).
+func current_line() -> String:
+	return String(_lines[_line_index]) if _line_index < _lines.size() else ""
+
+
 func _hide_all() -> void:
+	if _panel.visible or _board.visible:
+		VoiceOver.instance().stop()
 	_panel.visible = false
 	_board.visible = false
 

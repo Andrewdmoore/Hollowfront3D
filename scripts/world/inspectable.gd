@@ -83,10 +83,12 @@ func interact() -> void:
 			var e := Secrets.echo(index)
 			reader.open(String(e.get("title", "")), "Ash Echo %d of %d  —  %s" % [index, Secrets.echo_count(), String(e.get("by", ""))],
 				String(e.get("text", "")), self)
+			VoiceOver.instance().say(VoiceCast.for_name(String(e.get("by", ""))), String(e.get("text", "")))
 		"verse":
 			Secrets.find_verse(index)
 			reader.open("The Song Beneath the Ash", "Kassius Vol's verse, fragment %d of %d" % [index, Secrets.verse_count()],
 				"\"%s\"" % Secrets.verse(index), self)
+			VoiceOver.instance().say("kassius", Secrets.verse(index))
 		"cache":
 			var got := Secrets.open_cache(index)
 			if got.is_empty():
