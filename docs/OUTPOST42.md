@@ -872,6 +872,29 @@ normal zoom, across every walkable spot and shoots each one. It works for any of
   camera looking where it goes. It watches everything that draws. Anything over 1 m that starts drawing within 40 m,
   in view and not behind a wall, is pop-in. The check fails on any.
 
+**What the sweep found and what fixed it:**
+
+| World | Flagged views before | After |
+|---|---|---|
+| City (661 spots) | 2807 | 12 |
+| Ashfall (1186 spots) | 0 | 0 |
+| The Reaches (4892 spots) | 50, all in the brood cavern | 3 |
+
+The 12 left in the city are close-up undersides right over the camera: a stair sign, a sofa above a lower deck, and
+facade soffits.
+
+- **Underdecks walls.** `O42_Grime` (0.28 sRGB) on a 0.5 texture, under the district's 0.7 tint, came to about
+  0.015 linear: black. Grime and GrimeWall are now 0.40, and the tint 0.86.
+- **Puddles.** A 0.02-black mirror reflected black space, so the puddles read as holes in Commerce's floor. They are
+  now a dark wet sheen.
+- **The pack atlas.** Its black swatches get a slate floor (0.05 linear) in `o42_vc.gdshader`; a 37 m Arboretum stalk
+  drew as a black slab.
+- **The brood cavern** (the Reaches):
+  - The ambient underground is now 0.34 of the sky's (it was 0.16).
+  - The player's own light is 1.0 energy over 7.5 m (it was 0.75 over 5.5 m).
+  - Dim, shadowless teal fills hang under the cavern's roof (`Atmosphere._build_cavern_glow`).
+- **Before / after sheets** are in `assets/renders/visual_sweep/<world>/`.
+
 **Light (the city):**
 - The ambient light is 1.1, a cool grey (it was 0.32). The station's shadowless key light is 0.3 (it was 0.12).
 - Metalness is halved (`O42Materials.METAL_SCALE`). In orbit every reflection is of black space, so a metal surface
@@ -886,8 +909,16 @@ normal zoom, across every walkable spot and shoots each one. It works for any of
   the last 15% of the range (dithered) rather than snapping.
 - Library MultiMeshes are split into 24 m cells. A MultiMesh's draw range is measured from the centre of its bounds,
   so one that spread across a whole district appeared all at once, wherever its pieces stood.
-- Chunks load at 60 m and unload at 90 m. Streaming also loads round the point the player will reach in 3 s at their
-  current pace.
+- Chunks load at 45 m and unload at 75 m. Streaming also loads round the point the player will reach in 2 s at their
+  current pace, so a district is in before it comes into view.
+  - A wider reach (60 / 90 m) was tried. It pulled the heavy districts behind the Grand Concourse's drum in while the
+    player was still inside it, and the 1% lows fell from 48.5 to 31 fps.
+  - Inside the drum, a district behind it stays loaded only within 45 m (`DRUM_KEEP`): the one you came in from.
+- Pop-in walk (`--popin`):
+  - city: 2.6 km walked, 0 pops (it was 60 on 873 m before this pass);
+  - Ashfall: 1.3 km, 0;
+  - the Reaches: 1.7 km, 0.
+- The Outpost-42 route (`verify_performance`): 73.3 fps average, 1% lows 48.8 fps (74.3 / 48.5 before).
 - Ashfall and the Reaches already ranged their meshes by size with a fade (`PerfManager.RANGES`: 45 m under 0.6 m,
   90 m or more above).
 - Godot generates LODs for every imported chunk mesh (`meshes/generate_lods`).

@@ -36,11 +36,11 @@ signal prepared
 const DIR := "res://assets/models/zones/outpost42/city/"
 const ORIGIN := Vector3(-6000.0, 0.0, 6000.0)
 const DISPLAY_NAME := "Outpost-42"
-const LOAD_DIST := 60.0
-const UNLOAD_DIST := 90.0
+const LOAD_DIST := 45.0
+const UNLOAD_DIST := 75.0
 ## Streaming looks ahead: the chunks round where the player will be in PREFETCH s at their current pace load too (a
 ## district is in before it comes into view, not as it does).
-const PREFETCH := 3.0
+const PREFETCH := 2.0
 const LOAD_DIST_BY := {"KesslerSpire": 260.0, "ArrivalDocks": 80.0}
 const STREAM_TICK := 0.25
 const SHADOW_BUDGET := 3
@@ -109,6 +109,8 @@ var _sync_build := DisplayServer.get_name() == "headless"
 ## Inside the Concourse's drum the quadrants behind it aren't loaded (the drum and the dome hide them; they come in as
 ## you walk out into a spoke): the districts that sit behind the drum.
 const BEHIND_DRUM := ["CommerceRing", "CivicQuarter", "AcademyWing", "ResidentialRing", "LeisureDeck", "Underdecks"]
+## Inside the drum, a district behind it stays loaded only this near (the one you came in from, for the way back out).
+const DRUM_KEEP := 45.0
 var _light_t := 0.0
 var _time := 0.0
 var _saved := {}
@@ -437,7 +439,11 @@ func stream(p: Vector3, ahead := Vector3.INF) -> void:
 			continue
 		var d := minf(_cell_distance(c.spec, p), _cell_distance(c.spec, ahead))
 		var near := _load_dist(k)
-		if d < near and in_drum and String(c.spec.district) in BEHIND_DRUM and c.state == "out":
+		if in_drum and String(c.spec.district) in BEHIND_DRUM:
+			# (inside the drum its walls hide these: none loads; one loaded on the way in stays only as near as the
+			# gate you came through (DRUM_KEEP), or the Concourse draws whole quadrants it can't see)
+			if c.state != "out" and _cell_distance(c.spec, p) > DRUM_KEEP:
+				_unload(k)
 			continue
 		if d < near:
 			if c.state == "loading" and c.get("want_out", false):
