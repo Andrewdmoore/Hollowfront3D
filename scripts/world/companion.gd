@@ -234,6 +234,16 @@ func _build_model() -> void:
 	want["Idle"] = String(cd.get("idle_combat", "Idle_Gun"))
 	want["Attack"] = "Sword_Slash" if melee else "Gun_Shoot"
 	want["Cast"] = "Idle_Gun_Pointing"
+	# a two-handed weapon: the rifle stance, shot and aim, the left hand on the foregrip while the rifle is up
+	if w and GearCatalog.is_two_handed(w.gear_id) and src.has_animation("Rifle_Idle"):
+		want["Idle"] = "Rifle_Idle"
+		want["Attack"] = "Rifle_Shoot"
+		want["Cast"] = "Rifle_Aim"
+		var grip := RifleGrip.setup(model.get_node_or_null("%GeneralSkeleton") as Skeleton3D, _hand, w.gear_id)
+		if grip:
+			_anim.current_animation_changed.connect(func(clip) -> void:
+				if is_instance_valid(grip):
+					grip.weight = 1.0 if String(clip) in ["Idle", "Attack", "Cast"] else 0.0)
 	for clip: String in want:
 		if src.has_animation(want[clip]):
 			var a := src.get_animation(want[clip]).duplicate() as Animation

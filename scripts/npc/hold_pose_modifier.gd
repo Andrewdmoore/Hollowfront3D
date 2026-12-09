@@ -28,6 +28,9 @@ var hold := "none"
 ## The gear catalog attach rule whose grip offset the right hand uses ("weapon" for the rifle, "melee" for the rod).
 var grip_rule := "weapon"
 var aim_at := Vector3.INF
+## rifle_aim: how far (m) the grip sits above its default (10 cm under the shoulder); the rifle clips' bake raises it
+## into the shoulder (tools/build_rifle_clips.gd).
+var aim_raise := 0.0
 var look_target := Vector3.INF
 var strum_rate := 3.2
 ## Clip-driven playing (a Mixamo guitar clip): the instrument is placed, the hands are left to the clip.
@@ -166,7 +169,7 @@ func _apply_hold(sk: Skeleton3D, f: Dictionary, which: String, w: float) -> void
 				dir = (fwd * 0.75 + left * 0.5 - up * 0.42).normalized()
 			elif which == "rifle_aim":
 				var target: Vector3 = sk.global_transform.affine_inverse() * aim_at if aim_at != Vector3.INF else chest + fwd * 10.0
-				g = rs + fwd * 0.2 - up * 0.1 + left * 0.07
+				g = rs + fwd * 0.2 - up * (0.1 - aim_raise) + left * 0.07
 				dir = (target - (rs + fwd * 0.2)).normalized()
 				if dir.dot(fwd) < 0.2:
 					dir = (dir + fwd * (0.2 - dir.dot(fwd)) * 2.0).normalized()

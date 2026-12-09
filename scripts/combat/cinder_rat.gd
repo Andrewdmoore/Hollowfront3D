@@ -40,7 +40,7 @@ const FLEE_SHOUTS := ["I'm out!", "Not worth it!", "Cover me!"]
 const CLIPS := {"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Attack": "Punch_Right", "Hit": "HitRecieve", "Death": "Death"}
 ## Where each attack clip's blow lands (fraction of the clip): the striking hand furthest forward (the slash's
 ## follow-through, the punch's full extension); the pistol fires on its first recoil frame.
-const IMPACT := {"Sword_Slash": 0.33, "Punch_Right": 0.68, "Gun_Shoot": 0.1}
+const IMPACT := {"Sword_Slash": 0.33, "Punch_Right": 0.68, "Gun_Shoot": 0.1, "Rifle_Shoot": 0.05}
 
 ## Clip set per (idle clip, attack clip): duplicates, so the shared library's loop modes stay as they are.
 static var _libraries := {}
@@ -135,7 +135,16 @@ func _build_model(data: Dictionary) -> Node3D:
 	_anim.name = "AnimationPlayer"
 	model.add_child(_anim)
 	_anim.root_node = NodePath("..")
-	_anim.add_animation_library(&"", _clip_set(String(data.get("idle_clip", "Idle")), String(data.get("attack_clip", "Punch_Right"))))
+	var idle := String(data.get("idle_clip", "Idle"))
+	var attack := String(data.get("attack_clip", "Punch_Right"))
+	# a two-handed weapon (a rifle, the scattergun): the rifle stance and shot, the left hand on its foregrip
+	if _weapon and GearCatalog.is_two_handed(weapon) and CharacterCatalog.animation_library().has_animation("Rifle_Idle"):
+		idle = "Rifle_Idle"
+		attack = "Rifle_Shoot"
+		var grip := RifleGrip.setup(model.get_node_or_null("%GeneralSkeleton") as Skeleton3D, _weapon, weapon)
+		if grip:
+			grip.weight = 1.0
+	_anim.add_animation_library(&"", _clip_set(idle, attack))
 	return model
 
 

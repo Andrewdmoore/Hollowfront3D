@@ -9,6 +9,7 @@ dressed on v7. Review sheet: `assets/renders/characters/v7/V7_STAGE2.png`.
 ```
 godot --headless --path . -s res://tools/v7_build_parts.gd     # base layer, faces, hair, pack outfits + worn pieces
 godot --headless --path . -s res://tools/v7_refit_gear.gd      # our gear + face details from v4, pack outfits to the other frame, migrate
+godot --headless --path . -s res://tools/v7_cull_covered_skin.gd   # skin under the clothes out / tucked in, rips closed
 python tools/v7_pack_families.py                               # the pack families in data/gear_catalog.json (text edit)
 godot --path . --resolution 1280x720 -s res://tools/build_gear_icons.gd -- <new item ids>   # then restore assets/renders/gear/icons.png, --import
 ```
@@ -204,7 +205,39 @@ Rebuild it with:
 - **Open:** on Frame A's undersuit, forearm skin under the long sleeve shows through at the inner elbow when the arm
   bends (Idle, Walk, seated). The fault is in the pack's Civilian mesh. Fixing it needs the skin under the sleeve culled
   in `tools/v7_build_parts.gd`, then the gear refitted.
-- **Open:** rifles are held one-handed at arm's length. Aiming (`Idle_Gun_Pointing`) and running fire (`Run_Shoot`) are
-  pistol clips, and there is no two-handed rifle pose.
+- **Done (follow-up):** rifles are two-handed. See "Rifles" below.
 - **Note:** Outpost-42's crowd uses the creator's full hair palette, pink and blue included, which is loud next to
   Ashfall's hand-made roster.
+
+## Rifles
+
+Gear catalog weapons with `"two_handed": true` (the six rifles) carry a `foregrip` point in the weapon model's space.
+`tools/build_rifle_clips.gd` (run after `tools/build_v6_anim.gd`) bakes five clips into `humanoid_base_v6.res`:
+`Rifle_Idle` (low ready), `Rifle_Aim` (stock shouldered, cheek on the stock), `Rifle_Shoot` (0.4 s recoil),
+`Rifle_Run_Shoot` (`Run` legs with the aimed upper body) and `Rifle_Reload` (2.2 s: the left hand goes from the foregrip
+to the magazine, a pouch, back to the magazine and the foregrip, the head following). They are baked from the
+`HoldPoseModifier` two-hand IK over the existing clips: Mixamo needs an account and the Quaternius library could not be
+downloaded from here. A downloaded rifle clip set can replace them by name through `tools/import_mixamo_clips.gd`.
+
+At runtime `RifleGrip` (`scripts/items/rifle_grip.gd`) keeps the left hand on the held rifle's foregrip, whatever the
+right hand is doing, at a weight. The player (`test_player_3d.gd`) swaps the armed stance, both shots and the reload
+for the Rifle_* clips when the primary weapon is two-handed. The grip is on while standing armed and while shooting,
+and off while running with the rifle down, reloading or using the knife. Companions and Cinder Rats holding a rifle use
+the same clips. Pistols keep `Idle_Gun` / `Gun_Shoot` / `Run_Shoot`. `verify_abilities` fires every Operator ability
+from the rifle (17), checking the clip, the muzzle and the left hand (within 8 cm of its wrist target).
+Render: `assets/renders/characters/v7/V7_RIFLE_BEFORE_AFTER.png`.
+
+## Skin under clothes
+
+`tools/v7_cull_covered_skin.gd` (run after the refit) edits each torso / legs / feet part's own skin:
+
+- **Deleting covered skin.** A skin triangle that the part's cloth covers on every side is deleted. Coverage is tested
+  with rays along the normal and four rays tilted 35° from it, each within 7 cm, so a band at each cuff and the
+  neckline stays.
+- **Tucking corners.** A covered corner that stays is tucked 1.5 cm inward.
+- **Closing rips.** A patch of at most 16 skin triangles that the cloth surrounds on every edge is a tear, and becomes
+  cloth. The Civilian shirt's torn flank, and the pale diamond seen at Frame A's elbow, were such tears. Bigger
+  enclosed patches are left as skin, because they are design: bare forearms between an armband and a glove.
+
+The pass skips parts already marked `skin_culled`. Renders: `V7_ELBOWS_BEFORE_AFTER(_2).png`, and
+`V7_ELBOWS_SKIN_CHECK.png` (skin drawn red: Idle, Rifle_Aim and Sword_Slash from four sides, both frames).

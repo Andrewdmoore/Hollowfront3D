@@ -104,6 +104,11 @@ var _dead := false
 var _since_combat := 99.0
 var _face_target_time := 0.0
 var _hand: Node3D
+## The left hand on a two-handed weapon's foregrip (RifleGrip), while one is held; its clips are the Rifle_* ones.
+var _rifle_grip: RifleGrip
+var _rifle := false
+var _was_in_combat := false
+var _reload_left := 0.0
 ## The character creator's look when playing a character (CharacterStore.active); null = the roster model.
 var appearance: CharacterAppearance
 ## The class's cast emitter (data/classes.json cast_emitter: the Corpsman's left-wrist nanite bracer): its
@@ -281,6 +286,7 @@ func _apply_class_look() -> void:
 	var loco := (_anim.tree_root as AnimationNodeBlendTree).get_node(&"loco") as AnimationNodeStateMachine
 	var idle := loco.get_node(&"Idle") as AnimationNodeBlendTree
 	(idle.get_node(&"armed") as AnimationNodeAnimation).animation = StringName(stats.class_data.get("idle_combat", "Idle_Gun"))
+	_apply_weapon_clips()
 	_speed_factor = float(stats.class_data.get("move_speed", BASE_MOVE_SPEED)) / BASE_MOVE_SPEED
 
 
@@ -479,7 +485,25 @@ func _on_cast_ended(ability: Ability) -> void:
 	_set_emitter_glow(float(stats.class_data.get("cast_emitter", {}).get("glow_idle", 0.6)), 0.4)
 
 
-## Fires one of the upper-body one-shots (shoot / melee / cast; tools/build_player_anim.gd).
+## A two-handed weapon: the left hand on its foregrip while the rifle is up (the combat stance standing, every shot),
+## off it while running with the rifle down, reloading or striking with the knife; a reload as combat ends.
+func _update_rifle(delta: float, in_combat: bool, combat_blend: float) -> void:
+	_reload_left = maxf(_reload_left - delta, 0.0)
+	if _rifle and _was_in_combat and not in_combat and not _dead and _anim.has_animation(&"Rifle_Reload"):
+		_fire(&"reload")
+		_reload_left = _anim.get_animation(&"Rifle_Reload").length
+	_was_in_combat = in_combat
+	if _rifle_grip == null or not is_instance_valid(_rifle_grip):
+		return
+	var want := 0.0
+	if _reload_left <= 0.0 and not bool(_anim.get("parameters/melee/active")):      # (a knife strike swings the rifle off)
+		var pb := _anim.get("parameters/loco/playback") as AnimationNodeStateMachinePlayback
+		var standing := pb != null and pb.get_current_node() == &"Idle"
+		want = 1.0 if bool(_anim.get("parameters/shoot/active")) else (combat_blend if standing else 0.0)
+	_rifle_grip.weight = move_toward(_rifle_grip.weight, want, delta * 6.0)
+
+
+## Fires one of the upper-body one-shots (shoot / melee / cast / reload; tools/build_player_anim.gd).
 func _fire(one_shot: StringName) -> void:
 	if one_shot == &"shoot":
 		_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
@@ -719,7 +743,36 @@ func _refresh_held() -> void:
 		old.get_parent().remove_child(old)
 		old.queue_free()
 	_hand = null
+	_rifle_grip = null
 	_attach_held_item(model)
+	_apply_weapon_clips()
+
+
+## The weapon's clips: a two-handed weapon (gear catalog two_handed) stands, shoots and reloads with the Rifle_* clips
+## (tools/build_rifle_clips.gd) and RifleGrip on the left hand; anything else keeps the class's combat stance and the
+## pistol shots (Gun_Shoot, Run_Shoot). Libraries without the rifle clips (v4 bodies) keep the pistol ones.
+func _apply_weapon_clips() -> void:
+	if _anim == null or stats == null:
+		return
+	var w := QuestLog.instance().gear.get_item("primary_weapon")
+	_rifle = w != null and GearCatalog.is_two_handed(w.gear_id) and _anim.has_animation(&"Rifle_Idle")
+	var root := _anim.tree_root as AnimationNodeBlendTree
+	var idle := (root.get_node(&"loco") as AnimationNodeStateMachine).get_node(&"Idle") as AnimationNodeBlendTree
+	(idle.get_node(&"armed") as AnimationNodeAnimation).animation = &"Rifle_Idle" if _rifle else StringName(stats.class_data.get("idle_combat", "Idle_Gun"))
+	(root.get_node(&"stand_shot") as AnimationNodeAnimation).animation = &"Rifle_Shoot" if _rifle else &"Gun_Shoot"
+	(root.get_node(&"run_shot") as AnimationNodeAnimation).animation = &"Rifle_Run_Shoot" if _rifle else &"Run_Shoot"
+	if root.has_node(&"reload_clip"):
+		(root.get_node(&"reload_clip") as AnimationNodeAnimation).animation = &"Rifle_Reload" if _rifle and _anim.has_animation(&"Rifle_Reload") else &"Interact"
+
+
+## True while the held weapon is two-handed (the Rifle_* clips play).
+func holds_rifle() -> bool:
+	return _rifle
+
+
+## The RifleGrip on the left hand, while a two-handed weapon is held (tests).
+func rifle_grip() -> RifleGrip:
+	return _rifle_grip
 
 
 ## The equipped weapon's model from the gear catalog (in its rarity's look) if it has one, else the class's held prop
@@ -731,8 +784,10 @@ func _attach_held_item(model: Node3D) -> void:
 		var current := model.find_child("Held_" + w.gear_id, true, false)
 		if current and current.get_child_count() > 0 and current.get_child(0).get_meta(&"tier", "") == tier:
 			_hand = current
+			_rifle_grip = model.find_child("RifleGrip", true, false) as RifleGrip
 			return
 		_hand = GearCatalog.attach(model, w.gear_id, tier)
+		_rifle_grip = RifleGrip.setup(model.get_node_or_null("%GeneralSkeleton") as Skeleton3D, _hand, w.gear_id)
 		return
 	var item := held_item_id()
 	if w and GearCatalog.has(w.gear_id) and GearCatalog.item(w.gear_id).has("held_prop"):
@@ -994,6 +1049,7 @@ func _update_animation(delta: float) -> void:
 	var in_combat := abilities != null and (abilities.auto_attack_enabled or _since_combat < 5.0)
 	var combat_now := float(_anim.get("parameters/loco/Idle/combat/blend_amount"))
 	_anim.set("parameters/loco/Idle/combat/blend_amount", move_toward(combat_now, 1.0 if in_combat else 0.0, delta * 3.0))
+	_update_rifle(delta, in_combat, combat_now)
 	# the emote layer: in while a clip emote plays, out after
 	if emote != "" and emote != "gather" and abilities and abilities.is_casting():
 		stop_emote()

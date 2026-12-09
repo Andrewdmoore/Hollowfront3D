@@ -32,7 +32,8 @@ extends SceneTree
 ## Then the gear library (data/gear_catalog.json): the catalog's model and tiers are valid, and equipping the Scrap
 ## Pistol in each rarity puts that tier's look in the hand (GEAR_Trim / GEAR_Glow materials as the catalog says); its
 ## Socket_Grip sits on the shared weapon offset in the RightHand, a HandGrip closes the fingers, and shots leave from
-## its Socket_Muzzle.
+## its Socket_Muzzle. Then the Operator with a two-handed rifle: the Rifle_* clips, the left hand on its foregrip, every
+## ability that fires.
 
 const SAVE := "user://test_runs/verify_abilities/save.json"
 ## The level the classes are tested at (Holo-Decoy is taught at 14).
@@ -407,6 +408,7 @@ func _run() -> void:
 	await _secondary_stats()
 	await _rarity_and_loot()
 	await _gear_library()
+	await _operator_rifle()
 
 	Engine.time_scale = 1.0
 	_ql.reset()
@@ -953,6 +955,87 @@ func _weapon_sockets() -> void:
 	var muzzle := GearCatalog.muzzle(att)
 	_check(muzzle != null and _player.muzzle_position().is_equal_approx(muzzle.global_position),
 		"shots and muzzle effects leave from Socket_Muzzle")
+
+
+## Two-handed weapons (gear catalog two_handed): the Operator with the Pipe Rifle stands, shoots and reloads with the
+## Rifle_* clips (tools/build_rifle_clips.gd), the left hand on the rifle's foregrip (RifleGrip); every Operator ability
+## that fires from the weapon plays the rifle shot (standing and running) with the shot leaving the rifle's muzzle, the
+## knife strike stays a melee swing; back on the pistol the pistol clips return and the left hand is free.
+func _operator_rifle() -> void:
+	print("[abilities] ---- two-handed rifles (Operator)")
+	var tree: AnimationTree = _player.get_node("Visual/AnimationTree")
+	var root := tree.tree_root as AnimationNodeBlendTree
+	var clip := func(node: StringName) -> String:
+		return String((root.get_node(node) as AnimationNodeAnimation).animation)
+	var pistol := _ql.gear.get_item("primary_weapon")
+	var rifle := Item.from_dict({"item_name": "Pipe Rifle", "gear_id": "scrap_pipe_rifle", "rarity": "standard_issue", "slot_type": "primary_weapon",
+		"weapon_speed": 2.6, "weapon_damage": 9.0, "precision": 2.0})
+	_ql.gear.slots["primary_weapon"] = rifle
+	_ql.gear.changed.emit()
+	_player._refresh_held()
+	await _wait(0.2)
+	var grip: RifleGrip = _player.rifle_grip()
+	_check(_player.holds_rifle() and grip != null and _held() == "Held_scrap_pipe_rifle" and _idle_combat() == "Rifle_Idle"
+			and clip.call(&"stand_shot") == "Rifle_Shoot" and clip.call(&"run_shot") == "Rifle_Run_Shoot" and clip.call(&"reload_clip") == "Rifle_Reload",
+		"the Pipe Rifle is two-handed: combat stance %s, shots %s / %s, reload %s, a RifleGrip on the left hand"
+			% [_idle_combat(), clip.call(&"stand_shot"), clip.call(&"run_shot"), clip.call(&"reload_clip")])
+	var lib := CharacterCatalog.animation_library()
+	_check(["Rifle_Idle", "Rifle_Aim", "Rifle_Shoot", "Rifle_Run_Shoot", "Rifle_Reload"].all(func(n: String) -> bool: return lib.has_animation(n)),
+		"the v7 library has the five rifle clips")
+	var drone := await _spawn_drone(_player.global_position + Vector3(0, 0, -12))
+	var muzzle := GearCatalog.muzzle(_player.get_node("Visual/Model").find_child("Held_scrap_pipe_rifle", true, false))
+	var abilities: Array = (_player.stats.class_data.get("abilities", []) as Array) + (_player.stats.class_data.get("spec_abilities", []) as Array)
+	var fired := PackedStringArray()
+	var bad := PackedStringArray()
+	var worst := 0.0
+	for d: Dictionary in abilities:
+		if String(d.get("effect_source", "weapon_muzzle")) != "weapon_muzzle" or String(d.get("target_type", "")) == "self":
+			continue
+		var anim := String(d.get("animation", ""))
+		_player.on_shot(drone, true, Color(), anim, "weapon_muzzle")
+		# (the left hand read inside the skeleton's update, after RifleGrip has placed it)
+		var got := {}
+		var sk := grip.get_skeleton()
+		var sample := func() -> void:
+			got["hand"] = grip.hands["Left"]
+			got["fore"] = grip.fore_global
+			got["n"] = int(got.get("n", 0)) + 1
+		sk.skeleton_updated.connect(sample)
+		await _wait(0.12)
+		sk.skeleton_updated.disconnect(sample)
+		var shot := bool(tree.get("parameters/shoot/active"))
+		var melee := bool(tree.get("parameters/melee/active"))
+		var name := String(d.get("ability_name", "?"))
+		if anim == "melee":
+			if not melee or shot or grip.weight > 0.5:
+				bad.append("%s (melee: shoot %s melee %s, left hand on the rifle %.2f)" % [name, shot, melee, grip.weight])
+			await _wait(1.0)                       # (the global cooldown: the swing is over before the next shot)
+		else:
+			var off := (got.get("hand", Vector3.INF) as Vector3).distance_to(got.get("fore", Vector3.ZERO)) if got.has("hand") else INF
+			worst = maxf(worst, off)
+			print("[abilities]        %s: left wrist %.3f m from the fore grip (grip weight %.2f, %d samples)" % [name, off, grip.weight, int(got.get("n", 0))])
+			if not shot or grip.weight < 0.9 or off > 0.15 or not _player.muzzle_position().is_equal_approx(muzzle.global_position):
+				bad.append("%s (shot %s, grip %.2f, hand %.2f m from the fore grip)" % [name, shot, grip.weight, off])
+			fired.append(name)
+		await _wait(0.5)
+	_check(bad.is_empty() and fired.size() >= 15,
+		"every Operator ability that fires (%d: %s) plays Rifle_Shoot with both hands on the rifle (left wrist <= %.2f m from the fore grip) from its muzzle; the knife strike stays melee (the left hand off the rifle)%s"
+			% [fired.size(), ", ".join(fired.slice(0, 6)) + "...", worst, (" BAD: %s" % ", ".join(bad)) if not bad.is_empty() else ""])
+	_player.velocity = Vector3(5, 0, 0)
+	_player._update_animation(0.016)
+	_player.on_shot(drone, false)
+	_check(float(tree.get("parameters/shoot_pick/blend_amount")) == 1.0 and clip.call(&"run_shot") == "Rifle_Run_Shoot",
+		"running fire picks Rifle_Run_Shoot")
+	_player.velocity = Vector3.ZERO
+	drone.queue_free()
+	if pistol:
+		_ql.gear.slots["primary_weapon"] = pistol
+		_ql.gear.changed.emit()
+	_player._refresh_held()
+	await _wait(0.2)
+	_check(not _player.holds_rifle() and _player.rifle_grip() == null and clip.call(&"stand_shot") == "Gun_Shoot" and clip.call(&"run_shot") == "Run_Shoot"
+			and _idle_combat() == String(_player.stats.class_data.get("idle_combat", "Idle_Gun")),
+		"back on the pistol: Gun_Shoot / Run_Shoot and the class's %s stance, the left hand free" % _idle_combat())
 
 
 ## Generated weapons (LootGenerator) and old statless drops get damage range, attack speed and their type's stat from

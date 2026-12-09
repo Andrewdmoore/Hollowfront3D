@@ -281,6 +281,18 @@ static func socket_transform(model: Node3D, socket: String) -> Transform3D:
 	return t
 
 
+## True for a weapon held in both hands (catalog two_handed: the rifles): it plays the Rifle_* clips and RifleGrip
+## puts the left hand on its foregrip.
+static func is_two_handed(gear_id: String) -> bool:
+	return has(gear_id) and bool(item(gear_id).get("two_handed", false))
+
+
+## A two-handed weapon's foregrip: where the left hand holds it, in the model's own space (Vector3.INF if none).
+static func foregrip(gear_id: String) -> Vector3:
+	var f: Variant = item(gear_id).get("foregrip", null) if has(gear_id) else null
+	return Vector3(f[0], f[1], f[2]) if f is Array and (f as Array).size() == 3 else Vector3.INF
+
+
 ## The muzzle socket of an attached item (attach()'s result or anything holding the model), or null.
 static func muzzle(holder: Node) -> Node3D:
 	return holder.find_child(SOCKET_MUZZLE, true, false) as Node3D if holder else null

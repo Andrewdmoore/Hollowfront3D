@@ -9,6 +9,10 @@ extends SceneTree
 ##  - shoot plays shoot_pick = Blend2(Gun_Shoot standing, Run_Shoot moving), fired by the player on every gun shot
 ##    (parameters/shoot/request; Operator shots, the Corpsman's injector darts); its filter keeps the legs on the
 ##    locomotion.
+##  - reload plays a rifle's reload (the player sets reload_clip to Rifle_Reload when it holds a two-handed weapon and the
+##    library has the clip; Interact until then), same upper-body filter: fired as combat ends.
+##  - with a two-handed weapon the player swaps loco/Idle/armed, stand_shot and run_shot to Rifle_Idle, Rifle_Shoot and
+##    Rifle_Run_Shoot (tools/build_rifle_clips.gd), pistols and injectors keep Idle_Gun / Gun_Shoot / Run_Shoot.
 ##  - melee plays Sword_Slash (Soldier baton swings and strikes), cast plays the spell release (CAST_CLIPS: the
 ##    Corpsman's spells as they leave the hand); same upper-body filter. The class / ability picks which
 ##    (data/classes.json attack_animation, an ability's animation / effect_source).
@@ -129,7 +133,7 @@ func _initialize() -> void:
 	root.connect_node(&"shoot", 1, &"shoot_pick")
 	var prev := &"shoot"
 	var x := 750
-	for spec in [[&"melee", "Sword_Slash"], [&"cast", cast_clip]]:
+	for spec in [[&"melee", "Sword_Slash"], [&"cast", cast_clip], [&"reload", "Interact"]]:
 		var os := shoot.duplicate() as AnimationNodeOneShot
 		os.fadein_time = 0.06
 		os.fadeout_time = 0.2

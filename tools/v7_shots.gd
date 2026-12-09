@@ -15,6 +15,11 @@ extends SceneTree
 ##   npcs     stage 2: the roster's named NPCs, guards and Cinder Rats as the game builds them
 ##   motion   audit: both body types (default look) in Idle, Walk, Run, combat (rifle aimed, running fire, a blade
 ##            swing) and seated on a 0.45 m bench, three-quarter view
+##   rifle    both body types holding the Pipe Rifle in the two-handed clips (tools/build_rifle_clips.gd), RifleGrip on
+##            the left hand: low ready, aimed, the shot's kick, running fire, the reload (three moments)
+##   bends    the elbows bent, where skin under a sleeve would show: the base look, each class starter and each gear
+##            family on both frames, aiming the rifle (Rifle_Aim, the elbows sharply bent) and in Idle seen from the
+##            inner-elbow side (125 degrees)
 ##   o42      audit: Outpost-42's named NPCs (every [O42_*] roster section, its look as o42_people.gd dresses it)
 ##   crowds   audit: Outpost-42's walker pool as o42_people.gd builds it (6 security troopers, then citizens)
 ## Tiles: <tile_dir>/<set>/<name>.png (default assets/packs/synty/v7_work/tiles, ignored).
@@ -132,6 +137,45 @@ func _initialize() -> void:
 					if v[3] != "":
 						GearCatalog.attach(m, String(v[3]), "standard_issue")
 					await _shot("%s_%s" % [body.left(1), v[0]], m, 55.0, true, "body", String(v[1]), float(v[2]), v[0] == "sit")
+		"rifle":
+			for body: String in ["masculine", "feminine"]:
+				for v: Array in [["ready", "Rifle_Idle", 0.3, 1.0, 55.0], ["aim", "Rifle_Aim", 0.3, 1.0, 55.0], ["aim_side", "Rifle_Aim", 0.3, 1.0, 90.0],
+						["shot", "Rifle_Shoot", 0.15, 1.0, 55.0], ["runfire", "Rifle_Run_Shoot", 0.25, 1.0, 55.0],
+						["reload_mag", "Rifle_Reload", 0.27, 0.0, 30.0], ["reload_pouch", "Rifle_Reload", 0.42, 0.0, 30.0], ["reload_in", "Rifle_Reload", 0.73, 0.0, 30.0]]:
+					var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
+					var att := GearCatalog.attach(m, "scrap_pipe_rifle", "standard_issue")
+					var rg := RifleGrip.setup(m.get_node("%GeneralSkeleton"), att, "scrap_pipe_rifle")
+					if rg:
+						rg.weight = float(v[3])
+					await _shot("%s_%s" % [body.left(1), v[0]], m, float(v[4]), true, "body", String(v[1]), float(v[2]))
+		"bends":
+			var outfits := {"base": {}}
+			for cls: String in ["soldier", "operator", "corpsman"]:
+				var eq := {}
+				for it: Item in PlayerStats.starter_outfit(cls):
+					eq[it.slot_type] = it
+				outfits["starter_" + cls] = eq
+			var fams := LootGenerator.families()
+			for fam: String in fams:
+				var eq := {}
+				for slot: String in fams[fam].get("armor", {}):
+					var it := Item.new()
+					it.gear_id = String(fams[fam].armor[slot])
+					it.slot_type = slot
+					it.rarity = Item.Rarity.FIELD_TESTED
+					eq[slot] = it
+				outfits["family_" + fam] = eq
+			for key: String in outfits:
+				for body: String in ["masculine", "feminine"]:
+					for v: Array in [["aim", "Rifle_Aim", 30.0], ["idle", "Idle", 125.0]]:
+						var m := CharacterBuilder.build(CharacterAppearance.default_for(body))
+						CharacterGear.apply(m, outfits[key])
+						if v[0] == "aim":
+							var att := GearCatalog.attach(m, "scrap_pipe_rifle", "standard_issue")
+							var rg := RifleGrip.setup(m.get_node("%GeneralSkeleton"), att, "scrap_pipe_rifle")
+							if rg:
+								rg.weight = 1.0
+						await _shot("%s_%s_%s" % [key, body.left(1), v[0]], m, float(v[2]), true, "body", String(v[1]), 0.3)
 		"o42":
 			var people: GDScript = load("res://scripts/world/o42_people.gd")
 			var cfg := CharacterCatalog.config()
