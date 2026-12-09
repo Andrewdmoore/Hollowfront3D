@@ -714,19 +714,51 @@ in `audit/before/`; after-shots and the current report are in `audit/after/`.
     through.
 - **The settle pass** (`tools/blender/outpost42_settle.py`) runs after the signs pass, on the committed .blend. It:
   - pushes pack props and loose props out of walls (174 and 6). Palms in planters move with their planters.
-    Ring_Palm_144 and 288 are still in their ribs;
+    Ring_Palm_144 and 288 stayed in their ribs until the edges pass;
   - moves the GameRoom's 32 arcade cabinets together, about 7 m, off the Gambit Lounge's back wall;
   - lays grate plates across the gaps at the tops of 10 flights (Concourse_2 and 4, Docks_Stage, Tram_1–8);
   - lays 23 floor plates over the cracks listed in `tools/blender/o42_floor_cracks.json`. That list was frozen from
     the report taken before any patching. Openings wider than 1 m are reported as `HOLE` and not patched.
-- **Rebuild chain:** shrink, stairs, signs, **settle**, then export, reimport and bake.
+- **The edges pass** (`tools/blender/outpost42_edges.py`) runs after the settle pass. It can be rerun: it rebuilds its
+  own `O42Fix_EdgeRailing_*` / `O42Fix_Backing_*` pieces, and its moves are keyed on scene flags. It:
+  - **ceiling decks:** lays a dark deck 0.4 m over each district's ceiling lattice (`*_Ceiling`): Academy, Civic,
+    Commerce, Residential, about 2,600 m² each. Looking up between the tiles now shows the deck, not the sky;
+  - **backing panels:** reads the escaping view rays (`verify_world_integrity.gd -- city --voids` writes
+    `assets/renders/outpost42/audit/city_void_rays.json`). Every ray it has seen is kept in
+    `tools/blender/o42_void_rays.json`, so a ray that a panel has already closed still gets its panel on the next
+    rebuild. For each ray:
+    - rings of rays around it find the gap's rim;
+    - where the rim is the building's skin (shell, glass, bulkheads, walls, ceiling), a panel in the rim's own
+      material goes just behind it;
+    - 314 panels in all;
+  - **guard rails:** traces the walkable edges with a drop behind them (more than 1 m, or nothing), round the four
+    real openings and the 40 `FALL_VOID` spots frozen in `tools/blender/o42_edge_spots.json`. Each unguarded run gets:
+    - posts, a mid rail and a top rail, with a glass infill and collision;
+    - a trim skirt down the edge's face;
+    - Hazard yellow in the Docks and the ring, Bronze elsewhere;
+    - 93 runs, 244 m;
+    - small enclosed holes (up to 8 m²) are filled with floor instead of being railed;
+    - the no-collision dressing is hidden while the edges are traced, because benches stand face to face on the floor;
+  - **palms:** moves Ring_Palm_144 and 288, and 072, 216 and 336, each with its planter, out from the ring's inner
+    window wall, where the ribs are, by 0.7–1.9 m;
+  - **Commerce trees:** sets the 8 plaza trees into their planters' soil. They had stood on the rims, 0.4 m up.
+- The settle pass's two "openings" on the Concourse ground floor, at (−30, 0.4, ±21), are solid floor. Its rays had
+  met the fog volumes, so they are left alone.
+- **Rebuild chain:** shrink, stairs, signs, settle, **edges**, then export, reimport and bake. Before the edges pass,
+  run the audit with `--voids` so that it has the current escaping rays.
 - **Result for the city:**
   - Failing spots went from 970 to 362.
   - `PROP_IN_WALL` went from 466 to 30, `PROP_SUNK` from 115 to 18, and `FLOOR_HOLE` from 31 to 0.
   - `STAIR_NOWHERE`: every flight's top and foot can now be reached; the only ones left are the catwalk ends, which
     the allow file covers.
-  - Still open:
-    - `VOID_VIEW`: 208 spots where the starfield shows through gaps between the shell and the modules;
-    - `FALL_VOID`: 38;
-    - `NAV_HOLE`: 54, mostly floor under tables and in booths that is too tight for the agent;
-    - `PROP_FLOAT`: 14 billboards hanging off facades by design, and two Commerce palms 0.4 m up.
+  - Still open after the settle pass: `VOID_VIEW` 208, `FALL_VOID` 38, `NAV_HOLE` 54, and `PROP_FLOAT` 14.
+- **Result after the edges pass:**
+  - Failing spots: 142.
+  - `VOID_VIEW`: 55 (from 208), with escaping rays down from 1,061 to 165. The rest look up beside the Kessler
+    Spire, or out past the Underdecks rim, where no rim of skin frames the gap (signs or lamps stand in front of it).
+    These are open vistas rather than seams.
+  - `FALL_VOID`: 1 (from 38). It is the Underdecks edge at (−7, −11.6, 121).
+  - `NAV_HOLE`: 31. `PROP_IN_WALL`: 35, mostly ring benches against the bulkheads, which is pre-existing.
+  - No new findings compared with the report from before the pass.
+  - The audit now loads the Views chunk on a layer of its own: view rays only. A window onto the outer ring or the
+    planet sees the station, not the void.
