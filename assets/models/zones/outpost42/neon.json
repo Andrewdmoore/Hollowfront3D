@@ -36,7 +36,9 @@
    "security": 30,
    "council": 31,
    "logo_kessler": 32,
-   "logo_outpost": 33
+   "logo_outpost": 33,
+   "closed": 34,
+   "private": 35
   }
  },
  "v": {

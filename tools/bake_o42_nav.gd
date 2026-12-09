@@ -78,6 +78,27 @@ func _run() -> void:
 	nm.region_min_size = 8.0
 	nm.edge_max_error = 1.6
 	nm.filter_baking_aabb = AABB(Vector3(-235.0, -14.0, -235.0), Vector3(470.0, 46.0, 470.0))   # (the shrunk city, with room)
+	if OS.get_environment("O42_NAV_RAY") != "":        # (debug: what the physics hits along a line: x0,z0,x1,z1)
+		var g := OS.get_environment("O42_NAV_RAY").split(",")
+		var ss := _city.get_world_3d().direct_space_state
+		for h: float in [0.1, 0.3, 0.6, 1.0, 1.6]:
+			var a := Vector3(float(g[0]), h, float(g[1]))
+			var b := Vector3(float(g[2]), h, float(g[3]))
+			var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(a, b))
+			print("[o42_nav] ray h%.1f: %s" % [h, ("%s at %s" % [_city.get_path_to(hit.collider), (hit.position as Vector3).snappedf(0.01)]) if not hit.is_empty() else "clear"])
+		var down := ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(float(g[2]), 3.0, float(g[3])), Vector3(float(g[2]), -1.0, float(g[3]))))
+		print("[o42_nav] down: %s" % [("%s at %s" % [_city.get_path_to(down.collider), down.position]) if not down.is_empty() else "clear"])
+	if OS.get_environment("O42_NAV_DROP") != "":       # (debug: bake without the colliders whose path names any of these)
+		var pats := OS.get_environment("O42_NAV_DROP").split(",")
+		var dropped := 0
+		for b in _city.find_children("*", "CollisionObject3D", true, false):
+			var path := String(_city.get_path_to(b))
+			for pt in pats:
+				if path.contains(pt):
+					b.get_parent().remove_child(b)
+					dropped += 1
+					break
+		print("[o42_nav] debug: dropped %d colliders matching %s" % [dropped, pats])
 	var src := NavigationMeshSourceGeometryData3D.new()
 	var t0 := Time.get_ticks_msec()
 	NavigationServer3D.parse_source_geometry_data(nm, src, _city)
@@ -119,6 +140,27 @@ func _run() -> void:
 		total += out.size()
 		print("[o42_nav] %-20s %3d stops, %d routes" % [k, list.size(), out.size()])
 	routes["patrols"] = _patrols()
+	if OS.get_environment("O42_NAV_GRID") != "":       # (debug: an ASCII map of what the arrival reaches, x across, z down)
+		var g := OS.get_environment("O42_NAV_GRID").split(",")
+		var gfrom := spawn
+		if g.size() > 5:
+			gfrom = NavigationServer3D.map_get_closest_point(_map, Vector3(float(g[4]), 0.0, float(g[5])))
+		var st := float(g[6]) if g.size() > 6 else 3.0
+		var zf := float(g[2])
+		while zf < float(g[3]):
+			var row := "%6.1f " % zf
+			var xf := float(g[0])
+			while xf < float(g[1]):
+				var xi := xf
+				var zi := zf
+				xf += st
+				var c := NavigationServer3D.map_get_closest_point(_map, Vector3(xi, 0.0, zi))
+				if Vector2(c.x - xi, c.z - zi).length() > st * 0.34 or absf(c.y) > 2.0:
+					row += " "
+				else:
+					row += "#" if _reaches(gfrom, c) else "o"
+			print(row)
+			zf += st
 	var reach := _npc_reach(spawn)
 	routes["npc_spots"] = reach.spots
 	routes["npc_talk"] = reach.talk
@@ -168,6 +210,9 @@ func _reaches(from: Vector3, p: Vector3) -> bool:
 ## reachable spot within NPC_SHIFT m (plus the drop from a raised booth), where O42People stands them instead.
 ## Returns {"talk": {marker: [x, y, z]}, "spots": {marker: [x, y, z, yaw]}}.
 const TALK := 2.8
+## Counter staff (shopkeepers, the named shops' vendors, the diner's cook, the karaoke host, the bartender).
+const COUNTER := ["NPC_Shopkeeper_", "NPC_Vendor_Armor", "NPC_Vendor_Weapons", "NPC_Vendor_Consumables", "NPC_Vendor_ProfessionSupplies",
+	"NPC_Vendor_General", "NPC_Cook_", "NPC_KaraokeHost", "NPC_Bartender"]
 const NPC_SHIFT := 40.0
 
 
@@ -179,7 +224,17 @@ func _npc_reach(spawn: Vector3) -> Dictionary:
 			continue
 		var xf: Transform3D = _city.markers[n].xform
 		var at := xf.origin
-		var stand := _reachable_near(spawn, at, TALK, false)
+		var stand := Vector3.INF
+		if COUNTER.any(func(pre: String) -> bool: return n.begins_with(pre)):                 # (behind a counter: talked to across it, from the customers' side)
+			var fw := -xf.basis.z
+			fw.y = 0.0
+			for r: float in [1.5, 2.0, 2.5]:
+				var c := NavigationServer3D.map_get_closest_point(_map, at + fw.normalized() * r)
+				if Vector2(c.x - at.x, c.z - at.z).length() <= TALK and absf(c.y - at.y) < 1.5 and (c - at).dot(fw) > 0.6 and _reaches(spawn, c):
+					stand = c
+					break
+		if stand == Vector3.INF:
+			stand = _reachable_near(spawn, at, TALK, false)
 		if stand != Vector3.INF:
 			talk[n] = [snappedf(stand.x, 0.01), snappedf(stand.y, 0.01), snappedf(stand.z, 0.01)]
 			continue
@@ -196,6 +251,15 @@ func _npc_reach(spawn: Vector3) -> Dictionary:
 		var near := NavigationServer3D.map_get_closest_point(_map, at)
 		var why := ("navmesh %.1f m from it, not joined to the arrival" % near.distance_to(at)) if near.distance_to(at) < TALK 				else ("no navmesh within %.1f m: the nearest is %.1f m off at %s" % [TALK, near.distance_to(at), near.snappedf(0.1)])
 		print("[o42_nav] %s can't be walked up to: stands %.1f m from its marker (%s)" % [n, best.distance_to(at), why])
+		if OS.get_environment("O42_NAV_DEBUG") != "":
+			var c0 := NavigationServer3D.map_get_closest_point(_map, at + Vector3(0, 0, 5))
+			var pth := _path(spawn, c0)
+			print("    path to %s: %d pts, end %s, last 6: %s" % [c0, pth.size(), pth[pth.size() - 1] if pth.size() else Vector3.INF, Array(pth.slice(max(0, pth.size() - 6)))])
+			for k in 8:
+				var a := TAU * k / 8.0
+				for r: float in [1.2, 2.0, 2.8]:
+					var c := NavigationServer3D.map_get_closest_point(_map, at + Vector3(cos(a) * r, 0.0, sin(a) * r))
+					print("    dir %d r %.1f -> %s flat %.2f reach %s" % [k, r, c.snappedf(0.01), Vector2(c.x - at.x, c.z - at.z).length(), _reaches(spawn, c)])
 	return {"talk": talk, "spots": spots}
 
 

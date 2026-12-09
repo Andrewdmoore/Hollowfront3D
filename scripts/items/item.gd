@@ -207,6 +207,26 @@ const CONSUMABLES: Dictionary = {
 		"effect_type": "regen", "effect_amount": 40.0, "sell_value": 2,
 		"description": "Arboretum leaves, station water. Health returns over 12 seconds.",
 	},
+	"astro_burger": {
+		"item_name": "Astro Burger", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 150.0, "sell_value": 6,
+		"description": "The Retro Diner's double stack: vat beef, real cheese, a toasted bun. Health returns over 12 seconds.",
+	},
+	"comet_fries": {
+		"item_name": "Comet Fries", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 70.0, "sell_value": 3,
+		"description": "Hydroponic potatoes, a dusting of station spice. Health returns over 12 seconds.",
+	},
+	"nebula_shake": {
+		"item_name": "Nebula Shake", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 80.0, "sell_value": 4,
+		"description": "Purple, swirled, faintly glittering. Nobody asks what's in it. Health returns over 12 seconds.",
+	},
+	"noodle_bowl": {
+		"item_name": "Noodle Bowl", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 100.0, "sell_value": 4,
+		"description": "Hand-pulled noodles in a broth that's been simmering since the last refit. Health returns over 12 seconds.",
+	},
 	"recall_beacon": {
 		"item_name": "Recall Beacon", "slot_type": "consumable", "rarity": Rarity.RECLAIMED,
 		"effect_type": "recall", "effect_amount": 0.0, "sell_value": 0,

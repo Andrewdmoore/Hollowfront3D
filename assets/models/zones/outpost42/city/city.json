@@ -14,8 +14,8 @@
 				115.72
 			],
 			"always": false,
-			"tris": 35848,
-			"objects": 76,
+			"tris": 36948,
+			"objects": 81,
 			"cells": [
 				[
 					-1,
@@ -169,8 +169,8 @@
 				725.71
 			],
 			"always": false,
-			"tris": 69127,
-			"objects": 123,
+			"tris": 69223,
+			"objects": 124,
 			"cells": [
 				[
 					-12,
@@ -540,8 +540,8 @@
 				226.74
 			],
 			"always": true,
-			"tris": 50900,
-			"objects": 82,
+			"tris": 53886,
+			"objects": 85,
 			"cells": [
 				[
 					-6,
@@ -684,11 +684,11 @@
 			"district": "Boulevards",
 			"aabb": [
 				45.59,
-				0.0,
-				-11.03,
+				3.4,
+				-10.54,
 				61.91,
-				17.29,
-				21.81
+				13.89,
+				20.86
 			],
 			"always": false,
 			"tris": 832,
@@ -734,10 +734,10 @@
 			"glb": "res://assets/models/zones/outpost42/city/Boulevards_N.glb",
 			"district": "Boulevards",
 			"aabb": [
-				-11.0,
+				-10.51,
 				0.0,
 				-107.3,
-				21.97,
+				21.02,
 				17.29,
 				61.62
 			],
@@ -785,10 +785,10 @@
 			"glb": "res://assets/models/zones/outpost42/city/Boulevards_S.glb",
 			"district": "Boulevards",
 			"aabb": [
-				-10.79,
+				-10.32,
 				0.0,
 				45.25,
-				21.55,
+				20.64,
 				17.29,
 				64.08
 			],
@@ -838,10 +838,10 @@
 			"aabb": [
 				-108.26,
 				0.0,
-				-10.77,
+				-10.33,
 				62.63,
 				17.29,
-				21.64
+				20.73
 			],
 			"always": false,
 			"tris": 850,
@@ -895,8 +895,8 @@
 				111.65
 			],
 			"always": false,
-			"tris": 60775,
-			"objects": 70,
+			"tris": 64567,
+			"objects": 78,
 			"cells": [
 				[
 					-6,
@@ -1046,8 +1046,8 @@
 				111.0
 			],
 			"always": false,
-			"tris": 51767,
-			"objects": 128,
+			"tris": 54335,
+			"objects": 156,
 			"cells": [
 				[
 					0,
@@ -1174,7 +1174,7 @@
 					-1
 				]
 			],
-			"lights": 52
+			"lights": 55
 		},
 		{
 			"name": "GrandConcourse",
@@ -1514,12 +1514,12 @@
 				-0.75,
 				-35.74,
 				185.75,
-				34.98,
+				35.24,
 				146.74
 			],
 			"always": false,
-			"tris": 29597,
-			"objects": 98,
+			"tris": 31581,
+			"objects": 117,
 			"cells": [
 				[
 					-10,
@@ -1710,7 +1710,7 @@
 					0
 				]
 			],
-			"lights": 32
+			"lights": 35
 		},
 		{
 			"name": "RingPromenade_Arch",

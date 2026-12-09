@@ -59,7 +59,9 @@ const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceili
 	"Platform", "Ramp", "Stair", "Steps", "Pylon", "Drum", "Spire", "Tower", "Window", "Overhead", "HangingNeon",
 	# (the pack's building kit: railings, bridges, lift shafts, silos, pods, columns, barriers meet walls and decks
 	# by design -- a railing's posts go into its deck)
-	"Railing", "Bridge", "Elevator", "Silo", "Pod_", "Corp_", "Column", "Barrier", "Greeble", "Parapet", "Backing"]
+	"Railing", "Bridge", "Elevator", "Silo", "Pod_", "Corp_", "Column", "Barrier", "Greeble", "Parapet", "Backing",
+	# (Outpost-42's QOL pass: a storefront's bay walls meet the building they close, by design)
+	"ShopBay"]
 ## The ground outdoors: props bedded into it (half-buried wreckage, a crate's downhill edge on a slope) aren't sunk.
 const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap"]
 ## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.

@@ -14,7 +14,9 @@ extends Node
 ##                you so; the Docks' shuttle terminal home (ShuttleTerminal "docks")
 
 const SIT_KIND := {"EventHorizon": "stool", "Lounge": "booth", "Chess": "stool", "HoloCards": "stool", "GameRoom": "stool",
-	"Terminal": "bench", "Ceremony": "bench"}
+	"Terminal": "bench", "Ceremony": "bench", "Diner_Stool": "stool", "Diner_Booth": "booth", "Karaoke_Booth": "booth"}
+## The Gambit Lounge's cabinets (Arcade_Cabinet_n: the city's arcade), by number.
+const ARCADE_GAMES := ["ASTEROID MINER", "VOID RUNNER", "DRONE DEFENSE", "ORBIT RACER", "KESSLER KONG"]
 
 var city: Outpost42City
 var pond: FishingSpot
@@ -265,7 +267,7 @@ func _fun() -> void:
 	for n in city.marker_names("Chess_Table_"):
 		_panel(n, "chess", "[F] Chess table")
 	for n in city.marker_names("Arcade_Cabinet_"):
-		_panel(n, "arcade", "[F] Play")
+		_panel(n, "arcade", "[F] Play %s" % _game(n))
 	for n in city.marker_names("Telescope_"):
 		_panel(n, "telescope", "[F] Look through the telescope")
 	for n in city.marker_names("NoticeBoard_"):
@@ -297,12 +299,17 @@ func use_fun(p: O42Panel) -> void:
 		"arcade":
 			var score := randi_range(1200, 98000)
 			QuestLog.instance().record_secret("o42_arcade")
-			QuestLog.instance().notify.emit("You play a round of ASTEROID MINER: %d points. %s" % [score,
+			QuestLog.instance().notify.emit("You play a round of %s: %d points. %s" % [_game(String(p.data.get("marker", ""))), score,
 				"NEW HIGH SCORE!" if score > 90000 else "The cabinet's high score is still \"KSL 99,999\"."], "system")
 		"telescope":
 			reader.open("Telescope", "The Observation Lounge", "Ashfall fills the eyepiece: the ash bands, the dark scar of the Reaches, and -- if you know where to look -- a pinprick of light that is Ashfall Station, still burning its lamps.", p)
 		"notices":
 			reader.open("Notice Board", "Outpost-42", "\n\n".join(NOTICES), p)
+
+
+static func _game(cabinet: String) -> String:
+	var k := cabinet.trim_prefix("Arcade_Cabinet_")
+	return ARCADE_GAMES[(int(k) - 1) % ARCADE_GAMES.size()] if k.is_valid_int() else ARCADE_GAMES[0]
 
 
 ## Chess_Table_n: the player takes the nearer free chair (Sit_Chess_n_0 / _1) and the board opens (ChessWindow); held

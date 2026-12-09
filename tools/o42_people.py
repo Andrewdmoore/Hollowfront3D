@@ -60,6 +60,9 @@ PEOPLE = {
     "NPC_Medic": ("Doctor Sefa Annan", "<Med Bay>", "npc", "vacsuit", "f", MED, "Idle_Neutral", {}, None),
     "NPC_Guard_Captain": ("Captain Mirela Dragan", "<Outpost Security>", "npc", "trooper", "f", SECURITY, "Idle_Neutral", {}, None),
     "NPC_BlackMarket_Boss": ("Mother Vex", "<The Backwash>", "npc", "scav_wrap", "f", NONE, "Idle_Neutral", {}, None),
+    # the QOL pass's venues (tools/blender/outpost42_qol.py)
+    "NPC_Cook_Diner": ("Dolores \"Dot\" Reyes", "<The Retro Diner>", "vendor", "scav_jacket", "f", [[0.85, 0.85, 0.85, 0.85], [0.75, 0.12, 0.14, 0.85], [0.9, 0.9, 0.9, 0.85]], "Idle", {}, None),
+    "NPC_KaraokeHost": ("Lux Marlowe", "<Starlight Karaoke>", "vendor", "envoy", "m", [[0.42, 0.18, 0.62, 0.85], [0.12, 0.12, 0.16, 0.85], [0.9, 0.4, 0.75, 0.85]], "Idle_Neutral", {}, None),
 }
 # groups: prefix -> (name pattern, subtitle, role, families, colours, idle, dialogue key)
 GROUPS = {
@@ -68,6 +71,7 @@ GROUPS = {
     "NPC_DockController_": ("Dock Controller", "<Arrival Docks>", "npc", ["vacsuit2"], DOCKS, "Idle_Neutral", "O42_Docks"),
     "NPC_StreetVendor_": ("Street Vendor", "<Food Cart>", "vendor", ["strider", "scav_jacket"], None, "Idle", None),
     "NPC_Vendor_Stall_": ("Stallholder", "<Market Arc>", "vendor", ["scav_jacket", "strider", "scav_vest"], None, "Idle", None),
+    "NPC_Shopkeeper_": ("Shopkeeper", "<%s>", "vendor", ["scav_jacket", "strider", "envoy", "scav_vest"], None, "Idle", None),
     "NPC_BlackMarket_Vendor_": ("Backwash Trader", "<The Backwash>", "vendor", ["scav_wrap", "scav_vest"], None, "Idle", None),
     "NPC_Smuggler_": ("Smuggler", "<The Underdecks>", "npc", ["scav_wrap", "scav_vest", "scav_jacket"], None, "Idle_Neutral", "O42_Smuggler"),
 }
@@ -91,6 +95,10 @@ DIALOGUE_ENTRIES = {
     "O42_Vendor_Consumables": {"type": "vendor", "greeting_one_of": ["Starlight Provisions! Stims, medkits, rations that taste of something.", "Stock up, dear. Space is long."], "lines": ["Everything you need between here and trouble."]},
     "O42_Vendor_ProfessionSupplies": {"type": "vendor", "greeting_one_of": ["Guildsmith Supply. If you can craft with it, we stock it.", "Wire, solder, coolant, line and lure. Bulk discounts for guild members."], "lines": ["Crafting and fishing supplies, fresh off the freighters."]},
     "O42_Vendor_General": {"type": "vendor", "greeting_one_of": ["Orbital Sundries. A bit of everything, and bags to carry it in.", "Need a bigger pack? Everyone up here needs a bigger pack."], "lines": ["General goods and the best bags this side of the Well."]},
+    "O42_Cook_Diner": {"markup": 3, "buyback": 6, "bands": [], "goods": [{"id": "astro_burger", "category": "Food"}, {"id": "comet_fries", "category": "Food"}, {"id": "nebula_shake", "category": "Drinks"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "ration_pack", "category": "Food"}]},
+    "O42_KaraokeHost": {"markup": 4, "buyback": 6, "bands": [], "goods": [{"id": "orbital_lager", "category": "Drinks"}, {"id": "event_horizon", "category": "Drinks"}, {"id": "nebula_shake", "category": "Drinks"}, {"id": "comet_fries", "category": "Food"}]},
+    "O42_Cook_Diner": {"type": "vendor", "greeting_one_of": ["Welcome to the Retro Diner, hon. Grab a stool, the grill's hot.", "Astro Burger's the special. It's always the special."], "lines": ["We've been flipping burgers since before the Well opened. Same grill, too."]},
+    "O42_KaraokeHost": {"type": "vendor", "greeting_one_of": ["Starlight Karaoke! The mic's yours if you're brave enough.", "Drinks at the bar, songs on the stage. Step up and sing."], "lines": ["Stand on the stage and press the button. The crowd's forgiving. Mostly."]},
     "O42_Bartender": {"type": "vendor", "greeting_one_of": ["Welcome to the Event Horizon. Past this point, nothing escapes. Especially gossip.", "What'll it be, hero? First one's on the house. Second one's on Kessler, apparently."], "lines": ["The stage is dark tonight. Word is a singer from down the Well might take it one day."]},
     "O42_Concierge": {"type": "flavor", "lines": ["Welcome to the Grand Concourse. Rooms on the gallery, the tram from the ring, and the Orbit Cafe right behind me.", "Your Recall Beacon can be keyed to the Concourse, if you'd like to wake up somewhere with a view."]},
     "O42_ShipTerminalAttendant": {"type": "flavor", "lines": ["Gates one to three are company charters. The Ashfall shuttle has its own pad: it goes whenever you're ready.", "Down the Well? Just say the word, or speak to the pad's terminal."]},
@@ -114,8 +122,19 @@ VENDOR_STOCK = {
     "O42_Vendor_Consumables": {"markup": 4, "buyback": 12, "bands": [], "goods": [{"id": "health_stim", "category": "Consumables"}, {"id": "adrenal_stim", "category": "Consumables"}, {"id": "field_medkit", "category": "Consumables"}, {"id": "shield_cell", "category": "Consumables"}, {"id": "ration_pack", "category": "Consumables"}, {"id": "starlight_tea", "category": "Drinks"}]},
     "O42_Vendor_ProfessionSupplies": {"markup": 4, "buyback": 12, "bands": [], "goods": [{"id": "scrap_wire", "category": "Supplies"}, {"id": "solder_spool", "category": "Supplies"}, {"id": "coolant_gel", "category": "Supplies"}, {"id": "spare_line", "category": "Supplies"}, {"id": "glow_lure", "category": "Supplies"}, {"id": "bait_grubs", "category": "Supplies"}, {"id": "station_spice", "category": "Trade Goods"}]},
     "O42_Vendor_General": {"markup": 4, "buyback": 12, "bands": [], "goods": [{"id": "patched_satchel", "category": "Bags"}, {"id": "haulers_pack", "category": "Bags"}, {"id": "frame_pack", "category": "Bags"}, {"id": "ration_pack", "category": "Consumables"}, {"id": "station_spice", "category": "Trade Goods"}]},
+    "O42_Cook_Diner": {"markup": 3, "buyback": 6, "bands": [], "goods": [{"id": "astro_burger", "category": "Food"}, {"id": "comet_fries", "category": "Food"}, {"id": "nebula_shake", "category": "Drinks"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "ration_pack", "category": "Food"}]},
+    "O42_KaraokeHost": {"markup": 4, "buyback": 6, "bands": [], "goods": [{"id": "orbital_lager", "category": "Drinks"}, {"id": "event_horizon", "category": "Drinks"}, {"id": "nebula_shake", "category": "Drinks"}, {"id": "comet_fries", "category": "Food"}]},
     "O42_Bartender": {"markup": 4, "buyback": 6, "bands": [], "goods": [{"id": "event_horizon", "category": "Drinks"}, {"id": "orbital_lager", "category": "Drinks"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "dried_ashfish", "category": "Food"}]},
 }
+# the storefronts' shopkeepers (NPC_Shopkeeper_<n>): stock by the shop's kind (its marker's "shop" prop)
+SHOP_GOODS = {
+    "food": [{"id": "noodle_bowl", "category": "Food"}, {"id": "ration_pack", "category": "Food"}, {"id": "dried_ashfish", "category": "Food"}, {"id": "starlight_tea", "category": "Drinks"}],
+    "drink": [{"id": "orbital_lager", "category": "Drinks"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "nebula_shake", "category": "Drinks"}],
+    "goods": [{"id": "patched_satchel", "category": "Bags"}, {"id": "haulers_pack", "category": "Bags"}, {"id": "station_spice", "category": "Trade Goods"}, {"id": "ration_pack", "category": "Food"}],
+    "armor": [{"id": "patched_satchel", "category": "Bags"}],
+    "tech": [{"id": "scrap_wire", "category": "Supplies"}, {"id": "solder_spool", "category": "Supplies"}, {"id": "coolant_gel", "category": "Supplies"}, {"id": "shield_cell", "category": "Consumables"}],
+}
+SHOP_BANDS = {"armor": {"bands": [[12, 14], [14, 17]], "band_rarities": {"field_tested": [], "reclaimed": ["chestplate", "legs", "headgear"]}}}
 STALL_GOODS = [
     [{"id": "ration_pack", "category": "Food"}, {"id": "starlight_tea", "category": "Drinks"}],
     [{"id": "station_spice", "category": "Trade Goods"}, {"id": "dried_ashfish", "category": "Food"}],
@@ -126,6 +145,7 @@ STALL_GOODS = [
 GROUP_DIALOGUE = {
     "NPC_StreetVendor_": ["Hot noodles! Real broth, real noodles, very real prices!", "Skewers off the grill, hero. Kessler's paying for the ceremony, I'm paying for my rent."],
     "NPC_Vendor_Stall_": ["Fresh off the Tuesday freighter. Mostly fresh.", "Have a look, have a look. No touching the merchandise without Credits."],
+    "NPC_Shopkeeper_": ["Come in, come in -- have a look round.", "Everything on the shelves is for sale. Mostly.", "Welcome! Ask if you can't find it."],
     "NPC_BlackMarket_Vendor_": ["Quiet now. What are you buying?", "No questions, no receipts."],
 }
 
@@ -142,7 +162,8 @@ def build():
     ms = markers()
     people = {}
     n = 0
-    for name in sorted(ms):
+    late = ("NPC_Shopkeeper_", "NPC_Cook_", "NPC_KaraokeHost")          # (named after the rest: theirs stay put)
+    for name in sorted(ms, key=lambda m: (m.startswith(late), m)):
         if not name.startswith("NPC_") or name in SKIP:
             continue
         if name in PEOPLE:
@@ -154,11 +175,13 @@ def build():
                 print("no table entry for", name)
                 continue
             title, sub, role, fams, cols, idle, dlg = GROUPS[g]
+            if "%s" in sub:
+                sub = sub % ms[name].get("props", {}).get("shop_name", title)
             extra = {}
             body = ""
             disp = "%s %s" % (title, LAST[n % len(LAST)]) if role != "vendor" else "%s %s" % (FIRST[n % len(FIRST)], LAST[(n * 7) % len(LAST)])
             n += 1
-        people[name] = {"id": section_id(name), "display_name": disp, "subtitle": sub, "role": role, "families": fams,
+        people[name] = {"shop": ms[name].get("props", {}).get("shop"), "id": section_id(name), "display_name": disp, "subtitle": sub, "role": role, "families": fams,
                         "body": body, "colors": cols, "idle": idle, "extra": extra, "dialogue": dlg}
     return people
 
@@ -168,6 +191,12 @@ def write_roster(people):
     lines = [BEGIN, "; The city's people: O42People spawns them at their NPC_* markers when the marker's chunk streams in.",
              "; look_families: POLYGON Sci-Fi Worlds outfit families (torso / legs / feet / hands); look_seed: the face, hair",
              "; and skin (CharacterAppearance.random); look_body m / f (or either); look_colors: outfit tints.", ""]
+    # (look seeds: the city's first people keep theirs; the QOL pass's venue staff and shopkeepers count on from 9000)
+    late = ("NPC_Shopkeeper_", "NPC_Cook_", "NPC_KaraokeHost")
+    first = [m for m in sorted(people) if not m.startswith(late)]
+    rest = [m for m in sorted(people) if m.startswith(late)]
+    seed = {m: 4200 + i * 37 for i, m in enumerate(first)}
+    seed.update({m: 9000 + i * 37 for i, m in enumerate(rest)})
     for i, (marker, p) in enumerate(sorted(people.items())):
         lines.append("[%s]" % p["id"])
         lines.append('display_name="%s"' % p["display_name"])
@@ -177,7 +206,7 @@ def write_roster(people):
         lines.append('marker="%s"' % marker)
         lines.append("look_families=%s" % json.dumps(p["families"]))
         lines.append('look_body="%s"' % p["body"])
-        lines.append("look_seed=%d" % (4200 + i * 37))
+        lines.append("look_seed=%d" % seed[marker])
         if p["colors"]:
             lines.append("look_colors=%s" % json.dumps(p["colors"]))
         if p["dialogue"]:
@@ -213,11 +242,18 @@ def write_dialogue(people):
 
 def write_vendors(people):
     text = open(VENDORS, encoding="utf-8").read()
-    text = re.sub(r',\n\t"O42_[^\n]*', "", text)                        # (our own lines from the last run)
+    # (our own lines from the last run: one entry a line, whichever side of it its comma is)
+    text = "\n".join(l for l in text.split("\n") if not l.lstrip().startswith('"O42_')).rstrip()
+    if text.endswith("}"):
+        text = text[:-1].rstrip().rstrip(",") + "\n}"
     stock = dict(VENDOR_STOCK)
     k = 0
     for marker, p in sorted(people.items()):
         if p["role"] != "vendor" or p["id"] in stock:
+            continue
+        kind = p.get("shop")
+        if kind:
+            stock[p["id"]] = dict({"markup": 4, "buyback": 8, "bands": [], "goods": SHOP_GOODS.get(kind, SHOP_GOODS["goods"])}, **SHOP_BANDS.get(kind, {}))
             continue
         stock[p["id"]] = {"markup": 4, "buyback": 6, "bands": [], "goods": STALL_GOODS[k % len(STALL_GOODS)]}
         k += 1

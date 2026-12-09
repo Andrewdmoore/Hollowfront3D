@@ -1,0 +1,5978 @@
+{
+ "fronts": [
+  {
+   "marker": "Door_CommerceRing_01",
+   "district": "Commerce",
+   "pos": [
+    71.1,
+    18.21
+   ],
+   "out": [
+    0.963,
+    0.271
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Aegis Outfitters",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      72.2,
+      19.62,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Vendor_Armor"
+  },
+  {
+   "marker": "Door_CommerceRing_02",
+   "district": "Commerce",
+   "pos": [
+    64.08,
+    35.87
+   ],
+   "out": [
+    0.882,
+    0.472
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Kessler Arms Exchange",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "hotel",
+     "pos": [
+      64.81,
+      37.54,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Vendor_Weapons"
+  },
+  {
+   "marker": "Door_CommerceRing_03",
+   "district": "Commerce",
+   "pos": [
+    58.19,
+    44.39
+   ],
+   "out": [
+    0.792,
+    0.61
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Starlight Provisions",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "pawn",
+     "pos": [
+      59.3,
+      45.65,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Vendor_Consumables"
+  },
+  {
+   "marker": "Door_CommerceRing_04",
+   "district": "Commerce",
+   "pos": [
+    43.25,
+    59.23
+   ],
+   "out": [
+    0.593,
+    0.805
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Guildsmith Supply Co.",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      42.86,
+      61.75,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Vendor_ProfessionSupplies"
+  },
+  {
+   "marker": "Door_CommerceRing_05",
+   "district": "Commerce",
+   "pos": [
+    20.16,
+    70.53
+   ],
+   "out": [
+    0.278,
+    0.961
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Orbital Sundries",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "tattoo",
+     "pos": [
+      19.49,
+      72.2,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Vendor_General"
+  },
+  {
+   "marker": "Door_CommerceRing_06",
+   "district": "Commerce",
+   "pos": [
+    52.28,
+    15.53
+   ],
+   "out": [
+    0.966,
+    0.257
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      53.09,
+      16.72,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_6"
+  },
+  {
+   "marker": "Door_CommerceRing_07",
+   "district": "Commerce",
+   "pos": [
+    89.8,
+    22.51
+   ],
+   "out": [
+    0.967,
+    0.254
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ramen 24/7",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "ramen",
+     "pos": [
+      90.63,
+      23.87,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_7"
+  },
+  {
+   "marker": "Door_CommerceRing_08",
+   "district": "Commerce",
+   "pos": [
+    76.74,
+    27.94
+   ],
+   "out": [
+    -0.938,
+    -0.346
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Repairs",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      76.15,
+      26.24,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_8"
+  },
+  {
+   "marker": "Door_CommerceRing_09",
+   "district": "Commerce",
+   "pos": [
+    87.64,
+    29.65
+   ],
+   "out": [
+    0.944,
+    0.329
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Zero-G Club",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "zerog",
+     "pos": [
+      88.22,
+      31.16,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_9"
+  },
+  {
+   "marker": "Door_CommerceRing_10",
+   "district": "Commerce",
+   "pos": [
+    21.41,
+    78.77
+   ],
+   "out": [
+    -0.338,
+    -0.941
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      21.97,
+      77.56,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_10"
+  },
+  {
+   "marker": "Door_CommerceRing_11",
+   "district": "Commerce",
+   "pos": [
+    98.73,
+    19.35
+   ],
+   "out": [
+    -0.982,
+    -0.189
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Noodle Bar",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      98.78,
+      12.07,
+      5.5
+     ]
+    },
+    {
+     "word": "cyberware",
+     "pos": [
+      98.03,
+      17.9,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_11"
+  },
+  {
+   "marker": "Door_CommerceRing_12",
+   "district": "Commerce",
+   "pos": [
+    95.69,
+    31.4
+   ],
+   "out": [
+    -0.953,
+    -0.303
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Drinks",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "drinks",
+     "pos": [
+      95.0,
+      30.11,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_12"
+  },
+  {
+   "marker": "Door_CommerceRing_13",
+   "district": "Commerce",
+   "pos": [
+    81.34,
+    59.01
+   ],
+   "out": [
+    -0.814,
+    -0.581
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Void Lounge",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "void",
+     "pos": [
+      80.37,
+      58.49,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_13"
+  },
+  {
+   "marker": "Door_CommerceRing_14",
+   "district": "Commerce",
+   "pos": [
+    76.85,
+    65.14
+   ],
+   "out": [
+    -0.769,
+    -0.639
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Outfitter",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      76.01,
+      64.04,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_14"
+  },
+  {
+   "marker": "Door_CommerceRing_15",
+   "district": "Commerce",
+   "pos": [
+    49.39,
+    87.54
+   ],
+   "out": [
+    -0.464,
+    -0.886
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ink & Chrome",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      49.64,
+      85.96,
+      5.5
+     ]
+    },
+    {
+     "word": "tattoo",
+     "pos": [
+      43.68,
+      90.08,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_15"
+  },
+  {
+   "marker": "Door_CommerceRing_16",
+   "district": "Commerce",
+   "pos": [
+    34.28,
+    64.82
+   ],
+   "out": [
+    0.455,
+    0.89
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Rooms",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      34.06,
+      66.29,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_16"
+  },
+  {
+   "marker": "Door_ResidentialRing_01",
+   "district": "Residential",
+   "pos": [
+    -23.69,
+    -69.58
+   ],
+   "out": [
+    -0.34,
+    -0.94
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Outfitter",
+   "label": "OPEN",
+   "signs": [],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_17"
+  },
+  {
+   "marker": "Door_ResidentialRing_02",
+   "district": "Residential",
+   "pos": [
+    -14.66,
+    -71.95
+   ],
+   "out": [
+    -0.191,
+    -0.982
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Corner Store",
+   "label": "OPEN",
+   "signs": [],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_18"
+  },
+  {
+   "marker": "Door_ResidentialRing_03",
+   "district": "Residential",
+   "pos": [
+    -91.72,
+    -13.48
+   ],
+   "out": [
+    -0.98,
+    -0.198
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ramen 24/7",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "ramen",
+     "pos": [
+      -92.58,
+      -15.04,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_19"
+  },
+  {
+   "marker": "Door_ResidentialRing_04",
+   "district": "Residential",
+   "pos": [
+    -21.0,
+    -90.37
+   ],
+   "out": [
+    -0.225,
+    -0.974
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Tech Shop",
+   "label": "OPEN",
+   "signs": [],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_20"
+  },
+  {
+   "marker": "Door_ResidentialRing_05",
+   "district": "Residential",
+   "pos": [
+    -44.08,
+    -90.4
+   ],
+   "out": [
+    0.411,
+    0.912
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Food Mart",
+   "label": "OPEN",
+   "signs": [],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_21"
+  },
+  {
+   "marker": "Door_ResidentialRing_06",
+   "district": "Residential",
+   "pos": [
+    -33.96,
+    -94.4
+   ],
+   "out": [
+    0.347,
+    0.938
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      -34.28,
+      -93.32,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_22"
+  },
+  {
+   "marker": "Door_ResidentialRing_07",
+   "district": "Residential",
+   "pos": [
+    -22.86,
+    -98.09
+   ],
+   "out": [
+    0.269,
+    0.963
+   ],
+   "role": "storefront",
+   "kind": "open",
+   "name": "Corner Store",
+   "label": "OPEN",
+   "signs": [],
+   "venue": "",
+   "vendor": "NPC_Shopkeeper_23"
+  },
+  {
+   "marker": "Door_AcademyWing_01",
+   "district": "Academy",
+   "pos": [
+    46.95,
+    -30.99
+   ],
+   "out": [
+    0.84,
+    -0.542
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Tech Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_02",
+   "district": "Academy",
+   "pos": [
+    42.41,
+    -84.22
+   ],
+   "out": [
+    0.445,
+    -0.896
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Tech Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_03",
+   "district": "Academy",
+   "pos": [
+    56.24,
+    -75.54
+   ],
+   "out": [
+    0.588,
+    -0.809
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_04",
+   "district": "Academy",
+   "pos": [
+    61.32,
+    -51.98
+   ],
+   "out": [
+    -0.728,
+    0.685
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_05",
+   "district": "Academy",
+   "pos": [
+    65.84,
+    -46.49
+   ],
+   "out": [
+    -0.813,
+    0.583
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_06",
+   "district": "Academy",
+   "pos": [
+    71.69,
+    -36.37
+   ],
+   "out": [
+    -0.896,
+    0.445
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_07",
+   "district": "Academy",
+   "pos": [
+    77.71,
+    -61.21
+   ],
+   "out": [
+    -0.782,
+    0.623
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_01",
+   "district": "Civic",
+   "pos": [
+    -58.22,
+    16.96
+   ],
+   "out": [
+    0.93,
+    -0.368
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_17",
+   "district": "Commerce",
+   "pos": [
+    92.72,
+    15.48
+   ],
+   "out": [
+    0.986,
+    0.165
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Lucky Star",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      92.48,
+      14.8,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_18",
+   "district": "Commerce",
+   "pos": [
+    77.64,
+    20.53
+   ],
+   "out": [
+    -0.969,
+    -0.246
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Slurp Station",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodlebar",
+     "pos": [
+      80.92,
+      12.92,
+      5.5
+     ]
+    },
+    {
+     "word": "drinks",
+     "pos": [
+      78.01,
+      20.59,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_19",
+   "district": "Commerce",
+   "pos": [
+    26.43,
+    75.55
+   ],
+   "out": [
+    -0.337,
+    -0.942
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      27.47,
+      75.65,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_20",
+   "district": "Commerce",
+   "pos": [
+    24.33,
+    91.0
+   ],
+   "out": [
+    0.237,
+    0.972
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Lucky Star",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      31.25,
+      87.12,
+      5.5
+     ]
+    },
+    {
+     "word": "hotel",
+     "pos": [
+      25.56,
+      90.23,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_21",
+   "district": "Commerce",
+   "pos": [
+    16.29,
+    78.41
+   ],
+   "out": [
+    -0.207,
+    -0.978
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Synth-Sake",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "synthsake",
+     "pos": [
+      16.67,
+      79.06,
+      5.5
+     ]
+    },
+    {
+     "word": "tattoo",
+     "pos": [
+      11.17,
+      81.44,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_22",
+   "district": "Commerce",
+   "pos": [
+    19.2,
+    92.25
+   ],
+   "out": [
+    0.207,
+    0.978
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Void Lounge",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "void",
+     "pos": [
+      19.47,
+      91.78,
+      5.5
+     ]
+    },
+    {
+     "word": "noodlebar",
+     "pos": [
+      12.32,
+      91.88,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_23",
+   "district": "Commerce",
+   "pos": [
+    96.07,
+    24.05
+   ],
+   "out": [
+    -0.958,
+    -0.288
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Ink & Chrome",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "tattoo",
+     "pos": [
+      96.8,
+      24.41,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_24",
+   "district": "Commerce",
+   "pos": [
+    88.58,
+    43.73
+   ],
+   "out": [
+    -0.899,
+    -0.437
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      89.05,
+      43.88,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_RetroDiner",
+   "district": "Commerce",
+   "pos": [
+    83.47,
+    51.59
+   ],
+   "out": [
+    -0.857,
+    -0.515
+   ],
+   "role": "interior",
+   "kind": "venue_new",
+   "name": "The Retro Diner",
+   "label": "The Retro Diner",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      84.63,
+      52.08,
+      5.5
+     ]
+    }
+   ],
+   "venue": "RetroDiner",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_25",
+   "district": "Commerce",
+   "pos": [
+    65.51,
+    74.05
+   ],
+   "out": [
+    -0.667,
+    -0.745
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Noodle Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      66.29,
+      73.95,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_26",
+   "district": "Commerce",
+   "pos": [
+    60.57,
+    78.2
+   ],
+   "out": [
+    -0.618,
+    -0.786
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Rooms",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      61.46,
+      78.16,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_27",
+   "district": "Commerce",
+   "pos": [
+    55.24,
+    81.85
+   ],
+   "out": [
+    -0.518,
+    -0.855
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      55.79,
+      82.43,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_28",
+   "district": "Commerce",
+   "pos": [
+    19.23,
+    96.98
+   ],
+   "out": [
+    -0.207,
+    -0.978
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Tech Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_29",
+   "district": "Commerce",
+   "pos": [
+    12.65,
+    98.18
+   ],
+   "out": [
+    -0.136,
+    -0.991
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      12.67,
+      98.62,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_08",
+   "district": "Residential",
+   "pos": [
+    -79.39,
+    -12.98
+   ],
+   "out": [
+    0.987,
+    0.163
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      -80.22,
+      -12.6,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_09",
+   "district": "Residential",
+   "pos": [
+    -25.96,
+    -75.75
+   ],
+   "out": [
+    0.35,
+    0.937
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_10",
+   "district": "Residential",
+   "pos": [
+    -94.88,
+    -27.87
+   ],
+   "out": [
+    0.957,
+    0.291
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Karaoke",
+   "district": "Residential",
+   "pos": [
+    -85.04,
+    -49.4
+   ],
+   "out": [
+    0.882,
+    0.472
+   ],
+   "role": "interior",
+   "kind": "venue_new",
+   "name": "Starlight Karaoke",
+   "label": "Starlight Karaoke",
+   "signs": [],
+   "venue": "Karaoke",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_11",
+   "district": "Residential",
+   "pos": [
+    -76.72,
+    -62.29
+   ],
+   "out": [
+    0.773,
+    0.634
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Rooms",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      -76.62,
+      -62.89,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_12",
+   "district": "Residential",
+   "pos": [
+    -65.32,
+    -74.28
+   ],
+   "out": [
+    0.667,
+    0.745
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -66.23,
+      -73.99,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_13",
+   "district": "Residential",
+   "pos": [
+    -59.73,
+    -78.95
+   ],
+   "out": [
+    0.604,
+    0.797
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_14",
+   "district": "Residential",
+   "pos": [
+    -52.31,
+    -84.16
+   ],
+   "out": [
+    0.559,
+    0.829
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Corner Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -52.67,
+      -84.56,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_15",
+   "district": "Residential",
+   "pos": [
+    -28.56,
+    -94.32
+   ],
+   "out": [
+    0.257,
+    0.967
+   ],
+   "role": "closed",
+   "kind": "shop",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "hotel",
+     "pos": [
+      -29.06,
+      -94.91,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_01",
+   "district": "Boulevards",
+   "pos": [
+    48.17,
+    9.97
+   ],
+   "out": [
+    -0.093,
+    -0.996
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      48.16,
+      10.69,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_02",
+   "district": "Boulevards",
+   "pos": [
+    57.48,
+    9.12
+   ],
+   "out": [
+    -0.003,
+    -1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Credit Exchange",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "credits",
+     "pos": [
+      57.47,
+      9.75,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_03",
+   "district": "Boulevards",
+   "pos": [
+    67.01,
+    8.43
+   ],
+   "out": [
+    -0.115,
+    -0.993
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Zero-G Club",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "zerog",
+     "pos": [
+      66.9,
+      8.97,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_04",
+   "district": "Boulevards",
+   "pos": [
+    85.42,
+    7.55
+   ],
+   "out": [
+    0.001,
+    -1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Implants",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "implants",
+     "pos": [
+      85.54,
+      8.13,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_05",
+   "district": "Boulevards",
+   "pos": [
+    94.1,
+    7.34
+   ],
+   "out": [
+    0.031,
+    -1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Credit Exchange",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "credits",
+     "pos": [
+      93.63,
+      7.85,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_06",
+   "district": "Boulevards",
+   "pos": [
+    103.87,
+    7.1
+   ],
+   "out": [
+    0.006,
+    -1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Drinks",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "drinks",
+     "pos": [
+      104.04,
+      7.5,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_07",
+   "district": "Boulevards",
+   "pos": [
+    48.21,
+    -9.82
+   ],
+   "out": [
+    -0.123,
+    0.992
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      48.14,
+      -10.51,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_08",
+   "district": "Boulevards",
+   "pos": [
+    57.47,
+    -9.26
+   ],
+   "out": [
+    -0.0,
+    1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      57.47,
+      -9.87,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_09",
+   "district": "Boulevards",
+   "pos": [
+    67.0,
+    -8.57
+   ],
+   "out": [
+    -0.115,
+    0.993
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      66.88,
+      -9.09,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_10",
+   "district": "Boulevards",
+   "pos": [
+    85.45,
+    -7.82
+   ],
+   "out": [
+    -0.048,
+    0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      85.55,
+      -8.39,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_11",
+   "district": "Boulevards",
+   "pos": [
+    93.97,
+    -7.54
+   ],
+   "out": [
+    -0.005,
+    1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Ink & Chrome",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "tattoo",
+     "pos": [
+      93.54,
+      -8.0,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_12",
+   "district": "Boulevards",
+   "pos": [
+    103.92,
+    -7.23
+   ],
+   "out": [
+    -0.048,
+    0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Synth-Sake",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "synthsake",
+     "pos": [
+      103.83,
+      -7.54,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_13",
+   "district": "Boulevards",
+   "pos": [
+    -10.04,
+    48.09
+   ],
+   "out": [
+    0.973,
+    -0.23
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      -10.65,
+      48.21,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_14",
+   "district": "Boulevards",
+   "pos": [
+    -9.29,
+    57.4
+   ],
+   "out": [
+    1.0,
+    0.019
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -9.92,
+      57.37,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_15",
+   "district": "Boulevards",
+   "pos": [
+    -8.38,
+    67.14
+   ],
+   "out": [
+    0.993,
+    -0.115
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Lucky Star",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      -8.96,
+      66.85,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_16",
+   "district": "Boulevards",
+   "pos": [
+    -7.56,
+    85.48
+   ],
+   "out": [
+    1.0,
+    -0.018
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      -8.29,
+      85.52,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_17",
+   "district": "Boulevards",
+   "pos": [
+    -7.51,
+    94.02
+   ],
+   "out": [
+    1.0,
+    0.009
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Pawn & Loan",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "pawn",
+     "pos": [
+      -8.01,
+      93.63,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_18",
+   "district": "Boulevards",
+   "pos": [
+    -7.16,
+    103.92
+   ],
+   "out": [
+    1.0,
+    -0.01
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      -7.65,
+      104.06,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_19",
+   "district": "Boulevards",
+   "pos": [
+    9.99,
+    48.22
+   ],
+   "out": [
+    -0.995,
+    -0.099
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Credit Exchange",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "credits",
+     "pos": [
+      16.65,
+      39.07,
+      7.0
+     ]
+    },
+    {
+     "word": "cyberware",
+     "pos": [
+      10.75,
+      48.1,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_20",
+   "district": "Boulevards",
+   "pos": [
+    9.2,
+    57.32
+   ],
+   "out": [
+    -1.0,
+    -0.022
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Slurp Station",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodlebar",
+     "pos": [
+      9.82,
+      57.33,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_21",
+   "district": "Boulevards",
+   "pos": [
+    8.53,
+    67.01
+   ],
+   "out": [
+    -0.993,
+    -0.115
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      9.07,
+      66.96,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_22",
+   "district": "Boulevards",
+   "pos": [
+    7.64,
+    85.4
+   ],
+   "out": [
+    -0.999,
+    -0.039
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Rooms",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      8.25,
+      85.53,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_23",
+   "district": "Boulevards",
+   "pos": [
+    7.25,
+    94.15
+   ],
+   "out": [
+    -0.999,
+    0.054
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Tech Shop",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      7.77,
+      93.64,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_24",
+   "district": "Boulevards",
+   "pos": [
+    7.14,
+    103.87
+   ],
+   "out": [
+    -1.0,
+    0.005
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Ramen 24/7",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "ramen",
+     "pos": [
+      7.53,
+      103.71,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_25",
+   "district": "Boulevards",
+   "pos": [
+    9.85,
+    -48.2
+   ],
+   "out": [
+    -0.992,
+    0.13
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "tattoo",
+     "pos": [
+      10.59,
+      -48.23,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_26",
+   "district": "Boulevards",
+   "pos": [
+    9.22,
+    -57.38
+   ],
+   "out": [
+    -1.0,
+    0.009
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Credit Exchange",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "credits",
+     "pos": [
+      9.83,
+      -57.38,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_27",
+   "district": "Boulevards",
+   "pos": [
+    8.51,
+    -66.95
+   ],
+   "out": [
+    -0.993,
+    0.115
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Lucky Star",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      9.13,
+      -66.9,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_28",
+   "district": "Boulevards",
+   "pos": [
+    7.79,
+    -85.47
+   ],
+   "out": [
+    -0.999,
+    0.047
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Hotel",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "hotel",
+     "pos": [
+      8.41,
+      -85.52,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_29",
+   "district": "Boulevards",
+   "pos": [
+    7.55,
+    -94.04
+   ],
+   "out": [
+    -1.0,
+    -0.028
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      8.01,
+      -93.55,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_30",
+   "district": "Boulevards",
+   "pos": [
+    7.3,
+    -103.85
+   ],
+   "out": [
+    -0.999,
+    0.045
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Slurp Station",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodlebar",
+     "pos": [
+      7.58,
+      -104.14,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_31",
+   "district": "Boulevards",
+   "pos": [
+    -9.89,
+    -48.16
+   ],
+   "out": [
+    0.993,
+    0.122
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      -10.6,
+      -48.1,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_32",
+   "district": "Boulevards",
+   "pos": [
+    -9.18,
+    -57.56
+   ],
+   "out": [
+    0.999,
+    0.047
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Pixel Den",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "pixel",
+     "pos": [
+      -9.8,
+      -57.61,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_33",
+   "district": "Boulevards",
+   "pos": [
+    -8.51,
+    -66.93
+   ],
+   "out": [
+    0.993,
+    0.115
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Store",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      -8.97,
+      -66.9,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_34",
+   "district": "Boulevards",
+   "pos": [
+    -7.75,
+    -85.47
+   ],
+   "out": [
+    0.994,
+    0.108
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Synth-Sake",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "synthsake",
+     "pos": [
+      -8.39,
+      -85.54,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_35",
+   "district": "Boulevards",
+   "pos": [
+    -7.47,
+    -94.0
+   ],
+   "out": [
+    1.0,
+    0.028
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Ink & Chrome",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "tattoo",
+     "pos": [
+      -7.96,
+      -93.57,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_36",
+   "district": "Boulevards",
+   "pos": [
+    -7.06,
+    -103.87
+   ],
+   "out": [
+    0.999,
+    0.051
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Corner Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -7.56,
+      -103.77,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_37",
+   "district": "Boulevards",
+   "pos": [
+    -48.21,
+    -9.87
+   ],
+   "out": [
+    0.09,
+    0.996
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "pawn",
+     "pos": [
+      -48.15,
+      -10.59,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_38",
+   "district": "Boulevards",
+   "pos": [
+    -57.46,
+    -9.32
+   ],
+   "out": [
+    -0.027,
+    1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Clinic",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      -57.45,
+      -9.93,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_39",
+   "district": "Boulevards",
+   "pos": [
+    -66.92,
+    -8.45
+   ],
+   "out": [
+    0.115,
+    0.993
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Outfitter",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      -66.8,
+      -9.01,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_40",
+   "district": "Boulevards",
+   "pos": [
+    -85.46,
+    -7.64
+   ],
+   "out": [
+    0.136,
+    0.991
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Rooms",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      -85.58,
+      -8.28,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_41",
+   "district": "Boulevards",
+   "pos": [
+    -94.0,
+    -7.3
+   ],
+   "out": [
+    -0.049,
+    0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Pixel Den",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "pixel",
+     "pos": [
+      -93.51,
+      -7.82,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_42",
+   "district": "Boulevards",
+   "pos": [
+    -103.9,
+    -7.09
+   ],
+   "out": [
+    0.047,
+    0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Cyberware",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "cyberware",
+     "pos": [
+      -104.3,
+      -7.6,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_43",
+   "district": "Boulevards",
+   "pos": [
+    -48.18,
+    9.94
+   ],
+   "out": [
+    0.068,
+    -0.998
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      -39.03,
+      16.59,
+      7.0
+     ]
+    },
+    {
+     "word": "repairs",
+     "pos": [
+      -48.12,
+      10.64,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_44",
+   "district": "Boulevards",
+   "pos": [
+    -57.52,
+    9.33
+   ],
+   "out": [
+    -0.039,
+    -0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Food Mart",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      -57.5,
+      9.94,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_45",
+   "district": "Boulevards",
+   "pos": [
+    -66.81,
+    8.37
+   ],
+   "out": [
+    0.115,
+    -0.993
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Hotel",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "hotel",
+     "pos": [
+      -66.83,
+      8.9,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_46",
+   "district": "Boulevards",
+   "pos": [
+    -85.53,
+    7.52
+   ],
+   "out": [
+    -0.041,
+    -0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Repairs",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      -85.59,
+      8.2,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_47",
+   "district": "Boulevards",
+   "pos": [
+    -94.03,
+    7.5
+   ],
+   "out": [
+    -0.0,
+    -1.0
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Lucky Star",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      -93.6,
+      7.95,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_Boulevards_48",
+   "district": "Boulevards",
+   "pos": [
+    -103.91,
+    7.27
+   ],
+   "out": [
+    0.044,
+    -0.999
+   ],
+   "role": "closed",
+   "kind": "spoke",
+   "name": "Cyberware",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "cyberware",
+     "pos": [
+      -103.79,
+      7.52,
+      5.4
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_08",
+   "district": "Academy",
+   "pos": [
+    16.72,
+    -53.43
+   ],
+   "out": [
+    0.166,
+    -0.986
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_09",
+   "district": "Academy",
+   "pos": [
+    23.2,
+    -96.16
+   ],
+   "out": [
+    -0.267,
+    0.964
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_10",
+   "district": "Academy",
+   "pos": [
+    96.12,
+    -23.16
+   ],
+   "out": [
+    -0.967,
+    0.257
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_11",
+   "district": "Academy",
+   "pos": [
+    15.86,
+    -58.83
+   ],
+   "out": [
+    -0.328,
+    0.945
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_12",
+   "district": "Academy",
+   "pos": [
+    30.54,
+    -47.55
+   ],
+   "out": [
+    0.566,
+    -0.824
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_13",
+   "district": "Academy",
+   "pos": [
+    57.51,
+    -17.97
+   ],
+   "out": [
+    -0.951,
+    0.31
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_14",
+   "district": "Academy",
+   "pos": [
+    71.69,
+    -22.31
+   ],
+   "out": [
+    0.998,
+    -0.068
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_15",
+   "district": "Academy",
+   "pos": [
+    36.05,
+    -71.28
+   ],
+   "out": [
+    -0.435,
+    0.9
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_16",
+   "district": "Academy",
+   "pos": [
+    41.97,
+    -68.35
+   ],
+   "out": [
+    -0.567,
+    0.824
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_17",
+   "district": "Academy",
+   "pos": [
+    49.41,
+    -80.54
+   ],
+   "out": [
+    0.449,
+    -0.893
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_18",
+   "district": "Academy",
+   "pos": [
+    47.97,
+    -64.44
+   ],
+   "out": [
+    -0.582,
+    0.813
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_19",
+   "district": "Academy",
+   "pos": [
+    53.14,
+    -60.18
+   ],
+   "out": [
+    -0.647,
+    0.763
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_20",
+   "district": "Academy",
+   "pos": [
+    62.81,
+    -70.61
+   ],
+   "out": [
+    0.647,
+    -0.763
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_21",
+   "district": "Academy",
+   "pos": [
+    71.94,
+    -61.16
+   ],
+   "out": [
+    0.774,
+    -0.633
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_22",
+   "district": "Academy",
+   "pos": [
+    68.13,
+    -42.02
+   ],
+   "out": [
+    -0.925,
+    0.379
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "outpost",
+     "pos": [
+      68.57,
+      -42.3,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_23",
+   "district": "Academy",
+   "pos": [
+    80.32,
+    -49.56
+   ],
+   "out": [
+    0.896,
+    -0.444
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_24",
+   "district": "Academy",
+   "pos": [
+    84.94,
+    -41.54
+   ],
+   "out": [
+    0.887,
+    -0.461
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_25",
+   "district": "Academy",
+   "pos": [
+    73.45,
+    -65.9
+   ],
+   "out": [
+    -0.719,
+    0.695
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_26",
+   "district": "Academy",
+   "pos": [
+    81.73,
+    -55.45
+   ],
+   "out": [
+    -0.835,
+    0.55
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_27",
+   "district": "Academy",
+   "pos": [
+    85.25,
+    -50.66
+   ],
+   "out": [
+    -0.896,
+    0.444
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_28",
+   "district": "Academy",
+   "pos": [
+    88.75,
+    -43.07
+   ],
+   "out": [
+    -0.888,
+    0.459
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_02",
+   "district": "Civic",
+   "pos": [
+    -28.51,
+    48.91
+   ],
+   "out": [
+    -0.474,
+    0.88
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_03",
+   "district": "Civic",
+   "pos": [
+    -58.55,
+    14.99
+   ],
+   "out": [
+    0.941,
+    -0.338
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_04",
+   "district": "Civic",
+   "pos": [
+    -73.67,
+    15.29
+   ],
+   "out": [
+    -0.974,
+    0.228
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_05",
+   "district": "Civic",
+   "pos": [
+    -11.85,
+    98.1
+   ],
+   "out": [
+    0.106,
+    -0.994
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_06",
+   "district": "Civic",
+   "pos": [
+    -18.85,
+    96.92
+   ],
+   "out": [
+    0.204,
+    -0.979
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_07",
+   "district": "Civic",
+   "pos": [
+    -24.78,
+    96.05
+   ],
+   "out": [
+    0.359,
+    -0.933
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_08",
+   "district": "Civic",
+   "pos": [
+    -32.82,
+    93.11
+   ],
+   "out": [
+    0.315,
+    -0.949
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_30",
+   "district": "Commerce",
+   "pos": [
+    16.7,
+    53.83
+   ],
+   "out": [
+    0.316,
+    0.949
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "pixel",
+     "pos": [
+      16.57,
+      53.15,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_31",
+   "district": "Commerce",
+   "pos": [
+    26.82,
+    89.12
+   ],
+   "out": [
+    -0.24,
+    -0.971
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_32",
+   "district": "Commerce",
+   "pos": [
+    99.47,
+    11.71
+   ],
+   "out": [
+    0.995,
+    0.103
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_33",
+   "district": "Commerce",
+   "pos": [
+    92.26,
+    34.99
+   ],
+   "out": [
+    -0.929,
+    -0.369
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "repairs",
+     "pos": [
+      92.78,
+      35.55,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CommerceRing_34",
+   "district": "Commerce",
+   "pos": [
+    26.94,
+    94.91
+   ],
+   "out": [
+    -0.286,
+    -0.958
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Offices",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "cyberware",
+     "pos": [
+      27.15,
+      95.63,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_16",
+   "district": "Residential",
+   "pos": [
+    -53.84,
+    -16.7
+   ],
+   "out": [
+    -0.944,
+    -0.33
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -53.04,
+      -16.54,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_17",
+   "district": "Residential",
+   "pos": [
+    -59.1,
+    -12.64
+   ],
+   "out": [
+    0.975,
+    0.223
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      -58.85,
+      -18.8,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_18",
+   "district": "Residential",
+   "pos": [
+    -71.51,
+    -23.26
+   ],
+   "out": [
+    -0.888,
+    -0.46
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Rooms",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      -70.89,
+      -22.98,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_19",
+   "district": "Residential",
+   "pos": [
+    -52.92,
+    -28.72
+   ],
+   "out": [
+    0.902,
+    0.432
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "ramen",
+     "pos": [
+      -53.6,
+      -28.98,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_20",
+   "district": "Residential",
+   "pos": [
+    -66.26,
+    -35.92
+   ],
+   "out": [
+    -0.879,
+    -0.476
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "ramen",
+     "pos": [
+      -65.61,
+      -35.57,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_21",
+   "district": "Residential",
+   "pos": [
+    -32.44,
+    -50.84
+   ],
+   "out": [
+    0.486,
+    0.874
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_22",
+   "district": "Residential",
+   "pos": [
+    -40.7,
+    -63.34
+   ],
+   "out": [
+    -0.565,
+    -0.825
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      -40.2,
+      -62.59,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_23",
+   "district": "Residential",
+   "pos": [
+    -12.23,
+    -59.38
+   ],
+   "out": [
+    0.173,
+    0.985
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_24",
+   "district": "Residential",
+   "pos": [
+    -77.76,
+    -18.94
+   ],
+   "out": [
+    0.951,
+    0.309
+   ],
+   "role": "closed",
+   "kind": "door",
+   "name": "Dumpling House",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "dumplings",
+     "pos": [
+      -78.47,
+      -19.14,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_25",
+   "district": "Residential",
+   "pos": [
+    -91.69,
+    -22.59
+   ],
+   "out": [
+    -0.95,
+    -0.312
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_26",
+   "district": "Residential",
+   "pos": [
+    -77.49,
+    -25.81
+   ],
+   "out": [
+    -0.941,
+    -0.339
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_27",
+   "district": "Residential",
+   "pos": [
+    -89.42,
+    -30.34
+   ],
+   "out": [
+    -0.953,
+    -0.303
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_28",
+   "district": "Residential",
+   "pos": [
+    -29.89,
+    -88.51
+   ],
+   "out": [
+    0.343,
+    0.939
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_29",
+   "district": "Residential",
+   "pos": [
+    -17.11,
+    -78.43
+   ],
+   "out": [
+    0.316,
+    0.949
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_30",
+   "district": "Residential",
+   "pos": [
+    -97.91,
+    -12.61
+   ],
+   "out": [
+    0.994,
+    0.109
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_31",
+   "district": "Residential",
+   "pos": [
+    -96.59,
+    -21.71
+   ],
+   "out": [
+    0.942,
+    0.337
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      -96.73,
+      -23.44,
+      9.04
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_32",
+   "district": "Residential",
+   "pos": [
+    -92.56,
+    -34.11
+   ],
+   "out": [
+    0.934,
+    0.358
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_33",
+   "district": "Residential",
+   "pos": [
+    -89.09,
+    -42.54
+   ],
+   "out": [
+    0.891,
+    0.454
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "clinic",
+     "pos": [
+      -89.46,
+      -43.33,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_34",
+   "district": "Residential",
+   "pos": [
+    -81.17,
+    -56.21
+   ],
+   "out": [
+    0.808,
+    0.59
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "bar",
+     "pos": [
+      -81.35,
+      -57.02,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_35",
+   "district": "Residential",
+   "pos": [
+    -72.97,
+    -66.37
+   ],
+   "out": [
+    0.776,
+    0.63
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "lucky",
+     "pos": [
+      -73.35,
+      -66.72,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_36",
+   "district": "Residential",
+   "pos": [
+    -18.34,
+    -97.11
+   ],
+   "out": [
+    0.199,
+    0.98
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      -18.16,
+      -97.91,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_37",
+   "district": "Residential",
+   "pos": [
+    -12.52,
+    -97.86
+   ],
+   "out": [
+    0.14,
+    0.99
+   ],
+   "role": "closed",
+   "kind": "lobby",
+   "name": "Residences",
+   "label": "PRIVATE",
+   "signs": [
+    {
+     "word": "rooms",
+     "pos": [
+      -12.22,
+      -98.63,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_AcademyWing_29",
+   "district": "Academy",
+   "pos": [
+    20.13,
+    -80.18
+   ],
+   "out": [
+    -0.243,
+    0.97
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Corpsman Medical Institute",
+   "label": "STAFF ONLY",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_09",
+   "district": "Civic",
+   "pos": [
+    -79.86,
+    19.61
+   ],
+   "out": [
+    0.97,
+    -0.243
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Council Hall",
+   "label": "PRIVATE",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_10",
+   "district": "Civic",
+   "pos": [
+    -19.95,
+    79.73
+   ],
+   "out": [
+    0.243,
+    -0.97
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Embassy Hall",
+   "label": "CLOSED",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_11",
+   "district": "Civic",
+   "pos": [
+    -19.76,
+    72.81
+   ],
+   "out": [
+    -0.261,
+    0.965
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Med Bay",
+   "label": "STAFF ONLY",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ArrivalDocks_01",
+   "district": "Docks",
+   "pos": [
+    -44.51,
+    141.79
+   ],
+   "out": [
+    1.0,
+    0.0
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Cargo bay",
+   "label": "AUTHORIZED PERSONNEL",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ArrivalDocks_02",
+   "district": "Docks",
+   "pos": [
+    -45.23,
+    154.64
+   ],
+   "out": [
+    1.0,
+    0.0
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Cargo bay",
+   "label": "AUTHORIZED PERSONNEL",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ArrivalDocks_03",
+   "district": "Docks",
+   "pos": [
+    44.89,
+    155.08
+   ],
+   "out": [
+    -1.0,
+    0.0
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Cargo bay",
+   "label": "AUTHORIZED PERSONNEL",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ArrivalDocks_04",
+   "district": "Docks",
+   "pos": [
+    45.23,
+    170.87
+   ],
+   "out": [
+    -1.0,
+    0.0
+   ],
+   "role": "closed",
+   "kind": "pack",
+   "name": "Cargo bay",
+   "label": "AUTHORIZED PERSONNEL",
+   "signs": [],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_EventHorizon",
+   "district": "Leisure",
+   "pos": [
+    25.53,
+    -133.58
+   ],
+   "out": [
+    -1.0,
+    -0.0
+   ],
+   "role": "interior",
+   "kind": "venue",
+   "name": "The Event Horizon",
+   "label": "The Event Horizon",
+   "signs": [
+    {
+     "word": "eventhorizon",
+     "pos": [
+      27.23,
+      -133.62,
+      9.0
+     ]
+    },
+    {
+     "word": "drinks",
+     "pos": [
+      27.17,
+      -130.38,
+      4.8
+     ]
+    },
+    {
+     "word": "ramen",
+     "pos": [
+      26.88,
+      -136.75,
+      4.8
+     ]
+    }
+   ],
+   "venue": "EventHorizon",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_GambitLounge",
+   "district": "Leisure",
+   "pos": [
+    -25.18,
+    -133.49
+   ],
+   "out": [
+    1.0,
+    -0.0
+   ],
+   "role": "interior",
+   "kind": "venue",
+   "name": "The Gambit Lounge",
+   "label": "The Gambit Lounge",
+   "signs": [
+    {
+     "word": "gambit",
+     "pos": [
+      -27.1,
+      -133.49,
+      9.0
+     ]
+    },
+    {
+     "word": "arcade",
+     "pos": [
+      -27.07,
+      -130.42,
+      4.8
+     ]
+    },
+    {
+     "word": "pixel",
+     "pos": [
+      -27.1,
+      -136.93,
+      4.8
+     ]
+    }
+   ],
+   "venue": "GambitLounge",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_CivicQuarter_12",
+   "district": "Civic",
+   "pos": [
+    -55.1,
+    82.15
+   ],
+   "out": [
+    0.556,
+    -0.831
+   ],
+   "role": "closed",
+   "kind": "sign",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "council",
+     "pos": [
+      -55.86,
+      83.29,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_38",
+   "district": "Residential",
+   "pos": [
+    -49.11,
+    -36.34
+   ],
+   "out": [
+    0.797,
+    0.604
+   ],
+   "role": "closed",
+   "kind": "sign",
+   "name": "Noodle Bar",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "noodles",
+     "pos": [
+      -50.0,
+      -37.02,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  },
+  {
+   "marker": "Door_ResidentialRing_39",
+   "district": "Residential",
+   "pos": [
+    -59.15,
+    -45.11
+   ],
+   "out": [
+    -0.797,
+    -0.604
+   ],
+   "role": "closed",
+   "kind": "sign",
+   "name": "Shop",
+   "label": "CLOSED",
+   "signs": [
+    {
+     "word": "closed",
+     "pos": [
+      -58.23,
+      -44.41,
+      5.5
+     ]
+    }
+   ],
+   "venue": "",
+   "vendor": ""
+  }
+ ],
+ "loose_signs": [
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    16.27,
+    -56.07,
+    6.15
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    16.28,
+    -56.06,
+    6.15
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Academy",
+   "pos": [
+    30.78,
+    -49.66,
+    7.18
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Academy",
+   "pos": [
+    30.79,
+    -49.65,
+    7.18
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Academy",
+   "pos": [
+    47.45,
+    -34.05,
+    6.56
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Academy",
+   "pos": [
+    47.47,
+    -34.04,
+    6.56
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    50.9,
+    -28.76,
+    7.45
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    50.9,
+    -28.75,
+    7.45
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Academy",
+   "pos": [
+    16.14,
+    -76.12,
+    6.8
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Academy",
+   "pos": [
+    16.16,
+    -76.11,
+    6.8
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Academy",
+   "pos": [
+    23.98,
+    -73.87,
+    6.99
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Academy",
+   "pos": [
+    24.0,
+    -73.86,
+    6.99
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    45.67,
+    -62.8,
+    6.79
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    45.69,
+    -62.8,
+    6.79
+   ]
+  },
+  {
+   "word": "noodlebar",
+   "district": "Academy",
+   "pos": [
+    59.45,
+    -50.13,
+    7.01
+   ]
+  },
+  {
+   "word": "noodlebar",
+   "district": "Academy",
+   "pos": [
+    59.46,
+    -50.12,
+    7.01
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Academy",
+   "pos": [
+    64.65,
+    -43.07,
+    7.01
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Academy",
+   "pos": [
+    64.65,
+    -43.06,
+    7.01
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Academy",
+   "pos": [
+    68.48,
+    -36.41,
+    7.51
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Academy",
+   "pos": [
+    68.49,
+    -36.4,
+    7.51
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    14.66,
+    -95.61,
+    7.55
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Academy",
+   "pos": [
+    14.67,
+    -95.61,
+    7.55
+   ]
+  },
+  {
+   "word": "noodlebar",
+   "district": "Academy",
+   "pos": [
+    25.55,
+    -93.29,
+    5.52
+   ]
+  },
+  {
+   "word": "noodlebar",
+   "district": "Academy",
+   "pos": [
+    25.56,
+    -93.29,
+    5.52
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Academy",
+   "pos": [
+    55.1,
+    -79.59,
+    8.49
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Academy",
+   "pos": [
+    55.11,
+    -79.58,
+    8.49
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Academy",
+   "pos": [
+    62.48,
+    -74.19,
+    6.75
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Academy",
+   "pos": [
+    62.48,
+    -74.18,
+    6.75
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Academy",
+   "pos": [
+    78.55,
+    -56.4,
+    5.77
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Academy",
+   "pos": [
+    78.56,
+    -56.38,
+    5.77
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Academy",
+   "pos": [
+    83.73,
+    -48.44,
+    7.83
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Academy",
+   "pos": [
+    83.73,
+    -48.43,
+    7.83
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Academy",
+   "pos": [
+    94.57,
+    -20.16,
+    6.79
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Academy",
+   "pos": [
+    94.57,
+    -20.14,
+    6.79
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Civic",
+   "pos": [
+    -16.25,
+    56.06,
+    6.82
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Civic",
+   "pos": [
+    -16.27,
+    56.05,
+    6.82
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -32.44,
+    48.7,
+    5.73
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -32.45,
+    48.69,
+    5.73
+   ]
+  },
+  {
+   "word": "repairs",
+   "district": "Civic",
+   "pos": [
+    -50.05,
+    30.22,
+    6.26
+   ]
+  },
+  {
+   "word": "repairs",
+   "district": "Civic",
+   "pos": [
+    -50.05,
+    30.21,
+    6.26
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Civic",
+   "pos": [
+    -16.51,
+    75.98,
+    6.79
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Civic",
+   "pos": [
+    -16.52,
+    75.97,
+    6.79
+   ]
+  },
+  {
+   "word": "logo_outpost",
+   "district": "Civic",
+   "pos": [
+    -24.94,
+    73.6,
+    8.03
+   ]
+  },
+  {
+   "word": "logo_outpost",
+   "district": "Civic",
+   "pos": [
+    -24.96,
+    73.6,
+    8.03
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Civic",
+   "pos": [
+    -46.11,
+    62.46,
+    6.7
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Civic",
+   "pos": [
+    -46.12,
+    62.45,
+    6.7
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Civic",
+   "pos": [
+    -60.52,
+    48.5,
+    7.51
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Civic",
+   "pos": [
+    -60.53,
+    48.49,
+    7.51
+   ]
+  },
+  {
+   "word": "credits",
+   "district": "Civic",
+   "pos": [
+    -65.26,
+    42.06,
+    7.4
+   ]
+  },
+  {
+   "word": "credits",
+   "district": "Civic",
+   "pos": [
+    -65.27,
+    42.05,
+    7.4
+   ]
+  },
+  {
+   "word": "logo_outpost",
+   "district": "Civic",
+   "pos": [
+    -73.79,
+    24.24,
+    7.57
+   ]
+  },
+  {
+   "word": "logo_outpost",
+   "district": "Civic",
+   "pos": [
+    -73.79,
+    24.22,
+    7.57
+   ]
+  },
+  {
+   "word": "zerog",
+   "district": "Civic",
+   "pos": [
+    -15.21,
+    95.31,
+    7.84
+   ]
+  },
+  {
+   "word": "zerog",
+   "district": "Civic",
+   "pos": [
+    -15.22,
+    95.31,
+    7.84
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Civic",
+   "pos": [
+    -25.7,
+    93.32,
+    6.1
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Civic",
+   "pos": [
+    -25.71,
+    93.32,
+    6.1
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -53.02,
+    80.9,
+    7.99
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -53.03,
+    80.89,
+    7.99
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Civic",
+   "pos": [
+    -61.5,
+    74.7,
+    6.33
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Civic",
+   "pos": [
+    -61.51,
+    74.69,
+    6.33
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -77.55,
+    57.41,
+    6.83
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Civic",
+   "pos": [
+    -77.55,
+    57.4,
+    6.83
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Civic",
+   "pos": [
+    -83.94,
+    48.05,
+    8.24
+   ]
+  },
+  {
+   "word": "pixel",
+   "district": "Civic",
+   "pos": [
+    -83.95,
+    48.03,
+    8.24
+   ]
+  },
+  {
+   "word": "synthsake",
+   "district": "Civic",
+   "pos": [
+    -95.23,
+    17.7,
+    6.28
+   ]
+  },
+  {
+   "word": "synthsake",
+   "district": "Civic",
+   "pos": [
+    -95.23,
+    17.69,
+    6.28
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Commerce",
+   "pos": [
+    56.35,
+    15.16,
+    6.05
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Commerce",
+   "pos": [
+    56.34,
+    15.18,
+    6.05
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Commerce",
+   "pos": [
+    50.31,
+    29.9,
+    8.03
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Commerce",
+   "pos": [
+    50.3,
+    29.91,
+    8.03
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Commerce",
+   "pos": [
+    32.93,
+    48.25,
+    8.48
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Commerce",
+   "pos": [
+    32.92,
+    48.26,
+    8.48
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Commerce",
+   "pos": [
+    28.34,
+    51.11,
+    6.67
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Commerce",
+   "pos": [
+    28.32,
+    51.12,
+    6.67
+   ]
+  },
+  {
+   "word": "tattoo",
+   "district": "Commerce",
+   "pos": [
+    14.44,
+    56.31,
+    5.99
+   ]
+  },
+  {
+   "word": "tattoo",
+   "district": "Commerce",
+   "pos": [
+    14.43,
+    56.31,
+    5.99
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Commerce",
+   "pos": [
+    76.11,
+    14.75,
+    6.21
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Commerce",
+   "pos": [
+    76.11,
+    14.76,
+    6.21
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Commerce",
+   "pos": [
+    74.22,
+    22.88,
+    7.54
+   ]
+  },
+  {
+   "word": "logo_kessler",
+   "district": "Commerce",
+   "pos": [
+    74.21,
+    22.9,
+    7.54
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Commerce",
+   "pos": [
+    61.75,
+    47.24,
+    6.14
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Commerce",
+   "pos": [
+    61.74,
+    47.25,
+    6.14
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Commerce",
+   "pos": [
+    44.44,
+    63.73,
+    6.97
+   ]
+  },
+  {
+   "word": "arrivals",
+   "district": "Commerce",
+   "pos": [
+    44.43,
+    63.74,
+    6.97
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Commerce",
+   "pos": [
+    36.72,
+    68.41,
+    8.27
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Commerce",
+   "pos": [
+    36.71,
+    68.42,
+    8.27
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Commerce",
+   "pos": [
+    16.43,
+    75.75,
+    6.94
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Commerce",
+   "pos": [
+    16.41,
+    75.75,
+    6.94
+   ]
+  },
+  {
+   "word": "hotel",
+   "district": "Commerce",
+   "pos": [
+    95.51,
+    16.91,
+    7.89
+   ]
+  },
+  {
+   "word": "hotel",
+   "district": "Commerce",
+   "pos": [
+    95.51,
+    16.93,
+    7.89
+   ]
+  },
+  {
+   "word": "hotel",
+   "district": "Commerce",
+   "pos": [
+    93.16,
+    26.2,
+    5.68
+   ]
+  },
+  {
+   "word": "hotel",
+   "district": "Commerce",
+   "pos": [
+    93.16,
+    26.21,
+    5.68
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Commerce",
+   "pos": [
+    81.81,
+    51.65,
+    5.93
+   ]
+  },
+  {
+   "word": "outpost",
+   "district": "Commerce",
+   "pos": [
+    81.8,
+    51.67,
+    5.93
+   ]
+  },
+  {
+   "word": "bar",
+   "district": "Commerce",
+   "pos": [
+    76.45,
+    59.05,
+    5.82
+   ]
+  },
+  {
+   "word": "bar",
+   "district": "Commerce",
+   "pos": [
+    76.44,
+    59.06,
+    5.82
+   ]
+  },
+  {
+   "word": "repairs",
+   "district": "Commerce",
+   "pos": [
+    59.79,
+    76.07,
+    8.42
+   ]
+  },
+  {
+   "word": "tattoo",
+   "district": "Commerce",
+   "pos": [
+    59.78,
+    76.08,
+    8.42
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Commerce",
+   "pos": [
+    50.33,
+    82.56,
+    6.87
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Commerce",
+   "pos": [
+    50.32,
+    82.57,
+    6.87
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Commerce",
+   "pos": [
+    21.18,
+    94.44,
+    7.84
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Commerce",
+   "pos": [
+    21.17,
+    94.44,
+    7.84
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Commerce",
+   "pos": [
+    91.93,
+    21.0,
+    9.45
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Commerce",
+   "pos": [
+    91.93,
+    20.99,
+    9.45
+   ]
+  },
+  {
+   "word": "drinks",
+   "district": "Commerce",
+   "pos": [
+    34.59,
+    95.13,
+    5.5
+   ]
+  },
+  {
+   "word": "drinks",
+   "district": "Commerce",
+   "pos": [
+    70.52,
+    23.9,
+    3.05
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Commerce",
+   "pos": [
+    70.25,
+    38.94,
+    3.05
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Commerce",
+   "pos": [
+    45.83,
+    59.77,
+    3.05
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Commerce",
+   "pos": [
+    38.94,
+    70.25,
+    3.05
+   ]
+  },
+  {
+   "word": "noodlebar",
+   "district": "Commerce",
+   "pos": [
+    25.67,
+    70.4,
+    3.05
+   ]
+  },
+  {
+   "word": "drinks",
+   "district": "Commerce",
+   "pos": [
+    63.65,
+    49.23,
+    3.05
+   ]
+  },
+  {
+   "word": "drinks",
+   "district": "Concourse",
+   "pos": [
+    -38.82,
+    -16.65,
+    7.0
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Residential",
+   "pos": [
+    -55.89,
+    -16.4,
+    6.03
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -55.89,
+    -16.42,
+    6.03
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -48.51,
+    -32.59,
+    7.82
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -48.5,
+    -32.6,
+    7.82
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Residential",
+   "pos": [
+    -30.44,
+    -50.06,
+    6.74
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Residential",
+   "pos": [
+    -30.43,
+    -50.06,
+    6.74
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -75.98,
+    -16.01,
+    5.95
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Residential",
+   "pos": [
+    -75.98,
+    -16.03,
+    5.95
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -74.01,
+    -23.44,
+    8.49
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -74.01,
+    -23.46,
+    8.49
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -62.14,
+    -46.87,
+    6.84
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -62.13,
+    -46.88,
+    6.84
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -48.71,
+    -60.76,
+    7.61
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -48.69,
+    -60.77,
+    7.61
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Residential",
+   "pos": [
+    -42.01,
+    -65.37,
+    6.0
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Residential",
+   "pos": [
+    -41.99,
+    -65.37,
+    6.0
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Residential",
+   "pos": [
+    -22.58,
+    -74.38,
+    5.97
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Residential",
+   "pos": [
+    -22.56,
+    -74.39,
+    5.97
+   ]
+  },
+  {
+   "word": "rooms",
+   "district": "Residential",
+   "pos": [
+    -95.32,
+    -17.23,
+    6.78
+   ]
+  },
+  {
+   "word": "rooms",
+   "district": "Residential",
+   "pos": [
+    -95.32,
+    -17.25,
+    6.78
+   ]
+  },
+  {
+   "word": "ramen",
+   "district": "Residential",
+   "pos": [
+    -92.95,
+    -26.8,
+    8.09
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -92.95,
+    -26.81,
+    8.09
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Residential",
+   "pos": [
+    -81.89,
+    -51.42,
+    7.72
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Residential",
+   "pos": [
+    -81.88,
+    -51.43,
+    7.72
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -75.92,
+    -59.9,
+    8.02
+   ]
+  },
+  {
+   "word": "noodles",
+   "district": "Residential",
+   "pos": [
+    -75.91,
+    -59.92,
+    8.02
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Residential",
+   "pos": [
+    -62.64,
+    -73.96,
+    8.35
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Residential",
+   "pos": [
+    -62.62,
+    -73.97,
+    8.35
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Residential",
+   "pos": [
+    -53.73,
+    -80.43,
+    8.15
+   ]
+  },
+  {
+   "word": "council",
+   "district": "Residential",
+   "pos": [
+    -53.71,
+    -80.44,
+    8.15
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Residential",
+   "pos": [
+    -27.75,
+    -92.8,
+    5.93
+   ]
+  },
+  {
+   "word": "clinic",
+   "district": "Residential",
+   "pos": [
+    -27.74,
+    -92.8,
+    5.93
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Residential",
+   "pos": [
+    -17.48,
+    -95.15,
+    6.66
+   ]
+  },
+  {
+   "word": "security",
+   "district": "Residential",
+   "pos": [
+    -17.46,
+    -95.15,
+    6.66
+   ]
+  },
+  {
+   "word": "bar",
+   "district": "Residential",
+   "pos": [
+    -30.33,
+    -46.3,
+    5.5
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Residential",
+   "pos": [
+    -16.41,
+    -50.05,
+    5.5
+   ]
+  },
+  {
+   "word": "dumplings",
+   "district": "Residential",
+   "pos": [
+    -39.65,
+    -46.83,
+    5.5
+   ]
+  },
+  {
+   "word": "bar",
+   "district": "Residential",
+   "pos": [
+    -32.61,
+    -64.3,
+    5.5
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    104.73,
+    37.96,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    104.73,
+    37.96,
+    9.0
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Ring",
+   "pos": [
+    55.66,
+    96.35,
+    9.0
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Ring",
+   "pos": [
+    55.66,
+    96.35,
+    9.0
+   ]
+  },
+  {
+   "word": "v_chrome",
+   "district": "Ring",
+   "pos": [
+    19.23,
+    109.69,
+    9.0
+   ]
+  },
+  {
+   "word": "v_chrome",
+   "district": "Ring",
+   "pos": [
+    19.22,
+    109.69,
+    9.0
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Ring",
+   "pos": [
+    -19.21,
+    109.7,
+    9.0
+   ]
+  },
+  {
+   "word": "v_pawn",
+   "district": "Ring",
+   "pos": [
+    -19.22,
+    109.69,
+    9.0
+   ]
+  },
+  {
+   "word": "v_lucky",
+   "district": "Ring",
+   "pos": [
+    -55.4,
+    96.37,
+    9.0
+   ]
+  },
+  {
+   "word": "v_lucky",
+   "district": "Ring",
+   "pos": [
+    -55.84,
+    96.12,
+    9.0
+   ]
+  },
+  {
+   "word": "v_ramen",
+   "district": "Ring",
+   "pos": [
+    -104.45,
+    38.03,
+    9.0
+   ]
+  },
+  {
+   "word": "v_ramen",
+   "district": "Ring",
+   "pos": [
+    -104.46,
+    38.02,
+    9.0
+   ]
+  },
+  {
+   "word": "v_clinic",
+   "district": "Ring",
+   "pos": [
+    -104.67,
+    -37.93,
+    9.0
+   ]
+  },
+  {
+   "word": "v_clinic",
+   "district": "Ring",
+   "pos": [
+    -104.67,
+    -37.94,
+    9.0
+   ]
+  },
+  {
+   "word": "v_hotel",
+   "district": "Ring",
+   "pos": [
+    -55.61,
+    -96.52,
+    9.0
+   ]
+  },
+  {
+   "word": "v_hotel",
+   "district": "Ring",
+   "pos": [
+    -55.61,
+    -96.52,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    -19.22,
+    -109.73,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    -19.21,
+    -109.73,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    19.08,
+    -109.84,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    19.09,
+    -109.84,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    55.67,
+    -96.36,
+    9.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Ring",
+   "pos": [
+    55.67,
+    -96.36,
+    9.0
+   ]
+  },
+  {
+   "word": "v_lucky",
+   "district": "Ring",
+   "pos": [
+    104.45,
+    -38.03,
+    9.0
+   ]
+  },
+  {
+   "word": "v_lucky",
+   "district": "Ring",
+   "pos": [
+    104.46,
+    -38.02,
+    9.0
+   ]
+  },
+  {
+   "word": "backwash",
+   "district": "Underdecks",
+   "pos": [
+    -69.78,
+    -57.88,
+    -4.4
+   ]
+  },
+  {
+   "word": "pawn",
+   "district": "Underdecks",
+   "pos": [
+    -75.06,
+    -74.12,
+    -7.7
+   ]
+  },
+  {
+   "word": "implants",
+   "district": "Underdecks",
+   "pos": [
+    -70.49,
+    -74.87,
+    -7.7
+   ]
+  },
+  {
+   "word": "cyberware",
+   "district": "Underdecks",
+   "pos": [
+    -65.83,
+    -75.53,
+    -7.7
+   ]
+  },
+  {
+   "word": "rooms",
+   "district": "Underdecks",
+   "pos": [
+    -60.41,
+    -75.99,
+    -7.7
+   ]
+  },
+  {
+   "word": "credits",
+   "district": "Underdecks",
+   "pos": [
+    -76.52,
+    -66.16,
+    -7.7
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Underdecks",
+   "pos": [
+    -71.63,
+    -66.39,
+    -7.7
+   ]
+  },
+  {
+   "word": "tattoo",
+   "district": "Underdecks",
+   "pos": [
+    -65.85,
+    -66.19,
+    -7.7
+   ]
+  },
+  {
+   "word": "lucky",
+   "district": "Underdecks",
+   "pos": [
+    -61.06,
+    -67.28,
+    -7.7
+   ]
+  },
+  {
+   "word": "v_dive",
+   "district": "Underdecks",
+   "pos": [
+    -110.29,
+    -19.29,
+    -8.0
+   ]
+  },
+  {
+   "word": "v_chrome",
+   "district": "Underdecks",
+   "pos": [
+    -100.45,
+    -49.03,
+    -8.0
+   ]
+  },
+  {
+   "word": "v_club",
+   "district": "Underdecks",
+   "pos": [
+    -68.28,
+    -88.71,
+    -8.0
+   ]
+  },
+  {
+   "word": "v_chrome",
+   "district": "Underdecks",
+   "pos": [
+    -38.21,
+    -105.0,
+    -8.0
+   ]
+  },
+  {
+   "word": "v_chrome",
+   "district": "Underdecks",
+   "pos": [
+    -15.58,
+    -110.7,
+    -8.0
+   ]
+  }
+ ]
+}

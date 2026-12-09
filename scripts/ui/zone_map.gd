@@ -16,9 +16,25 @@ const COL_TITLE := UIKit.AMBER
 var panel: Control
 var _view: Control
 var _tex: Texture2D
+## Opened from a directory kiosk (Outpost-42): "You are here" marks it (world), the list beside the map.
+var _here := Vector3.INF
+## The width of the city's directory list, right of its map.
+const DIRECTORY_W := 330.0
+
+
+## The map in the running scene (null in a scene without one).
+static func find(tree: SceneTree) -> ZoneMap:
+	return tree.get_first_node_in_group(&"zone_map") as ZoneMap
+
+
+## Open on the city's map from a directory kiosk at world point `here`.
+func open_directory(here: Vector3) -> void:
+	_here = here
+	panel.visible = true
 
 
 func _ready() -> void:
+	add_to_group(&"zone_map")
 	layer = 6
 	_tex = MapMarkers.map_texture()
 	panel = Control.new()
@@ -50,6 +66,7 @@ func toggle() -> void:
 
 func close() -> void:
 	panel.visible = false
+	_here = Vector3.INF
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,6 +92,9 @@ func _process(_delta: float) -> void:
 ## Screen rect the map image occupies.
 func map_rect() -> Rect2:
 	var vs := _view.size
+	if MapMarkers.city(get_tree()) and not MapMarkers.dungeon(get_tree()):
+		var hc := minf(MAX_SIZE, minf(vs.y - 60.0, vs.x - DIRECTORY_W - 60.0))
+		return Rect2(Vector2(24.0, 16.0), Vector2(hc, hc))
 	var a := _dungeon_aspect() if MapMarkers.dungeon(get_tree()) else _aspect()
 	var h := minf(MAX_SIZE, minf(vs.y - 60.0, (vs.x - 40.0) / a))
 	return Rect2(Vector2((vs.x - h * a) * 0.5, 16.0), Vector2(h * a, h))
@@ -101,6 +121,10 @@ func _draw_view() -> void:
 	var u := MapMarkers.dungeon(get_tree())
 	if u:
 		_draw_dungeon(u, r, font)
+		return
+	var city := MapMarkers.city(get_tree())
+	if city:
+		_draw_city(city, r, font)
 		return
 	if _tex:
 		_view.draw_texture_rect(_tex, r, false, Color(0.85, 0.85, 0.85))
@@ -164,6 +188,110 @@ func _draw_view() -> void:
 		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
 		lx += 30.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_text(font, Vector2(r.end.x - 200.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+## A world point on the city's map.
+func city_to_screen(c: Outpost42City, p: Vector3) -> Vector2:
+	var r := map_rect()
+	return r.position + MapMarkers.city_uv(c, p) * r.size
+
+
+## Outpost-42: the city's floor plan, every venue and shop named, the tram stops, the directories, quest markers, the
+## player (and "You are here" from a kiosk); beside it the directory: every venue and shop with its nearest stop.
+func _draw_city(c: Outpost42City, r: Rect2, font: Font) -> void:
+	var tex := MapMarkers.city_texture()
+	if tex:
+		_view.draw_texture_rect(tex, r, false)
+	else:
+		_view.draw_rect(r, Color(0.05, 0.07, 0.1))
+	_text(font, r.position + Vector2(r.size.x * 0.5 - 6.0, 22.0), "N", 18, COL_TEXT)
+	var marks := MapMarkers.city_marks(c)
+	var placed: Array[Rect2] = []
+	for pass_kind in ["tram", "kiosk", "shop", "venue"]:          # (venues drawn last: on top)
+		for mk in marks:
+			if String(mk.kind) != pass_kind:
+				continue
+			var sp := city_to_screen(c, mk.pos)
+			MapMarkers.draw_city_icon(_view, pass_kind, sp, 8.0 if pass_kind == "venue" else 5.5)
+	for pass_kind in ["venue", "tram", "shop"]:                    # (labels: venues first, the rest where there's room)
+		for mk in marks:
+			if String(mk.kind) != pass_kind or String(mk.short) == "":
+				continue
+			var sp := city_to_screen(c, mk.pos)
+			var fs := 17 if pass_kind == "venue" else (14 if pass_kind == "tram" else 12)
+			var w := font.get_string_size(String(mk.short), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var box := Rect2(sp + Vector2(-w * 0.5, -fs - 8.0), Vector2(w, fs + 2.0))
+			var clash := false
+			for b in placed:
+				if b.intersects(box):
+					clash = true
+					break
+			if clash and pass_kind != "venue":
+				box.position.y += fs + 18.0                       # (under the icon instead)
+				clash = false
+				for b in placed:
+					if b.intersects(box):
+						clash = true
+						break
+				if clash:
+					continue
+			placed.append(box)
+			var col: Color = MapMarkers.COL_VENUE.lightened(0.25) if pass_kind == "venue" else (MapMarkers.COL_TRAM if pass_kind == "tram" else MapMarkers.COL_SHOP)
+			_text(font, Vector2(box.position.x, box.end.y - 2.0), String(mk.short), fs, col)
+	for o in MapMarkers.objectives(get_tree()):
+		var sp := city_to_screen(c, o["pos"])
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 12.0), Color(0, 0, 0, 0.85))
+		_view.draw_colored_polygon(MapMarkers.diamond(sp, 9.0), col)
+	if _here != Vector3.INF:
+		var hp := city_to_screen(c, _here)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 250.0)
+		_view.draw_arc(hp, 14.0 + pulse * 6.0, 0.0, TAU, 32, Color(MapMarkers.COL_KIOSK, 0.9), 3.0)
+		_text(font, hp + Vector2(-80.0, 34.0), "YOU ARE HERE", 16, MapMarkers.COL_KIOSK, 160.0, HORIZONTAL_ALIGNMENT_CENTER)
+	var player := MapMarkers.player(get_tree())
+	if player:
+		var pp := city_to_screen(c, player.global_position)
+		var h := MapMarkers.heading(get_viewport())
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 13.0), Color(0, 0, 0, 0.85))
+		_view.draw_colored_polygon(MapMarkers.arrow(pp, h, 10.0), MapMarkers.COL_PLAYER)
+	# the directory
+	var x := r.end.x + 36.0
+	var y := r.position.y + 24.0
+	_text(font, Vector2(x, y), "VENUES", 18, MapMarkers.COL_VENUE)
+	y += 26.0
+	for mk in marks:
+		if String(mk.kind) == "venue":
+			_text(font, Vector2(x, y), String(mk.name), 17, COL_TEXT)
+			y += 19.0
+			_text(font, Vector2(x + 12.0, y), "%s  ·  tram: %s" % [c.district_at(mk.pos), c.doors.stop_near(mk.pos)], 13, Color(0.65, 0.7, 0.75))
+			y += 24.0
+	y += 10.0
+	_text(font, Vector2(x, y), "SHOPS", 18, MapMarkers.COL_SHOP)
+	y += 24.0
+	var seen := {}
+	for mk in marks:
+		if String(mk.kind) != "shop":
+			continue
+		var d := c.district_at(mk.pos)
+		var key := String(mk.name) + "|" + d
+		if seen.has(key):
+			continue
+		seen[key] = true
+		if y > r.end.y - 4.0:
+			_text(font, Vector2(x, y), "...", 14, COL_TEXT)
+			break
+		_text(font, Vector2(x, y), "%s" % mk.name, 15, COL_TEXT)
+		_text(font, Vector2(x + DIRECTORY_W - 150.0, y), d, 13, Color(0.65, 0.7, 0.75), 140.0, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 19.0
+	var lx := r.position.x
+	var ly := r.end.y + 30.0
+	for item in [["venue", "Venue"], ["shop", "Shop"], ["tram", "Tram stop"], ["kiosk", "Directory"]]:
+		MapMarkers.draw_city_icon(_view, item[0], Vector2(lx + 7.0, ly - 6.0), 6.0)
+		_text(font, Vector2(lx + 18.0, ly), item[1], 16, COL_TEXT)
+		lx += 34.0 + font.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_view.draw_colored_polygon(MapMarkers.arrow(Vector2(lx + 7.0, ly - 6.0), -PI / 2.0, 8.0), MapMarkers.COL_PLAYER)
+	_text(font, Vector2(lx + 18.0, ly), "You", 16, COL_TEXT)
+	_text(font, Vector2(r.end.x + DIRECTORY_W - 180.0, ly), "M / Esc to close", 16, Color(0.6, 0.6, 0.65), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## A world point on the dungeon map.

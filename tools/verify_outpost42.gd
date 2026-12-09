@@ -9,6 +9,11 @@ extends SceneTree
 ##              placements and their collision with each chunk; the shadow budget kept
 ##   NPCs       every [O42_*] roster NPC on the navmesh, reachable from the arrival; each district's people spawn with
 ##              it (trainers, vendors, the bartender, the innkeeper, the ship terminal attendant)
+##   QOL        every signed door / shop front (Door_* markers, fronts.json: tools/blender/outpost42_qol.py) has exactly
+##              one role -- interior (a venue: its inside reachable from the arrival through its door), storefront (its
+##              shopkeeper there and selling), closed (locked: F says so) -- and no other open-looking front is left;
+##              the venues and shops named over their doors and on both maps, a directory at every tram stop, the
+##              "[F] ..." prompt naming what F uses, auto-run, Ctrl-sprint in the sanctuary, the maglev's map
 ##   tram       the trains run; boarding at the Docks station and riding to the Leisure Deck sets you down there
 ##   places     lifts, the pond (its own catches), a discovery, a secret passage, a cache, the sealed Spire
 ##   beacon     keyed to the Concourse it brings you up; keyed to Ashfall, home
@@ -61,6 +66,7 @@ func _run() -> void:
 	_sanctuary()
 	await _streaming()
 	await _npcs()
+	await _qol()
 	await _tram()
 	await _places()
 	await _beacon()
@@ -273,6 +279,178 @@ func _npcs() -> void:
 
 
 # ------------------------------------------------------------------ the tram
+
+func _qol() -> void:
+	print("[o42] QOL: doors, venues, shops, wayfinding")
+	var fronts: Array = Outpost42City._json(Outpost42City.DIR + "fronts.json").get("fronts", [])
+	var doors := _city.marker_names("Door_")
+	var roles := {"interior": 0, "storefront": 0, "closed": 0}
+	var bad: Array[String] = []
+	for n in doors:
+		var r := String(_city.marker_props(n).get("role", ""))
+		if roles.has(r):
+			roles[r] += 1
+		else:
+			bad.append("%s (%s)" % [n, r])
+	_check(bad.is_empty() and doors.size() >= 100, "every one of the %d signed doors and shop fronts has exactly one role: %d interiors, %d storefronts, %d closed%s" % [
+		doors.size(), roles.interior, roles.storefront, roles.closed, (" -- not: " + ", ".join(bad)) if not bad.is_empty() else ""])
+	var unlisted: Array[String] = []
+	for f: Dictionary in fronts:
+		var m := String(f.get("marker", ""))
+		if not _city.has_marker(m) or String(_city.marker_props(m).get("role", "")) != String(f.get("role", "")):
+			unlisted.append(m)
+	_check(fronts.size() == doors.size() and unlisted.is_empty(), "the inventory's %d fronts (fronts.json) are the %d Door markers, roles matching%s" % [
+		fronts.size(), doors.size(), (" -- not: " + ", ".join(unlisted.slice(0, 8))) if not unlisted.is_empty() else ""])
+	var named := ["EventHorizon", "GambitLounge", "RetroDiner", "Karaoke"]
+	var missing := named.filter(func(v: String) -> bool:
+		return not _city.has_marker("Door_" + v) or String(_city.marker_props("Door_" + v).get("role", "")) != "interior" or not _city.has_marker("Venue_" + v))
+	_check(missing.is_empty(), "the named venues are walk-in interiors: The Event Horizon, The Gambit Lounge, The Retro Diner, Starlight Karaoke%s" % (
+		(" (not " + ", ".join(missing) + ")") if not missing.is_empty() else ""))
+	# every interior: its inside reached from the arrival, through its door
+	var nm := load(Outpost42City.DIR + "nav.res") as NavigationMesh
+	var map := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
+	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
+	NavigationServer3D.map_set_active(map, true)
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, map)
+	NavigationServer3D.region_set_navigation_mesh(region, nm)
+	NavigationServer3D.map_set_link_connection_radius(map, 4.0)
+	var spawn: Vector3 = (_city.markers["Spawn_Arrival"].xform as Transform3D).origin
+	for i in 400:
+		await physics_frame
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.map_get_closest_point(map, spawn) != Vector3.ZERO:
+			break
+	var links: Array[RID] = (load("res://tools/bake_o42_nav.gd") as GDScript).links_for(_city, map)
+	for i in 120:
+		await physics_frame
+	var shut: Array[String] = []
+	for n in doors:
+		var pr := _city.marker_props(n)
+		if String(pr.get("role", "")) != "interior":
+			continue
+		var v := "Venue_" + String(pr.get("venue", ""))
+		if not _city.has_marker(v):
+			shut.append("%s (no %s)" % [n, v])
+			continue
+		var inside: Vector3 = (_city.markers[v].xform as Transform3D).origin
+		var door: Vector3 = (_city.markers[n].xform as Transform3D).origin
+		var into := (inside - door) * Vector3(1, 0, 1)
+		var got := false
+		var why := "no floor inside"
+		for r: float in [0.0, 1.5, 3.0, 4.0]:               # (its floor round the middle: the middle may be a table)
+			for k in (1 if r == 0.0 else 8):
+				var probe := inside + Vector3(cos(TAU * k / 8.0), 0.0, sin(TAU * k / 8.0)) * r
+				var target := NavigationServer3D.map_get_closest_point(map, probe)
+				if Vector2(target.x - probe.x, target.z - probe.z).length() > 1.0 or (target - door).dot(into.normalized()) < 1.0:
+					continue
+				var qp := NavigationPathQueryParameters3D.new()
+				qp.map = map
+				qp.start_position = spawn
+				qp.target_position = target
+				qp.path_search_max_polygons = 0
+				var res := NavigationPathQueryResult3D.new()
+				NavigationServer3D.query_path(qp, res)
+				var p := res.path
+				var through := INF
+				for j in range(1, p.size()):
+					through = minf(through, Geometry3D.get_closest_point_to_segment(door, p[j - 1], p[j]).distance_to(door))
+				if p.size() >= 2 and p[p.size() - 1].distance_to(target) <= 1.5 and through <= float(pr.get("width", 3.0)) * 0.5 + 1.5:
+					got = true
+					break
+				why = "path ends %.1f m short, %.1f m from the door" % [p[p.size() - 1].distance_to(target) if p.size() > 0 else INF, through]
+			if got:
+				break
+		if not got:
+			shut.append("%s (%s)" % [n, why])
+	_check(shut.is_empty() and roles.interior >= 4, "every interior (%d) is reachable from the arrival, in through its door%s" % [roles.interior,
+		(": not " + ", ".join(shut)) if not shut.is_empty() else ""])
+	for l in links:
+		NavigationServer3D.free_rid(l)
+	NavigationServer3D.free_rid(region)
+	NavigationServer3D.free_rid(map)
+	# storefronts: a shopkeeper at each, in the roster and selling
+	var cfg := CharacterCatalog.config()
+	var by_marker := {}
+	for section in cfg.get_sections():
+		by_marker[String(cfg.get_value(section, "marker", ""))] = section
+	var no_keeper: Array[String] = []
+	for n in doors:
+		var pr := _city.marker_props(n)
+		if String(pr.get("role", "")) != "storefront":
+			continue
+		var vend := String(pr.get("vendor", ""))
+		var sec := String(by_marker.get(vend, ""))
+		var far := INF
+		if _city.has_marker(vend):
+			var a: Vector3 = (_city.markers[vend].xform as Transform3D).origin
+			var b: Vector3 = (_city.markers[n].xform as Transform3D).origin
+			far = Vector2(a.x - b.x, a.z - b.z).length()
+		if sec == "" or not Vendor.is_vendor(sec) or far > 6.0:
+			no_keeper.append("%s (%s %.1f m)" % [n, vend, far])
+	_check(no_keeper.is_empty(), "every storefront (%d) has its shopkeeper behind the counter, selling%s" % [roles.storefront,
+		(": not " + ", ".join(no_keeper)) if not no_keeper.is_empty() else ""])
+	_check(Vendor.is_vendor("O42_Cook_Diner") and Vendor.is_vendor("O42_KaraokeHost"), "the diner's cook sells food, the karaoke host drinks")
+	# closed fronts: locked, and F says so
+	var locked := _city.get_tree().get_nodes_in_group(&"o42_door")
+	_check(locked.size() == roles.closed, "a locked door at every closed front (%d of %d)" % [locked.size(), roles.closed])
+	var said := []
+	var grab := func(text: String, _kind: String) -> void: said.append(text)
+	_ql.notify.connect(grab)
+	if not locked.is_empty():
+		var d := locked[0] as Node3D
+		await _goto(_city.to_local(d.global_position))
+		_player.global_position = d.global_position
+		await _frames(5)
+		var near := Interaction.instance().nearest_in_range()
+		var prompt := Interaction.prompt_text(near)
+		_check(near == d or near is O42Doors.O42LockedDoor, "standing at a closed front, F tries its door (%s)" % prompt)
+		_check(prompt.begins_with("[F]") and Interaction.instance().focus == near, "the HUD prompt names it: \"%s\"" % prompt)
+		near.interact()
+		_check(not said.is_empty() and String(said[-1]).contains("locked"), "\"%s\"" % (said[-1] if not said.is_empty() else "(nothing)"))
+	_ql.notify.disconnect(grab)
+	# the names over the doors; the maps
+	var signs := _city.get_tree().get_nodes_in_group(&"o42_door_sign").size()
+	_check(signs == roles.interior + roles.storefront, "every venue and shop named over its entrance (%d signs)" % signs)
+	var marks := MapMarkers.city_marks(_city)
+	var counts := {}
+	for mk in marks:
+		counts[mk.kind] = int(counts.get(mk.kind, 0)) + 1
+	_check(MapMarkers.city_texture() != null and int(counts.get("venue", 0)) == roles.interior and int(counts.get("shop", 0)) == roles.storefront \
+		and int(counts.get("tram", 0)) == 8, "the city's map: %d venue, %d shop, %d tram and %d directory icons, each named" % [
+		int(counts.get("venue", 0)), int(counts.get("shop", 0)), int(counts.get("tram", 0)), int(counts.get("kiosk", 0))])
+	var kiosks := _city.get_tree().get_nodes_in_group(&"o42_kiosk")
+	_check(kiosks.size() == 8, "a directory kiosk at every tram stop (%d)" % kiosks.size())
+	var zm := ZoneMap.find(self)
+	if zm and not kiosks.is_empty():
+		(kiosks[0] as Node).interact()
+		_check(zm.is_open() and zm.get("_here") != Vector3.INF, "its directory opens the city's map, you-are-here")
+		zm.close()
+	# movement: auto-run, sprint
+	await _goto(Vector3(60.0, 0.0, -42.0))
+	_player.set("auto_run", false)
+	var ev := InputEventAction.new()
+	ev.action = &"auto_run"
+	ev.pressed = true
+	_player.call("_unhandled_key_input", ev)
+	var p0 := _player.global_position
+	for i in 40:
+		await physics_frame
+	_check(bool(_player.get("auto_run")) and _player.global_position.distance_to(p0) > 2.0, "auto-run (R / Num Lock) runs on by itself (%.1f m)" % _player.global_position.distance_to(p0))
+	_player.call("_unhandled_key_input", ev)
+	_check(not bool(_player.get("auto_run")), "pressed again, it stops")
+	Input.action_press(&"sprint")
+	var spr: bool = _player.call("sprinting")
+	Input.action_release(&"sprint")
+	_check(spr, "Ctrl sprints in the sanctuary")
+	# the maglev's map
+	_city.tram.open_map("pick", 0)
+	await _frames(3)
+	var tm := _city.get_tree().get_first_node_in_group(&"tram_map")
+	_check(tm != null and tm.find_children("Stop_*", "Button", true, false).size() == 8, "the maglev's map: a button for each of the 8 stops")
+	if tm:
+		tm.free()
+
 
 func _tram() -> void:
 	print("[o42] tram")

@@ -469,13 +469,39 @@ def _(d):
     d.text((182, 190), "AUTHORIZED PERSONNEL ONLY", font=F_HEAD(20), fill=RED)
 
 
+@cell("karaoke_lyrics")
+def _(d):
+    # Starlight Karaoke's screen (outpost42_qol.py): the song, its lyric line lit as it's sung
+    frame(d, VIOLET if "VIOLET" in globals() else (170, 80, 255), bg=(14, 6, 26))
+    d.text((24, 22), "STARLIGHT KARAOKE", font=F_HEAD(26), fill=(255, 60, 170))
+    d.text((24, 58), "NOW SINGING: \"UP THE WELL\"", font=F_HEAD(18), fill=CYAN)
+    lines = [("Ash on the wind and a light in the hold,", (120, 110, 150)), ("we climbed up the Well when the", WHITE),
+             ("night ran cold --", (255, 200, 90)), ("and the stars said: stay.", (120, 110, 150))]
+    for i, (t, col) in enumerate(lines):
+        d.text((40, 110 + i * 38), t, font=F_HEAD(24), fill=col)
+    d.rectangle([40, 250, 40 + 300, 258], fill=(255, 60, 170))
+    d.rectangle([340, 250, 472, 258], fill=(60, 40, 80))
+
+
+@cell("diner_menu")
+def _(d):
+    # The Retro Diner's menu board (outpost42_qol.py)
+    frame(d, RED, bg=(24, 8, 8))
+    d.text((24, 20), "THE RETRO DINER", font=F_HEAD(30), fill=(255, 90, 80))
+    d.text((24, 60), "ALL-CYCLE BREAKFAST  -  SINCE BEFORE THE WELL", font=F_HEAD(14), fill=(255, 200, 120))
+    for i, (it, pr) in enumerate((("ASTRO BURGER", "6c"), ("COMET FRIES", "3c"), ("NEBULA SHAKE", "4c"), ("STARLIGHT TEA", "2c"),
+                                  ("RATION PACK (DON'T)", "3c"))):
+        d.text((40, 100 + i * 34), it, font=F_HEAD(22), fill=WHITE)
+        d.text((420, 100 + i * 34), pr, font=F_HEAD(22), fill=(255, 200, 90))
+
+
 # ------------------------------------------------------------------ neon (stage 1c): glowing signs on transparency
 PINK, VIOLET, LIME, ORANGE, ICE = (255, 60, 170), (170, 80, 255), (150, 255, 90), (255, 130, 30), (170, 220, 255)
 NEON_H = [  # name, text, colour, font -- every brand Outpost-42's own
     ("noodles", "NOODLES", PINK, "agencyb"), ("ramen", "RAMEN 24/7", AMBER, "agencyb"), ("open", "OPEN", RED, "bahnschrift"),
     ("bar", "BAR", PINK, "agencyb"), ("hotel", "HOTEL", CYAN, "agencyb"), ("cyberware", "CYBERWARE", CYAN, "bahnschrift"),
     ("implants", "IMPLANTS", VIOLET, "bahnschrift"), ("pawn", "PAWN & LOAN", AMBER, "bahnschrift"), ("dumplings", "DUMPLINGS", ORANGE, "agencyb"),
-    ("tattoo", "INK & CHROME", PINK, "agencyb"), ("karaoke", "KARAOKE", VIOLET, "agencyb"), ("diner", "ASTRO DINER", RED, "agencyb"),
+    ("tattoo", "INK & CHROME", PINK, "agencyb"), ("karaoke", "KARAOKE", VIOLET, "agencyb"), ("diner", "RETRO DINER", RED, "agencyb"),
     ("lucky", "LUCKY STAR", AMBER, "agencyb"), ("zerog", "ZERO-G CLUB", CYAN, "agencyb"), ("pixel", "PIXEL DEN", LIME, "consolab"),
     ("void", "VOID LOUNGE", VIOLET, "agencyb"), ("repairs", "REPAIRS", CYAN, "bahnschrift"), ("clinic", "CLINIC", LIME, "bahnschrift"),
     ("drinks", "DRINKS", PINK, "agencyb"), ("arcade", "ARCADE", MAGENTA, "agencyb"), ("eventhorizon", "EVENT HORIZON", MAGENTA, "agencyb"),
@@ -484,6 +510,8 @@ NEON_H = [  # name, text, colour, font -- every brand Outpost-42's own
     ("arrivals", "ARRIVALS", CYAN, "bahnschrift"), ("outpost", "OUTPOST-42", ICE, "bahnschrift"), ("kessler", "KESSLER", ICE, "bahnschrift"),
     ("security", "SECURITY", ICE, "bahnschrift"), ("council", "COUNCIL", ICE, "bahnschrift"),
 ]
+# after the two holo-logos (cells 34, 35: the cells before them keep their places): the closed fronts' signs (outpost42_qol.py)
+NEON_H_LATE = [("closed", "CLOSED", RED, "bahnschrift"), ("private", "PRIVATE", ORANGE, "bahnschrift")]
 NEON_V = [("v_ramen", "RAMEN", AMBER), ("v_hotel", "HOTEL", CYAN), ("v_bar", "BAR", PINK), ("v_noodle", "NOODLE", PINK),
           ("v_clinic", "CLINIC", LIME), ("v_chrome", "CHROME", VIOLET), ("v_lucky", "LUCKY", AMBER), ("v_open", "OPEN", RED),
           ("v_dive", "DIVE", MAGENTA), ("v_sake", "SAKE", ORANGE), ("v_pawn", "PAWN", AMBER), ("v_club", "CLUB", CYAN)]
@@ -514,7 +542,7 @@ def glow_text(size, draw_fn, col):
 
 def neon():
     NW, NH, NC = 512, 192, 4
-    rows = math.ceil((len(NEON_H) + 2) / NC)
+    rows = math.ceil((len(NEON_H) + 2 + len(NEON_H_LATE)) / NC)
     atlas = Image.new("RGBA", (NW * NC, NH * rows), (0, 0, 0, 0))
     index = {}
     for i, (name, text, col, fnt) in enumerate(NEON_H):
@@ -536,6 +564,20 @@ def neon():
 
         def draw(d, fn=fn):
             fn(d, NW // 2, NH // 2 + (8 if fn is kessler else 0), 70, 255)
+        atlas.alpha_composite(glow_text((NW, NH), draw, col), ((i % NC) * NW, (i // NC) * NH))
+        index[name] = i
+    for j, (name, text, col, fnt) in enumerate(NEON_H_LATE):
+        i = len(NEON_H) + 2 + j
+        fname = {"agencyb": "AGENCYB.TTF", "bahnschrift": "bahnschrift.ttf", "consolab": "consolab.ttf"}[fnt]
+
+        def draw(d, text=text, fname=fname):
+            size = 120
+            while size > 20 and d.textlength(text, font=font(fname, size)) > NW - 60:
+                size -= 4
+            f = font(fname, size)
+            tw = d.textlength(text, font=f)
+            d.text(((NW - tw) / 2, (NH - size * 1.15) / 2), text, font=f, fill=255)
+            d.rounded_rectangle([12, 12, NW - 12, NH - 12], radius=22, outline=170, width=5)
         atlas.alpha_composite(glow_text((NW, NH), draw, col), ((i % NC) * NW, (i // NC) * NH))
         index[name] = i
     atlas.save(os.path.join(OUT, "T_O42_Neon.png"))
@@ -580,6 +622,10 @@ def screens():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    if "--neon" in __import__("sys").argv:          # (the neon atlas alone: outpost42_qol.py's CLOSED / PRIVATE cells)
+        neon()
+        raise SystemExit
+
     deck()
     hull()
     facade("T_O42_FacadeA.png", 0.40, 0.25)

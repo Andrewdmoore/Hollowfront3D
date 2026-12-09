@@ -48,6 +48,11 @@ const EYE_HEIGHT := 1.6
 
 @export var walk_speed: float = 1.5
 @export var run_speed: float = 5.0
+## Hold Ctrl ("sprint") in a sanctuary (Outpost-42: no combat there) to go this much faster than a run.
+@export var sanctuary_sprint: float = 1.6
+## R / Num Lock ("auto_run"): running on along the camera's heading until it's pressed again, or Back / S, or a
+## stop (a jump into a seat, dialogue, death) -- steering with the mouse and A / D still works.
+var auto_run := false
 @export var acceleration: float = 14.0
 @export var jump_velocity: float = 4.6
 @export var turn_speed: float = 10.0
@@ -999,6 +1004,12 @@ func _physics_process(delta: float) -> void:
 		stop_emote()
 
 	var input := Vector2.ZERO if ChatBox.typing or FishingSpot.reeling() else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if auto_run:
+		if input.y > 0.1 or seat or _walk_seat or Interaction.instance().dialogue_active:
+			auto_run = false                             # (Back cancels it; so does sitting down or a conversation)
+		else:
+			input.y = -1.0
+			input = input.limit_length(1.0)
 	if _lmb and _rmb:
 		input.y = -1.0                                  # both mouse buttons: run forward
 		input = input.limit_length(1.0)
@@ -1017,6 +1028,8 @@ func _physics_process(delta: float) -> void:
 	elif abilities.is_casting():
 		_face_target_time = maxf(_face_target_time, 0.2)  # face the target while charging
 	var speed := (walk_speed if Input.is_action_pressed("walk") else run_speed) * abilities.speed_multiplier() * _speed_factor
+	if sprinting():
+		speed *= sanctuary_sprint
 	var move := dir * speed
 	velocity.x = move_toward(velocity.x, move.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, move.z, acceleration * delta)
@@ -1034,6 +1047,19 @@ func _physics_process(delta: float) -> void:
 		var yaw := atan2(-local_dir.x, -local_dir.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
 	_update_animation(delta)
+
+
+## Sprinting: Ctrl held, running (not walking), in a sanctuary.
+func sprinting() -> bool:
+	return not ChatBox.typing and Input.is_action_pressed("sprint") and not Input.is_action_pressed("walk") 		and is_inside_tree() and Outpost42City.in_sanctuary(get_tree())
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("auto_run") and not event.is_echo() and not ChatBox.typing and not _dead:
+		auto_run = not auto_run
+		if auto_run and seat and not seat_locked:
+			stop_emote()                                 # (stands up and runs)
+		get_viewport().set_input_as_handled()
 
 
 func _update_animation(delta: float) -> void:

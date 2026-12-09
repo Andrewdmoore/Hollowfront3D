@@ -27,6 +27,8 @@ const PALETTE := {
 	"HullWarm": [Color(0.66, 0.62, 0.56), 0.0, 1.0, 0.55, 0.1],
 	"HullMid": [Color(0.33, 0.35, 0.39), 0.0, 1.0, 0.5, 0.2],
 	"HullDark": [Color(0.13, 0.145, 0.17), 0.0, 1.0, 0.45, 0.3],
+	"Shutter": [Color(0.40, 0.42, 0.45), 0.0, 1.0, 0.45, 0.55],
+	"Velvet": [Color(0.30, 0.10, 0.34), 0.0, 1.0, 0.85, 0.0],
 	"Bronze": [Color(0.52, 0.34, 0.17), 0.0, 1.0, 0.35, 0.6],
 	"Gold": [Color(0.78, 0.60, 0.28), 0.0, 1.0, 0.3, 0.8],
 	"White": [Color(0.86, 0.87, 0.88), 0.0, 1.0, 0.5, 0.0],
@@ -170,6 +172,10 @@ static func get_material(blender_name: String) -> Material:
 
 
 static func _build(n: String) -> Material:
+	if n == "Shutter":                                   # (ribbed, in world space: assets/shaders/o42_shutter.gdshader)
+		var shm := ShaderMaterial.new()
+		shm.shader = load("res://assets/shaders/o42_shutter.gdshader")
+		return shm
 	if n in ["Pack", "PackGlow", "PackVC", "PackGlowVC"]:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://assets/shaders/o42_vc.gdshader")

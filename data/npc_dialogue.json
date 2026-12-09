@@ -438,6 +438,26 @@
 			"General goods and the best bags this side of the Well."
 		]
 	},
+	"O42_Cook_Diner": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Welcome to the Retro Diner, hon. Grab a stool, the grill's hot.",
+			"Astro Burger's the special. It's always the special."
+		],
+		"lines": [
+			"We've been flipping burgers since before the Well opened. Same grill, too."
+		]
+	},
+	"O42_KaraokeHost": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Starlight Karaoke! The mic's yours if you're brave enough.",
+			"Drinks at the bar, songs on the stage. Step up and sing."
+		],
+		"lines": [
+			"Stand on the stage and press the button. The crowd's forgiving. Mostly."
+		]
+	},
 	"O42_Bartender": {
 		"type": "vendor",
 		"greeting_one_of": [
@@ -743,6 +763,168 @@
 		"greeting_one_of": [
 			"Fresh off the Tuesday freighter. Mostly fresh.",
 			"Have a look, have a look. No touching the merchandise without Credits."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_10": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_11": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_12": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_13": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_14": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_15": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_16": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_17": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_18": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_19": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_20": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_21": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_22": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_23": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_6": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_7": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_8": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
+		],
+		"lines": []
+	},
+	"O42_Shopkeeper_9": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Come in, come in -- have a look round.",
+			"Everything on the shelves is for sale. Mostly.",
+			"Welcome! Ask if you can't find it."
 		],
 		"lines": []
 	}

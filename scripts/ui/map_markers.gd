@@ -179,3 +179,85 @@ static func dungeon_route(u: Underdeep) -> Array[PackedVector3Array]:
 		if u.route.has(k):
 			out.append(u.route[k])
 	return out
+
+
+# ------------------------------------------------------------------ Outpost-42
+
+## The city's map image (tools/blender/o42_city_map.py): a top-down cut at walking height, CITY_RECT (city space x / z).
+const CITY_TEXTURE := "res://assets/ui/maps/outpost42_map.png"
+const CITY_RECT := Rect2(-180.0, -180.0, 360.0, 360.0)
+const COL_VENUE := Color(1.0, 0.45, 0.85)
+const COL_SHOP := Color(1.0, 0.75, 0.3)
+const COL_TRAM := Color(0.35, 0.85, 1.0)
+const COL_KIOSK := Color(0.6, 1.0, 0.75)
+
+static var _city_tex: Texture2D
+
+
+## The city the player is in (null outside it): the maps draw it instead of the zone.
+static func city(tree: SceneTree) -> Outpost42City:
+	var c := Outpost42City.current(tree)
+	return c if c and c.inside else null
+
+
+static func city_texture() -> Texture2D:
+	if _city_tex == null and ResourceLoader.exists(CITY_TEXTURE):
+		_city_tex = load(CITY_TEXTURE) as Texture2D
+	return _city_tex
+
+
+## A world point -> 0..1 across the city's map image.
+static func city_uv(c: Outpost42City, p: Vector3) -> Vector2:
+	var l := c.to_local(p)
+	return Vector2((l.x - CITY_RECT.position.x) / CITY_RECT.size.x, (l.z - CITY_RECT.position.y) / CITY_RECT.size.y)
+
+
+## The city's map area in world x / z (the minimap's crop).
+static func city_world_rect(c: Outpost42City) -> Rect2:
+	return Rect2(flat(c.global_position) + CITY_RECT.position, CITY_RECT.size)
+
+
+## What the city's maps mark: [{kind: "venue" / "shop" / "tram" / "kiosk", name, pos (world), short}].
+static var _marks: Array[Dictionary] = []
+static var _marks_of := 0
+
+
+static func city_marks(c: Outpost42City) -> Array[Dictionary]:
+	if _marks_of == c.get_instance_id() and not _marks.is_empty():
+		return _marks
+	var out: Array[Dictionary] = []
+	if c.doors:
+		for v: Dictionary in c.doors.venues():
+			out.append({"kind": "venue", "name": v.name, "short": String(v.name).trim_prefix("The "), "pos": v.pos})
+		for s: Dictionary in c.doors.shops():
+			out.append({"kind": "shop", "name": s.name, "short": s.name, "pos": s.pos})
+	if c.tram:
+		for st: Dictionary in c.tram.stations:
+			var lift := "Elevator_Tram_%d" % int(st.index)
+			var at := c.marker_pos(lift) if c.has_marker(lift) else c.to_global(st.pos)
+			out.append({"kind": "tram", "name": "Tram: %s" % st.name, "short": String(st.name), "pos": at, "index": int(st.index)})
+	for n in c.marker_names("Kiosk_"):
+		out.append({"kind": "kiosk", "name": "Directory", "short": "", "pos": c.marker_pos(n)})
+	if c.doors:                                   # (cached once the fronts are in: they don't move)
+		_marks = out
+		_marks_of = c.get_instance_id()
+	return out
+
+
+## A map icon: venue a star-ish diamond, shop a square, tram a ringed dot, kiosk a small "i" dot.
+static func draw_city_icon(ci: CanvasItem, kind: String, at: Vector2, s: float) -> void:
+	match kind:
+		"venue":
+			ci.draw_colored_polygon(diamond(at, s + 2.5), Color(0, 0, 0, 0.85))
+			ci.draw_colored_polygon(diamond(at, s), COL_VENUE)
+			ci.draw_circle(at, s * 0.35, Color(1, 1, 1, 0.9))
+		"shop":
+			ci.draw_rect(Rect2(at - Vector2.ONE * (s * 0.7 + 2.0), Vector2.ONE * (s * 1.4 + 4.0)), Color(0, 0, 0, 0.85))
+			ci.draw_rect(Rect2(at - Vector2.ONE * s * 0.7, Vector2.ONE * s * 1.4), COL_SHOP)
+		"tram":
+			ci.draw_circle(at, s + 2.0, Color(0, 0, 0, 0.85))
+			ci.draw_circle(at, s, COL_TRAM)
+			ci.draw_circle(at, s * 0.45, Color(0.02, 0.08, 0.12))
+		_:
+			ci.draw_circle(at, s * 0.7 + 1.5, Color(0, 0, 0, 0.85))
+			ci.draw_circle(at, s * 0.7, COL_KIOSK)

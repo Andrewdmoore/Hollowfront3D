@@ -109,6 +109,7 @@ var traffic: Node
 var tram: Node
 var people: Node
 var places: Node
+var doors: Node
 var audio: Node
 var ceremony: Node
 
@@ -153,7 +154,7 @@ func _ready() -> void:
 	_build_fog()
 	visible = false
 	for script_path in ["res://scripts/world/o42_traffic.gd", "res://scripts/world/o42_tram.gd", "res://scripts/world/o42_people.gd",
-			"res://scripts/world/o42_places.gd", "res://scripts/world/o42_audio.gd", "res://scripts/world/o42_ceremony.gd"]:
+			"res://scripts/world/o42_places.gd", "res://scripts/world/o42_doors.gd", "res://scripts/world/o42_audio.gd", "res://scripts/world/o42_ceremony.gd"]:
 		if ResourceLoader.exists(script_path):
 			var n: Node = (load(script_path) as GDScript).new()
 			add_child(n)
@@ -161,6 +162,7 @@ func _ready() -> void:
 	tram = get_node_or_null("O42Tram")
 	people = get_node_or_null("O42People")
 	places = get_node_or_null("O42Places")
+	doors = get_node_or_null("O42Doors")
 	audio = get_node_or_null("O42Audio")
 	ceremony = get_node_or_null("O42Ceremony")
 

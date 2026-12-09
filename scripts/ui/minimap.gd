@@ -176,6 +176,10 @@ func _draw_view() -> void:
 		_view.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.055, 0.05, 0.047))     # (the map image's rock)
 		_draw_dungeon(u, player, centre, pp)
 		return
+	var city := MapMarkers.city(get_tree())
+	if city:
+		_draw_city(city, centre, pp)
+		return
 
 	# map image: the part of the texture under the view, clipped to the texture
 	if _tex:
@@ -275,6 +279,48 @@ func _draw_dungeon(u: Underdeep, player: Node3D, centre: Vector2, pp: Vector2) -
 					_view.draw_colored_polygon(MapMarkers.diamond(at, MARKER_HALF), col)
 			_:
 				_view.draw_colored_polygon(MapMarkers.diamond(centre + _clamped(m, clamp_r), MARKER_HALF * 0.8), MapMarkers.COL_STATION)
+	var heading := MapMarkers.heading(get_viewport())
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 10.0), Color(0, 0, 0, 0.8))
+	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 8.0), MapMarkers.COL_PLAYER)
+	_view.draw_string(UIKit.font("head_bold"), Vector2(SIZE * 0.5 - 5.0, 18.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UIKit.AMBER)
+
+
+## Outpost-42: the city's map around the player, the venues (labelled), the shops (labelled close in), the tram stops
+## and directories, the people to talk to, quest markers, the arrow.
+func _draw_city(c: Outpost42City, centre: Vector2, pp: Vector2) -> void:
+	var tex := MapMarkers.city_texture()
+	if tex:
+		var world := MapMarkers.city_world_rect(c)
+		var view := Rect2(pp - Vector2.ONE * MINIMAP_RANGE, Vector2.ONE * MINIMAP_RANGE * 2.0)
+		var shown := view.intersection(world)
+		if shown.has_area():
+			var ts := tex.get_size()
+			var src := Rect2((shown.position - world.position) / world.size * ts, shown.size / world.size * ts)
+			_view.draw_texture_rect_region(tex, Rect2(centre + _to_view(shown.position - pp), _to_view(shown.size)), src)
+	for n in get_tree().get_nodes_in_group(&"interactable"):
+		if n is Npc3D:
+			_blip(centre, _to_view(MapMarkers.flat((n as Node3D).global_position) - pp), MapMarkers.COL_ALLY)
+	var font := UIKit.font("bold")
+	var clamp_r := SIZE * 0.5 - EDGE_PAD
+	for mk in MapMarkers.city_marks(c):
+		var m := _to_view(MapMarkers.flat(mk.pos) - pp)
+		var inside := absf(m.x) < SIZE * 0.5 - 4.0 and absf(m.y) < SIZE * 0.5 - 4.0
+		if not inside:
+			continue
+		var kind := String(mk.kind)
+		MapMarkers.draw_city_icon(_view, kind, centre + m, 6.0 if kind == "venue" else 4.5)
+		var label := String(mk.short)
+		if label != "" and (kind == "venue" or (kind == "shop" and m.length() < SIZE * 0.3) or kind == "tram"):
+			var fs := 13 if kind == "venue" else 11
+			var col: Color = MapMarkers.COL_VENUE.lightened(0.3) if kind == "venue" else (MapMarkers.COL_SHOP if kind == "shop" else MapMarkers.COL_TRAM)
+			var at := centre + m + Vector2(-60.0, -9.0)
+			_view.draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 120.0, fs, 4, Color(0, 0, 0, 0.9))
+			_view.draw_string(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 120.0, fs, col)
+	for o in _objectives:
+		var m := _clamped(_to_view(MapMarkers.flat(o["pos"]) - pp), clamp_r)
+		var col: Color = MapMarkers.COL_OBJECTIVE_MAIN if o["main"] else MapMarkers.COL_OBJECTIVE_SIDE
+		_view.draw_colored_polygon(MapMarkers.diamond(centre + m, MARKER_HALF + 2.0), Color(0, 0, 0, 0.8))
+		_view.draw_colored_polygon(MapMarkers.diamond(centre + m, MARKER_HALF), col)
 	var heading := MapMarkers.heading(get_viewport())
 	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 10.0), Color(0, 0, 0, 0.8))
 	_view.draw_colored_polygon(MapMarkers.arrow(centre, heading, 8.0), MapMarkers.COL_PLAYER)

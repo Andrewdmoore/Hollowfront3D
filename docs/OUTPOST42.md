@@ -762,3 +762,81 @@ in `audit/before/`; after-shots and the current report are in `audit/after/`.
   - No new findings compared with the report from before the pass.
   - The audit now loads the Views chunk on a layer of its own: view rays only. A window onto the outer ring or the
     planet sees the station, not the void.
+
+## QOL pass
+
+Every door is honest, and the city is easy to find your way round. Blender: `tools/blender/outpost42_qol.py`.
+Game: `scripts/world/o42_doors.gd`, plus the map, tram, player and prompt changes listed below.
+
+- **Doors audit:** every street front with a sign or a shop look (170) has exactly one role. The inventory, with each
+  front's signs, role and vendor, is in `assets/models/zones/outpost42/city/fronts.json`. Each front also has a
+  `Door_*` marker carrying its props.
+  - **Interior (4):** the named venues, small furnished rooms you walk into with no loading screen:
+    - The Event Horizon (the bar) and The Gambit Lounge (the city's arcade) on the Leisure Deck;
+    - **The Retro Diner** (Commerce), built in a shop building's ground floor. It has a counter, stools, side-wall
+      booths, a jukebox, a menu screen, and a cook, Dolores "Dot" Reyes, who sells food: Astro Burger, Comet Fries,
+      Nebula Shake and Noodle Bowl;
+    - **Starlight Karaoke** (Residential), with velvet walls, a stage with a lyrics screen and a mirror ball, booths
+      facing the stage, and a host, Lux Marlowe, who sells drinks. `[F] Sing` on the stage picks a song; the lyrics
+      run as notifications and you dance.
+    - Each venue has a `Venue_<Key>` marker. A magenta name sign floats over each venue's entrance.
+  - **Storefront (23):** every open shop. The shop's back wall (its glowing shelves) is pushed back about 1.1–1.4 m.
+    The bay's sides are walled (`O42QOL_ShopBay_*`), and a shopkeeper stands between the shelves and the counter:
+    `NPC_Shopkeeper_<n>`, or the five named shops' own vendors, moved there. Their stock is in `data/vendors.json`,
+    set by the shop's kind (food, drink, goods, armour, tech). An amber name sign floats over each shop.
+  - **Closed (143):**
+    - Shop fronts get a rolled shutter, which the `o42_shutter.gdshader` slats, and a CLOSED neon.
+    - Lobby and landmark doors get a lock plate and a PRIVATE / STAFF ONLY neon.
+    - Each closed front is a locked door in the game (`O42LockedDoor`): `[F] Try the door (Closed)` says it's locked.
+  - Street clutter moves out of every venue's and shop's doorway, and out from under the shutters. Each prop goes to
+    the first spot clear of the buildings; if no spot is clear, it is taken away (4 were).
+- **Backing panels:** the panels visible from the navmesh were checked with `tools/o42_panel_views.gd`.
+  - Nearly all of them are the ceiling decks (y ≈ 28–31) or patches high on the dome.
+  - The ones at eye level are floor or ceiling patches, or infills in the facade's or hull's own material.
+  - None reads as a barricade, so none was replaced.
+- **The Residential sector was cut off:** its streets were an island in the navmesh. The spoke gates had floor gaps
+  down to the Underdecks shell, so 8 NPCs, the karaoke among them, could not be reached from the arrival.
+  - The spoke gates' floor gaps are now bridged (`O42QOL_GateFloor_*`, at 11 gates).
+  - Clutter is cleared from the gates.
+  - The edges pass, rerun after this pass, backs the gaps that the newly reachable streets show.
+- **Wayfinding:**
+  - **Minimap and full map (M):** in the city, both draw a top-down render of it. The render is
+    `assets/ui/maps/outpost42_map.png`, from `tools/blender/o42_city_map.py` and `tools/o42_map_tint.py`. Labelled
+    icons mark the venues, shops, tram stops and directories (`MapMarkers.city_marks`). The full map adds a directory
+    list (each venue with its district and nearest tram stop) and a legend.
+  - **Directory kiosks:** one beside every tram station's lift (`Kiosk_*`, 8). `[F]` opens the full map with a
+    pulsing "YOU ARE HERE".
+  - **Name signs:** float over every venue's and shop's entrance.
+- **Movement:**
+  - Auto-run: R or Num Lock. Back, a seat or a conversation cancels it.
+  - Sprint: Ctrl, ×1.6, in the sanctuary.
+  - The maglev's map: boarding a train or using a station terminal opens the ring of stops (`TramMap` in `o42_tram.gd`).
+    It shows the trains, the venues near each stop and "you are here". Click a stop to ride there, or to change
+    destination while riding.
+- **Prompts:** `Interaction` shows one HUD prompt, `[F] <what>`, for the focused usable thing, and hides every other
+  hint label. The text comes from `interact_prompt()`, then the thing's own hint, then "Talk to X (shop)". The
+  prompts cover doors, seats, vendors, chess tables, arcade cabinets (`[F] Play <game>`), fishing spots, lifts,
+  kiosks, the stage and tram terminals.
+- **Verify:** `tools/verify_outpost42.gd` step "QOL" checks that:
+  - every Door marker has one of the three roles, and they match `fronts.json`;
+  - the four named venues are interiors;
+  - every interior's floor can be reached from the arrival on the navmesh, through its door;
+  - every storefront's shopkeeper stands at its counter and sells;
+  - a locked door stands at each closed front, with its prompt and message;
+  - the signs, the map icons and the kiosks are all there;
+  - auto-run, sprint and the maglev's map work.
+- **Counter staff** (shopkeepers, the cook, the host, the bartender) are talked to across their counters, from the
+  customers' side (`bake_o42_nav.gd` `COUNTER`).
+- **Shots:** `godot --path . --resolution 1920x1080 -s res://tools/o42_qol_shots.gd` writes to
+  `assets/renders/outpost42/qol/`. They show each new interior and its front, the two Leisure Deck venues' fronts, a
+  storefront, a closed front, a kiosk, the full map, the minimap and the maglev's map.
+- **Rebuild chain:** shrink, stairs, signs, settle, edges, **QOL**. Then dump the void rays
+  (`verify_world_integrity.gd -- city --voids`), run **edges** again, export, reimport, bake the navmesh, and run
+  `python tools/o42_people.py`. The QOL pass runs once per .blend; to rerun it, start from the .blend before it
+  (commit 78b63e22).
+- **Audit after the pass:**
+  - The city has 152 failing spots, against 142 at HEAD before the pass.
+  - The difference is 12 `VOID_VIEW`s: 11 in the Residential sector and 1 in Commerce. They are old gaps that the
+    audit could not reach before, because the Residential sector was cut off. Rays cast in Blender escape the same
+    way before and after the pass.
+  - Every prop the pass had pushed into a wall or a shutter is clear.

@@ -50,6 +50,8 @@
   "backwash": 45,
   "medbay": 46,
   "ceremony": 47,
-  "spire_gate": 48
+  "spire_gate": 48,
+  "karaoke_lyrics": 49,
+  "diner_menu": 50
  }
 }

@@ -28,7 +28,9 @@ PALETTE = {
     "Hull": ((0.60, 0.62, 0.66), 0, 1, 0.55, 0.1),
     "HullWarm": ((0.66, 0.62, 0.56), 0, 1, 0.55, 0.1),
     "HullMid": ((0.33, 0.35, 0.39), 0, 1, 0.5, 0.2),
+    "Shutter": ((0.40, 0.42, 0.45), 0, 1, 0.45, 0.55),          # (a closed front's rolled shutter: ribbed in the game, o42_shutter.gdshader)
     "HullDark": ((0.13, 0.145, 0.17), 0, 1, 0.45, 0.3),
+    "Velvet": ((0.30, 0.10, 0.34), 0, 1, 0.85, 0.0),            # (Starlight Karaoke's walls: outpost42_qol.py)
     "Bronze": ((0.52, 0.34, 0.17), 0, 1, 0.35, 0.6),
     "Gold": ((0.78, 0.60, 0.28), 0, 1, 0.3, 0.8),
     "White": ((0.86, 0.87, 0.88), 0, 1, 0.5, 0.0),

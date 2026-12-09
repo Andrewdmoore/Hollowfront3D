@@ -207,6 +207,41 @@ func _board(tr: Dictionary, to: int) -> void:
 	player.seat_locked = true
 	ride = {"train": tr, "to": to}
 	QuestLog.instance().notify.emit("The doors hiss shut. Next stop... %s." % stations[(int(tr.at) + 1) % stations.size()].name, "system")
+	open_map("ride", int(tr.at))
+
+
+## The maglev's map (TramMap): "pick" at a terminal (board for the stop clicked), "ride" on board (the stop clicked is the
+## new destination; the car's position and the stops between shown).
+func open_map(mode: String, from: int) -> void:
+	var old := city.get_tree().get_first_node_in_group(&"tram_map")
+	if old:
+		old.queue_free()
+	var m := TramMap.new()
+	m.tram = self
+	m.mode = mode
+	m.from = from
+	city.add_child(m)
+
+
+## On board: ride on to station `to` instead (at it now, with the doors open: off here).
+func change_destination(to: int) -> void:
+	if ride.is_empty():
+		return
+	var tr: Dictionary = ride.train
+	ride.to = to
+	if tr.state == "dwell" and int(tr.at) == to:
+		_arrived(tr)
+	else:
+		QuestLog.instance().notify.emit("Destination: %s." % stations[to].name, "system")
+
+
+## The venues and shops nearest each stop: {station index: [names]} (the map's captions).
+func nearby() -> Dictionary:
+	var out := {}
+	if city.doors:
+		for v: Dictionary in city.doors.venues():
+			(out.get_or_add(nearest_station(v.pos), []) as Array).append(String(v.name))
+	return out
 
 
 func _arrived(tr: Dictionary) -> void:
@@ -275,13 +310,118 @@ class TramTerminal extends Node3D:
 		interact_range = 3.0 if p and absf(p.global_position.y - global_position.y) < 2.0 else 0.0
 
 	func interact() -> void:
-		var opts: Array[String] = []
-		var dis: Array[int] = []
-		for i in tram.stations.size():
-			opts.append(String(tram.stations[i].name))
-			if i == station:
-				dis.append(i)
 		var e: float = tram.eta(station)
 		var line := "A car is in: board and pick your stop." if e <= 0.0 else "Next car in %d s. Pick your stop: you board when it's in." % int(ceil(e))
-		ChoiceMenu.open(get_tree(), "Maglev  ·  " + String(tram.stations[station].name), line, opts,
-			func(i: int) -> void: tram.request(station, i), self, dis)
+		QuestLog.instance().notify.emit(line, "system")
+		tram.open_map("pick", station)
+
+
+## The maglev's map: the ring, its stops (each a button, with the venues near it), the cars, where you are. Esc closes.
+class TramMap extends CanvasLayer:
+	var tram: Node
+	var mode := "pick"
+	var from := 0
+	var _panel: Control
+	var _canvas: Control
+	var _title: Label
+	var _near := {}
+	const SIZE := Vector2(560.0, 600.0)
+	const RING := 205.0
+
+	func _ready() -> void:
+		layer = 7
+		add_to_group(&"tram_map")
+		_near = tram.nearby()
+		_panel = Control.new()
+		_panel.theme = load("res://assets/ui/ui_theme.tres")
+		_panel.size = SIZE
+		_panel.position = Vector2(1920.0 - SIZE.x - 40.0, 300.0)
+		add_child(_panel)
+		UIKit.decorate(_panel, UIKit.CYAN)
+		_title = Label.new()
+		_title.position = Vector2(24.0, 14.0)
+		_title.add_theme_font_override(&"font", UIKit.font("head_bold"))
+		_title.add_theme_font_size_override(&"font_size", 22)
+		_title.add_theme_color_override(&"font_color", UIKit.CYAN)
+		_panel.add_child(_title)
+		var close := Button.new()
+		close.text = "X"
+		close.flat = true
+		close.position = Vector2(SIZE.x - 46.0, 10.0)
+		close.size = Vector2(32.0, 32.0)
+		close.pressed.connect(queue_free)
+		_panel.add_child(close)
+		_canvas = Control.new()
+		_canvas.position = Vector2.ZERO
+		_canvas.size = SIZE
+		_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_canvas.draw.connect(_draw_map)
+		_panel.add_child(_canvas)
+		for i in tram.stations.size():
+			var b := Button.new()
+			b.text = String(tram.stations[i].name)
+			b.add_theme_font_size_override(&"font_size", 15)
+			b.tooltip_text = ", ".join(_near.get(i, [])) if _near.has(i) else ""
+			b.disabled = mode == "pick" and i == from
+			b.pressed.connect(_pick.bind(i))
+			_panel.add_child(b)
+			b.reset_size()
+			var at := _spot(i)
+			var push := (at - _centre()).normalized() * 34.0
+			b.position = at + push - b.size * 0.5
+			b.name = "Stop_%d" % i
+
+	func _centre() -> Vector2:
+		return Vector2(SIZE.x * 0.5, 64.0 + RING + 30.0)
+
+	func _at_angle(a: float) -> Vector2:
+		return _centre() + Vector2(cos(a), -sin(a)) * RING
+
+	func _spot(i: int) -> Vector2:
+		return _at_angle(float(tram.stations[i].angle))
+
+	func _pick(i: int) -> void:
+		if mode == "pick":
+			tram.request(from, i)
+			queue_free()
+		else:
+			tram.change_destination(i)
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel"):
+			queue_free()
+			get_viewport().set_input_as_handled()
+
+	func _process(_d: float) -> void:
+		if mode == "ride" and not tram.riding():
+			queue_free()
+			return
+		var to := int(tram.ride.to) if tram.riding() else -1
+		_title.text = ("MAGLEV  ·  to %s" % tram.stations[to].name) if to >= 0 else ("MAGLEV  ·  %s  ·  pick a stop" % tram.stations[from].name)
+		_canvas.queue_redraw()
+
+	func _draw_map() -> void:
+		var font := UIKit.font("bold")
+		var c := _centre()
+		_canvas.draw_arc(c, RING, 0.0, TAU, 96, Color(UIKit.CYAN, 0.35), 10.0)
+		_canvas.draw_arc(c, RING, 0.0, TAU, 96, UIKit.CYAN, 2.0)
+		var to := int(tram.ride.to) if tram.riding() else -1
+		for i in tram.stations.size():
+			var p := _spot(i)
+			var col := UIKit.AMBER if i == to else (Color(0.6, 1.0, 0.75) if (mode == "pick" and i == from) else UIKit.CYAN)
+			_canvas.draw_circle(p, 11.0, Color(0, 0, 0, 0.9))
+			_canvas.draw_circle(p, 8.0, col)
+			if _near.has(i):
+				var cap := ", ".join(_near[i])
+				var q := c + (p - c) * 0.62
+				_canvas.draw_string_outline(font, q + Vector2(-90.0, 4.0), cap, HORIZONTAL_ALIGNMENT_CENTER, 180.0, 12, 4, Color(0, 0, 0, 0.9))
+				_canvas.draw_string(font, q + Vector2(-90.0, 4.0), cap, HORIZONTAL_ALIGNMENT_CENTER, 180.0, 12, MapMarkers.COL_VENUE.lightened(0.3))
+		for tr: Dictionary in tram.trains:
+			var p := _at_angle(float(tr.phi))
+			var mine: bool = tram.riding() and tram.ride.train == tr
+			_canvas.draw_circle(p, 7.0 if mine else 5.0, Color(0, 0, 0, 0.9))
+			_canvas.draw_circle(p, 5.5 if mine else 3.5, Color.WHITE if mine else Color(0.7, 0.7, 0.75))
+		if mode == "pick":
+			_canvas.draw_string(font, Vector2(24.0, SIZE.y - 24.0), "YOU ARE HERE: %s  ·  click a stop" % tram.stations[from].name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 1.0, 0.75))
+		else:
+			_canvas.draw_string(font, Vector2(24.0, SIZE.y - 24.0), "Click a stop to change where you get off  ·  Esc hides", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.TEXT_DIM)

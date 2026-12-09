@@ -317,3 +317,6 @@ stage 1d: edit the .blend in Blender from now on.
   - Before the edges pass, run `tools/verify_world_integrity.gd -- city --voids` so that it has the current escaping
     view rays.
   - The settle pass is not idempotent (it adds floor plates each run). The edges pass is.
+  - Then `outpost42_qol.py` (the QOL pass: doors' roles, the diner and the karaoke, storefronts, shutters, kiosks, the
+    spoke gates' floors; docs/OUTPOST42.md "QOL pass"). It runs once per .blend (`scene["o42_qol"]`). After it, dump the
+    void rays again and rerun `outpost42_edges.py`, then export and bake, and run `python tools/o42_people.py`.
