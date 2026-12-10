@@ -131,7 +131,8 @@ static func spoken(text: String) -> String:
 
 # ------------------------------------------------------------------ playing
 
-func _ready() -> void:
+## Built when made (not on entering the tree: instance() adds it a frame later, and a line can be said before then).
+func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
 	_player.bus = GameSettings.VOICE_BUS
@@ -215,7 +216,10 @@ func _play(voice: String, text: String, force: bool, subtitle: String) -> bool:
 	if not ResourceLoader.exists(path):
 		return false
 	_player.stream = load(path)
-	_player.play()
+	if is_inside_tree():
+		_player.play()
+	else:
+		_player.play.call_deferred()                    # (said in its first frame: it's added to the tree deferred too)
 	_started(v, text, subtitle)
 	return true
 

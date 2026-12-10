@@ -4,7 +4,7 @@
 ## The districts' ceiling decks (outpost42_edges.py) stop at their lattices; between them and the Concourse's drum, and
 ## over the Ring Promenade's roof line, a player looking up saw open space -- the station had no roof there. Every view
 ## ray still escaping upward is followed to the ceiling height (LID); the CELL m square it crosses there, and its
-## neighbours, get a tile of the districts' ceiling deck (O42Fix_Backing_Lid_<n>_Ceiling_Deck_NoCol: the game lights it
+## neighbours, get a tile of the districts' ceiling deck (O42Fix_Lid_<n>_Ceiling_Deck_NoCol: the game lights it
 ## like the other ceiling decks, O42Materials.dress). Never over the Concourse's dome (its glass shows space by design)
 ## or round the Kessler Spire (it rises through the roof line).
 ## The cells are kept (scene["o42_lid_cells"]): a ray a tile closed drops out of the next report, its tile stays.
@@ -70,11 +70,26 @@ def glaze(rays):
     SC["o42_glaze"] = json.dumps(panes)
     for o in [o for o in bpy.data.objects if o.name.startswith("O42Fix_Glaze_")]:
         bpy.data.objects.remove(o, do_unlink=True)
-    for kind in (True, False):
+    # each pane into the collection of what it closes (its district's chunk: none stretched over the city)
+    dg = bpy.context.evaluated_depsgraph_get()
+    for p in panes:
+        c, n = Vector(p["c"]), Vector(p["n"])
+        p["coll"] = ""
+        best = None
+        for d2 in (-n, n, Vector((0, 0, -1)), Vector((0, 0, 1)), n.cross(Vector((0, 0, 1))), -n.cross(Vector((0, 0, 1)))):
+            if d2.length < 0.1:
+                continue
+            ok, loc, nn, i, ob, m = SC.ray_cast(dg, c, d2.normalized(), distance=6.0)
+            if ok and not ob.original.name.startswith(("RO_", "O42Fix_Glaze_")) and ob.original.users_collection:
+                dist = (loc - c).length
+                if best is None or dist < best[0]:
+                    best = (dist, ob.original.users_collection[0].name)
+        p["coll"] = best[1] if best else "Underdecks_Arch"
+    for kind, cname in sorted({(p["glass"], p["coll"]) for p in panes}):
         bm = bmesh.new()
         k = 0
         for p in panes:
-            if p["glass"] != kind:
+            if p["glass"] != kind or p["coll"] != cname:
                 continue
             c, n, s = Vector(p["c"]), Vector(p["n"]), p["size"]
             sd = n.cross(Vector((0, 0, 1)))
@@ -86,7 +101,7 @@ def glaze(rays):
         if not k:
             bm.free()
             continue
-        nm = "O42Fix_Glaze_%s_NoCol" % ("Glass" if kind else "Plate")
+        nm = "O42Fix_Glaze_%s_%s_NoCol" % ("Glass" if kind else "Plate", cname)
         me = bpy.data.meshes.new(nm)
         bm.to_mesh(me)
         bm.free()
@@ -94,8 +109,8 @@ def glaze(rays):
         if m:
             me.materials.append(m)
         ob = bpy.data.objects.new(nm, me)
-        bpy.data.collections["Underdecks_Arch"].objects.link(ob) if "Underdecks_Arch" in bpy.data.collections else SC.collection.objects.link(ob)
-        print("[o42_lid] %d %s over level / downward gaps" % (k, "glass panes" if kind else "dark plates"))
+        bpy.data.collections[cname].objects.link(ob)
+        print("[o42_lid] %d %s over level / downward gaps (%s)" % (k, "glass panes" if kind else "dark plates", cname))
 
 
 def main():
@@ -123,7 +138,7 @@ def main():
     SC["o42_lid_cells"] = json.dumps(sorted(cells))
     glaze(rays)
     # rebuilt from the kept cells, one object per district (the collection of the nearest ceiling, or the ring's)
-    for o in [o for o in bpy.data.objects if o.name.startswith("O42Fix_Backing_Lid_")]:
+    for o in [o for o in bpy.data.objects if o.name.startswith("O42Fix_Lid_")]:
         bpy.data.objects.remove(o, do_unlink=True)
     ceilings = [o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_Ceiling") and "_" in o.name]
     ring = bpy.data.objects.get("Ring_Shell")
@@ -147,13 +162,13 @@ def main():
             if f.normal.z > 0:
                 f.normal_flip()                    # (facing down, at the people under it)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
-        me = bpy.data.meshes.new("O42Fix_Backing_Lid_%s_Ceiling_Deck" % k)
+        me = bpy.data.meshes.new("O42Fix_Lid_%s_Ceiling_Deck" % k)
         bm.to_mesh(me)
         bm.free()
         src = next((c for c in ceilings), None)
         if src and src.material_slots and src.material_slots[0].material:
             me.materials.append(src.material_slots[0].material)
-        ob = bpy.data.objects.new("O42Fix_Backing_Lid_%s_Ceiling_Deck_NoCol" % k, me)
+        ob = bpy.data.objects.new("O42Fix_Lid_%s_Ceiling_Deck_NoCol" % k, me)
         owner.users_collection[0].objects.link(ob)
         print("[o42_lid] %s: %d tiles (%d m2) at %.1f m" % (k, len(cs), int(len(cs) * CELL * CELL), LID))
     print("[o42_lid] %d cells (%d new) from %d escaping rays" % (len(cells), len(cells) - before, len(rays)))

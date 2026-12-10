@@ -382,6 +382,68 @@ def clear_props(a, b, h, out):
         print("[o42_edges] %s moved %.2f m back off the edge" % (o.name, need))
 
 
+STAIRS = json.load(open(os.path.join(HERE, "..", "..", "assets", "models", "zones", "outpost42", "city", "stairs.json"),
+                        encoding="utf-8"))["stairs"]
+
+
+def beside_stair(a, b, h):
+    """A rail run alongside a flight, inside its walking width (an open side of its well): the run moved out to clear
+    it -- (a, b) or None if it doesn't run alongside one."""
+    for st in STAIRS:
+        foot, top = bl(st["foot"]), bl(st["top"])
+        nd = top - foot
+        nd.z = 0.0
+        R = nd.length
+        if R < 0.1:
+            continue
+        nd.normalize()
+        pp = Vector((-nd.y, nd.x, 0.0))
+        a3, b3 = Vector((a[0], a[1], 0.0)), Vector((b[0], b[1], 0.0))
+        run = b3 - a3
+        if run.length < 0.1 or abs(run.normalized().dot(nd)) < 0.8:
+            continue
+        f2 = Vector((foot.x, foot.y, 0.0))
+        m = (a3 + b3) / 2
+        x, y = (m - f2).dot(nd), (m - f2).dot(pp)
+        surf = foot.z + (top.z - foot.z) * min(max(x / R, 0.0), 1.0)
+        clear = st["width"] / 2 + 0.25
+        if -0.5 < x < R + 0.5 and abs(y) < clear and abs(h - surf) < 2.5:
+            shift = pp * (math.copysign(clear, y if y != 0 else 1.0) - y)
+            return (Vector((a[0] + shift.x, a[1] + shift.y)) if len(a) == 2 else a + shift,
+                    Vector((b[0] + shift.x, b[1] + shift.y)) if len(b) == 2 else b + shift)
+    return None
+
+
+def crosses_stair(a, b, h):
+    """True if a rail from a to b at height h would cut across a flight's walking space or its landing (a flight
+    arrives over the very edge a rail would close: outpost42_stairs.py's side landings, the catwalk tops)."""
+    for st in STAIRS:
+        foot, top = bl(st["foot"]), bl(st["top"])
+        nd = top - foot
+        nd.z = 0.0
+        R = nd.length
+        if R < 0.1:
+            continue
+        nd.normalize()
+        pp = Vector((-nd.y, nd.x, 0.0))
+        f2 = Vector((foot.x, foot.y, 0.0))
+        run = Vector((b[0] - a[0], b[1] - a[1], 0.0))
+        if run.length > 0.1 and abs(run.normalized().dot(nd)) >= 0.8:
+            continue                               # (alongside a flight: beside_stair moves it out instead)
+        for k in range(11):
+            q = a + (b - a) * (k / 10.0)
+            q = Vector((q[0], q[1], 0.0))
+            x = (q - f2).dot(nd)
+            y = abs((q - f2).dot(pp))
+            if x < -0.5 or x > R + 1.5:
+                continue
+            surf = foot.z + (top.z - foot.z) * min(max(x / R, 0.0), 1.0)
+            half = st["width"] / 2 + (1.6 if x > R - 2.0 else 0.3)
+            if y < half and abs(h - surf) < 1.2:
+                return True
+    return False
+
+
 def rails():
     clear("O42Fix_EdgeRail")
     spots = list(OPENINGS) + [tuple(v) for v in json.load(open(os.path.join(HERE, "o42_edge_spots.json"), encoding="utf-8"))["spots"]]
@@ -393,6 +455,11 @@ def rails():
         L = (b - a).length
         if L < 0.45:
             continue                               # (a notch, not an edge)
+        if crosses_stair(a, b, h):
+            continue                               # (where a flight arrives: its own rails and landing guard it)
+        moved = beside_stair(a, b, h)
+        if moved:
+            a, b = moved                           # (an open side of a flight's well: the rail just clear of the flight)
         a2, b2 = a - out * 0.05, b - out * 0.05    # (just on the floor)
         mid = (a2 + b2) / 2
         ok, loc, n, i, ob = cast(Vector((mid.x - out.x * 0.3, mid.y - out.y * 0.3, h + 0.5)), Vector((0, 0, -1)), dist=1.0)

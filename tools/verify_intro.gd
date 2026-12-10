@@ -2,7 +2,7 @@ extends SceneTree
 ## The intro cinematic (scenes/intro/intro.tscn, scripts/ui/intro_cinematic.gd), headless:
 ##   who        a new character's first Play goes to the intro (once: the record's intro_seen), an existing one's
 ##              straight to the game
-##   timeline   ten shots in order with their speakers (data/intro.json), ~90-105 s at reading speed; a line with a
+##   timeline   ten shots in order with their speakers (data/intro.json), ~90-125 s, each line as long as its voice-over (reading speed where one has none); a line with a
 ##              voice (assets/audio/voice/intro_<n>.mp3; here a test tone) takes the voice's length
 ##   played     run to the end (sped up): every shot in turn with its subtitle, the letterbox and the skip prompt up;
 ##              radio static only as accents (the opening crackle, the surge in shot 6, the crackle under Mira), all
@@ -68,8 +68,10 @@ func _timeline() -> void:
 	var ids := intro.shots.map(func(s: Dictionary) -> String: return s.id)
 	var speakers := intro.shots.map(func(s: Dictionary) -> String: return s.speaker)
 	var paged: bool = intro.shots.all(func(s: Dictionary) -> bool: return not (s.pages as Array).is_empty())
-	_check(ids == IDS and speakers == SPEAKERS and paged and intro.total > 88.0 and intro.total < 106.0,
-		"ten shots in order with their speakers, %.0f s at reading speed (no voice files)" % intro.total)
+	var voiced_n: int = intro.shots.filter(func(s: Dictionary) -> bool: return s.voice != null).size()
+	_check(ids == IDS and speakers == SPEAKERS and paged and intro.total > 88.0 and intro.total < 125.0 and voiced_n == 10,
+		"ten shots in order with their speakers, every one voiced (%d of 10: tools/voice), %.0f s at the voices' pace" % [
+			voiced_n, intro.total])
 	intro.free()
 	IntroCinematic.voice_override = {1: TitleScreen._tone([200.0, 260.0], 4.0, 0.1)}
 	var voiced := _make()

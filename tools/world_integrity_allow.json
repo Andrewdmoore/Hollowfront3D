@@ -133,5 +133,27 @@
 		],
 		"radius": 2.0,
 		"why": "a sliver of the Leisure Deck's raised floor tier against its riser (a wall face 2 cm off at knee height): inside the bake's clearance from the riser"
+	},
+	{
+		"world": "city",
+		"type": "FALL_VOID",
+		"near": [
+			-107.0,
+			3.67,
+			8.05
+		],
+		"radius": 1.5,
+		"why": "the open side of a flight, guarded by its own handrail (one bar at 1 m: the audit's knee and chest rays pass under and over it)"
+	},
+	{
+		"world": "city",
+		"type": "FALL_VOID",
+		"near": [
+			41.95,
+			8.22,
+			-142.0
+		],
+		"radius": 1.5,
+		"why": "the open side of a flight, guarded by its own handrail (one bar at 1 m: the audit's knee and chest rays pass under and over it)"
 	}
 ]

@@ -1,15 +1,1 @@
-[
-	{
-		"allowed": "",
-		"at": [
-			-343.46,
-			15.5,
-			104.67
-		],
-		"fail": true,
-		"n": 1,
-		"type": "STAIR_NOWHERE",
-		"value": 0.0,
-		"what": "PumpStation_BasementRamp: its top can't be reached from the arrival (the path ends at (-345.7, 15.7, 102.2))"
-	}
-]
+[]
