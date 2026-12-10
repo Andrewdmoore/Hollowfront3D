@@ -626,13 +626,13 @@
     0.84,
     -0.542
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Tech Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Datachips & Books",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O0"
   },
   {
    "marker": "Door_AcademyWing_02",
@@ -645,13 +645,13 @@
     0.445,
     -0.896
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Tech Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O1"
   },
   {
    "marker": "Door_AcademyWing_03",
@@ -664,13 +664,13 @@
     0.588,
     -0.809
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Chrome & Implants",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O2"
   },
   {
    "marker": "Door_AcademyWing_04",
@@ -683,13 +683,13 @@
     -0.728,
     0.685
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Night Clinic",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O3"
   },
   {
    "marker": "Door_AcademyWing_05",
@@ -702,13 +702,13 @@
     -0.813,
     0.583
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Profession Supplies",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O4"
   },
   {
    "marker": "Door_AcademyWing_06",
@@ -721,13 +721,13 @@
     -0.896,
     0.445
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O5"
   },
   {
    "marker": "Door_AcademyWing_07",
@@ -740,13 +740,13 @@
     -0.782,
     0.623
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Needle & Thread",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O6"
   },
   {
    "marker": "Door_CivicQuarter_01",
@@ -759,13 +759,13 @@
     0.93,
     -0.368
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Night Clinic",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O57"
   },
   {
    "marker": "Door_CommerceRing_17",
@@ -778,10 +778,10 @@
     0.986,
     0.165
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Lucky Star",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Chrome & Implants",
+   "label": "OPEN",
    "signs": [
     {
      "word": "lucky",
@@ -793,7 +793,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O62"
   },
   {
    "marker": "Door_CommerceRing_18",
@@ -806,10 +806,10 @@
     -0.969,
     -0.246
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Slurp Station",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Second Orbit Pawn",
+   "label": "OPEN",
    "signs": [
     {
      "word": "noodlebar",
@@ -829,7 +829,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O63"
   },
   {
    "marker": "Door_CommerceRing_19",
@@ -842,10 +842,10 @@
     -0.337,
     -0.942
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ramen 24/7",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -857,7 +857,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O64"
   },
   {
    "marker": "Door_CommerceRing_20",
@@ -870,10 +870,10 @@
     0.237,
     0.972
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Lucky Star",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ink & Chrome",
+   "label": "OPEN",
    "signs": [
     {
      "word": "lucky",
@@ -893,7 +893,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O65"
   },
   {
    "marker": "Door_CommerceRing_21",
@@ -906,10 +906,10 @@
     -0.207,
     -0.978
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Synth-Sake",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Fix-It Repairs",
+   "label": "OPEN",
    "signs": [
     {
      "word": "synthsake",
@@ -929,7 +929,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O66"
   },
   {
    "marker": "Door_CommerceRing_22",
@@ -942,10 +942,10 @@
     0.207,
     0.978
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Void Lounge",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Green Room",
+   "label": "OPEN",
    "signs": [
     {
      "word": "void",
@@ -965,7 +965,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O67"
   },
   {
    "marker": "Door_CommerceRing_23",
@@ -978,10 +978,10 @@
     -0.958,
     -0.288
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Ink & Chrome",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Datachips & Books",
+   "label": "OPEN",
    "signs": [
     {
      "word": "tattoo",
@@ -993,7 +993,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O68"
   },
   {
    "marker": "Door_CommerceRing_24",
@@ -1006,10 +1006,10 @@
     -0.899,
     -0.437
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Slurp Station",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -1021,7 +1021,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O69"
   },
   {
    "marker": "Door_RetroDiner",
@@ -1062,10 +1062,10 @@
     -0.667,
     -0.745
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Noodle Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Lucky Star Games",
+   "label": "OPEN",
    "signs": [
     {
      "word": "noodles",
@@ -1077,7 +1077,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O70"
   },
   {
    "marker": "Door_CommerceRing_26",
@@ -1090,10 +1090,10 @@
     -0.618,
     -0.786
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Rooms",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Credit Exchange",
+   "label": "OPEN",
    "signs": [
     {
      "word": "rooms",
@@ -1105,7 +1105,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O71"
   },
   {
    "marker": "Door_CommerceRing_27",
@@ -1118,10 +1118,10 @@
     -0.518,
     -0.855
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Chrome & Implants",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -1133,7 +1133,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O72"
   },
   {
    "marker": "Door_CommerceRing_28",
@@ -1146,13 +1146,13 @@
     -0.207,
     -0.978
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Tech Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Second Orbit Pawn",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O73"
   },
   {
    "marker": "Door_CommerceRing_29",
@@ -1165,10 +1165,10 @@
     -0.136,
     -0.991
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -1180,7 +1180,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O74"
   },
   {
    "marker": "Door_ResidentialRing_08",
@@ -1193,10 +1193,10 @@
     0.987,
     0.163
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ramen 24/7",
+   "label": "OPEN",
    "signs": [
     {
      "word": "lucky",
@@ -1208,7 +1208,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O76"
   },
   {
    "marker": "Door_ResidentialRing_09",
@@ -1221,13 +1221,13 @@
     0.35,
     0.937
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Green Room",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O77"
   },
   {
    "marker": "Door_ResidentialRing_10",
@@ -1240,13 +1240,13 @@
     0.957,
     0.291
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Station Pharmacy",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O78"
   },
   {
    "marker": "Door_Karaoke",
@@ -1280,8 +1280,8 @@
    ],
    "role": "closed",
    "kind": "shop",
-   "name": "Rooms",
-   "label": "CLOSED",
+   "name": "Patch & Weld",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "rooms",
@@ -1306,10 +1306,10 @@
     0.667,
     0.745
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Needle & Thread",
+   "label": "OPEN",
    "signs": [
     {
      "word": "bar",
@@ -1321,7 +1321,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O80"
   },
   {
    "marker": "Door_ResidentialRing_13",
@@ -1334,13 +1334,13 @@
     0.604,
     0.797
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Starlight Provisions (branch)",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O81"
   },
   {
    "marker": "Door_ResidentialRing_14",
@@ -1353,10 +1353,10 @@
     0.559,
     0.829
    ],
-   "role": "closed",
-   "kind": "shop",
-   "name": "Corner Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Skewer Stand",
+   "label": "OPEN",
    "signs": [
     {
      "word": "bar",
@@ -1368,7 +1368,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O82"
   },
   {
    "marker": "Door_ResidentialRing_15",
@@ -1383,8 +1383,8 @@
    ],
    "role": "closed",
    "kind": "shop",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "name": "General Store",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "hotel",
@@ -1409,10 +1409,10 @@
     -0.093,
     -0.996
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -1424,7 +1424,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O9"
   },
   {
    "marker": "Door_Boulevards_02",
@@ -1437,10 +1437,10 @@
     -0.003,
     -1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
+   "role": "storefront",
+   "kind": "open",
    "name": "Credit Exchange",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "credits",
@@ -1452,7 +1452,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O10"
   },
   {
    "marker": "Door_Boulevards_03",
@@ -1465,10 +1465,10 @@
     -0.115,
     -0.993
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Zero-G Club",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Void Lounge",
+   "label": "OPEN",
    "signs": [
     {
      "word": "zerog",
@@ -1480,7 +1480,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O11"
   },
   {
    "marker": "Door_Boulevards_04",
@@ -1493,10 +1493,10 @@
     0.001,
     -1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Implants",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Chrome & Implants",
+   "label": "OPEN",
    "signs": [
     {
      "word": "implants",
@@ -1508,7 +1508,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O12"
   },
   {
    "marker": "Door_Boulevards_05",
@@ -1521,10 +1521,10 @@
     0.031,
     -1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
+   "role": "storefront",
+   "kind": "open",
    "name": "Credit Exchange",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "credits",
@@ -1536,7 +1536,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O13"
   },
   {
    "marker": "Door_Boulevards_06",
@@ -1549,10 +1549,10 @@
     0.006,
     -1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Drinks",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Void Lounge",
+   "label": "OPEN",
    "signs": [
     {
      "word": "drinks",
@@ -1564,7 +1564,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O14"
   },
   {
    "marker": "Door_Boulevards_07",
@@ -1577,10 +1577,10 @@
     -0.123,
     0.992
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Night Clinic",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -1592,7 +1592,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O15"
   },
   {
    "marker": "Door_Boulevards_08",
@@ -1605,10 +1605,10 @@
     -0.0,
     1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Station Pharmacy",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -1620,7 +1620,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O16"
   },
   {
    "marker": "Door_Boulevards_09",
@@ -1633,10 +1633,10 @@
     -0.115,
     0.993
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Void Lounge",
+   "label": "OPEN",
    "signs": [
     {
      "word": "bar",
@@ -1648,7 +1648,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O17"
   },
   {
    "marker": "Door_Boulevards_10",
@@ -1661,10 +1661,10 @@
     -0.048,
     0.999
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "General Store",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -1676,7 +1676,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O18"
   },
   {
    "marker": "Door_Boulevards_11",
@@ -1689,10 +1689,10 @@
     -0.005,
     1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
+   "role": "storefront",
+   "kind": "open",
    "name": "Ink & Chrome",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "tattoo",
@@ -1704,7 +1704,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O19"
   },
   {
    "marker": "Door_Boulevards_12",
@@ -1720,7 +1720,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Synth-Sake",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "synthsake",
@@ -1745,10 +1745,10 @@
     0.973,
     -0.23
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -1760,7 +1760,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O21"
   },
   {
    "marker": "Door_Boulevards_14",
@@ -1773,10 +1773,10 @@
     1.0,
     0.019
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Synth-Sake",
+   "label": "OPEN",
    "signs": [
     {
      "word": "bar",
@@ -1788,7 +1788,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O22"
   },
   {
    "marker": "Door_Boulevards_15",
@@ -1801,10 +1801,10 @@
     0.993,
     -0.115
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Lucky Star",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Lucky Star Games",
+   "label": "OPEN",
    "signs": [
     {
      "word": "lucky",
@@ -1816,7 +1816,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O23"
   },
   {
    "marker": "Door_Boulevards_16",
@@ -1829,10 +1829,10 @@
     1.0,
     -0.018
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Station Pharmacy",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -1844,7 +1844,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O24"
   },
   {
    "marker": "Door_Boulevards_17",
@@ -1857,10 +1857,10 @@
     1.0,
     0.009
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Pawn & Loan",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Second Orbit Pawn",
+   "label": "OPEN",
    "signs": [
     {
      "word": "pawn",
@@ -1872,7 +1872,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O25"
   },
   {
    "marker": "Door_Boulevards_18",
@@ -1888,7 +1888,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Food Mart",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "noodles",
@@ -1913,10 +1913,10 @@
     -0.995,
     -0.099
    ],
-   "role": "closed",
-   "kind": "spoke",
+   "role": "storefront",
+   "kind": "open",
    "name": "Credit Exchange",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "credits",
@@ -1936,7 +1936,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O27"
   },
   {
    "marker": "Door_Boulevards_20",
@@ -1949,10 +1949,10 @@
     -1.0,
     -0.022
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Slurp Station",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Skewer Stand",
+   "label": "OPEN",
    "signs": [
     {
      "word": "noodlebar",
@@ -1964,7 +1964,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O28"
   },
   {
    "marker": "Door_Boulevards_21",
@@ -1977,10 +1977,10 @@
     -0.993,
     -0.115
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ink & Chrome",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -1992,7 +1992,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O29"
   },
   {
    "marker": "Door_Boulevards_22",
@@ -2005,10 +2005,10 @@
     -0.999,
     -0.039
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Rooms",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "General Store",
+   "label": "OPEN",
    "signs": [
     {
      "word": "rooms",
@@ -2020,7 +2020,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O30"
   },
   {
    "marker": "Door_Boulevards_23",
@@ -2036,7 +2036,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Tech Shop",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "noodles",
@@ -2064,7 +2064,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Ramen 24/7",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "ramen",
@@ -2089,10 +2089,10 @@
     -0.992,
     0.13
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ink & Chrome",
+   "label": "OPEN",
    "signs": [
     {
      "word": "tattoo",
@@ -2104,7 +2104,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O33"
   },
   {
    "marker": "Door_Boulevards_26",
@@ -2117,10 +2117,10 @@
     -1.0,
     0.009
    ],
-   "role": "closed",
-   "kind": "spoke",
+   "role": "storefront",
+   "kind": "open",
    "name": "Credit Exchange",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "credits",
@@ -2132,7 +2132,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O34"
   },
   {
    "marker": "Door_Boulevards_27",
@@ -2145,10 +2145,10 @@
     -0.993,
     0.115
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Lucky Star",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Lucky Star Games",
+   "label": "OPEN",
    "signs": [
     {
      "word": "lucky",
@@ -2160,7 +2160,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O35"
   },
   {
    "marker": "Door_Boulevards_28",
@@ -2173,10 +2173,10 @@
     -0.999,
     0.047
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Hotel",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Pawn & Loan",
+   "label": "OPEN",
    "signs": [
     {
      "word": "hotel",
@@ -2188,7 +2188,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O36"
   },
   {
    "marker": "Door_Boulevards_29",
@@ -2201,10 +2201,10 @@
     -1.0,
     -0.028
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -2216,7 +2216,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O37"
   },
   {
    "marker": "Door_Boulevards_30",
@@ -2232,7 +2232,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Slurp Station",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "noodlebar",
@@ -2257,10 +2257,10 @@
     0.993,
     0.122
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -2272,7 +2272,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O39"
   },
   {
    "marker": "Door_Boulevards_32",
@@ -2286,9 +2286,9 @@
     0.047
    ],
    "role": "closed",
-   "kind": "spoke",
-   "name": "Pixel Den",
-   "label": "CLOSED",
+   "kind": "open",
+   "name": "Shop",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "pixel",
@@ -2313,10 +2313,10 @@
     0.993,
     0.115
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Store",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Dumpling House",
+   "label": "OPEN",
    "signs": [
     {
      "word": "noodles",
@@ -2328,7 +2328,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O41"
   },
   {
    "marker": "Door_Boulevards_34",
@@ -2341,10 +2341,10 @@
     0.994,
     0.108
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Synth-Sake",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Corner Bar",
+   "label": "OPEN",
    "signs": [
     {
      "word": "synthsake",
@@ -2356,7 +2356,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O90"
   },
   {
    "marker": "Door_Boulevards_35",
@@ -2372,7 +2372,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Ink & Chrome",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "tattoo",
@@ -2400,7 +2400,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Corner Bar",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "bar",
@@ -2425,10 +2425,10 @@
     0.09,
     0.996
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Second Orbit Pawn",
+   "label": "OPEN",
    "signs": [
     {
      "word": "pawn",
@@ -2440,7 +2440,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O45"
   },
   {
    "marker": "Door_Boulevards_38",
@@ -2453,10 +2453,10 @@
     -0.027,
     1.0
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Clinic",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Station Pharmacy",
+   "label": "OPEN",
    "signs": [
     {
      "word": "clinic",
@@ -2468,7 +2468,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O46"
   },
   {
    "marker": "Door_Boulevards_39",
@@ -2481,10 +2481,10 @@
     0.115,
     0.993
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Outfitter",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Slurp Station",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -2496,7 +2496,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O47"
   },
   {
    "marker": "Door_Boulevards_40",
@@ -2509,10 +2509,10 @@
     0.136,
     0.991
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Rooms",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Corner Bar",
+   "label": "OPEN",
    "signs": [
     {
      "word": "rooms",
@@ -2524,7 +2524,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O48"
   },
   {
    "marker": "Door_Boulevards_41",
@@ -2540,7 +2540,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Pixel Den",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "pixel",
@@ -2568,7 +2568,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Cyberware",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "cyberware",
@@ -2593,10 +2593,10 @@
     0.068,
     -0.998
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Transit & Tickets",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -2616,7 +2616,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O51"
   },
   {
    "marker": "Door_Boulevards_44",
@@ -2629,10 +2629,10 @@
     -0.039,
     -0.999
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Food Mart",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Pawn & Loan",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -2644,7 +2644,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O52"
   },
   {
    "marker": "Door_Boulevards_45",
@@ -2657,10 +2657,10 @@
     0.115,
     -0.993
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Hotel",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Patch & Weld",
+   "label": "OPEN",
    "signs": [
     {
      "word": "hotel",
@@ -2672,7 +2672,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O53"
   },
   {
    "marker": "Door_Boulevards_46",
@@ -2685,10 +2685,10 @@
     -0.041,
     -0.999
    ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Repairs",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Fix-It Repairs",
+   "label": "OPEN",
    "signs": [
     {
      "word": "repairs",
@@ -2700,7 +2700,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O54"
   },
   {
    "marker": "Door_Boulevards_47",
@@ -2716,7 +2716,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Lucky Star",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "lucky",
@@ -2744,7 +2744,7 @@
    "role": "closed",
    "kind": "spoke",
    "name": "Cyberware",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "cyberware",
@@ -2883,13 +2883,13 @@
     0.998,
     -0.068
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "The Paper Archive",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O7"
   },
   {
    "marker": "Door_AcademyWing_15",
@@ -2940,13 +2940,13 @@
     0.449,
     -0.893
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Fix-It Repairs",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O8"
   },
   {
    "marker": "Door_AcademyWing_18",
@@ -3177,13 +3177,13 @@
     -0.474,
     0.88
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Datachips & Books",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O58"
   },
   {
    "marker": "Door_CivicQuarter_03",
@@ -3196,13 +3196,13 @@
     0.941,
     -0.338
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Transit & Tickets",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O59"
   },
   {
    "marker": "Door_CivicQuarter_04",
@@ -3341,7 +3341,7 @@
    "role": "closed",
    "kind": "door",
    "name": "Shop",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [],
    "venue": "",
    "vendor": ""
@@ -3488,10 +3488,10 @@
     -0.888,
     -0.46
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Rooms",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Corner Bar",
+   "label": "OPEN",
    "signs": [
     {
      "word": "rooms",
@@ -3503,7 +3503,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O84"
   },
   {
    "marker": "Door_ResidentialRing_19",
@@ -3572,13 +3572,13 @@
     0.486,
     0.874
    ],
-   "role": "closed",
-   "kind": "door",
-   "name": "Shop",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "The Paper Archive",
+   "label": "OPEN",
    "signs": [],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O85"
   },
   {
    "marker": "Door_ResidentialRing_22",
@@ -3638,10 +3638,10 @@
     0.951,
     0.309
    ],
-   "role": "closed",
-   "kind": "door",
+   "role": "storefront",
+   "kind": "open",
    "name": "Dumpling House",
-   "label": "CLOSED",
+   "label": "OPEN",
    "signs": [
     {
      "word": "dumplings",
@@ -3653,7 +3653,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O86"
   },
   {
    "marker": "Door_ResidentialRing_25",
@@ -4007,8 +4007,8 @@
    ],
    "role": "closed",
    "kind": "pack",
-   "name": "Embassy Hall",
-   "label": "CLOSED",
+   "name": "Needle & Thread",
+   "label": "RENOVATION",
    "signs": [],
    "venue": "",
    "vendor": ""
@@ -4210,7 +4210,7 @@
    "role": "closed",
    "kind": "sign",
    "name": "Shop",
-   "label": "CLOSED",
+   "label": "BACK SOON",
    "signs": [
     {
      "word": "council",
@@ -4235,10 +4235,10 @@
     0.797,
     0.604
    ],
-   "role": "closed",
-   "kind": "sign",
-   "name": "Noodle Bar",
-   "label": "CLOSED",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Ramen 24/7",
+   "label": "OPEN",
    "signs": [
     {
      "word": "noodles",
@@ -4250,7 +4250,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O91"
   },
   {
    "marker": "Door_ResidentialRing_39",
@@ -4266,7 +4266,7 @@
    "role": "closed",
    "kind": "sign",
    "name": "Shop",
-   "label": "CLOSED",
+   "label": "RENOVATION",
    "signs": [
     {
      "word": "closed",

@@ -115,7 +115,7 @@ func use_item(index: int, player: Node) -> bool:
 			player.heal(item.effect_amount)
 			QuestLog.instance().notify.emit("Used %s, restored %.0f HP." % [item.item_name, item.effect_amount], "system")
 		"regen":
-			if player.health >= player.max_health:
+			if player.health >= player.max_health and CityFood.buff_for(item.item_name).is_empty():
 				QuestLog.instance().notify.emit("Already at full health.", "system")
 				return false
 			var ticks := 6
@@ -124,6 +124,11 @@ func use_item(index: int, player: Node) -> bool:
 					if is_instance_valid(player) and not (player.has_method("is_dead") and player.is_dead()):
 						player.heal(item.effect_amount / ticks))
 			QuestLog.instance().notify.emit("Ate %s: health returns over %.0f seconds." % [item.item_name, Item.REGEN_TIME], "system")
+			if CityFood.apply(item.item_name, player):
+				QuestLog.instance().notify.emit("You feel %s." % String(CityFood.buff_for(item.item_name)[0]).trim_prefix("Well Fed: ").to_lower() if not String(CityFood.buff_for(item.item_name)[0]).begins_with("Well Fed") else "You feel Well Fed.", "system")
+		"toy":
+			if not CityFood.use_toy(item.item_name, player):
+				return false
 		"bag":
 			return equip_bag(index)
 		"recall":

@@ -155,5 +155,17 @@
 		],
 		"radius": 1.5,
 		"why": "the open side of a flight, guarded by its own handrail (one bar at 1 m: the audit's knee and chest rays pass under and over it)"
+	},
+	{
+		"world": "city",
+		"type": "PROP_IN_WALL",
+		"what": "O42QOL_CivicQuarter_Shutters_NoCol",
+		"near": [
+			-55.3,
+			1.8,
+			-82.5
+		],
+		"radius": 2.0,
+		"why": "CivicQuarter_12's shutter (a sign front, no collision) runs its end into the Records Tower's corner: hidden inside the tower, nothing to walk into."
 	}
 ]

@@ -134,6 +134,45 @@ SHOP_GOODS = {
     "armor": [{"id": "patched_satchel", "category": "Bags"}],
     "tech": [{"id": "scrap_wire", "category": "Supplies"}, {"id": "solder_spool", "category": "Supplies"}, {"id": "coolant_gel", "category": "Supplies"}, {"id": "shield_cell", "category": "Consumables"}],
 }
+# the open city's businesses (tools/blender/outpost42_open.py: the Door's "shop" / the keeper's "business")
+SHOP_GOODS.update({
+    "food": [{"id": "noodle_bowl", "category": "Food"}, {"id": "dumplings", "category": "Food"}, {"id": "skewers", "category": "Food"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "ration_pack", "category": "Food"}],
+    "drink": [{"id": "orbital_lager", "category": "Drinks"}, {"id": "synth_sake", "category": "Drinks"}, {"id": "event_horizon", "category": "Drinks"}, {"id": "nebula_shake", "category": "Drinks"}],
+    "cyber": [{"id": "adrenal_stim", "category": "Consumables"}, {"id": "shield_cell", "category": "Consumables"}, {"id": "health_stim", "category": "Consumables"}, {"id": "solder_spool", "category": "Supplies"}],
+    "pharmacy": [{"id": "health_stim", "category": "Consumables"}, {"id": "field_medkit", "category": "Consumables"}, {"id": "adrenal_stim", "category": "Consumables"}, {"id": "starlight_tea", "category": "Drinks"}],
+    "tailor": [{"id": "patched_satchel", "category": "Bags"}, {"id": "haulers_pack", "category": "Bags"}, {"id": "frame_pack", "category": "Bags"}, {"id": "hydro_rose", "category": "Vanity"}],
+    "pawn": [{"id": "frame_pack", "category": "Bags"}, {"id": "disco_ball", "category": "Toys"}, {"id": "scrap_wire", "category": "Supplies"}, {"id": "glow_lure", "category": "Supplies"}],
+    "flowers": [{"id": "hydro_rose", "category": "Vanity"}, {"id": "starlight_tea", "category": "Drinks"}, {"id": "bait_grubs", "category": "Supplies"}],
+    "books": [{"id": "pulp_novel", "category": "Reading"}, {"id": "starlight_tea", "category": "Drinks"}],
+    "tattoo": [{"id": "holo_ink", "category": "Vanity"}, {"id": "disco_ball", "category": "Toys"}],
+    "repair": [{"id": "scrap_wire", "category": "Supplies"}, {"id": "solder_spool", "category": "Supplies"}, {"id": "coolant_gel", "category": "Supplies"}, {"id": "shield_cell", "category": "Consumables"}],
+})
+# the Commerce Ring's own shops, branched out: the same stock as the named vendor's
+SHOP_STOCK_OF = {"armor": "O42_Vendor_Armor", "weapons": "O42_Vendor_Weapons", "consumables": "O42_Vendor_Consumables",
+                 "supplies": "O42_Vendor_ProfessionSupplies", "general": "O42_Vendor_General"}
+# flavour businesses: no goods, a keeper with a greeting and a line or two
+FLAVOR_KINDS = ("tickets", "flavor")
+BUSINESS_DIALOGUE = {
+    "noodles": ["Sit, sit! Broth's hot, noodles are fresh.", "Extra chilli? Everyone says no. Everyone regrets it."],
+    "street": ["Skewers, two credits! Don't tell my competition.", "Grill's been going since the morning shift."],
+    "bar": ["What'll it be? First one's at full price, like the second.", "Quiet night. Good. Quiet's good for the glasses."],
+    "cyber": ["Chrome, firmware, nerve-tuning. What needs upgrading?", "Don't mind the sparks. They're decorative."],
+    "pharmacy": ["Stims and salves. Read the dose, then halve it.", "Copper air giving you headaches? Everyone's got one."],
+    "tailor": ["Measure twice, cut once, charge three times. Kidding!", "That jacket's seen the Reaches. Let me fix the seams."],
+    "pawn": ["Buying, selling, no questions. Well -- some questions.", "Everything here's got a story. Most of them are sad."],
+    "flowers": ["Real flowers, real soil. Smell them -- go on.", "Grown under lamps, like the rest of us."],
+    "books": ["Datachips on the left, real paper on the right. Shh.", "Looking for anything in particular? Or just looking?"],
+    "tattoo": ["Holo-ink moves when you do. Want something that swims?", "Kessler logos half price. I don't judge. Much."],
+    "repair": ["If it buzzes, beeps or sparks, I can fix it.", "Leave it on the bench. Come back in an hour. Or a week."],
+    "tickets": ["Shuttle to Ashfall leaves every cycle from the Docks. Bay one.", "Maglev passes, daily and monthly. The monthly ones don't make the tram any faster."],
+    "credits": ["Currency exchange, credit lines, no loans to anyone wearing ash.", "Kessler scrip at par. Don't ask what par means."],
+    "lucky": ["Lucky Star: dice, cards, and odds that love you. Mostly.", "The tables in the Gambit Lounge take bigger bets. We take smaller hearts."],
+    "armor": ["Aegis plating, same as the Commerce Ring's. Cheaper walk.", "Pads and plates. Try it on."],
+    "weapons": ["Licensed, inspected, Kessler-stamped. Mostly legal.", "Keep the safety on in my shop, please."],
+    "provisions": ["Stims and rations for the road, same as the main store.", "Stock up, spacer."],
+    "supplies": ["Wire, solder, gel, bait -- whatever your bench needs.", "Profession supplies, fresh off the freighter."],
+    "general": ["General store. Generally open.", "Bags, rations, spice. You'll find it."],
+}
 SHOP_BANDS = {"armor": {"bands": [[12, 14], [14, 17]], "band_rarities": {"field_tested": [], "reclaimed": ["chestplate", "legs", "headgear"]}}}
 STALL_GOODS = [
     [{"id": "ration_pack", "category": "Food"}, {"id": "starlight_tea", "category": "Drinks"}],
@@ -181,7 +220,9 @@ def build():
             body = ""
             disp = "%s %s" % (title, LAST[n % len(LAST)]) if role != "vendor" else "%s %s" % (FIRST[n % len(FIRST)], LAST[(n * 7) % len(LAST)])
             n += 1
-        people[name] = {"shop": ms[name].get("props", {}).get("shop"), "id": section_id(name), "display_name": disp, "subtitle": sub, "role": role, "families": fams,
+        if name.startswith("NPC_Shopkeeper_") and ms[name].get("props", {}).get("shop") in FLAVOR_KINDS:
+            role = "npc"                    # (a flavour shop's keeper: a greeting and a line, nothing for sale)
+        people[name] = {"business": ms[name].get("props", {}).get("business"), "shop": ms[name].get("props", {}).get("shop"), "id": section_id(name), "display_name": disp, "subtitle": sub, "role": role, "families": fams,
                         "body": body, "colors": cols, "idle": idle, "extra": extra, "dialogue": dlg}
     return people
 
@@ -234,6 +275,11 @@ def write_dialogue(people):
     for marker, p in people.items():
         if p["dialogue"] or p["id"] in d:
             continue
+        biz = p.get("business")
+        if biz in BUSINESS_DIALOGUE:
+            d[p["id"]] = {"type": "vendor" if p["role"] == "vendor" else "flavor", "greeting_one_of": BUSINESS_DIALOGUE[biz][:1] + GROUP_DIALOGUE["NPC_Shopkeeper_"][:1],
+                          "lines": BUSINESS_DIALOGUE[biz][1:]}
+            continue
         g = next((x for x in GROUP_DIALOGUE if marker.startswith(x)), None)
         if g:
             d[p["id"]] = {"type": "vendor", "greeting_one_of": GROUP_DIALOGUE[g], "lines": []}
@@ -252,6 +298,11 @@ def write_vendors(people):
         if p["role"] != "vendor" or p["id"] in stock:
             continue
         kind = p.get("shop")
+        if kind in SHOP_STOCK_OF and SHOP_STOCK_OF[kind] in VENDOR_STOCK:
+            stock[p["id"]] = VENDOR_STOCK[SHOP_STOCK_OF[kind]]
+            continue
+        if kind in FLAVOR_KINDS:
+            continue
         if kind:
             stock[p["id"]] = dict({"markup": 4, "buyback": 8, "bands": [], "goods": SHOP_GOODS.get(kind, SHOP_GOODS["goods"])}, **SHOP_BANDS.get(kind, {}))
             continue

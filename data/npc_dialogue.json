@@ -927,5 +927,715 @@
 			"Welcome! Ask if you can't find it."
 		],
 		"lines": []
+	},
+	"O42_Shopkeeper_O0": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Datachips on the left, real paper on the right. Shh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Looking for anything in particular? Or just looking?"
+		]
+	},
+	"O42_Shopkeeper_O1": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O10": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Currency exchange, credit lines, no loans to anyone wearing ash.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler scrip at par. Don't ask what par means."
+		]
+	},
+	"O42_Shopkeeper_O11": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O12": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Chrome, firmware, nerve-tuning. What needs upgrading?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Don't mind the sparks. They're decorative."
+		]
+	},
+	"O42_Shopkeeper_O13": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Currency exchange, credit lines, no loans to anyone wearing ash.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler scrip at par. Don't ask what par means."
+		]
+	},
+	"O42_Shopkeeper_O14": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O15": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O16": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O17": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O18": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"General store. Generally open.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Bags, rations, spice. You'll find it."
+		]
+	},
+	"O42_Shopkeeper_O19": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Holo-ink moves when you do. Want something that swims?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler logos half price. I don't judge. Much."
+		]
+	},
+	"O42_Shopkeeper_O2": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Chrome, firmware, nerve-tuning. What needs upgrading?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Don't mind the sparks. They're decorative."
+		]
+	},
+	"O42_Shopkeeper_O21": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O22": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O23": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Lucky Star: dice, cards, and odds that love you. Mostly.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		]
+	},
+	"O42_Shopkeeper_O24": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O25": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O27": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Currency exchange, credit lines, no loans to anyone wearing ash.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler scrip at par. Don't ask what par means."
+		]
+	},
+	"O42_Shopkeeper_O28": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Skewers, two credits! Don't tell my competition.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grill's been going since the morning shift."
+		]
+	},
+	"O42_Shopkeeper_O29": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Holo-ink moves when you do. Want something that swims?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler logos half price. I don't judge. Much."
+		]
+	},
+	"O42_Shopkeeper_O3": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O30": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"General store. Generally open.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Bags, rations, spice. You'll find it."
+		]
+	},
+	"O42_Shopkeeper_O33": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Holo-ink moves when you do. Want something that swims?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler logos half price. I don't judge. Much."
+		]
+	},
+	"O42_Shopkeeper_O34": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Currency exchange, credit lines, no loans to anyone wearing ash.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler scrip at par. Don't ask what par means."
+		]
+	},
+	"O42_Shopkeeper_O35": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Lucky Star: dice, cards, and odds that love you. Mostly.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		]
+	},
+	"O42_Shopkeeper_O36": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O37": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O39": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O4": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Wire, solder, gel, bait -- whatever your bench needs.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Profession supplies, fresh off the freighter."
+		]
+	},
+	"O42_Shopkeeper_O41": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O45": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O46": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O47": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Skewers, two credits! Don't tell my competition.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grill's been going since the morning shift."
+		]
+	},
+	"O42_Shopkeeper_O48": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O5": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O51": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Shuttle to Ashfall leaves every cycle from the Docks. Bay one.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Maglev passes, daily and monthly. The monthly ones don't make the tram any faster."
+		]
+	},
+	"O42_Shopkeeper_O52": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O53": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O54": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O57": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O58": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Datachips on the left, real paper on the right. Shh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Looking for anything in particular? Or just looking?"
+		]
+	},
+	"O42_Shopkeeper_O59": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Shuttle to Ashfall leaves every cycle from the Docks. Bay one.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Maglev passes, daily and monthly. The monthly ones don't make the tram any faster."
+		]
+	},
+	"O42_Shopkeeper_O6": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Measure twice, cut once, charge three times. Kidding!",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"That jacket's seen the Reaches. Let me fix the seams."
+		]
+	},
+	"O42_Shopkeeper_O62": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Chrome, firmware, nerve-tuning. What needs upgrading?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Don't mind the sparks. They're decorative."
+		]
+	},
+	"O42_Shopkeeper_O63": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O64": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O65": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Holo-ink moves when you do. Want something that swims?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler logos half price. I don't judge. Much."
+		]
+	},
+	"O42_Shopkeeper_O66": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O67": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Real flowers, real soil. Smell them -- go on.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grown under lamps, like the rest of us."
+		]
+	},
+	"O42_Shopkeeper_O68": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Datachips on the left, real paper on the right. Shh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Looking for anything in particular? Or just looking?"
+		]
+	},
+	"O42_Shopkeeper_O69": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Skewers, two credits! Don't tell my competition.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grill's been going since the morning shift."
+		]
+	},
+	"O42_Shopkeeper_O7": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Datachips on the left, real paper on the right. Shh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Looking for anything in particular? Or just looking?"
+		]
+	},
+	"O42_Shopkeeper_O70": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Lucky Star: dice, cards, and odds that love you. Mostly.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		]
+	},
+	"O42_Shopkeeper_O71": {
+		"type": "flavor",
+		"greeting_one_of": [
+			"Currency exchange, credit lines, no loans to anyone wearing ash.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Kessler scrip at par. Don't ask what par means."
+		]
+	},
+	"O42_Shopkeeper_O72": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Chrome, firmware, nerve-tuning. What needs upgrading?",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Don't mind the sparks. They're decorative."
+		]
+	},
+	"O42_Shopkeeper_O73": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Buying, selling, no questions. Well -- some questions.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Everything here's got a story. Most of them are sad."
+		]
+	},
+	"O42_Shopkeeper_O74": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O76": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O77": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Real flowers, real soil. Smell them -- go on.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grown under lamps, like the rest of us."
+		]
+	},
+	"O42_Shopkeeper_O78": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
+	},
+	"O42_Shopkeeper_O8": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O80": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Measure twice, cut once, charge three times. Kidding!",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"That jacket's seen the Reaches. Let me fix the seams."
+		]
+	},
+	"O42_Shopkeeper_O81": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and rations for the road, same as the main store.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Stock up, spacer."
+		]
+	},
+	"O42_Shopkeeper_O82": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Skewers, two credits! Don't tell my competition.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Grill's been going since the morning shift."
+		]
+	},
+	"O42_Shopkeeper_O84": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O85": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Datachips on the left, real paper on the right. Shh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Looking for anything in particular? Or just looking?"
+		]
+	},
+	"O42_Shopkeeper_O86": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
+	},
+	"O42_Shopkeeper_O9": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"If it buzzes, beeps or sparks, I can fix it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Leave it on the bench. Come back in an hour. Or a week."
+		]
+	},
+	"O42_Shopkeeper_O90": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"What'll it be? First one's at full price, like the second.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Quiet night. Good. Quiet's good for the glasses."
+		]
+	},
+	"O42_Shopkeeper_O91": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Sit, sit! Broth's hot, noodles are fresh.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Extra chilli? Everyone says no. Everyone regrets it."
+		]
 	}
 }

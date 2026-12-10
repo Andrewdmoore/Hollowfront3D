@@ -130,6 +130,43 @@ func _play(clip: String, speed: float, blend := 0.3) -> void:
 	_anim.speed_scale = speed
 
 
+## A talking gesture (O42Life's chatter): `clip` once, then back to standing.
+func gesture(clip := "Interact") -> void:
+	if _anim.has_animation(clip):
+		_anim.play(clip, 0.25)
+		_anim.queue("Idle_Neutral" if _anim.has_animation("Idle_Neutral") else "Idle")
+
+
+## O42Life's events: walk to `target` (city space) at `speed`, then stand there facing `face` (a yaw) and call `done`.
+var _goto := Vector3.INF
+var _goto_speed := 1.4
+var _goto_face := INF
+var _goto_done := Callable()
+
+
+func go_to(target: Vector3, speed := 1.4, face := INF, done := Callable()) -> void:
+	_stand_up()
+	mode = "stand"
+	_goto = target
+	_goto_speed = speed
+	_goto_face = face
+	_goto_done = done
+	_have_floor = false
+	_state = "goto"
+	_play("Run" if speed > 2.5 else "Walk", clampf(speed / 1.4, 0.7, 1.6))
+
+
+## Stands at `at` (city space) facing yaw `face` (chatter groups, the busker).
+func stand_at(at: Vector3, face: float) -> void:
+	_stand_up()
+	mode = "stand"
+	position = at
+	rotation = Vector3(0.0, face, 0.0)
+	_state = "stand"
+	_have_floor = false
+	_play("Idle_Neutral" if _rng.randf() < 0.5 else "Idle", 1.0)
+
+
 ## Wave / cheer (the ceremony's applause).
 func cheer() -> void:
 	if _anim.has_animation("Wave"):
@@ -145,6 +182,16 @@ func _process(delta: float) -> void:
 		"walk":
 			if mode == "route" or mode == "patrol":
 				_advance(delta)
+		"goto":
+			_step(_goto, delta, _goto_speed, func() -> void:
+				_state = "stand"
+				if _goto_face != INF:
+					rotation.y = _goto_face
+				_play("Idle_Neutral", 1.0)
+				var cb := _goto_done
+				_goto_done = Callable()
+				if cb.is_valid():
+					cb.call())
 		"dwell", "sit":
 			_dwell -= delta
 			if _dwell <= 0.0 and mode == "route":
@@ -161,7 +208,7 @@ func _process(delta: float) -> void:
 		_anim.advance(_anim_acc)
 		_anim_acc = 0.0
 	_floor_t -= delta
-	if _floor_t <= 0.0 and _state == "walk":
+	if _floor_t <= 0.0 and _state in ["walk", "goto"]:
 		_floor_t = 0.4
 		var hit := get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.2, global_position + Vector3.DOWN * 2.5, 1))

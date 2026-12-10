@@ -271,7 +271,7 @@ func _process(delta: float) -> void:
 ## A speech bubble over `who`'s head: `text` in a small panel sized to fit (wrapping at BUBBLE_WIDTH), for a few seconds.
 func bubble(who: Node3D, text: String) -> void:
 	for b: Array in _bubbles.duplicate():          # (one bubble per speaker: the new line replaces the old)
-		if b[0] == who:
+		if is_instance_valid(b[0]) and b[0] == who:
 			(b[1] as Control).queue_free()
 			_bubbles.erase(b)
 	var p := PanelContainer.new()
@@ -315,13 +315,13 @@ func bubbles() -> Array:
 func _update_bubbles(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	for b: Array in _bubbles.duplicate():
-		var who: Node3D = b[0]
 		var p: Control = b[1]
 		b[2] -= delta
-		if b[2] <= 0.0 or not is_instance_valid(who):
+		if b[2] <= 0.0 or not is_instance_valid(b[0]):      # (its speaker gone: freed with the city, or the crowd's)
 			p.queue_free()
 			_bubbles.erase(b)
 			continue
+		var who: Node3D = b[0]
 		p.modulate.a = clampf(b[2] / 0.4, 0.0, 1.0)
 		var head := who.global_position + Vector3.UP * 2.15
 		if cam == null or cam.is_position_behind(head):

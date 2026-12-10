@@ -17,6 +17,8 @@ const SITTERS := 0.22
 ## Share of the crowd with dyed hair (teal, pink); the rest natural.
 const DYED_HAIR := 0.15
 const MAX_CROWD := 64
+## Of those, kept for O42Life's chatter groups and street events (borrow()): the walking crowd stops short of it.
+const LIFE_RESERVE := 14
 const SPAWN_PER_FRAME := 1
 const NPC_FAR := 45.0
 const NPC_NEAR := 38.0
@@ -33,7 +35,7 @@ var _queue: Array = []         # [kind, chunk, data]
 var _tick := 0.0
 var _seed := 900
 ## The crowd's pool (POOL walkers, built while the city loads) and whether everyone's built yet.
-const POOL := 56
+const POOL := 64
 var pool: Array[O42Walker] = []
 var prebuilt := false
 var _seats_by_chunk := {}      # chunk -> [Sit_ marker names] (not the ceremony's)
@@ -178,13 +180,13 @@ func _on_loaded(k: String, _node: Node3D) -> void:
 			else:
 				(named[section].node as Node3D).visible = true      # (built at the start: _sleep wakes it near)
 	for r: Dictionary in routes.get(k, []):
-		for i in CROWD_PER_ROUTE:
+		for i in StationClock.crowd_per_route(k):        # (the hour's crowd: StationClock)
 			_queue.append(["route", k, r])
 	var seats: Array = _seats_by_chunk.get(k, [])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(k)
 	for n in seats:
-		if rng.randf() < SITTERS:
+		if rng.randf() < StationClock.sitters(k):
 			_queue.append(["sit", k, n])
 	var beats: Dictionary = routes.get("patrols", {})
 	for b: String in beats:
@@ -213,8 +215,48 @@ func _on_unloaded(k: String) -> void:
 	crowd.erase(k)
 
 
+## Lends a citizen (`body` "m" / "f" / "" any; security: a uniform) from the pool to O42Life's chatter and events;
+## null if the pool's dry or the city's crowd is at MAX_CROWD. give_back() returns it.
+var lent: Array[O42Walker] = []
+
+
+func borrow(body := "", security := false) -> O42Walker:
+	if crowd_count() >= MAX_CROWD:
+		return null
+	var pick := -1
+	var other := -1                           # (the wrong body, if that's all there is)
+	for i in pool.size():
+		if bool(pool[i].get_meta(&"security", false)) != security:
+			continue
+		var bt := String(pool[i].appearance.get("body_type", ""))
+		if body == "" or (body == "f") == (bt == "feminine"):
+			pick = i
+			break
+		if other < 0:
+			other = i
+	if pick < 0:
+		pick = other
+	if pick < 0 and security:                 # (no uniform free: anyone will do)
+		return borrow(body, false)
+	if pick < 0:
+		return null
+	var w: O42Walker = pool.pop_at(pick)
+	w.activate("stand", null, "")
+	lent.append(w)
+	return w
+
+
+func give_back(w: O42Walker) -> void:
+	if not is_instance_valid(w):
+		return
+	lent.erase(w)
+	w.park()
+	if not pool.has(w):
+		pool.append(w)
+
+
 func crowd_count() -> int:
-	var n := 0
+	var n := lent.size()
 	for k: String in crowd:
 		n += (crowd[k] as Array).filter(func(w: Variant) -> bool: return is_instance_valid(w)).size()
 	return n
@@ -232,7 +274,7 @@ func _process(delta: float) -> void:
 			"named":
 				_spawn_named(String(q[2]))
 			"route", "sit", "patrol":
-				if crowd_count() < MAX_CROWD:
+				if crowd_count() - lent.size() < MAX_CROWD - LIFE_RESERVE and crowd_count() < MAX_CROWD:
 					_spawn_walker(String(q[0]), String(q[1]), q[2])
 		Outpost42City.note("spawn " + String(q[0]), (Time.get_ticks_usec() - t0) / 1000.0)
 	_tick -= delta
