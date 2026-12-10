@@ -73,7 +73,9 @@ static func discover(key: String) -> bool:
 	ql.grant(xp, 0)
 	ql.notify.emit("Discovered: %s (+%.0f XP)" % [discovery_name(key), xp], "system")
 	ql.discovered.emit(key)
-	VoiceOver.instance().say_if_quiet(VoiceCast.NARRATOR, discovery_name(key))     # (the narrator names the place)
+	# (no place names are spoken -- the zone label shows them; a landmark with a story tells it, once: VoiceLore)
+	if not VoiceOver.instance().is_speaking():
+		VoiceLore.play_once("landmark." + key)
 	return true
 
 

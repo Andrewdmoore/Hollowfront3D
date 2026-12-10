@@ -15,7 +15,8 @@ extends SceneTree
 ##   verse      Kassius' verses
 ##   ceremony   Outpost-42's arrival ceremony (O42Ceremony.LINES)
 ##   boss       the Underdeep bosses' intro / aggro / death narration (scripts/combat/*_fight.gd), the narrator's
-##   discovery  "Discovered: <name>": the narrator says the place's name
+##   chatter    Outpost-42's street chatter (data/city_life.json: a conversation's first line) and its announcements
+##   lore       a Kessler trace or Underdeep log (the narrator); landmark: a landmark's story or Kessler broadcast
 ## A runtime-only placeholder ({name}, {level}, %s) can't be pre-voiced: such lines are left out and listed.
 
 func _initialize() -> void:
@@ -58,7 +59,21 @@ class Lines:
 		_secrets()
 		_ceremony()
 		_bosses()
+		_city()
 		return lines
+
+	## Outpost-42's street life (data/city_life.json): each chatter conversation's first line in its speaker's voice
+	## type (the rest are bubbles), and the Kessler announcement.
+	func _city() -> void:
+		var c := _json("res://data/city_life.json")
+		for cv: Dictionary in c.get("chatter", []):
+			var l: Array = cv.lines[0]
+			var vs: Array = cv.get("voices", [])
+			if not vs.is_empty():
+				_add("chatter.%s" % cv.id, "chatter", String(vs[mini(int(l[0]), vs.size() - 1)]), "Citizen", String(l[1]))
+		var an: Dictionary = (c.get("events", {}) as Dictionary).get("announce", {})
+		for i in (an.get("lines", []) as Array).size():
+			_add("event.announce.%d" % i, "chatter", String(an.get("voice", "corporate_f")), "Kessler Deepworks", String(an.lines[i]))
 
 	func _add(id: String, group: String, voice: String, speaker: String, text: String) -> void:
 		text = text.strip_edges()
@@ -194,9 +209,14 @@ class Lines:
 		for v: Dictionary in s.get("verses", []):
 			n += 1
 			_add("verse.%d" % n, "verse", "kassius", "Kassius Vol", String(v.get("text", "")))
-		var disc: Dictionary = s.get("discoveries", {})
-		for k: String in disc:
-			_add("discovery.%s" % k, "discovery", VoiceCast.NARRATOR, "Narrator", String(disc[k]))
+		# (no place names: the zone label shows them. Lore notes and landmarks, voiced once each: VoiceLore)
+		var lore: Dictionary = s.get("lore", {})
+		for k: String in lore:
+			_add("lore.%s" % k, "lore", VoiceCast.NARRATOR, "Narrator", String((lore[k] as Array)[1]))
+		var lm: Dictionary = s.get("landmarks", {})
+		for k: String in lm:
+			var d: Dictionary = lm[k]
+			_add("landmark.%s" % k, "landmark", String(d.get("voice", VoiceCast.NARRATOR)), String(d.get("by", "Narrator")), String(d.text))
 
 
 	func _ceremony() -> void:

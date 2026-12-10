@@ -243,6 +243,69 @@ func _playback() -> void:
 		var bus := AudioServer.get_bus_index(GameSettings.VOICE_BUS)
 		_check(absf(AudioServer.get_bus_volume_db(bus) - linear_to_db(0.5)) < 0.1, "the slider sets the Voice bus")
 		slider.value = 0.9
+	await _lore()
+
+
+## Voice is for characters and lore: no place names; lore plays once per character, then from the journal.
+func _lore() -> void:
+	var vo := VoiceOver.instance()
+	var ql := QuestLog.instance()
+	vo.stop()
+	# discovering a place says nothing unless it has a story -- and never its name
+	var plain := "SupplyCamp"                         # (a place with no landmark story)
+	ql.flags.erase("discovered:" + plain)
+	Secrets.discover(plain)
+	await _frames(3)
+	_check(not vo.is_speaking(), "discovering a place doesn't speak its name (%s)" % Secrets.discovery_name(plain))
+	var named := Secrets.data().get("discoveries", {}) as Dictionary
+	var name_lines := 0
+	for k: String in named:
+		if VoiceOver.has_line(VoiceCast.NARRATOR, String(named[k])):
+			name_lines += 1
+	_check(name_lines == 0, "no place-name voice lines are left (%d)" % name_lines)
+	# a landmark's story: once
+	var lid := "landmark.Foundry"
+	ql.flags.erase("heard:" + lid)
+	ql.flags.erase("discovered:Foundry")
+	Secrets.discover("Foundry")
+	await _frames(3)
+	var first := vo.is_speaking() and vo.current_text == String(VoiceLore.entry(lid).text)
+	_check(first and VoiceLore.heard(lid), "a landmark's story plays the first time it's found, and is marked heard")
+	vo.stop()
+	_check(not VoiceLore.play_once(lid), "and never plays by itself again")
+	await _frames(2)
+	_check(not vo.is_speaking(), "(silent the second time)")
+	# an Ash Echo read twice: voiced the first time only
+	var eid := "echo.%d" % int(Secrets.echo(1).get("marker", 1))
+	ql.flags.erase("heard:" + eid)
+	_check(VoiceLore.play_once(eid) and not VoiceLore.play_once(eid), "an Ash Echo is voiced once, the first time it's read")
+	vo.stop()
+	# the journal: HEARD LORE, grouped by zone, PLAY replays
+	var cps := _scene.find_children("*", "CollectionsPanel", true, false)
+	_check(not cps.is_empty(), "the journal (Collections) is in the HUD")
+	if cps.is_empty():
+		return
+	var cp: CollectionsPanel = cps[0]
+	cp.toggle()
+	cp.show_tab("heard")
+	await _frames(2)
+	var reaches := cp.find_child("Zone_AshenReaches", true, false)
+	_check(reaches != null and reaches.find_child("Lore_landmark_Foundry", true, false) != null
+		and reaches.find_child("Lore_" + eid.replace(".", "_"), true, false) != null,
+		"HEARD LORE lists what was heard, grouped by zone (Ashen Reaches: the Foundry plaque, the echo)")
+	var unheard := "landmark.O42_TheOrrery"
+	ql.flags.erase("heard:" + unheard)
+	cp.refresh()
+	_check(cp.find_child("Lore_landmark_O42_TheOrrery", true, false) == null, "what wasn't heard isn't listed")
+	cp.select_lore(lid)
+	GameSettings.instance().set_value("voice_autoplay", false)
+	_check(cp.play_selected(), "PLAY says the selected entry again (even with auto-play off)")
+	await _frames(3)
+	_check(vo.is_speaking() and vo.current_text == String(VoiceLore.entry(lid).text) and cp.find_child("PlayButton", true, false).visible,
+		"the replay is the entry's own voice and text")
+	GameSettings.instance().set_value("voice_autoplay", true)
+	vo.stop()
+	cp.close()
 
 
 func _duck_db() -> float:

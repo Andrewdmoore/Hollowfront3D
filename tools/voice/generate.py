@@ -207,27 +207,37 @@ def main():
                 if take:
                     group = ls[:1]
                 else:
-                    n = a.batch if len(ls[0]["say"]) < 160 else max(1, a.batch // 3)
+                    n = a.batch if len(ls[0]["say"]) < 160 else (1 if len(ls[0]["say"]) > LONG else max(1, a.batch // 3))
                     group = [l for l in ls if not int(retry.get(l["id"], 0))][:n]
                 for g in group:
                     ls.remove(g)
                 torch.manual_seed(int(md5(group[0]["say"])[:8], 16) + 7919 * take)
-                try:
-                    wavs, sr = clone.generate_voice_clone(text=[l["say"] for l in group],
-                                                          language=["English"] * len(group),
-                                                          voice_clone_prompt=prompts[v] * len(group))
-                except torch.OutOfMemoryError:
-                    torch.cuda.empty_cache()
-                    wavs = []
-                    for l in group:
-                        w1, sr = clone.generate_voice_clone(text=l["say"], language="English",
-                                                            voice_clone_prompt=prompts[v])
-                        wavs.append(w1[0])
+                if len(group) == 1 and len(group[0]["say"]) > LONG:
+                    l = group[0]
+                    l["_parts"] = []
+                    for piece in split_long(l["say"]):
+                        w1, sr = clone.generate_voice_clone(text=piece, language="English", voice_clone_prompt=prompts[v])
+                        l["_parts"].append(w1[0])
+                    wavs = [np.zeros(1, dtype=np.float32)]
+                else:
+                  try:
+                      wavs, sr = clone.generate_voice_clone(text=[l["say"] for l in group],
+                                                            language=["English"] * len(group),
+                                                            voice_clone_prompt=prompts[v] * len(group))
+                  except torch.OutOfMemoryError:
+                      torch.cuda.empty_cache()
+                      wavs = []
+                      for l in group:
+                          w1, sr = clone.generate_voice_clone(text=l["say"], language="English",
+                                                              voice_clone_prompt=prompts[v])
+                          wavs.append(w1[0])
                 for l, w in zip(group, wavs):
+                    if l.get("_parts"):               # (a long line: made in pieces, joined with a breath between)
+                        w = np.concatenate([np.concatenate([tidy(p, sr), np.zeros(int(sr * 0.35), dtype=np.float32)]) for p in l["_parts"]])
                     w = tidy(w, sr)
                     f = "%s/%s.ogg" % (v, l["key"])
                     (OUT / v).mkdir(parents=True, exist_ok=True)
-                    sf.write(OUT / f, w, sr, format="OGG", subtype="VORBIS")
+                    write_ogg(OUT / f, w, sr)
                     old[l["id"]] = {"voice": v, "key": l["key"], "file": f, "text_hash": text_hash(l),
                                     "seconds": round(len(w) / sr, 2), "text": l["text"]}
                     stats["audio_s"] += len(w) / sr
@@ -258,6 +268,32 @@ def main():
     print("[generate] made %d lines (%.1f min of audio) in %.1f min (references %.1f min); %d lines in the "
           "manifest, %.1f MB of OGG" % (stats["made"], stats["audio_s"] / 60, (time.time() - t0) / 60,
                                         stats["refs_s"] / 60, len(old), total / 1e6))
+
+
+def write_ogg(path, w, sr):
+    """OGG Vorbis, written a second at a time (libsndfile's Vorbis encoder overflows the stack on Windows when a
+    long clip goes in one call)."""
+    with sf.SoundFile(path, "w", samplerate=sr, channels=1, format="OGG", subtype="VORBIS") as f:
+        for i in range(0, len(w), sr):
+            f.write(w[i:i + sr])
+
+
+LONG = 260
+
+
+def split_long(text: str) -> list:
+    """A long line in pieces of up to LONG characters, at sentence ends (else at commas)."""
+    import re
+    parts, cur = [], ""
+    for sent in re.split(r"(?<=[.!?:])\s+", text):
+        if cur and len(cur) + 1 + len(sent) > LONG:
+            parts.append(cur)
+            cur = sent
+        else:
+            cur = (cur + " " + sent).strip()
+    if cur:
+        parts.append(cur)
+    return parts
 
 
 def write_manifest(manifest, lines, cast):

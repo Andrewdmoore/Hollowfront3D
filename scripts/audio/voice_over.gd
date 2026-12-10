@@ -274,6 +274,23 @@ func bark(npc: Node3D, text: String) -> bool:
 	return true
 
 
+## A line said in the world at `at` (world space) in `voice` (O42Life's chatter, the city's announcements); subtitled
+## with `who`. Like a bark: never cuts a playing line off. False if there's no file for it.
+func say_at(voice: String, text: String, at: Vector3, who := "") -> bool:
+	if is_speaking() or not GameSettings.instance().get_bool("voice_autoplay"):
+		return false
+	var path := path_for(voice, text)
+	if not ResourceLoader.exists(path):
+		return false
+	if _player3d.get_parent() != self:
+		_player3d.reparent(self)
+	_player3d.global_position = at
+	_player3d.stream = load(path)
+	_player3d.play()
+	_started(voice, text, who)
+	return true
+
+
 func stop() -> void:
 	_queue.clear()
 	var was := is_speaking()

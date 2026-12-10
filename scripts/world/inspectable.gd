@@ -83,12 +83,12 @@ func interact() -> void:
 			var e := Secrets.echo(index)
 			reader.open(String(e.get("title", "")), "Ash Echo %d of %d  —  %s" % [index, Secrets.echo_count(), String(e.get("by", ""))],
 				String(e.get("text", "")), self)
-			VoiceOver.instance().say(VoiceCast.for_name(String(e.get("by", ""))), String(e.get("text", "")))
+			VoiceLore.play_once("echo.%d" % int(e.get("marker", index)))      # (once per character: the journal replays it)
 		"verse":
 			Secrets.find_verse(index)
 			reader.open("The Song Beneath the Ash", "Kassius Vol's verse, fragment %d of %d" % [index, Secrets.verse_count()],
 				"\"%s\"" % Secrets.verse(index), self)
-			VoiceOver.instance().say("kassius", Secrets.verse(index))
+			VoiceLore.play_once("verse.%d" % index)
 		"cache":
 			var got := Secrets.open_cache(index)
 			if got.is_empty():
@@ -116,6 +116,7 @@ func interact() -> void:
 			Secrets.inspect_lore(key)
 			var l := Secrets.lore(key)
 			reader.open(String(l[0]), "", String(l[1]), self)
+			VoiceLore.play_once("lore." + key)
 		"ledger":
 			QuestLog.instance().record_collect("vex_ledger")
 			var l: Array = Secrets.data().get("ledger", ["", ""])

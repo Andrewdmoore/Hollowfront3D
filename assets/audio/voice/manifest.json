@@ -120,349 +120,213 @@
 			"seconds": 8.92,
 			"text": "Outpost-42 is yours. Explore, rest, spend your well-earned Credits. You'll find our people very... attentive."
 		},
-		"discovery.BreakersYard": {
-			"voice": "narrator",
-			"key": "044f24a67292",
-			"file": "narrator/044f24a67292.ogg",
-			"text_hash": "4e8908df2203",
+		"chatter.air": {
+			"voice": "old_f",
+			"key": "8217415565ef",
+			"file": "old_f/8217415565ef.ogg",
+			"text_hash": "f98b8b73da90",
+			"seconds": 1.8,
+			"text": "Air tastes of copper again."
+		},
+		"chatter.arcade": {
+			"voice": "young_m",
+			"key": "4ddf992d385a",
+			"file": "young_m/4ddf992d385a.ogg",
+			"text_hash": "6600434cf6d3",
+			"seconds": 2.94,
+			"text": "Somebody beat KSL's score on Asteroid Miner."
+		},
+		"chatter.ashfall": {
+			"voice": "young_f",
+			"key": "727f1c81a372",
+			"file": "young_f/727f1c81a372.ogg",
+			"text_hash": "84b01e4a7a58",
+			"seconds": 2.86,
+			"text": "Is it true what they say about Ashfall? Ash for sky?"
+		},
+		"chatter.cards": {
+			"voice": "gruff_f",
+			"key": "c64e719d2f48",
+			"file": "gruff_f/c64e719d2f48.ogg",
+			"text_hash": "2dfcb24f72ee",
+			"seconds": 2.38,
+			"text": "Holo-cards at the Gambit. You in?"
+		},
+		"chatter.couriers": {
+			"voice": "young_f",
+			"key": "d76e14e206a7",
+			"file": "young_f/d76e14e206a7.ogg",
+			"text_hash": "42f952ce886e",
 			"seconds": 1.06,
-			"text": "Breaker's Yard"
+			"text": "Courier's late. Again."
 		},
-		"discovery.CanyonCave": {
-			"voice": "narrator",
-			"key": "a6eeb860f9c5",
-			"file": "narrator/a6eeb860f9c5.ogg",
-			"text_hash": "57dbcd5d2b83",
-			"seconds": 1.46,
-			"text": "The Hollow Under the Rock"
+		"chatter.directorate": {
+			"voice": "corporate_m",
+			"key": "8b8e56f7d34c",
+			"file": "corporate_m/8b8e56f7d34c.ogg",
+			"text_hash": "1d1f3c7c8dd3",
+			"seconds": 2.58,
+			"text": "The Directorate's voting on the dock tariffs today."
 		},
-		"discovery.Cavern": {
-			"voice": "narrator",
-			"key": "970994d93990",
-			"file": "narrator/970994d93990.ogg",
-			"text_hash": "4914852eb383",
-			"seconds": 0.88,
-			"text": "The Breach"
+		"chatter.foundry": {
+			"voice": "old_m",
+			"key": "1261da76fcfe",
+			"file": "old_m/1261da76fcfe.ogg",
+			"text_hash": "8f001bbe49b7",
+			"seconds": 3.38,
+			"text": "My brother worked the Foundry, before the collapse."
 		},
-		"discovery.DryReservoir": {
-			"voice": "narrator",
-			"key": "93d0fc78a614",
-			"file": "narrator/93d0fc78a614.ogg",
-			"text_hash": "2a2ad19e0378",
-			"seconds": 1.22,
-			"text": "Dry Reservoir"
+		"chatter.karaoke": {
+			"voice": "young_m",
+			"key": "39aa19ec4dc9",
+			"file": "young_m/39aa19ec4dc9.ogg",
+			"text_hash": "09aa41dec395",
+			"seconds": 2.58,
+			"text": "Karaoke tonight. I'm doing the Kessler anthem."
 		},
-		"discovery.Foundry": {
-			"voice": "narrator",
-			"key": "037c6e6e91ba",
-			"file": "narrator/037c6e6e91ba.ogg",
-			"text_hash": "eea80876debf",
-			"seconds": 1.26,
-			"text": "Foundry Ruins"
+		"chatter.kassius": {
+			"voice": "young_m",
+			"key": "c78ae6b96766",
+			"file": "young_m/c78ae6b96766.ogg",
+			"text_hash": "bce2a0e97ccf",
+			"seconds": 2.38,
+			"text": "You hear Kassius play at the Event Horizon?"
 		},
-		"discovery.Hauler": {
-			"voice": "narrator",
-			"key": "85619bd82821",
-			"file": "narrator/85619bd82821.ogg",
-			"text_hash": "0ddfed8d7ed5",
-			"seconds": 0.88,
-			"text": "Hauler Wreck"
+		"chatter.market": {
+			"voice": "young_f",
+			"key": "10beb7d5f437",
+			"file": "young_f/10beb7d5f437.ogg",
+			"text_hash": "bcf2667dc22f",
+			"seconds": 2.76,
+			"text": "Fresh flowers at the hydroponic stall! Real ones!"
 		},
-		"discovery.KassiusRig": {
-			"voice": "narrator",
-			"key": "2ab92003fda5",
-			"file": "narrator/2ab92003fda5.ogg",
-			"text_hash": "7410a6cc11b8",
-			"seconds": 1.14,
-			"text": "Kassius' Rig"
+		"chatter.maw": {
+			"voice": "young_m",
+			"key": "e9db1620a38f",
+			"file": "young_m/e9db1620a38f.ogg",
+			"text_hash": "93101f901b4d",
+			"seconds": 2.54,
+			"text": "That's the one who killed The Maw. Don't stare."
 		},
-		"discovery.MiningRig": {
-			"voice": "narrator",
-			"key": "133bfc2f84e0",
-			"file": "narrator/133bfc2f84e0.ogg",
-			"text_hash": "ba6a717d1c5d",
-			"seconds": 1.06,
-			"text": "Mining Rig"
+		"chatter.medic": {
+			"voice": "medic_f",
+			"key": "c0c75ba43598",
+			"file": "medic_f/c0c75ba43598.ogg",
+			"text_hash": "d87ba9e33f10",
+			"seconds": 2.72,
+			"text": "Two stims a day, no more. I mean it."
 		},
-		"discovery.O42_AcademyWing": {
-			"voice": "narrator",
-			"key": "63a69948aa7e",
-			"file": "narrator/63a69948aa7e.ogg",
-			"text_hash": "4f70561ce0ad",
-			"seconds": 1.12,
-			"text": "Academy Wing"
+		"chatter.newcomer": {
+			"voice": "young_f",
+			"key": "92ba4e34ef92",
+			"file": "young_f/92ba4e34ef92.ogg",
+			"text_hash": "73bfe29bbc35",
+			"seconds": 2.86,
+			"text": "New face. Came up on the Ashfall shuttle, I bet."
 		},
-		"discovery.O42_Arboretum": {
-			"voice": "narrator",
-			"key": "5434ea5a3412",
-			"file": "narrator/5434ea5a3412.ogg",
-			"text_hash": "db1a04271caa",
-			"seconds": 0.88,
-			"text": "The Arboretum"
+		"chatter.orrery": {
+			"voice": "old_f",
+			"key": "b1872894c675",
+			"file": "old_f/b1872894c675.ogg",
+			"text_hash": "92d512365eb2",
+			"seconds": 3.38,
+			"text": "The Orrery shows Ashfall where it was the day the station launched."
 		},
-		"discovery.O42_ArrivalDocks": {
-			"voice": "narrator",
-			"key": "8a3ad2276d05",
-			"file": "narrator/8a3ad2276d05.ogg",
-			"text_hash": "0f748bc01e99",
-			"seconds": 1.2,
-			"text": "The Arrival Docks"
+		"chatter.pipeway": {
+			"voice": "smuggler_m",
+			"key": "cf48ac2f72b5",
+			"file": "smuggler_m/cf48ac2f72b5.ogg",
+			"text_hash": "22e80ef17c18",
+			"seconds": 4.08,
+			"text": "Loose panel in the Pipeway. Behind it, you'd be surprised."
 		},
-		"discovery.O42_ArrivalWay": {
-			"voice": "narrator",
-			"key": "ea9b86a5714c",
-			"file": "narrator/ea9b86a5714c.ogg",
-			"text_hash": "150d6091b06c",
-			"seconds": 1.22,
-			"text": "Arrival Way"
+		"chatter.pond": {
+			"voice": "old_m",
+			"key": "afc3211a93d2",
+			"file": "old_m/afc3211a93d2.ogg",
+			"text_hash": "f26139e21759",
+			"seconds": 3.64,
+			"text": "Something lives in the Arboretum pond. Something big."
 		},
-		"discovery.O42_ArtisansCourt": {
-			"voice": "narrator",
-			"key": "f3082e3dfac1",
-			"file": "narrator/f3082e3dfac1.ogg",
-			"text_hash": "944c403da92a",
-			"seconds": 1.34,
-			"text": "The Artisans' Court"
+		"chatter.prices": {
+			"voice": "gruff_f",
+			"key": "052d7bbfe589",
+			"file": "gruff_f/052d7bbfe589.ogg",
+			"text_hash": "3b94cce9d934",
+			"seconds": 2.5,
+			"text": "Twelve credits for a noodle bowl! Twelve!"
 		},
-		"discovery.O42_CivicQuarter": {
-			"voice": "narrator",
-			"key": "86e98f9f0573",
-			"file": "narrator/86e98f9f0573.ogg",
-			"text_hash": "7f73e0613103",
-			"seconds": 1.08,
-			"text": "The Civic Quarter"
+		"chatter.races": {
+			"voice": "gruff_m",
+			"key": "581cc4fd9c0e",
+			"file": "gruff_m/581cc4fd9c0e.ogg",
+			"text_hash": "5eb1c242979c",
+			"seconds": 3.38,
+			"text": "Put fifty on the red drone. Lost it in the last turn."
 		},
-		"discovery.O42_CommerceRing": {
-			"voice": "narrator",
-			"key": "832ffe7aab92",
-			"file": "narrator/832ffe7aab92.ogg",
-			"text_hash": "6ba35617ad80",
-			"seconds": 1.1,
-			"text": "The Commerce Ring"
+		"chatter.rent": {
+			"voice": "worker_m",
+			"key": "277d76bf78f7",
+			"file": "worker_m/277d76bf78f7.ogg",
+			"text_hash": "d02f68375cf4",
+			"seconds": 3.72,
+			"text": "Rent went up again. Third time this cycle."
 		},
-		"discovery.O42_CouncilPlaza": {
-			"voice": "narrator",
-			"key": "c95bb4f0809b",
-			"file": "narrator/c95bb4f0809b.ogg",
-			"text_hash": "c2490a6e1652",
-			"seconds": 1.12,
-			"text": "Council Plaza"
+		"chatter.security": {
+			"voice": "worker_m",
+			"key": "bcfd5ceac4cf",
+			"file": "worker_m/bcfd5ceac4cf.ogg",
+			"text_hash": "2643548998c6",
+			"seconds": 3.16,
+			"text": "Security doubled on the spokes since the ceremony."
 		},
-		"discovery.O42_EventHorizon": {
-			"voice": "narrator",
-			"key": "9043113ae276",
-			"file": "narrator/9043113ae276.ogg",
-			"text_hash": "782c353dea13",
-			"seconds": 1.34,
-			"text": "The Event Horizon"
+		"chatter.shift": {
+			"voice": "worker_f",
+			"key": "aa2e20d5a7ae",
+			"file": "worker_f/aa2e20d5a7ae.ogg",
+			"text_hash": "d74a02cfaebf",
+			"seconds": 3.32,
+			"text": "First shift already. I swear the cycle's getting shorter."
 		},
-		"discovery.O42_GambitLounge": {
-			"voice": "narrator",
-			"key": "3098ce5fdc74",
-			"file": "narrator/3098ce5fdc74.ogg",
-			"text_hash": "0f3af177589e",
-			"seconds": 1.28,
-			"text": "The Gambit Lounge"
+		"chatter.ships": {
+			"voice": "worker_m",
+			"key": "41be0582118f",
+			"file": "worker_m/41be0582118f.ogg",
+			"text_hash": "dd96a10b6e0c",
+			"seconds": 4.5,
+			"text": "Bay one's had that freighter docked a week. Nobody's unloading it."
 		},
-		"discovery.O42_GrandConcourse": {
-			"voice": "narrator",
-			"key": "c37c0b3ae13e",
-			"file": "narrator/c37c0b3ae13e.ogg",
-			"text_hash": "5b9bf2c59537",
-			"seconds": 1.3,
-			"text": "The Grand Concourse"
+		"chatter.spire": {
+			"voice": "old_m",
+			"key": "e18afe943722",
+			"file": "old_m/e18afe943722.ogg",
+			"text_hash": "3cfbe5c2869e",
+			"seconds": 4.98,
+			"text": "The Spire's lift goes down further than the Spire goes up. Think on that."
 		},
-		"discovery.O42_HearthRow": {
-			"voice": "narrator",
-			"key": "b4bc1f717f04",
-			"file": "narrator/b4bc1f717f04.ogg",
-			"text_hash": "548dc3e54d53",
-			"seconds": 0.9,
-			"text": "Hearth Row"
+		"chatter.tram": {
+			"voice": "corporate_f",
+			"key": "a92cf95018be",
+			"file": "corporate_f/a92cf95018be.ogg",
+			"text_hash": "7409012cbed8",
+			"seconds": 3.06,
+			"text": "The maglev was four seconds late. Four!"
 		},
-		"discovery.O42_HearthsidePark": {
-			"voice": "narrator",
-			"key": "cbc6c93d3c94",
-			"file": "narrator/cbc6c93d3c94.ogg",
-			"text_hash": "8c34bd5ea51b",
-			"seconds": 1.08,
-			"text": "Hearthside Park"
+		"chatter.underdeep": {
+			"voice": "smuggler_f",
+			"key": "3a065be8fb6d",
+			"file": "smuggler_f/3a065be8fb6d.ogg",
+			"text_hash": "1b54254d8417",
+			"seconds": 5.04,
+			"text": "Kessler's buying anything from the Underdeep. Anything at all."
 		},
-		"discovery.O42_HomesteadTerraces": {
-			"voice": "narrator",
-			"key": "d7b1d7dc53ff",
-			"file": "narrator/d7b1d7dc53ff.ogg",
-			"text_hash": "9c1395db9f04",
-			"seconds": 1.52,
-			"text": "The Homestead Terraces"
-		},
-		"discovery.O42_HorizonWalk": {
-			"voice": "narrator",
-			"key": "0ad826e64190",
-			"file": "narrator/0ad826e64190.ogg",
-			"text_hash": "2d1836713bae",
-			"seconds": 1.16,
-			"text": "Horizon Walk"
-		},
-		"discovery.O42_KesslerSpire": {
-			"voice": "narrator",
-			"key": "d4b5f450fd83",
-			"file": "narrator/d4b5f450fd83.ogg",
-			"text_hash": "674589cbc835",
-			"seconds": 1.18,
-			"text": "The Kessler Spire"
-		},
-		"discovery.O42_MeridianAvenue": {
-			"voice": "narrator",
-			"key": "681bbd5a5764",
-			"file": "narrator/681bbd5a5764.ogg",
-			"text_hash": "2f634ffc565e",
-			"seconds": 1.14,
-			"text": "Meridian Avenue"
-		},
-		"discovery.O42_ObservationLounge": {
-			"voice": "narrator",
-			"key": "f2710be229c8",
-			"file": "narrator/f2710be229c8.ogg",
-			"text_hash": "fecd1b0d10cb",
-			"seconds": 1.5,
-			"text": "The Observation Lounge"
-		},
-		"discovery.O42_Pipeway": {
-			"voice": "narrator",
-			"key": "6d7d2996c165",
-			"file": "narrator/6d7d2996c165.ogg",
-			"text_hash": "22c444ab802d",
-			"seconds": 0.9,
-			"text": "The Pipeway"
-		},
-		"discovery.O42_ResidentialRing": {
-			"voice": "narrator",
-			"key": "3ee3ad36a126",
-			"file": "narrator/3ee3ad36a126.ogg",
-			"text_hash": "2e2b228e5db6",
-			"seconds": 1.22,
-			"text": "The Residential Ring"
-		},
-		"discovery.O42_Ring": {
-			"voice": "narrator",
-			"key": "b7218613893e",
-			"file": "narrator/b7218613893e.ogg",
-			"text_hash": "ca2dd5238783",
-			"seconds": 1.12,
-			"text": "The Ring Promenade"
-		},
-		"discovery.O42_Steamworks": {
-			"voice": "narrator",
-			"key": "b11badfc23d4",
-			"file": "narrator/b11badfc23d4.ogg",
-			"text_hash": "0ac4f24a72be",
-			"seconds": 1.04,
-			"text": "The Steamworks"
-		},
-		"discovery.O42_TheBackwash": {
-			"voice": "narrator",
-			"key": "523d6a6a40a3",
-			"file": "narrator/523d6a6a40a3.ogg",
-			"text_hash": "88f6335e92a9",
-			"seconds": 1.06,
-			"text": "The Backwash"
-		},
-		"discovery.O42_TheOrrery": {
-			"voice": "narrator",
-			"key": "fb47ae78e2e9",
-			"file": "narrator/fb47ae78e2e9.ogg",
-			"text_hash": "9f233bc4d58c",
-			"seconds": 0.9,
-			"text": "The Orrery"
-		},
-		"discovery.O42_Underdecks": {
-			"voice": "narrator",
-			"key": "e5f1ef83c7c1",
-			"file": "narrator/e5f1ef83c7c1.ogg",
-			"text_hash": "cea0e8e659de",
-			"seconds": 0.9,
-			"text": "The Underdecks"
-		},
-		"discovery.PerimeterEdge": {
-			"voice": "narrator",
-			"key": "797c9dcf0960",
-			"file": "narrator/797c9dcf0960.ogg",
-			"text_hash": "731ceae35dd3",
-			"seconds": 1.14,
-			"text": "Perimeter's Edge"
-		},
-		"discovery.PumpStation": {
-			"voice": "narrator",
-			"key": "deadb71a4ef8",
-			"file": "narrator/deadb71a4ef8.ogg",
-			"text_hash": "6730bbd64b72",
-			"seconds": 1.36,
-			"text": "Pump Station 3"
-		},
-		"discovery.QuarantineClinic": {
-			"voice": "narrator",
-			"key": "05b5391a0fbc",
-			"file": "narrator/05b5391a0fbc.ogg",
-			"text_hash": "f99915895433",
-			"seconds": 1.28,
-			"text": "Quarantine Clinic"
-		},
-		"discovery.RelayStation": {
-			"voice": "narrator",
-			"key": "5f34c523a5ad",
-			"file": "narrator/5f34c523a5ad.ogg",
-			"text_hash": "222fc910564b",
-			"seconds": 1.4,
-			"text": "Old Relay Station"
-		},
-		"discovery.SensorArray": {
-			"voice": "narrator",
-			"key": "36ea37512840",
-			"file": "narrator/36ea37512840.ogg",
-			"text_hash": "560e98895f94",
-			"seconds": 1.12,
-			"text": "Sensor Array"
-		},
-		"discovery.SupplyCamp": {
-			"voice": "narrator",
-			"key": "0654b2cc84cd",
-			"file": "narrator/0654b2cc84cd.ogg",
-			"text_hash": "72405537a868",
-			"seconds": 0.94,
-			"text": "Supply Camp"
-		},
-		"discovery.UnderdeepEntrance": {
-			"voice": "narrator",
-			"key": "6a887696a631",
-			"file": "narrator/6a887696a631.ogg",
-			"text_hash": "d18af0df4c36",
-			"seconds": 1.42,
-			"text": "Sealed Tunnel"
-		},
-		"discovery.Waystation": {
-			"voice": "narrator",
-			"key": "4a6fa158afad",
-			"file": "narrator/4a6fa158afad.ogg",
-			"text_hash": "0313fcffdd21",
-			"seconds": 1.38,
-			"text": "Waystation Four"
-		},
-		"discovery.WorkerCamp": {
-			"voice": "narrator",
-			"key": "545a49e812d8",
-			"file": "narrator/545a49e812d8.ogg",
-			"text_hash": "7b417348b4cf",
-			"seconds": 1.0,
-			"text": "Worker Camp"
-		},
-		"discovery.WorkersBlock": {
-			"voice": "narrator",
-			"key": "f662db3680af",
-			"file": "narrator/f662db3680af.ogg",
-			"text_hash": "0888f9208954",
-			"seconds": 1.64,
-			"text": "Ashwright Workers' Block"
+		"chatter.vault": {
+			"voice": "gruff_m",
+			"key": "891172fd8ed7",
+			"file": "gruff_m/891172fd8ed7.ogg",
+			"text_hash": "1096554cdd49",
+			"seconds": 3.18,
+			"text": "Vex's old vault's still down there. Padlocked."
 		},
 		"echo.1": {
 			"voice": "worker_m",
@@ -559,6 +423,14 @@
 			"text_hash": "df2560c80675",
 			"seconds": 5.36,
 			"text": "The walls down there are coated in something. Warm to the touch. It's growing back where we scraped it."
+		},
+		"event.announce.0": {
+			"voice": "corporate_f",
+			"key": "09c57a98fa78",
+			"file": "corporate_f/09c57a98fa78.ogg",
+			"text_hash": "fd7cb3f5159f",
+			"seconds": 9.08,
+			"text": "Citizens of Outpost-42: Kessler Deepworks thanks you for another productive cycle. Remember: a safe station is a working station."
 		},
 		"fishing.escape.0": {
 			"voice": "pip",
@@ -783,6 +655,174 @@
 			"text_hash": "04e85fa836f7",
 			"seconds": 9.2,
 			"text": "Hold the line down there, and the stars will come calling. The Hollowfront has bigger troubles waiting — for the ones who survive the ash."
+		},
+		"landmark.Foundry": {
+			"voice": "narrator",
+			"key": "6c109f6f6a3d",
+			"file": "narrator/6c109f6f6a3d.ogg",
+			"text_hash": "9ab40ba84f08",
+			"seconds": 11.34,
+			"text": "A bronze plaque on the gate, half melted by the fire it remembers: FOUNDRY THREE. FORTY-ONE HANDS. THE DEEP KEEPS WHAT KESSLER FORGOT. Someone still brushes the ash off it."
+		},
+		"landmark.Hauler": {
+			"voice": "narrator",
+			"key": "3ccda09197ef",
+			"file": "narrator/3ccda09197ef.ogg",
+			"text_hash": "353d799324f7",
+			"seconds": 10.76,
+			"text": "An ore hauler on its side, its cargo bay torn open from the inside. The drive cores are gone, pulled clean. Whoever stripped it knew exactly what they were looking for."
+		},
+		"landmark.KassiusRig": {
+			"voice": "narrator",
+			"key": "d1b8964133fa",
+			"file": "narrator/d1b8964133fa.ogg",
+			"text_hash": "18eee0a15612",
+			"seconds": 9.82,
+			"text": "A wind-scoured rig of salvaged pipe and amp housings, tuned to nothing anyone else can hear. Kassius says the ground hums back if you play it the right note."
+		},
+		"landmark.MiningRig": {
+			"voice": "narrator",
+			"key": "f82bc7fc1cbf",
+			"file": "narrator/f82bc7fc1cbf.ogg",
+			"text_hash": "7947cbc10ba5",
+			"seconds": 8.78,
+			"text": "The rig that broke through at nine hundred metres. Its tower lies across the wellhead now, as if someone pulled it down to put a lid on the hole."
+		},
+		"landmark.O42_GrandConcourse": {
+			"voice": "corporate_m",
+			"key": "c21f04c5b6d2",
+			"file": "corporate_m/c21f04c5b6d2.ogg",
+			"text_hash": "cacb32220bab",
+			"seconds": 10.8,
+			"text": "Citizens of Outpost-42: the Ashfall line is open again, thanks to the courage of our partners on the surface. Kessler remembers its friends. Kessler remembers everything."
+		},
+		"landmark.O42_HearthsidePark": {
+			"voice": "narrator",
+			"key": "b87ec96ffbb4",
+			"file": "narrator/b87ec96ffbb4.ogg",
+			"text_hash": "931390467c61",
+			"seconds": 9.8,
+			"text": "A wall of names under the park's lamps, the crews lost building the ring. New names are scratched in at the bottom, smaller, without the company's permission."
+		},
+		"landmark.O42_KesslerSpire": {
+			"voice": "corporate_f",
+			"key": "ef5ecb7c00e9",
+			"file": "corporate_f/ef5ecb7c00e9.ogg",
+			"text_hash": "f823519c4319",
+			"seconds": 10.42,
+			"text": "Kessler Deepworks. We dig so the colonies can dream. The Spire is closed to the public for your safety. Thank you for your patience, and your discretion."
+		},
+		"landmark.O42_ObservationLounge": {
+			"voice": "narrator",
+			"key": "1500ef97b437",
+			"file": "narrator/1500ef97b437.ogg",
+			"text_hash": "faeaaf527459",
+			"seconds": 10.16,
+			"text": "From up here the planet is all amber haze. The station's founders called it the long view: you can see every storm on Ashfall, and none of the people under them."
+		},
+		"landmark.O42_TheBackwash": {
+			"voice": "narrator",
+			"key": "ffab49b2b232",
+			"file": "narrator/ffab49b2b232.ogg",
+			"text_hash": "78ebe66129b7",
+			"seconds": 9.46,
+			"text": "Everything the city pours away ends up here: water, heat, and people. The Underdecks runs on favours, and the favours run on credits."
+		},
+		"landmark.O42_TheOrrery": {
+			"voice": "narrator",
+			"key": "34b3bbc92bdb",
+			"file": "narrator/34b3bbc92bdb.ogg",
+			"text_hash": "75a785640845",
+			"seconds": 11.26,
+			"text": "A brass model of the system turns overhead, Ashfall's moon a little out of true. The engraving says it was a gift from the first crews. The bolt holes say it was moved here from somewhere grander."
+		},
+		"landmark.PumpStation": {
+			"voice": "narrator",
+			"key": "11fce44b6a6e",
+			"file": "narrator/11fce44b6a6e.ogg",
+			"text_hash": "b3f0ee3d1ba1",
+			"seconds": 8.08,
+			"text": "It pumped water for a settlement of four thousand. Then the company found the aquifer ran warm, and the water went down the shaft instead of up it."
+		},
+		"landmark.QuarantineClinic": {
+			"voice": "narrator",
+			"key": "6d5aa6d19892",
+			"file": "narrator/6d5aa6d19892.ogg",
+			"text_hash": "0cb48544330b",
+			"seconds": 8.76,
+			"text": "The beds are still made. A chalk tally on the door counts the patients in and stops counting them out. The last mark is in a shakier hand than the rest."
+		},
+		"lore.KesslerHandshake": {
+			"voice": "narrator",
+			"key": "692f9d860640",
+			"file": "narrator/692f9d860640.ogg",
+			"text_hash": "178553f8f6a1",
+			"seconds": 16.08,
+			"text": "One screen in the dead relay bunker is still faintly lit, running the same few lines over and over:\n\nKESSLER DEEPWORKS // ACQUISITIONS\nHANDSHAKE ... REQ 7731-K\nAWAITING COURIER\nPAYLOAD: MEMORY CORE (DEFENSE NET)\nSTATUS: NO CONTACT\nRETRYING ..."
+		},
+		"lore.KesslerStash": {
+			"voice": "narrator",
+			"key": "17e513045189",
+			"file": "narrator/17e513045189.ogg",
+			"text_hash": "f5922f581ce3",
+			"seconds": 20.26,
+			"text": "Two crates, grey-and-amber chevrons stencilled on the lids. Inside, packed in foam: drone memory cores, a dozen of them, pulled clean, each still tagged with the wreck it came out of.\n\nA slip is tucked under the strap: 'RELAY STN. HOLD FOR K.' Vex never made this delivery."
+		},
+		"lore.UD_DeepSignal": {
+			"voice": "narrator",
+			"key": "c4fc445611c2",
+			"file": "narrator/c4fc445611c2.ogg",
+			"text_hash": "36244a55b74c",
+			"seconds": 23.9,
+			"text": "The resin membrane over the passage is warm, and it moves -- slowly, like breathing. Your comm, held close, picks up the signal clean:\n\nthree pulses, a pause, three pulses. Not the hum. Older than the hum. A handshake, waiting for an answer.\n\nUnder it, faint, a Kessler routing stamp loops on the band: OUTPOST-42."
+		},
+		"lore.UD_HaleOrder": {
+			"voice": "narrator",
+			"key": "141d6036cd61",
+			"file": "narrator/141d6036cd61.ogg",
+			"text_hash": "803c265fbcb4",
+			"seconds": 13.82,
+			"text": "Scrawled in chalk on the last timber set before the rubble, in a foreman's square capitals:\n\nSIX CHARGES. SHAFT HEAD, ANNEX, GALLERY MOUTH.\nIF YOU CAN READ THIS YOU DUG THROUGH.\nTURN AROUND.\n-- E.H."
+		},
+		"lore.UD_HeadOffice": {
+			"voice": "narrator",
+			"key": "8050e1b15b86",
+			"file": "narrator/8050e1b15b86.ogg",
+			"text_hash": "c300f8d638a8",
+			"seconds": 22.92,
+			"text": "A printed sheet in a sealed sleeve on the lab bench:\n\n'The void and its contents are of significant commercial interest. Excavation continues. Visiting staff have full access and answer to this office alone. In parallel: Systems will add a containment routine to the station defense net. If the signature ever surfaces, the drones lock down and contain. Tell no one why.'"
+		},
+		"lore.UD_OkonkwoLast": {
+			"voice": "narrator",
+			"key": "e9d3682866ba",
+			"file": "narrator/e9d3682866ba.ogg",
+			"text_hash": "f3beaba71dfd",
+			"seconds": 15.58,
+			"text": "The last page of the notebook, the writing sliding off the lines:\n\n'The eggs all face the same way. Toward the back of the big chamber, where the hum comes from. It isn't the nest. The nest is a door. There's something under it, and it's been waiting longer than the mine.'"
+		},
+		"lore.UD_OkonkwoNotes": {
+			"voice": "narrator",
+			"key": "a434e2491f85",
+			"file": "narrator/a434e2491f85.ogg",
+			"text_hash": "90f4a9792581",
+			"seconds": 19.0,
+			"text": "A survey tech's notebook, swollen with damp:\n\n'The resin keeps the passages open. Not coating them -- holding them. Every gallery the same width, every chamber the same curve. Something is building down here, and it builds like it has a plan. Elias thinks I'm feverish. Maybe. It's warm everywhere now.'"
+		},
+		"lore.UD_SampleLog": {
+			"voice": "narrator",
+			"key": "110dc5e0eddb",
+			"file": "narrator/110dc5e0eddb.ogg",
+			"text_hash": "890bddeef587",
+			"seconds": 19.06,
+			"text": "KESSLER DEEPWORKS // SURVEY ANNEX\nSPECIMEN: wall coating, Gallery 2.\nScraped to bare rock 06:00. Coating returned to 40% coverage by 18:00. Warm. Grows toward foot traffic.\nNote: do not scrape near the eggs. The hum rises when we do."
+		},
+		"lore.UD_SurveyLog": {
+			"voice": "narrator",
+			"key": "8e1d73f6497a",
+			"file": "narrator/8e1d73f6497a.ogg",
+			"text_hash": "fa262c39a979",
+			"seconds": 16.7,
+			"text": "The one terminal still faintly lit shows a laser survey of the chamber below:\n\nCAVITY 9-V: ELLIPSOID, DEVIATION < 2 CM.\nNO TOOL MARKS. NO FRACTURE PLANES.\nCLASSIFICATION: NOT NATURAL.\nFORWARDED TO HEAD OFFICE. DO NOT DISCUSS WITH CREW."
 		},
 		"npc.Guard.repeat_one_of.0@guard_f": {
 			"voice": "guard_f",

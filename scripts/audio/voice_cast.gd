@@ -75,6 +75,11 @@ static func for_name(speaker: String) -> String:
 	return ""
 
 
+## A voice's gender ("m" / "f", "" if it isn't in the cast): O42Life matches its chatter's people to their voices.
+static func gender_of(voice: String) -> String:
+	return String((voices().get(voice, {}) as Dictionary).get("gender", ""))
+
+
 ## "m" or "f": the body the game builds for this roster NPC.
 static func gender(section: String) -> String:
 	var cfg := CharacterCatalog.config()
