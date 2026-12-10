@@ -88,5 +88,50 @@
 		"type": "PROP_IN_WALL",
 		"what": "LastLight_Bar_Counter_Top",
 		"why": "the bottles stand on the bar counter (glass bottles, not a glass wall)"
+	},
+	{
+		"world": "reaches",
+		"type": "PROP_IN_WALL",
+		"what": "LastLight_Bar_Counter_Top",
+		"why": "the bottles stand on the bar counter (glass bottles, not a glass wall)"
+	},
+	{
+		"world": "reaches",
+		"type": "STAIR_NOWHERE",
+		"what": "PumpStation_BasementRamp",
+		"why": "the basement ramp is player-only: 2.6 m wide between the pit's drop and the platform's edge, narrower than an NPC's navmesh clearance; nothing that paths needs the basement (verify_stairs walks it both ways)"
+	},
+	{
+		"world": "city",
+		"type": "VOID_VIEW",
+		"near": [
+			127.0,
+			2.0,
+			0.0
+		],
+		"radius": 24.0,
+		"why": "the Kessler Spire rises up an open shaft through the roof line into space -- seen from round its gate, by design (the city's landmark)"
+	},
+	{
+		"world": "city",
+		"type": "VOID_VIEW",
+		"near": [
+			65.0,
+			2.0,
+			40.0
+		],
+		"radius": 3.0,
+		"why": "from this Academy street corner the view lifts up the Kessler Spire's open shaft into space (by design: the landmark)"
+	},
+	{
+		"world": "city",
+		"type": "NAV_HOLE",
+		"near": [
+			-22.0,
+			0.6,
+			169.0
+		],
+		"radius": 2.0,
+		"why": "a sliver of the Leisure Deck's raised floor tier against its riser (a wall face 2 cm off at knee height): inside the bake's clearance from the riser"
 	}
 ]
