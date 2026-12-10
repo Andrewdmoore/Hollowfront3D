@@ -1,6 +1,7 @@
 ## Outpost-42 opened up: the goods on the opened shops' shelves and crates (their own materials) split off each
 ## O42Open_*_Shell into O42Open_*_Goods_NoCol -- drawn, never collided with. Jolt builds a chunk's collision shapes as
-## it streams in, so every collision triangle costs frame time there (once, scene["o42_open_goods"]).
+## it streams in, so every collision triangle costs frame time there. Re-runnable: a shell already split has no goods
+## left to move (run it again after a pass opens more shops).
 ##   blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_open_goods.py
 import bpy, bmesh
 
@@ -15,14 +16,14 @@ def goods_faces(ob):
 
 def main():
     sc = bpy.context.scene
-    if sc.get("o42_open_goods"):
-        print("[o42_open_goods] already applied")
-        return
+    empty = [o for o in bpy.data.objects if o.type == "MESH" and "_Goods_NoCol" in o.name and len(o.data.polygons) == 0]
+    for ob in empty:
+        bpy.data.objects.remove(ob, do_unlink=True)          # (an empty split an earlier run left)
     moved = tris = 0
     for ob in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("O42Open_") and o.name.endswith("_Shell")]:
         idx = goods_faces(ob)
-        if not idx:
-            continue
+        if not idx or not any(p.material_index in idx for p in ob.data.polygons):
+            continue                          # (no goods, or already split: the slots stay, the faces are gone)
         dup = ob.copy()
         dup.data = ob.data.copy()
         dup.name = ob.name[:-len("_Shell")] + "_Goods_NoCol"
@@ -39,8 +40,9 @@ def main():
             bm.free()
         moved += 1
     sc["o42_open_goods"] = True
-    bpy.ops.wm.save_mainfile()
-    print("[o42_open_goods] %d shops' goods split off (%d triangles out of collision); saved" % (moved, tris))
+    if moved or empty:
+        bpy.ops.wm.save_mainfile()
+    print("[o42_open_goods] %d shops' goods split off (%d triangles out of collision), %d empty leftovers removed" % (moved, tris, len(empty)))
 
 
 main()

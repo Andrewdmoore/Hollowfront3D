@@ -4263,10 +4263,10 @@
     -0.797,
     -0.604
    ],
-   "role": "closed",
-   "kind": "sign",
-   "name": "Shop",
-   "label": "RENOVATION",
+   "role": "storefront",
+   "kind": "open",
+   "name": "Station Pharmacy",
+   "label": "OPEN",
    "signs": [
     {
      "word": "closed",
@@ -4278,7 +4278,7 @@
     }
    ],
    "venue": "",
-   "vendor": ""
+   "vendor": "NPC_Shopkeeper_O92"
   }
  ],
  "loose_signs": [

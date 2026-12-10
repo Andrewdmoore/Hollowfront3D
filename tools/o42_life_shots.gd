@@ -73,10 +73,11 @@ func _shot(n: String) -> void:
 		"open_shop":
 			var d := ""
 			for m in _city.marker_names("Door_"):
-				if String(_city.marker_props(m).get("vendor", "")).begins_with("NPC_Shopkeeper_O"):
+				var pr := _city.marker_props(m)		# (a boulevard stall: room behind the player for the camera)
+				if String(pr.get("vendor", "")).begins_with("NPC_Shopkeeper_O") and String(pr.get("front", "")) == "spoke":
 					d = m
 					break
-			await _game(_front(d, 4.5, 0.5), 3.0)
+			await _game(_front(d, 5.5, 0.5), 3.5)
 		"chatter":
 			var at := _spot("LeisureDeck", 0)
 			await _game([at + Vector3(3.5, 0.0, 1.5), at], 3.0)
@@ -88,12 +89,29 @@ func _shot(n: String) -> void:
 			for i in 20:
 				await process_frame
 		"event", "event_glitch":
-			var at := _spot("CommerceRing", 2)
+			var at := _spot("CommerceRing", 2 if n == "event" else 1)
 			await _game([at + Vector3(6.0, 0.0, 2.0), at], 4.0)
 			_life().end_event()
+			for key: String in _life().groups.keys():		# (the spots free for it)
+				_life()._release(key)
 			_life().start_event("busker" if n == "event" else "glitch", _city.to_local(_player.global_position))
-			for i in 200:
+			# stand ~7 m off it, facing it (a quick step: the event's only seconds long)
+			var ev_at := _city.to_global(_life().event.get("at", at))
+			var dv := (ev_at - _player.global_position) * Vector3(1, 0, 1)
+			if dv.length() > 8.0:
+				var stand := ev_at - dv.normalized() * 7.0
+				var hit := _player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+					stand + Vector3.UP * 1.5, stand + Vector3.DOWN * 3.0, 1, [(_player as CollisionObject3D).get_rid()]))
+				_player.global_position = (hit.position as Vector3) + Vector3.UP * 0.05 if not hit.is_empty() else stand
+			var yaw := atan2(-dv.x, -dv.z)
+			_player.rotation.y = yaw
+			var pivot := _player.get("_pivot") as Node3D
+			if pivot:
+				pivot.global_rotation.y = yaw
+				pivot.rotation.x = 0.22 if n == "event_glitch" else -0.12		# (the ad's up over the street)
+			for i2 in (420 if n == "event" else 120):	# (the busker's first song line comes a few seconds in)
 				await process_frame
+			print("[o42_life_shots] %s: %s, %.1f m off" % [n, _life().event.get("kind", "(none)"), ev_at.distance_to(_player.global_position)])
 		"arcade_miner", "arcade_runner", "arcade_defense":
 			await _game(_front("Door_GambitLounge", 6.0), 3.0)
 			var g := {"arcade_miner": "ASTEROID MINER", "arcade_runner": "VOID RUNNER", "arcade_defense": "DRONE DEFENSE"}[n] as String
@@ -179,6 +197,15 @@ func _game(s: Array, pull := 0.0, hide_hud := false) -> void:
 			(c as Camera3D).current = true
 	for i in 45:
 		await process_frame
+	# the camera pushed into the player's head by something behind them: try the target's other sides
+	if arm and pull > 0.0 and arm.get_hit_length() < pull * 0.6 and s.size() == 2 and int(s.size()) < 3:
+		var target: Vector3 = s[1]
+		var off: Vector3 = (s[0] as Vector3) - target
+		for k in [2, 1, 3]:
+			var o2 := off.rotated(Vector3.UP, PI * 0.5 * k)
+			await _game([target + o2, target, "retry"], pull, hide_hud)
+			if arm.get_hit_length() >= pull * 0.6:
+				break
 
 
 ## A free camera at s[0] looking at s[1] (city space), the player out of the way behind it.

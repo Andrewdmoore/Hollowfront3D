@@ -1637,5 +1637,15 @@
 		"lines": [
 			"Extra chilli? Everyone says no. Everyone regrets it."
 		]
+	},
+	"O42_Shopkeeper_O92": {
+		"type": "vendor",
+		"greeting_one_of": [
+			"Stims and salves. Read the dose, then halve it.",
+			"Come in, come in -- have a look round."
+		],
+		"lines": [
+			"Copper air giving you headaches? Everyone's got one."
+		]
 	}
 }
