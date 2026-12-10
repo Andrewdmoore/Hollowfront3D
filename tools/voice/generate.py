@@ -2,7 +2,11 @@
 
 Run with the TTS venv (outside the repo; Qwen3-TTS, Apache-2.0):
     C:/Tools/voices/.venv/Scripts/python.exe tools/voice/generate.py <voice_lines.json> [--groups intro,quest]
-        [--voices mira,pip] [--limit N] [--batch 6] [--refs-only] [--dry-run]
+        [--voices mira,pip] [--limit N] [--batch 6] [--refs-only] [--dry-run] [--max-make N] [--low-mem]
+
+   --max-make N: make at most N of the lines still to do, then stop (run it again to go on: a low-RAM machine does the
+   work in short runs, the model loaded fresh each time). --low-mem: the model's weights streamed straight onto the GPU
+   (no second copy in system RAM), the GPU cache emptied after every batch.
 
 1. Each voice in data/voice_cast.json gets a reference clip, tools/voice/refs/<voice>.wav: Qwen3-TTS-VoiceDesign
    speaks the voice's `ref` line in the voice its `design` describes (an invented voice, never a real person's).
@@ -91,11 +95,15 @@ def p_male(wav: np.ndarray, sr: int) -> float:
         return float(torch.softmax(m(**x).logits, -1)[0, 1])
 
 
+LOW_MEM = False
+
+
 def load_model(name: str):
     import torch
     from qwen_tts import Qwen3TTSModel
+    kw = {"low_cpu_mem_usage": True} if LOW_MEM else {}
     return Qwen3TTSModel.from_pretrained(str(MODELS / name), device_map="cuda:0", dtype=torch.bfloat16,
-                                         attn_implementation="sdpa")
+                                         attn_implementation="sdpa", **kw)
 
 
 def free(model):
@@ -115,11 +123,15 @@ def main():
     ap.add_argument("--refs-only", action="store_true")
     ap.add_argument("--takes", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--max-make", type=int, default=0)
+    ap.add_argument("--low-mem", action="store_true")
     a = ap.parse_args()
+    global LOW_MEM
+    LOW_MEM = a.low_mem
 
     cast = json.loads(CAST.read_text(encoding="utf-8"))["voices"]
     lines = json.loads(Path(a.lines).read_text(encoding="utf-8"))["lines"]
-    full = not (a.groups or a.voices or a.limit)
+    full = not (a.groups or a.voices or a.limit or a.max_make)
     if a.groups:
         lines = [l for l in lines if l["group"] in a.groups.split(",")]
     if a.voices:
@@ -143,12 +155,15 @@ def main():
         e = by_file.get(f)
         if not (OUT / f).exists() or e is None or e.get("text_hash") != text_hash(l):
             todo.append(l)
+    left = len(todo)
+    if a.max_make:
+        todo = todo[: a.max_make]
     need_refs = sorted({l["voice"] for l in lines} | (set(a.voices.split(",")) - {""} if a.refs_only else set()))
     if a.refs_only and not a.voices:
         need_refs = sorted(cast)
     stale_refs = [v for v in need_refs if not (REFS / (v + ".json")).exists() or not (REFS / (v + ".wav")).exists()
                   or json.loads((REFS / (v + ".json")).read_text(encoding="utf-8")).get("sig") != voice_sig(cast[v])]
-    print("[generate] %d lines, %d to make, %d reference voices to design" % (len(lines), len(todo), len(stale_refs)))
+    print("[generate] %d lines, %d to make (%d this run), %d reference voices to design" % (len(lines), left, len(todo), len(stale_refs)))
     if a.dry_run:
         return
 
@@ -247,6 +262,10 @@ def main():
                 print("[generate] %d/%d  %s  %.0f s elapsed, ~%.0f min left" % (
                     done, len(todo), v, el, el / done * (len(todo) - done) / 60), flush=True)
                 write_manifest(manifest, old, cast)          # (every batch: an interrupted run loses nothing)
+                if LOW_MEM:
+                    import gc
+                    gc.collect()
+                    torch.cuda.empty_cache()
         free(clone)
         stats["lines_s"] = time.time() - t
 

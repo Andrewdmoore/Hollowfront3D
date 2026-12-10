@@ -2224,6 +2224,798 @@
 			"seconds": 2.06,
 			"text": "Welcome! Ask if you can't find it."
 		},
+		"npc.O42_Shopkeeper_O0.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "7a33c7abff44",
+			"file": "old_f/7a33c7abff44.ogg",
+			"text_hash": "e5f95934cd38",
+			"seconds": 3.66,
+			"text": "Datachips on the left, real paper on the right. Shh."
+		},
+		"npc.O42_Shopkeeper_O0.greeting_one_of.1": {
+			"voice": "old_f",
+			"key": "b2008f4b0cd3",
+			"file": "old_f/b2008f4b0cd3.ogg",
+			"text_hash": "cffaf630f5b1",
+			"seconds": 2.58,
+			"text": "Come in, come in -- have a look round."
+		},
+		"npc.O42_Shopkeeper_O0.lines.0": {
+			"voice": "old_f",
+			"key": "f1c0b5b86c69",
+			"file": "old_f/f1c0b5b86c69.ogg",
+			"text_hash": "72a4ef36d804",
+			"seconds": 3.36,
+			"text": "Looking for anything in particular? Or just looking?"
+		},
+		"npc.O42_Shopkeeper_O1.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "eb31be38bfc5",
+			"file": "gruff_f/eb31be38bfc5.ogg",
+			"text_hash": "bbfb30487903",
+			"seconds": 2.82,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O1.lines.0": {
+			"voice": "gruff_f",
+			"key": "f3a9881aaaa1",
+			"file": "gruff_f/f3a9881aaaa1.ogg",
+			"text_hash": "8166f2b91f3a",
+			"seconds": 3.32,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O10.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "c9107ab99811",
+			"file": "gruff_f/c9107ab99811.ogg",
+			"text_hash": "f77fbffce3ef",
+			"seconds": 4.0,
+			"text": "Currency exchange, credit lines, no loans to anyone wearing ash."
+		},
+		"npc.O42_Shopkeeper_O10.lines.0": {
+			"voice": "gruff_f",
+			"key": "5e47fe399cf5",
+			"file": "gruff_f/5e47fe399cf5.ogg",
+			"text_hash": "b260bba1dc77",
+			"seconds": 3.1,
+			"text": "Kessler scrip at par. Don't ask what par means."
+		},
+		"npc.O42_Shopkeeper_O11.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "a1baaf4408c2",
+			"file": "young_m/a1baaf4408c2.ogg",
+			"text_hash": "d4fe47e37c81",
+			"seconds": 3.48,
+			"text": "What'll it be? First one's at full price, like the second."
+		},
+		"npc.O42_Shopkeeper_O11.lines.0": {
+			"voice": "young_m",
+			"key": "c9a92e96f90a",
+			"file": "young_m/c9a92e96f90a.ogg",
+			"text_hash": "4b50295e94a4",
+			"seconds": 2.96,
+			"text": "Quiet night. Good. Quiet's good for the glasses."
+		},
+		"npc.O42_Shopkeeper_O12.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "eabe8a47ac3a",
+			"file": "young_m/eabe8a47ac3a.ogg",
+			"text_hash": "695f3e03d277",
+			"seconds": 3.6,
+			"text": "Chrome, firmware, nerve-tuning. What needs upgrading?"
+		},
+		"npc.O42_Shopkeeper_O12.lines.0": {
+			"voice": "young_m",
+			"key": "f9e836bab308",
+			"file": "young_m/f9e836bab308.ogg",
+			"text_hash": "030ae0faa0d7",
+			"seconds": 1.74,
+			"text": "Don't mind the sparks. They're decorative."
+		},
+		"npc.O42_Shopkeeper_O13.greeting_one_of.0": {
+			"voice": "old_m",
+			"key": "c9107ab99811",
+			"file": "old_m/c9107ab99811.ogg",
+			"text_hash": "b11ad32f12bb",
+			"seconds": 5.22,
+			"text": "Currency exchange, credit lines, no loans to anyone wearing ash."
+		},
+		"npc.O42_Shopkeeper_O13.lines.0": {
+			"voice": "old_m",
+			"key": "5e47fe399cf5",
+			"file": "old_m/5e47fe399cf5.ogg",
+			"text_hash": "ef35b720412f",
+			"seconds": 3.9,
+			"text": "Kessler scrip at par. Don't ask what par means."
+		},
+		"npc.O42_Shopkeeper_O14.greeting_one_of.0": {
+			"voice": "gruff_m",
+			"key": "a1baaf4408c2",
+			"file": "gruff_m/a1baaf4408c2.ogg",
+			"text_hash": "49f8e003411a",
+			"seconds": 4.1,
+			"text": "What'll it be? First one's at full price, like the second."
+		},
+		"npc.O42_Shopkeeper_O14.lines.0": {
+			"voice": "gruff_m",
+			"key": "c9a92e96f90a",
+			"file": "gruff_m/c9a92e96f90a.ogg",
+			"text_hash": "7b75c728d0e3",
+			"seconds": 3.94,
+			"text": "Quiet night. Good. Quiet's good for the glasses."
+		},
+		"npc.O42_Shopkeeper_O15.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "63302c478f7b",
+			"file": "young_m/63302c478f7b.ogg",
+			"text_hash": "a22321551e4e",
+			"seconds": 3.22,
+			"text": "Stims and salves. Read the dose, then halve it."
+		},
+		"npc.O42_Shopkeeper_O15.lines.0": {
+			"voice": "young_m",
+			"key": "b0ca14c9969d",
+			"file": "young_m/b0ca14c9969d.ogg",
+			"text_hash": "2d753068d316",
+			"seconds": 3.06,
+			"text": "Copper air giving you headaches? Everyone's got one."
+		},
+		"npc.O42_Shopkeeper_O17.greeting_one_of.0": {
+			"voice": "old_m",
+			"key": "a1baaf4408c2",
+			"file": "old_m/a1baaf4408c2.ogg",
+			"text_hash": "f1e44eccfdfc",
+			"seconds": 4.24,
+			"text": "What'll it be? First one's at full price, like the second."
+		},
+		"npc.O42_Shopkeeper_O17.lines.0": {
+			"voice": "old_m",
+			"key": "c9a92e96f90a",
+			"file": "old_m/c9a92e96f90a.ogg",
+			"text_hash": "bf926b40a416",
+			"seconds": 4.4,
+			"text": "Quiet night. Good. Quiet's good for the glasses."
+		},
+		"npc.O42_Shopkeeper_O18.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "64959c52d55f",
+			"file": "gruff_f/64959c52d55f.ogg",
+			"text_hash": "b488e2a0c667",
+			"seconds": 2.06,
+			"text": "General store. Generally open."
+		},
+		"npc.O42_Shopkeeper_O18.lines.0": {
+			"voice": "gruff_f",
+			"key": "66baabeae898",
+			"file": "gruff_f/66baabeae898.ogg",
+			"text_hash": "2ca4a85100f2",
+			"seconds": 2.96,
+			"text": "Bags, rations, spice. You'll find it."
+		},
+		"npc.O42_Shopkeeper_O19.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "1c3a3fb36c1c",
+			"file": "young_m/1c3a3fb36c1c.ogg",
+			"text_hash": "da8e5ac8b80b",
+			"seconds": 3.04,
+			"text": "Holo-ink moves when you do. Want something that swims?"
+		},
+		"npc.O42_Shopkeeper_O19.lines.0": {
+			"voice": "young_m",
+			"key": "9bf9fe2b0fef",
+			"file": "young_m/9bf9fe2b0fef.ogg",
+			"text_hash": "7fd9ed743c14",
+			"seconds": 3.38,
+			"text": "Kessler logos half price. I don't judge. Much."
+		},
+		"npc.O42_Shopkeeper_O21.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "eb31be38bfc5",
+			"file": "young_f/eb31be38bfc5.ogg",
+			"text_hash": "81e7c479550f",
+			"seconds": 3.02,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O21.lines.0": {
+			"voice": "young_f",
+			"key": "f3a9881aaaa1",
+			"file": "young_f/f3a9881aaaa1.ogg",
+			"text_hash": "b8fbfc54f0f6",
+			"seconds": 3.38,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O23.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "af307aa7450e",
+			"file": "gruff_f/af307aa7450e.ogg",
+			"text_hash": "2304e2d72e9f",
+			"seconds": 3.64,
+			"text": "Lucky Star: dice, cards, and odds that love you. Mostly."
+		},
+		"npc.O42_Shopkeeper_O23.lines.0": {
+			"voice": "gruff_f",
+			"key": "f896f87bb077",
+			"file": "gruff_f/f896f87bb077.ogg",
+			"text_hash": "64a812037b21",
+			"seconds": 4.78,
+			"text": "The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		},
+		"npc.O42_Shopkeeper_O24.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "63302c478f7b",
+			"file": "young_f/63302c478f7b.ogg",
+			"text_hash": "be381db2c99a",
+			"seconds": 3.12,
+			"text": "Stims and salves. Read the dose, then halve it."
+		},
+		"npc.O42_Shopkeeper_O24.lines.0": {
+			"voice": "young_f",
+			"key": "b0ca14c9969d",
+			"file": "young_f/b0ca14c9969d.ogg",
+			"text_hash": "e770f745f575",
+			"seconds": 3.0,
+			"text": "Copper air giving you headaches? Everyone's got one."
+		},
+		"npc.O42_Shopkeeper_O25.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "9c18a3e1f416",
+			"file": "young_m/9c18a3e1f416.ogg",
+			"text_hash": "1bf517e408ed",
+			"seconds": 3.16,
+			"text": "Buying, selling, no questions. Well -- some questions."
+		},
+		"npc.O42_Shopkeeper_O25.lines.0": {
+			"voice": "young_m",
+			"key": "911a6f255dfc",
+			"file": "young_m/911a6f255dfc.ogg",
+			"text_hash": "6384e1f797e9",
+			"seconds": 3.0,
+			"text": "Everything here's got a story. Most of them are sad."
+		},
+		"npc.O42_Shopkeeper_O28.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "de8b072f03f9",
+			"file": "young_f/de8b072f03f9.ogg",
+			"text_hash": "7839be1206f5",
+			"seconds": 3.16,
+			"text": "Skewers, two credits! Don't tell my competition."
+		},
+		"npc.O42_Shopkeeper_O28.lines.0": {
+			"voice": "young_f",
+			"key": "5a79b6cfc253",
+			"file": "young_f/5a79b6cfc253.ogg",
+			"text_hash": "8841b4f94f08",
+			"seconds": 2.04,
+			"text": "Grill's been going since the morning shift."
+		},
+		"npc.O42_Shopkeeper_O30.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "64959c52d55f",
+			"file": "young_f/64959c52d55f.ogg",
+			"text_hash": "42642112c809",
+			"seconds": 2.08,
+			"text": "General store. Generally open."
+		},
+		"npc.O42_Shopkeeper_O30.lines.0": {
+			"voice": "young_f",
+			"key": "66baabeae898",
+			"file": "young_f/66baabeae898.ogg",
+			"text_hash": "0a8782ef1296",
+			"seconds": 3.12,
+			"text": "Bags, rations, spice. You'll find it."
+		},
+		"npc.O42_Shopkeeper_O34.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "c9107ab99811",
+			"file": "young_f/c9107ab99811.ogg",
+			"text_hash": "94c72a6a3089",
+			"seconds": 3.76,
+			"text": "Currency exchange, credit lines, no loans to anyone wearing ash."
+		},
+		"npc.O42_Shopkeeper_O34.lines.0": {
+			"voice": "young_f",
+			"key": "5e47fe399cf5",
+			"file": "young_f/5e47fe399cf5.ogg",
+			"text_hash": "d9ad52a13a61",
+			"seconds": 2.9,
+			"text": "Kessler scrip at par. Don't ask what par means."
+		},
+		"npc.O42_Shopkeeper_O35.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "af307aa7450e",
+			"file": "old_f/af307aa7450e.ogg",
+			"text_hash": "955a20dd0300",
+			"seconds": 3.52,
+			"text": "Lucky Star: dice, cards, and odds that love you. Mostly."
+		},
+		"npc.O42_Shopkeeper_O35.lines.0": {
+			"voice": "old_f",
+			"key": "f896f87bb077",
+			"file": "old_f/f896f87bb077.ogg",
+			"text_hash": "0e4f03b2cb60",
+			"seconds": 4.0,
+			"text": "The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		},
+		"npc.O42_Shopkeeper_O36.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "9c18a3e1f416",
+			"file": "gruff_f/9c18a3e1f416.ogg",
+			"text_hash": "c9c20d5dc7d3",
+			"seconds": 3.74,
+			"text": "Buying, selling, no questions. Well -- some questions."
+		},
+		"npc.O42_Shopkeeper_O36.lines.0": {
+			"voice": "gruff_f",
+			"key": "911a6f255dfc",
+			"file": "gruff_f/911a6f255dfc.ogg",
+			"text_hash": "52788e093efc",
+			"seconds": 2.74,
+			"text": "Everything here's got a story. Most of them are sad."
+		},
+		"npc.O42_Shopkeeper_O37.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "eb31be38bfc5",
+			"file": "young_m/eb31be38bfc5.ogg",
+			"text_hash": "c9aa52affbbd",
+			"seconds": 2.32,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O37.lines.0": {
+			"voice": "young_m",
+			"key": "f3a9881aaaa1",
+			"file": "young_m/f3a9881aaaa1.ogg",
+			"text_hash": "6593afeb9eec",
+			"seconds": 3.2,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O39.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "eb31be38bfc5",
+			"file": "old_f/eb31be38bfc5.ogg",
+			"text_hash": "c4c3922d51bb",
+			"seconds": 3.02,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O39.lines.0": {
+			"voice": "old_f",
+			"key": "f3a9881aaaa1",
+			"file": "old_f/f3a9881aaaa1.ogg",
+			"text_hash": "0588d7eb6636",
+			"seconds": 3.84,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O4.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "77f09f7259c1",
+			"file": "old_f/77f09f7259c1.ogg",
+			"text_hash": "08f2194f5c55",
+			"seconds": 3.66,
+			"text": "Wire, solder, gel, bait -- whatever your bench needs."
+		},
+		"npc.O42_Shopkeeper_O4.lines.0": {
+			"voice": "old_f",
+			"key": "52688fbca92d",
+			"file": "old_f/52688fbca92d.ogg",
+			"text_hash": "2181858aeb23",
+			"seconds": 2.76,
+			"text": "Profession supplies, fresh off the freighter."
+		},
+		"npc.O42_Shopkeeper_O41.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "6a6f8091e667",
+			"file": "gruff_f/6a6f8091e667.ogg",
+			"text_hash": "02b94ddc38c6",
+			"seconds": 3.52,
+			"text": "Sit, sit! Broth's hot, noodles are fresh."
+		},
+		"npc.O42_Shopkeeper_O41.lines.0": {
+			"voice": "gruff_f",
+			"key": "bcab4fdb9683",
+			"file": "gruff_f/bcab4fdb9683.ogg",
+			"text_hash": "ac61c89d4a63",
+			"seconds": 4.16,
+			"text": "Extra chilli? Everyone says no. Everyone regrets it."
+		},
+		"npc.O42_Shopkeeper_O47.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "de8b072f03f9",
+			"file": "young_m/de8b072f03f9.ogg",
+			"text_hash": "cb2a04a5dab4",
+			"seconds": 3.12,
+			"text": "Skewers, two credits! Don't tell my competition."
+		},
+		"npc.O42_Shopkeeper_O47.lines.0": {
+			"voice": "young_m",
+			"key": "5a79b6cfc253",
+			"file": "young_m/5a79b6cfc253.ogg",
+			"text_hash": "4b04c0db775f",
+			"seconds": 1.8,
+			"text": "Grill's been going since the morning shift."
+		},
+		"npc.O42_Shopkeeper_O5.greeting_one_of.0": {
+			"voice": "gruff_m",
+			"key": "6a6f8091e667",
+			"file": "gruff_m/6a6f8091e667.ogg",
+			"text_hash": "c5cde17cc8f8",
+			"seconds": 4.22,
+			"text": "Sit, sit! Broth's hot, noodles are fresh."
+		},
+		"npc.O42_Shopkeeper_O5.lines.0": {
+			"voice": "gruff_m",
+			"key": "bcab4fdb9683",
+			"file": "gruff_m/bcab4fdb9683.ogg",
+			"text_hash": "1a94865bdef1",
+			"seconds": 3.94,
+			"text": "Extra chilli? Everyone says no. Everyone regrets it."
+		},
+		"npc.O42_Shopkeeper_O51.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "98faf8d0a553",
+			"file": "young_f/98faf8d0a553.ogg",
+			"text_hash": "ad689c323e34",
+			"seconds": 3.86,
+			"text": "Shuttle to Ashfall leaves every cycle from the Docks. Bay one."
+		},
+		"npc.O42_Shopkeeper_O51.lines.0": {
+			"voice": "young_f",
+			"key": "e37b462b3f88",
+			"file": "young_f/e37b462b3f88.ogg",
+			"text_hash": "afafa30b30c1",
+			"seconds": 4.8,
+			"text": "Maglev passes, daily and monthly. The monthly ones don't make the tram any faster."
+		},
+		"npc.O42_Shopkeeper_O52.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "9c18a3e1f416",
+			"file": "young_f/9c18a3e1f416.ogg",
+			"text_hash": "8d8ad2be4ccc",
+			"seconds": 3.86,
+			"text": "Buying, selling, no questions. Well -- some questions."
+		},
+		"npc.O42_Shopkeeper_O52.lines.0": {
+			"voice": "young_f",
+			"key": "911a6f255dfc",
+			"file": "young_f/911a6f255dfc.ogg",
+			"text_hash": "c5c6c7b62145",
+			"seconds": 3.0,
+			"text": "Everything here's got a story. Most of them are sad."
+		},
+		"npc.O42_Shopkeeper_O54.greeting_one_of.0": {
+			"voice": "gruff_m",
+			"key": "eb31be38bfc5",
+			"file": "gruff_m/eb31be38bfc5.ogg",
+			"text_hash": "e66c8be5f37b",
+			"seconds": 2.84,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O54.lines.0": {
+			"voice": "gruff_m",
+			"key": "f3a9881aaaa1",
+			"file": "gruff_m/f3a9881aaaa1.ogg",
+			"text_hash": "ce2d375156f1",
+			"seconds": 3.52,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O57.greeting_one_of.0": {
+			"voice": "old_m",
+			"key": "63302c478f7b",
+			"file": "old_m/63302c478f7b.ogg",
+			"text_hash": "21192965dcec",
+			"seconds": 3.22,
+			"text": "Stims and salves. Read the dose, then halve it."
+		},
+		"npc.O42_Shopkeeper_O57.lines.0": {
+			"voice": "old_m",
+			"key": "b0ca14c9969d",
+			"file": "old_m/b0ca14c9969d.ogg",
+			"text_hash": "1d698193f4b2",
+			"seconds": 3.22,
+			"text": "Copper air giving you headaches? Everyone's got one."
+		},
+		"npc.O42_Shopkeeper_O58.greeting_one_of.0": {
+			"voice": "gruff_m",
+			"key": "7a33c7abff44",
+			"file": "gruff_m/7a33c7abff44.ogg",
+			"text_hash": "8013ee3e6c4d",
+			"seconds": 3.5,
+			"text": "Datachips on the left, real paper on the right. Shh."
+		},
+		"npc.O42_Shopkeeper_O58.lines.0": {
+			"voice": "gruff_m",
+			"key": "f1c0b5b86c69",
+			"file": "gruff_m/f1c0b5b86c69.ogg",
+			"text_hash": "69c8b45c4210",
+			"seconds": 3.14,
+			"text": "Looking for anything in particular? Or just looking?"
+		},
+		"npc.O42_Shopkeeper_O59.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "98faf8d0a553",
+			"file": "young_m/98faf8d0a553.ogg",
+			"text_hash": "4d903b754dc2",
+			"seconds": 3.88,
+			"text": "Shuttle to Ashfall leaves every cycle from the Docks. Bay one."
+		},
+		"npc.O42_Shopkeeper_O59.lines.0": {
+			"voice": "young_m",
+			"key": "e37b462b3f88",
+			"file": "young_m/e37b462b3f88.ogg",
+			"text_hash": "c7a73e9481a6",
+			"seconds": 4.88,
+			"text": "Maglev passes, daily and monthly. The monthly ones don't make the tram any faster."
+		},
+		"npc.O42_Shopkeeper_O6.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "af6d30e3fc50",
+			"file": "young_f/af6d30e3fc50.ogg",
+			"text_hash": "0702c0b5e9d9",
+			"seconds": 3.58,
+			"text": "Measure twice, cut once, charge three times. Kidding!"
+		},
+		"npc.O42_Shopkeeper_O6.lines.0": {
+			"voice": "young_f",
+			"key": "ece56af247ca",
+			"file": "young_f/ece56af247ca.ogg",
+			"text_hash": "3c28cc073b57",
+			"seconds": 2.68,
+			"text": "That jacket's seen the Reaches. Let me fix the seams."
+		},
+		"npc.O42_Shopkeeper_O62.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "eabe8a47ac3a",
+			"file": "old_f/eabe8a47ac3a.ogg",
+			"text_hash": "ce8c7c828a24",
+			"seconds": 4.32,
+			"text": "Chrome, firmware, nerve-tuning. What needs upgrading?"
+		},
+		"npc.O42_Shopkeeper_O62.lines.0": {
+			"voice": "old_f",
+			"key": "f9e836bab308",
+			"file": "old_f/f9e836bab308.ogg",
+			"text_hash": "4132ba3802b7",
+			"seconds": 2.54,
+			"text": "Don't mind the sparks. They're decorative."
+		},
+		"npc.O42_Shopkeeper_O64.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "6a6f8091e667",
+			"file": "young_f/6a6f8091e667.ogg",
+			"text_hash": "fbe0e98a4bbb",
+			"seconds": 3.28,
+			"text": "Sit, sit! Broth's hot, noodles are fresh."
+		},
+		"npc.O42_Shopkeeper_O64.lines.0": {
+			"voice": "young_f",
+			"key": "bcab4fdb9683",
+			"file": "young_f/bcab4fdb9683.ogg",
+			"text_hash": "1989bd62024a",
+			"seconds": 4.48,
+			"text": "Extra chilli? Everyone says no. Everyone regrets it."
+		},
+		"npc.O42_Shopkeeper_O67.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "0a50d7a507bf",
+			"file": "gruff_f/0a50d7a507bf.ogg",
+			"text_hash": "32e564e1b563",
+			"seconds": 4.38,
+			"text": "Real flowers, real soil. Smell them -- go on."
+		},
+		"npc.O42_Shopkeeper_O67.lines.0": {
+			"voice": "gruff_f",
+			"key": "21b24f858252",
+			"file": "gruff_f/21b24f858252.ogg",
+			"text_hash": "78197834db73",
+			"seconds": 2.46,
+			"text": "Grown under lamps, like the rest of us."
+		},
+		"npc.O42_Shopkeeper_O68.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "7a33c7abff44",
+			"file": "young_m/7a33c7abff44.ogg",
+			"text_hash": "7c1b9da78d7d",
+			"seconds": 3.36,
+			"text": "Datachips on the left, real paper on the right. Shh."
+		},
+		"npc.O42_Shopkeeper_O68.lines.0": {
+			"voice": "young_m",
+			"key": "f1c0b5b86c69",
+			"file": "young_m/f1c0b5b86c69.ogg",
+			"text_hash": "a250ce399d08",
+			"seconds": 2.92,
+			"text": "Looking for anything in particular? Or just looking?"
+		},
+		"npc.O42_Shopkeeper_O7.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "7a33c7abff44",
+			"file": "young_f/7a33c7abff44.ogg",
+			"text_hash": "18523474c36e",
+			"seconds": 3.34,
+			"text": "Datachips on the left, real paper on the right. Shh."
+		},
+		"npc.O42_Shopkeeper_O7.lines.0": {
+			"voice": "young_f",
+			"key": "f1c0b5b86c69",
+			"file": "young_f/f1c0b5b86c69.ogg",
+			"text_hash": "95b44aeb1dc1",
+			"seconds": 2.48,
+			"text": "Looking for anything in particular? Or just looking?"
+		},
+		"npc.O42_Shopkeeper_O70.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "af307aa7450e",
+			"file": "young_m/af307aa7450e.ogg",
+			"text_hash": "c5433037d539",
+			"seconds": 3.96,
+			"text": "Lucky Star: dice, cards, and odds that love you. Mostly."
+		},
+		"npc.O42_Shopkeeper_O70.lines.0": {
+			"voice": "young_m",
+			"key": "f896f87bb077",
+			"file": "young_m/f896f87bb077.ogg",
+			"text_hash": "8302997a0448",
+			"seconds": 4.02,
+			"text": "The tables in the Gambit Lounge take bigger bets. We take smaller hearts."
+		},
+		"npc.O42_Shopkeeper_O71.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "c9107ab99811",
+			"file": "old_f/c9107ab99811.ogg",
+			"text_hash": "e6ab9a24ad8f",
+			"seconds": 4.74,
+			"text": "Currency exchange, credit lines, no loans to anyone wearing ash."
+		},
+		"npc.O42_Shopkeeper_O71.lines.0": {
+			"voice": "old_f",
+			"key": "5e47fe399cf5",
+			"file": "old_f/5e47fe399cf5.ogg",
+			"text_hash": "2be4b2d375ab",
+			"seconds": 3.68,
+			"text": "Kessler scrip at par. Don't ask what par means."
+		},
+		"npc.O42_Shopkeeper_O72.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "eabe8a47ac3a",
+			"file": "gruff_f/eabe8a47ac3a.ogg",
+			"text_hash": "c8eed6416b0b",
+			"seconds": 4.34,
+			"text": "Chrome, firmware, nerve-tuning. What needs upgrading?"
+		},
+		"npc.O42_Shopkeeper_O72.lines.0": {
+			"voice": "gruff_f",
+			"key": "f9e836bab308",
+			"file": "gruff_f/f9e836bab308.ogg",
+			"text_hash": "76bb2da34549",
+			"seconds": 2.22,
+			"text": "Don't mind the sparks. They're decorative."
+		},
+		"npc.O42_Shopkeeper_O74.greeting_one_of.0": {
+			"voice": "young_m",
+			"key": "6a6f8091e667",
+			"file": "young_m/6a6f8091e667.ogg",
+			"text_hash": "4705ad549425",
+			"seconds": 3.4,
+			"text": "Sit, sit! Broth's hot, noodles are fresh."
+		},
+		"npc.O42_Shopkeeper_O74.lines.0": {
+			"voice": "young_m",
+			"key": "bcab4fdb9683",
+			"file": "young_m/bcab4fdb9683.ogg",
+			"text_hash": "01ce09344765",
+			"seconds": 4.14,
+			"text": "Extra chilli? Everyone says no. Everyone regrets it."
+		},
+		"npc.O42_Shopkeeper_O77.greeting_one_of.0": {
+			"voice": "young_f",
+			"key": "0a50d7a507bf",
+			"file": "young_f/0a50d7a507bf.ogg",
+			"text_hash": "a7f3cb726e77",
+			"seconds": 3.56,
+			"text": "Real flowers, real soil. Smell them -- go on."
+		},
+		"npc.O42_Shopkeeper_O77.lines.0": {
+			"voice": "young_f",
+			"key": "21b24f858252",
+			"file": "young_f/21b24f858252.ogg",
+			"text_hash": "a2f6081c32a1",
+			"seconds": 1.96,
+			"text": "Grown under lamps, like the rest of us."
+		},
+		"npc.O42_Shopkeeper_O8.greeting_one_of.0": {
+			"voice": "old_m",
+			"key": "eb31be38bfc5",
+			"file": "old_m/eb31be38bfc5.ogg",
+			"text_hash": "b35136c0b2f6",
+			"seconds": 3.2,
+			"text": "If it buzzes, beeps or sparks, I can fix it."
+		},
+		"npc.O42_Shopkeeper_O8.lines.0": {
+			"voice": "old_m",
+			"key": "f3a9881aaaa1",
+			"file": "old_m/f3a9881aaaa1.ogg",
+			"text_hash": "68b047e72696",
+			"seconds": 3.96,
+			"text": "Leave it on the bench. Come back in an hour. Or a week."
+		},
+		"npc.O42_Shopkeeper_O80.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "af6d30e3fc50",
+			"file": "old_f/af6d30e3fc50.ogg",
+			"text_hash": "2bd060bb188c",
+			"seconds": 4.7,
+			"text": "Measure twice, cut once, charge three times. Kidding!"
+		},
+		"npc.O42_Shopkeeper_O80.lines.0": {
+			"voice": "old_f",
+			"key": "ece56af247ca",
+			"file": "old_f/ece56af247ca.ogg",
+			"text_hash": "279c8e5ef4f0",
+			"seconds": 3.5,
+			"text": "That jacket's seen the Reaches. Let me fix the seams."
+		},
+		"npc.O42_Shopkeeper_O81.greeting_one_of.0": {
+			"voice": "gruff_m",
+			"key": "4af445f66b5c",
+			"file": "gruff_m/4af445f66b5c.ogg",
+			"text_hash": "b1b1b7467359",
+			"seconds": 3.26,
+			"text": "Stims and rations for the road, same as the main store."
+		},
+		"npc.O42_Shopkeeper_O81.lines.0": {
+			"voice": "gruff_m",
+			"key": "f28e0291f95a",
+			"file": "gruff_m/f28e0291f95a.ogg",
+			"text_hash": "43f9acddb284",
+			"seconds": 1.56,
+			"text": "Stock up, spacer."
+		},
+		"npc.O42_Shopkeeper_O84.greeting_one_of.0": {
+			"voice": "old_f",
+			"key": "a1baaf4408c2",
+			"file": "old_f/a1baaf4408c2.ogg",
+			"text_hash": "403b464000c7",
+			"seconds": 4.08,
+			"text": "What'll it be? First one's at full price, like the second."
+		},
+		"npc.O42_Shopkeeper_O84.lines.0": {
+			"voice": "old_f",
+			"key": "c9a92e96f90a",
+			"file": "old_f/c9a92e96f90a.ogg",
+			"text_hash": "738e0210fe7e",
+			"seconds": 4.12,
+			"text": "Quiet night. Good. Quiet's good for the glasses."
+		},
+		"npc.O42_Shopkeeper_O85.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "7a33c7abff44",
+			"file": "gruff_f/7a33c7abff44.ogg",
+			"text_hash": "75fc29384c3a",
+			"seconds": 3.34,
+			"text": "Datachips on the left, real paper on the right. Shh."
+		},
+		"npc.O42_Shopkeeper_O85.lines.0": {
+			"voice": "gruff_f",
+			"key": "f1c0b5b86c69",
+			"file": "gruff_f/f1c0b5b86c69.ogg",
+			"text_hash": "5cbe721db625",
+			"seconds": 2.6,
+			"text": "Looking for anything in particular? Or just looking?"
+		},
+		"npc.O42_Shopkeeper_O90.greeting_one_of.0": {
+			"voice": "gruff_f",
+			"key": "a1baaf4408c2",
+			"file": "gruff_f/a1baaf4408c2.ogg",
+			"text_hash": "09fe2882687a",
+			"seconds": 3.98,
+			"text": "What'll it be? First one's at full price, like the second."
+		},
+		"npc.O42_Shopkeeper_O90.lines.0": {
+			"voice": "gruff_f",
+			"key": "c9a92e96f90a",
+			"file": "gruff_f/c9a92e96f90a.ogg",
+			"text_hash": "82520df0fd47",
+			"seconds": 3.78,
+			"text": "Quiet night. Good. Quiet's good for the glasses."
+		},
 		"npc.O42_Smuggler.repeat_one_of.0": {
 			"voice": "smuggler_m",
 			"key": "1ba828c9b2b9",
