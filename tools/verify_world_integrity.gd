@@ -53,6 +53,8 @@ const PROP_MAX := 12.0
 ## Merged meshes whose loose parts are props, each tested on its own.
 const FILL := ["IVStand", "Fill", "Dress", "Clutter", "Furniture", "Props", "Seating", "Booth", "Bar", "Stall", "Craft",
 	"GameRoom", "Arboretum", "Lounge", "EventHorizon", "Range", "Barracks", "Medical", "Terminal", "Customs", "Stage"]
+## Always tested piece by piece: a row of separate things merged into one mesh (an opened shop's goods on its shelves).
+const SPLIT := ["Goods"]
 ## Never props (architecture, or merged sheets of hanging things).
 const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceiling", "Glass", "Streets", "Skylights",
 	"Wall", "Vault", "Dome", "Deck", "Track", "Ring", "Terrain", "Ground", "Cliff", "Rock", "Hull", "Gallery", "Arcade",
@@ -383,7 +385,7 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 				continue
 			var nm := String(mi.name)
 			var box := mi.global_transform * mi.get_aabb()
-			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and _has(nm, FILL) and _too_big(box):
+			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and (_has(nm, FILL) and _too_big(box) or _has(nm, SPLIT)):
 				_islands(holder, mi, chunk)
 				continue
 			var shape := _shape(mi.mesh)

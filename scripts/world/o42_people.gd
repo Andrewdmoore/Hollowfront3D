@@ -22,6 +22,10 @@ const LIFE_RESERVE := 14
 const SPAWN_PER_FRAME := 1
 const NPC_FAR := 45.0
 const NPC_NEAR := 38.0
+## The opened shops' keepers (NPC_Shopkeeper_O*: indoors or in a stall, seen through the front at most): awake this
+## near, drawn a little further -- seventy of them, cheaper than the street's people.
+const KEEPER_FAR := 18.0
+const KEEPER_SHOWN := 30.0
 const TICK := 0.5
 ## Citizens' outfit families.
 const CITIZEN_FAMILIES := ["strider", "envoy", "scav_jacket", "vacsuit", "vacsuit2", "scav_vest"]
@@ -284,6 +288,8 @@ func _process(delta: float) -> void:
 
 
 func _spawn_named(section: String) -> void:
+	if named[section].node != null and is_instance_valid(named[section].node):
+		return                     # (already built: prebuild() and a district's spawn queue can both ask for it)
 	var n := Npc3D.new()
 	if not n.setup(section):
 		n.free()
@@ -350,6 +356,10 @@ func _sleep() -> void:
 			continue                                       # (its district's out: it stays parked)
 		var d := n.global_position.distance_to(p.global_position)
 		var asleep := n.process_mode == Node.PROCESS_MODE_DISABLED
+		if String(named[section].marker).begins_with("NPC_Shopkeeper_O"):
+			PerfManager.set_asleep(n, d > KEEPER_FAR or (asleep and d > KEEPER_FAR - 3.0))
+			n.visible = d < KEEPER_SHOWN
+			continue
 		PerfManager.set_asleep(n, d > NPC_FAR or (asleep and d > NPC_NEAR))
 		n.visible = d < NPC_FAR + 15.0
 
