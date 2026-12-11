@@ -18,7 +18,8 @@ then `claude plugin install router@awesome-gamedev-agent-skills --scope project`
 ## Project skills (`.claude/skills/`)
 
 - **From awesome-gamedev-agent-skills** (Apache-2.0; `LICENSE` and `NOTICE` kept in each folder):
-  game-feel, audio-design, performance-optimization, level-design, save-systems. These are copied, not installed as the
+  game-feel, audio-design, performance-optimization, level-design, save-systems, game-ui-ux, dialogue-systems, game-ai
+  (disciplines) and rpg (genres). These are copied, not installed as the
   `disciplines` plugin, which would bring in all 15 discipline skills.
 - **From arjun988/blender-skills** (MIT; `LICENSE` kept in each folder): lowpoly-style, sci-fi-punk-worlds,
   neon-retrofuturism, asset-optimization, lod-pipeline, collision-proxy, godot-export, qa-review, set-dressing,
