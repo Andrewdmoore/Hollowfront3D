@@ -139,14 +139,37 @@ static func check_all(announce := true) -> Array[String]:
 		return got
 	QuestLog.instance().mark_changed()
 	if announce:
-		for id in got:
-			var e := entry(id)
-			QuestLog.instance().notify.emit("Achievement earned: %s (%d points)%s" % [String(e.name), int(e.get("points", 0)),
-				(". Title unlocked: %s" % String(e.title)) if e.has("title") else ""], "achievement")
-			for cb in earned_hook:
-				if cb.is_valid():
-					cb.call(e)
+		_announce(got)
 	return got
+
+
+## Checks achievements [from, to) of the list (Mmo sweeps them PER_FRAME a frame after a change: a full check costs
+## ~3 ms, too much for one frame). Returns the ids earned.
+static func check_range(from: int, to: int, announce := true) -> Array[String]:
+	var got: Array[String] = []
+	var ach := Mmo.section("ach")
+	var list := all()
+	for i in range(from, mini(to, list.size())):
+		var e: Dictionary = list[i]
+		var id := String(e.id)
+		if not ach.has(id) and met(e.get("criteria", {})):
+			ach[id] = Mmo.now()
+			got.append(id)
+	if not got.is_empty():
+		QuestLog.instance().mark_changed()
+		if announce:
+			_announce(got)
+	return got
+
+
+static func _announce(got: Array[String]) -> void:
+	for id in got:
+		var e := entry(id)
+		QuestLog.instance().notify.emit("Achievement earned: %s (%d points)%s" % [String(e.name), int(e.get("points", 0)),
+			(". Title unlocked: %s" % String(e.title)) if e.has("title") else ""], "achievement")
+		for cb in earned_hook:
+			if cb.is_valid():
+				cb.call(e)
 
 
 ## Progress towards an achievement: Vector2(have, need) for counted ones, (0/1, 1) otherwise.

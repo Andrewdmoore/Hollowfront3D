@@ -58,13 +58,6 @@ func _build() -> void:
 	if kind == "med":
 		_box("CrossV", Vector3(0.1, 0.36, 0.1), Vector3(0, 1.62, 0), trim)
 		_box("CrossH", Vector3(0.36, 0.1, 0.1), Vector3(0, 1.62, 0), trim)
-	var light := OmniLight3D.new()
-	light.light_color = c
-	light.light_energy = 0.6
-	light.omni_range = 3.0
-	light.position = Vector3(0, 1.3, 0.5)
-	light.shadow_enabled = false
-	add_child(light)
 	var col := StaticBody3D.new()
 	col.name = "Body"
 	var cs := CollisionShape3D.new()

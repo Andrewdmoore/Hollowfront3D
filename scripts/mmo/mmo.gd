@@ -23,6 +23,9 @@ static var _instance: Mmo
 
 var _since_rest_check := 0.0
 var _ach_dirty := false
+## The achievement sweep under way (-1: none): PER_FRAME achievements a frame.
+var _sweep := -1
+const PER_FRAME := 14
 
 
 static func instance() -> Mmo:
@@ -84,6 +87,18 @@ func _process(delta: float) -> void:
 		GhostRun.tick(get_tree())
 		Mount.tick(get_tree())
 		MmoWorld.populate(get_tree())
-	if _ach_dirty:
+	if _sweep < 0 and _ach_dirty:
 		_ach_dirty = false
-		Achievements.check_all(true)
+		_sweep = 0
+	if _sweep >= 0:
+		Achievements.check_range(_sweep, _sweep + PER_FRAME)
+		_sweep += PER_FRAME
+		if _sweep >= Achievements.all().size():
+			_sweep = -1
+
+
+## Tests: run any pending achievement sweep to the end now.
+func flush_achievements() -> void:
+	_ach_dirty = false
+	_sweep = -1
+	Achievements.check_all(true)
