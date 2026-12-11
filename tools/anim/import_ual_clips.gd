@@ -38,6 +38,8 @@ const CLIPS := {
 	"Roll": ["Dodge_Roll", false],
 	"PickUp_Table": ["Pick_Up", false],
 }
+## Clips whose feet must stay where they are (a death: the body falls over its feet, it doesn't slide -- verify_mob_ai).
+const PLANT := ["Death_Fall"]
 const KEEP_REST := ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "RightShoulder",
 	"LeftFoot", "RightFoot", "LeftToes", "RightToes"]
 const LIMBS := {"UpperArm": "LowerArm", "LowerArm": "Hand", "UpperLeg": "LowerLeg", "LowerLeg": "Foot"}
@@ -92,6 +94,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var body := (load(BODY) as PackedScene).instantiate()
+	root.add_child(body)                                # (in the tree: its bone transforms update)
 	var dst := body.get_node("%GeneralSkeleton") as Skeleton3D
 	var turn := {}
 	var said := PackedStringArray()
@@ -124,6 +127,8 @@ func _initialize() -> void:
 				_turn_keys(clip, side + end, turn[side + _limb_parent(end)], Quaternion.IDENTITY)
 		_in_place(clip)
 		var to := String(CLIPS[from][0])
+		if to in PLANT:
+			print("[ual] %s: feet planted (they drifted up to %.2f m)" % [to, _plant_feet(clip, dst)])
 		clip.loop_mode = Animation.LOOP_LINEAR if bool(CLIPS[from][1]) else Animation.LOOP_NONE
 		clip.set_meta(&"source", "Quaternius UAL: " + from)
 		if lib.has_animation(to):
@@ -211,3 +216,50 @@ func _in_place(clip: Animation) -> void:
 		var f := (clip.track_get_key_time(t, k) - t0) / maxf(t1 - t0, 0.001)
 		var v: Vector3 = clip.track_get_key_value(t, k)
 		clip.track_set_key_value(t, k, v - drift * f)
+
+
+## Moves each Hips position key so the point between the feet stays where it was at the first key (horizontally), on
+## the v7 skeleton `sk`. Returns the largest drift taken out (m).
+func _plant_feet(clip: Animation, sk: Skeleton3D) -> float:
+	var th := clip.find_track(NodePath("%GeneralSkeleton:Hips"), Animation.TYPE_POSITION_3D)
+	if th < 0:
+		return 0.0
+	var feet := [sk.find_bone("LeftFoot"), sk.find_bone("RightFoot")]
+	var hips := sk.find_bone("Hips")
+	var scale := sk.motion_scale
+	var rot := {}
+	for t in clip.get_track_count():
+		if clip.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			var b := sk.find_bone(String(clip.track_get_path(t).get_concatenated_subnames()))
+			if b >= 0:
+				rot[b] = t
+	var m0 := Vector3.INF
+	var most := 0.0
+	var fixed: Array[Vector3] = []
+	for k in clip.track_get_key_count(th):
+		var time := clip.track_get_key_time(th, k)
+		sk.reset_bone_poses()
+		for b: int in rot:
+			sk.set_bone_pose_rotation(b, clip.rotation_track_interpolate(rot[b], time))
+		var key: Vector3 = clip.track_get_key_value(th, k)
+		sk.set_bone_pose_position(hips, key * scale)
+		var m := (_fk(sk, feet[0]).origin + _fk(sk, feet[1]).origin) * 0.5
+		if m0 == Vector3.INF:
+			m0 = m
+		var d := Vector3(m.x - m0.x, 0.0, m.z - m0.z)
+		most = maxf(most, d.length())
+		fixed.append(key - d / maxf(scale, 0.0001))
+	for k in fixed.size():
+		clip.track_set_key_value(th, k, fixed[k])
+	sk.reset_bone_poses()
+	return most
+
+
+## Bone `b`'s pose in skeleton space, from the local poses as set (the skeleton's own cache doesn't refresh in a tool).
+func _fk(sk: Skeleton3D, b: int) -> Transform3D:
+	var t := sk.get_bone_pose(b)
+	var p := sk.get_bone_parent(b)
+	while p >= 0:
+		t = sk.get_bone_pose(p) * t
+		p = sk.get_bone_parent(p)
+	return t

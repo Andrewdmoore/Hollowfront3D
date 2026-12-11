@@ -33,6 +33,8 @@ var _crit := false
 var _color := Color.WHITE
 var _side := 0.0
 var _base_px := 0.006
+## Its own random numbers (jitter, drift side): cosmetics never move the game's seeded rolls (dodges, crits).
+static var _rng := RandomNumberGenerator.new()
 static var _pool: Array[FloatingText3D] = []
 static var _live: Array[FloatingText3D] = []
 
@@ -84,7 +86,7 @@ static func _spawn(caller: Node, world_position: Vector3, text: String, color: C
 	t._crit = is_crit
 	t._life = CRIT_LIFETIME if is_crit else LIFETIME
 	t._time = 0.0
-	t._side = randf_range(-1.0, 1.0)
+	t._side = _rng.randf_range(-1.0, 1.0)
 	t.font_size = CRIT_FONT_SIZE if is_crit else FONT_SIZE
 	t.render_priority = 2 if is_crit else 1
 	t.outline_render_priority = t.render_priority - 1
@@ -93,7 +95,7 @@ static func _spawn(caller: Node, world_position: Vector3, text: String, color: C
 	t.modulate = Color(1, 1, 1) if is_crit else color
 	t.visible = true
 	t.set_process(true)
-	t.global_position = world_position + Vector3(randf_range(-HORIZONTAL_JITTER, HORIZONTAL_JITTER), 0, 0)
+	t.global_position = world_position + Vector3(_rng.randf_range(-HORIZONTAL_JITTER, HORIZONTAL_JITTER), 0, 0)
 	t.add_to_group(&"floating_text")
 	spawned_total += 1
 	return t

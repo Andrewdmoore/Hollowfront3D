@@ -35,6 +35,7 @@ var trauma := 0.0
 var stats := {"abilities": 0, "hits": 0, "kills": 0, "hit_stops": 0, "shakes": 0, "footsteps": 0, "ui": 0}
 var juice: Dictionary = {}                      # ability name -> {clip, sfx, vfx}
 var _noise := FastNoiseLite.new()
+var _rng := RandomNumberGenerator.new()          # (its own: sounds never move the game's seeded rolls)
 var _t := 0.0
 var _stop_until := 0                            # usec (real time)
 var _stop_saved := 1.0
@@ -107,7 +108,7 @@ static func hit(target: Node, amount: float, is_crit: bool, source: Node) -> voi
 			me.hit_stop(HIT_STOP_CRIT)
 		else:
 			me.add_trauma(0.09)
-	elif not metal and randf() < 0.35:
+	elif not metal and me._rng.randf() < 0.35:
 		Sfx.play(&"hurt_creature", target)
 
 
