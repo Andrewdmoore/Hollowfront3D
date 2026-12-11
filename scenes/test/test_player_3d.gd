@@ -16,7 +16,8 @@ extends CharacterBody3D
 ## prop, the Scrap Baton), the combat stance
 ## clip, the attack animation (shoot / melee), the projectile (tracer / dart), the cast emitter (the Corpsman's
 ## left-wrist nanite bracer: cast_hand spells hold a channel pose through the cast bar, then leave from it as bolts and
-## nanite streams; it glows brighter while casting) and the run speed (2D move_speed relative to the Operator's). Dying respawns you at PlayerSpawn_Gate.
+## nanite streams; it glows brighter while casting) and the run speed (2D move_speed relative to the Operator's). Dying leaves your body
+## where it fell: release, run back as a ghost or take a resurrection (GhostRun).
 ## The camera orbits on its own (WoW-style); the model turns to face the direction of travel.
 ## Emotes (play_emote, from the chat's /wave /sit /dance /cheer /point): clips from the shared library through the
 ## AnimationTree's emote layer (Wave, Idle_Gun_Pointing, a "social" library Mixamo dance when one is baked), the cantina
@@ -106,6 +107,9 @@ var _speed_factor := 1.0
 var health := 100.0
 var max_health := 100.0
 var _dead := false
+## A released spirit (GhostRun): moves (faster), but counts as dead for everything else -- nothing attacks it, it
+## can't fight, talk or loot (a med-station's medic excepted).
+var ghost := false
 var _since_combat := 99.0
 var _face_target_time := 0.0
 var _hand: Node3D
@@ -325,7 +329,7 @@ func _equip_starter_outfit() -> void:
 
 
 func is_dead() -> bool:
-	return _dead
+	return _dead or ghost
 
 
 ## Where enemies aim (chest).
@@ -494,7 +498,7 @@ func _on_cast_ended(ability: Ability) -> void:
 ## off it while running with the rifle down, reloading or striking with the knife; a reload as combat ends.
 func _update_rifle(delta: float, in_combat: bool, combat_blend: float) -> void:
 	_reload_left = maxf(_reload_left - delta, 0.0)
-	if _rifle and _was_in_combat and not in_combat and not _dead and _anim.has_animation(&"Rifle_Reload"):
+	if _rifle and _was_in_combat and not in_combat and not is_dead() and _anim.has_animation(&"Rifle_Reload"):
 		_fire(&"reload")
 		_reload_left = _anim.get_animation(&"Rifle_Reload").length
 	_was_in_combat = in_combat
@@ -522,10 +526,11 @@ func apply_absorb_shield(amount: float, duration: float) -> void:
 ## `damage_type` "physical" (claws, blades, slugs) is reduced by Armor (and Aegis Plating); other types (energy, acid)
 ## aren't.
 func take_damage(amount: float, source_name := "Unknown", _source: Node = null, damage_type := "physical") -> void:
-	if _dead or god_mode:
+	if is_dead() or god_mode:
 		return
 	_since_combat = 0.0
 	_rest_bonus_left = 0.0               # combat ends eating / drinking
+	Mount.dismount(self)                 # (and riding)
 	var avoid := stats.avoidance()
 	if damage_type == "physical" and _source != null and not avoid.is_empty():
 		var roll := randf()
@@ -572,7 +577,7 @@ func set_rest_bonus(multiplier: float, seconds: float) -> void:
 
 
 func heal(amount: float) -> void:
-	if _dead:
+	if is_dead():
 		return
 	health = minf(health + amount, max_health)
 	health_changed.emit(health, max_health)
@@ -587,11 +592,35 @@ func _die(source_name: String) -> void:
 	for e in get_tree().get_nodes_in_group(&"enemies"):
 		if e.has_method("drop_aggro_on"):
 			e.drop_aggro_on(self)
-	var where := "the dungeon entrance" if get_tree().get_first_node_in_group(&"respawn_override") else "the gate"
-	QuestLog.instance().notify.emit("You were killed by %s. Respawning at %s..." % [source_name, where], "system")
+	QuestLog.instance().notify.emit("You were killed by %s." % source_name, "system")
+	Mount.dismount(self, true)
 	died.emit()
-	await get_tree().create_timer(respawn_delay).timeout
-	respawn()
+	GhostRun.on_death(self)              # (the body stays; release, a companion's resurrection or the medic: GhostRun)
+
+
+## Released (GhostRun.release): a spirit at the graveyard `xf`.
+func become_ghost(xf: Transform3D) -> void:
+	Outpost42City._put(self, xf)
+	_dead = false
+	ghost = true
+	anim_dead = false
+	velocity = Vector3.ZERO
+	health = 0.0
+	health_changed.emit(health, max_health)
+
+
+## Back to life at `at` with `fraction` of max health (GhostRun: your body, the medic, a companion).
+func revive_at(at: Vector3, fraction: float) -> void:
+	global_position = at + Vector3.UP * 0.1
+	velocity = Vector3.ZERO
+	health = max_health * clampf(fraction, 0.05, 1.0)
+	shield.clear()
+	resource.set_current(resource.maximum * float(stats.resource_data().get("start_fraction", 1.0)))
+	_dead = false
+	ghost = false
+	anim_dead = false
+	_since_combat = 99.0
+	health_changed.emit(health, max_health)
 
 
 ## Back to PlayerSpawn_Gate (or where you are) at full health -- or, inside a dungeon instance (a node in group
@@ -609,8 +638,10 @@ func respawn() -> void:
 	shield.clear()
 	resource.set_current(resource.maximum * float(stats.resource_data().get("start_fraction", 1.0)))
 	_dead = false
+	ghost = false
 	anim_dead = false
 	_since_combat = 99.0
+	GhostRun.clear(get_tree())
 	health_changed.emit(health, max_health)
 
 
@@ -831,12 +862,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if Targeting.instance().current_target:
 				Targeting.instance().clear_target()
 				abilities.stop_auto_attack()
-		elif event.physical_keycode == KEY_TAB and not _dead:
+		elif event.physical_keycode == KEY_TAB and not is_dead():
 			Targeting.instance().cycle_target(global_position)
 			get_viewport().set_input_as_handled()
-		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9 and not _dead:
+		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9 and not is_dead():
 			abilities.try_use_ability(event.physical_keycode - KEY_1)
-		elif event.physical_keycode == KEY_F9 and OS.is_debug_build() and not _dead:
+		elif event.physical_keycode == KEY_F9 and OS.is_debug_build() and not is_dead():
 			cycle_class()                 # dev: test every class on the same save
 
 
@@ -908,7 +939,7 @@ func is_mouse_turning() -> bool:
 ## A click at `pos` (viewport pixels). Left: select the enemy / NPC under the cursor, or clear the target on empty
 ## ground. Right: attack an enemy, talk to an NPC / terminal, loot a corpse.
 func _click(button: MouseButton, pos: Vector2) -> void:
-	if _dead:
+	if is_dead():
 		return
 	var tgt := Targeting.instance()
 	var picked := tgt.pick_any(_camera, pos)
@@ -966,7 +997,7 @@ func _physics_process(delta: float) -> void:
 	_face_target_time = maxf(_face_target_time - delta, 0.0)
 	var regen: Dictionary = PlayerStats.class_table().get("health_regen", {})
 	_rest_bonus_left = maxf(_rest_bonus_left - delta, 0.0)
-	if not _dead and _since_combat > float(regen.get("delay", 6.0)) and health < max_health:
+	if not is_dead() and _since_combat > float(regen.get("delay", 6.0)) and health < max_health:
 		heal(max_health * health_regen_rate() * delta)
 	if not _dead:
 		resource.regen_multiplier = 1.0 + stats.recovery_pct() / 100.0     # Recovery
@@ -1028,6 +1059,9 @@ func _physics_process(delta: float) -> void:
 	elif abilities.is_casting():
 		_face_target_time = maxf(_face_target_time, 0.2)  # face the target while charging
 	var speed := (walk_speed if Input.is_action_pressed("walk") else run_speed) * abilities.speed_multiplier() * _speed_factor
+	if ghost:
+		speed *= GhostRun.GHOST_SPEED
+	speed *= Mount.speed_factor(self)
 	if sprinting():
 		speed *= sanctuary_sprint
 	var move := dir * speed
@@ -1055,6 +1089,10 @@ func sprinting() -> bool:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_mount") and not event.is_echo() and not ChatBox.typing:
+		Mount.toggle(self)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("auto_run") and not event.is_echo() and not ChatBox.typing and not _dead:
 		auto_run = not auto_run
 		if auto_run and seat and not seat_locked:
@@ -1064,6 +1102,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _update_animation(delta: float) -> void:
 	var ground := Vector2(velocity.x, velocity.z).length()
+	if Mount.is_mounted(self):
+		ground = 0.0                   # (riding: stood on the deck, holding the bars -- the bike does the moving)
 	anim_ground_speed = ground
 	anim_run_blend = clampf(inverse_lerp(walk_speed, run_speed, ground), 0.0, 1.0)
 	anim_grounded = is_on_floor()
@@ -1099,7 +1139,7 @@ func _update_animation(delta: float) -> void:
 ## Plays an emote (Chat's /wave /sit /dance /cheer /point; `variant` picks a dance, 1-based, 0 = any). Returns false
 ## when it can't (dead, in the air, casting, an unknown emote).
 func play_emote(id: String, variant := 0) -> bool:
-	if _dead or not is_on_floor() or (abilities and abilities.is_casting()) or not id in Chat.EMOTES:
+	if is_dead() or not is_on_floor() or (abilities and abilities.is_casting()) or not id in Chat.EMOTES:
 		return false
 	stop_emote()
 	var sk := _skeleton()
@@ -1162,7 +1202,7 @@ func stop_emote() -> void:
 ## Sits on `s`: straight down when standing at it, else walks over first (_walk_to_seat). False if it's taken or
 ## the player can't (dead, in the air, casting).
 func sit_on(s: Sittable) -> bool:
-	if _dead or s == null or not is_on_floor() or (abilities and abilities.is_casting()):
+	if is_dead() or s == null or not is_on_floor() or (abilities and abilities.is_casting()):
 		return false
 	if not s.is_free() and s.occupant != self:
 		QuestLog.instance().notify.emit("Someone is already sitting there.", "system")
@@ -1254,7 +1294,7 @@ func _play_emote_clip(clip: StringName) -> void:
 ## Gathers `g` (right-click / F on it): walks over if it's out of reach, then kneels to it with its cast bar
 ## ("Gathering...": moving or taking damage interrupts). False when it can't (not needed, dead, busy).
 func gather(g: Gatherable) -> bool:
-	if _dead or g == null or not is_instance_valid(g):
+	if is_dead() or g == null or not is_instance_valid(g):
 		return false
 	if not g.can_interact():
 		QuestLog.instance().notify.emit(g.refusal(), "system")
@@ -1386,7 +1426,7 @@ func fishing_pose(phase: String) -> void:
 		if emote == "fishing":
 			stop_emote()
 		return
-	if _dead:
+	if is_dead():
 		return
 	if emote != "fishing":
 		stop_emote()

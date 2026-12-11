@@ -1360,9 +1360,20 @@ func _award_kill_rewards() -> void:
 	var ql := QuestLog.instance()
 	ql.record_kill(enemy_type, global_position)
 	var xp := KillXP.for_kill(PlayerStats.level_for_xp(ql.xp), level, elite)
+	Reputation.on_kill(enemy_type, get_tree())
+	Mmo.count("kills")
+	Mmo.count("kills:" + enemy_type)
+	Mmo.count("kills_cat:" + String(EnemyTypes.get_enemy_data(enemy_type).get("category", "")))
+	if enemy_type in ["ud_the_maw", "the_maw"] and get_tree().get_nodes_in_group(&"companions").is_empty():
+		ql.set_flag("solo_maw")
+	if elite:
+		Mmo.count("kills_elite")
 	if xp > 0.0:
-		ql.grant(xp, 0)
-		ql.notify.emit("%s was defeated! (+%.0f XP)" % [enemy_name, xp], "xp")
+		var bonus := Rested.kill_bonus(xp)                 # rested: as much again, out of the pool
+		if bonus > 0.0:
+			Mmo.count("rested_xp", int(bonus))
+		ql.grant(xp + bonus, 0)
+		ql.notify.emit("%s was defeated! (+%.0f XP%s)" % [enemy_name, xp + bonus, (", %.0f rested" % bonus) if bonus > 0.0 else ""], "xp")
 	else:
 		ql.notify.emit("%s was defeated!" % enemy_name, "xp")      # gray: no XP
 

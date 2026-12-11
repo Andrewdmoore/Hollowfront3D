@@ -47,6 +47,7 @@ static func rep() -> int:
 static func add_rep(n: int) -> void:
 	var before := rank()
 	QuestLog.instance().set_flag("o42_rep", rep() + n)
+	Reputation.on_odd_job(n)
 	if rank() != before:
 		QuestLog.instance().notify.emit("Outpost-42 reputation: you're a %s now." % rank(), "story")
 

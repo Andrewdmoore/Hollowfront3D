@@ -57,6 +57,9 @@ var _train_button: Button
 var _trainer := false
 ## A profession trainer (Professions.taught_by): the Professions button opens their window (ProfessionTrainerWindow).
 var _prof_button: Button
+## A faction quartermaster's rewards (Reputation; QuartermasterWindow), and whether this NPC is one.
+var _qm_button: Button
+var _qm := ""
 var _prof_trainer := false
 ## Cooks the raw fish in the bags (shown on the last line when the NPC cooks: Tamsin).
 var _cook_button: Button
@@ -90,6 +93,12 @@ func _ready() -> void:
 	_close_button.get_parent().add_child(_prof_button)
 	_close_button.get_parent().move_child(_prof_button, _close_button.get_index())
 	_prof_button.pressed.connect(_open_professions)
+	_qm_button = _close_button.duplicate() as Button
+	_qm_button.name = "QuartermasterButton"
+	_qm_button.text = "Rewards"
+	_close_button.get_parent().add_child(_qm_button)
+	_close_button.get_parent().move_child(_qm_button, _close_button.get_index())
+	_qm_button.pressed.connect(_open_quartermaster)
 	_cook_button = _close_button.duplicate() as Button
 	_cook_button.name = "CookButton"
 	_cook_button.text = "Cook"
@@ -195,6 +204,7 @@ func _on_npc_interacted(npc: Node) -> void:
 	_vendor = Vendor.is_vendor(id)
 	_trainer = Talents.trainer_class(id) != ""
 	_prof_trainer = not Professions.taught_by(id).is_empty()
+	_qm = Reputation.quartermaster_of(id)
 	_name_label.text = String(npc.display_name)
 	UIWindow.of(_panel).set_title(String(npc.display_name).to_upper())
 	_show_portrait(String(entry.get("portrait", "")))
@@ -337,9 +347,12 @@ func _build_conversation(id: String, npc_name: String, entry: Dictionary) -> voi
 	_gift_line = -1
 	_cook = entry.get("cook", false) and not Angling.cookable().is_empty()
 	_lines = []
+	var standing_line := Reputation.greeting(Reputation.npc_faction(id))     # (by your standing: nothing at Neutral)
+	if standing_line != "":
+		_lines.append(standing_line)
 	_lines.append_array(ql.record_talk(npc_name))
 	_lines.append_array(_optional_lines(id, entry))
-	_quest_free = _lines.is_empty()
+	_quest_free = _lines.size() == (1 if standing_line != "" else 0)
 	var npc_type := String(entry.get("type", "flavor"))
 	var first_meeting: Array = entry.get("first_meeting", [])
 	if npc_type == "fishing" and not first_meeting.is_empty() and not Angling.knows():
@@ -459,6 +472,7 @@ func _refresh_buttons() -> void:
 	_train_button.visible = is_last and _trainer and _end_action != "turn_in"
 	_cook_button.visible = is_last and _cook and _end_action != "turn_in"      # (beside a quest offer too)
 	_prof_button.visible = is_last and _prof_trainer and _end_action != "turn_in"
+	_qm_button.visible = is_last and _qm != "" and _end_action != "turn_in"
 	_replay_button.visible = _line_voice() != ""
 
 
@@ -468,6 +482,14 @@ func _open_shop() -> void:
 	if shop and _npc and is_instance_valid(_npc):
 		_hide_all()
 		shop.open(_npc)
+
+
+## The Rewards button: the faction quartermaster's window (the conversation stays open).
+func _open_quartermaster() -> void:
+	var w := get_tree().get_first_node_in_group(&"quartermaster_window")
+	if w and _npc and is_instance_valid(_npc):
+		_hide_all()
+		w.open(_npc, _qm)
 
 
 ## The Train button: the dialogue gives way to the trainer's window (the conversation stays open).

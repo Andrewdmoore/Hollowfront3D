@@ -14,7 +14,9 @@ extends CanvasLayer
 ##   Proficiencies  the class: role, resource, main attribute, its weapon and attack, armour; professions (skill bars
 ##                  out of each rank's cap: Professions); Angling (fishing at
 ##                  Pip's pool): its level, XP towards the next with a bar, the fishing log's count and a line of Pip's
-##   Reputation     the station's factions (placeholder until reputation is tracked)
+##                  Under the Credits: FEATS -- achievement points, earned / total, your title, rested XP and the
+##                  newest Feats of Strength (Achievements, Rested).
+##   Reputation     your standing with each faction (Reputation): rank and a bar through it; the full panel is U
 ##   PvP            placeholder
 ## Equipping or unequipping updates the attributes and everything derived from them (PlayerStats.recompute()).
 
@@ -46,6 +48,9 @@ var _xp_bar: ProgressBar
 var _credits: Label
 var _gear: Array[GearSlot] = []
 var _prof: VBoxContainer
+## The Feats summary under the Credits (Achievements).
+var _feats: Label
+var _rep_rows: VBoxContainer
 
 
 func _ready() -> void:
@@ -85,8 +90,7 @@ func _ready() -> void:
 		_pages[t] = pg
 	_build_character(_pages["Character"])
 	_build_proficiencies(_pages["Proficiencies"])
-	_build_placeholder(_pages["Reputation"], "REPUTATION", [["Ashfall Station", "Neutral"], ["Ashfall Security", "Neutral"],
-		["Kessler Deepworks", "Unknown"], ["Cinder Rats", "Hostile"]], "Standing with the station's factions will be tracked here: quests and bounties raise it, and it opens up vendors and rewards.")
+	_build_reputation(_pages["Reputation"])
 	_build_placeholder(_pages["PvP"], "PLAYER VS PLAYER", [], "No PvP yet. Honour, ranks and duels come with multiplayer.")
 	show_tab("Character")
 
@@ -103,6 +107,8 @@ func show_tab(t: String) -> void:
 		(_tab_buttons[k] as Button).set_pressed_no_signal(k == t)
 	if t == "Proficiencies":
 		_fill_proficiencies()
+	elif t == "Reputation":
+		_fill_reputation()
 
 
 func is_open() -> bool:
@@ -213,6 +219,12 @@ func _build_character(page: Control) -> void:
 	_credits = UIKit.label("0", 22, UIKit.AMBER, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
 	_credits.name = "Credits"
 	cr.add_child(_credits)
+	var fh := UIKit.label("FEATS", 16, UIKit.CYAN, "head")
+	right.add_child(fh)
+	_feats = UIKit.label("", 15, UIKit.TEXT, "medium")
+	_feats.name = "Feats"
+	_feats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(_feats)
 
 
 ## A gear column: the slots spread evenly over the stage's height.
@@ -389,6 +401,52 @@ func angling_text() -> String:
 	return (l.text if l else "") + ("  " + x.text if x else "")
 
 
+## The Feats summary: points, earned / total, title, rested, the newest Feats of Strength.
+static func feats_text() -> String:
+	var feats := Achievements.in_category("Feats of Strength").filter(func(e: Dictionary) -> bool: return Achievements.has(String(e.id)))
+	var t := Achievements.current_title()
+	return "%d achievement points  ·  %d / %d earned  ·  Title: %s\nRested: %s\nFeats of Strength: %s" % [Achievements.points(),
+		Achievements.earned_count(), Achievements.all().size(), t if t != "" else "none",
+		("%d XP banked (kills give double)" % int(Rested.pool())) if Rested.is_rested() else ("building (you're resting)" if Rested.is_resting() else "no"),
+		", ".join(PackedStringArray(feats.map(func(e: Dictionary) -> String: return String(e.name)))) if not feats.is_empty() else "none yet"]
+
+
+func _build_reputation(page: Control) -> void:
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.add_theme_constant_override("separation", 10)
+	page.add_child(vb)
+	vb.add_child(UIKit.label("REPUTATION", 20, UIKit.CYAN, "head_bold"))
+	_rep_rows = VBoxContainer.new()
+	_rep_rows.name = "RepRows"
+	_rep_rows.add_theme_constant_override("separation", 10)
+	vb.add_child(_rep_rows)
+	var nl := UIKit.label("Quests, kills and the city's odd-jobs raise your standing; each faction's quartermaster sells rewards from Friendly up. The full panel: U.", 17, UIKit.TEXT_DIM, "medium")
+	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(nl)
+
+
+func _fill_reputation() -> void:
+	for c in _rep_rows.get_children():
+		c.queue_free()
+	for id: String in Reputation.ids():
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		var n := UIKit.label(Reputation.faction_name(id), 19, UIKit.TEXT, "medium")
+		n.custom_minimum_size.x = 300
+		h.add_child(n)
+		var rc := Reputation.rank_color(Reputation.rank_index(id))
+		var b := UIKit.bar(rc)
+		b.custom_minimum_size = Vector2(380, 18)
+		var prog := Reputation.progress(id)
+		b.max_value = prog.y
+		b.value = prog.x
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(b)
+		h.add_child(UIKit.label("%s  (%d / %d)" % [Reputation.rank_name(id), int(prog.x), int(prog.y)], 17, rc, "bold"))
+		_rep_rows.add_child(h)
+
+
 func _build_placeholder(page: Control, title: String, rows: Array, note: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -499,6 +557,9 @@ func _refresh() -> void:
 	_xp_bar.value = prog.x
 	_xp.text = "Level %d  ·  %d / %d  (%.1f%%)" % [lvl, int(prog.x), int(prog.y), 100.0 * prog.x / prog.y]
 	_credits.text = str(ql.credits)
+	_feats.text = feats_text()
+	if _rep_rows and _pages["Reputation"].visible:
+		_fill_reputation()
 	for g in _gear:
 		g.refresh()
 	_fill_stat_rows()

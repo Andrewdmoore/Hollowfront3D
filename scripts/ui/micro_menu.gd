@@ -1,11 +1,11 @@
 class_name MicroMenu
 extends Control
 ## WoW's micro-menu, right of the action bar: a row of small icon buttons (UIIcons.ui art) for the windows -- Character,
-## Spellbook, Talents, Quest Log, Collections, Map, Social, Settings, Help. A click sends the window's input action
+## Spellbook, Talents, Quest Log, Collections, Reputation, Achievements, Map, Social, Settings, Help. A click sends the window's input action
 ## (as its key would), the tooltip names its keybind, and a button stays lit while its window is open.
 
-const BUTTON := 40.0
-const GAP := 4.0
+const BUTTON := 32.0         # (11 buttons between the action bar and the bag slots at 1920 x 1080)
+const GAP := 2.0
 ## [icon / tooltip name, input action, window id (UIWindow), key]
 const ENTRIES := [
 	["Character", "toggle_character", "character", "C"],
@@ -13,6 +13,8 @@ const ENTRIES := [
 	["Talents", "toggle_talents", "talents", "N"],
 	["Quest Log", "toggle_quest_log", "quest_log", "L"],
 	["Collections", "toggle_collections", "collections", "J"],
+	["Reputation", "toggle_reputation", "reputation", "U"],
+	["Achievements", "toggle_achievements", "achievements", "I"],
 	["Map", "toggle_map", "map", "M"],
 	["Social", "toggle_social", "social", "Y"],
 	["Settings", "toggle_settings", "settings", "O"],

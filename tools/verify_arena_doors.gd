@@ -209,7 +209,11 @@ func _die() -> void:
 		if not _door.closed and _f.stage == BossEncounter.Stage.WAITING:
 			opened = true
 			break
-	await _frames(60 * 6)                         # the respawn
+	await _frames(60)
+	GhostRun.release(self)                        # (since the MMO systems: release, then the med-station's medic)
+	await _frames(5)
+	GhostRun.res_by_medic(self)
+	await _frames(5)
 	var at_entrance: bool = _player.global_position.distance_to(_ud.marker("DungeonEntrance").global_position) < 3.0
 	_check(sealed and opened and not _door.blocking() and at_entrance and not bool(_player.call("is_dead")),
 		"dying inside: the fight resets, the door opens at once, you're back at the dungeon's entrance")
@@ -305,7 +309,8 @@ func _party() -> void:
 					outside_when_sealed += 1
 			break
 	_check(started and not shut_early and sealed and outside_when_sealed == 0,
-		"a companion pulling K-7 early starts the fight; the door waits while you're outside, then seals with all five inside (%d left out)" % outside_when_sealed)
+		"a companion pulling K-7 early starts the fight; the door waits while you're outside, then seals with all five inside (%d left out; started %s, shut early %s, sealed %s)%s" % [outside_when_sealed, started, shut_early, sealed, "" if sealed else _state() + " " + ", ".join(PackedStringArray(Party.alive(self).map(func(m: Node3D) -> String:
+			return "%s %s in %s dead %s" % [m.name, m.global_position.snapped(Vector3.ONE * 0.1), _f.inside(m.global_position), m.call("is_dead")])))])
 	# a party wipe opens it
 	for c in party.members:
 		c.take_damage(9999999.0, "Test", null, "energy")
@@ -318,7 +323,11 @@ func _party() -> void:
 			opened = true
 			break
 	_check(opened and not _door.blocking(), "the whole party down: the fight resets and the door opens")
-	await _frames(60 * 7)
+	await _frames(60)
+	GhostRun.release(self)                        # (since the MMO systems: release, then the med-station's medic)
+	await _frames(5)
+	GhostRun.res_by_medic(self)
+	await _frames(60 * 2)
 	for c in party.members:
 		if c.is_dead():
 			c.revive(1.0)

@@ -1,0 +1,83 @@
+{
+	"_about": "Reputation (scripts/mmo/reputation.gd, docs/MMO_SYSTEMS.md). ranks: [name, standing it starts at]; the top rank runs to max. factions: name, start standing, cap (the most it can reach: the Cinder Rats stay hostile), the hubs whose quests raise it, its quartermaster (roster id) and their rank-gated rewards (kind gear / cosmetic / recipe / title). gains: what quests, kills and city odd-jobs are worth. greetings: what NPCs of a faction say at each attitude (hostile / cold / neutral / warm / revered).",
+	"ranks": [["Hated", -3000], ["Hostile", -2000], ["Unfriendly", -1000], ["Neutral", 0], ["Friendly", 1000], ["Honored", 3000], ["Revered", 6000], ["Exalted", 10000]],
+	"max": 12000,
+	"min": -3000,
+	"factions": {
+		"settlers": {
+			"name": "Ashfall Settlers", "start": 0, "color": [0.95, 0.72, 0.3],
+			"blurb": "The families, cooks, mechanics and watch of Ashfall Station: the people who stayed when the Foundry fell.",
+			"hubs": ["ashfall_station"], "quartermaster": "NPC_Mira",
+			"rewards": [
+				{"kind": "gear", "rank": "Friendly", "price": 180, "name": "Settler's Watch Vest", "slot": "chestplate", "gear_id": "guard_quilted_vest", "level": 6, "rarity": "field_tested"},
+				{"kind": "cosmetic", "rank": "Friendly", "price": 60, "name": "Ashfall Straw Hat", "slot": "headgear", "gear_id": "straw_hat"},
+				{"kind": "recipe", "rank": "Honored", "price": 220, "id": "recipe_reaches_feast"},
+				{"kind": "gear", "rank": "Honored", "price": 420, "name": "Wren's Patrol Boots", "slot": "boots", "gear_id": "guard_patrol_boots", "level": 10, "rarity": "reclaimed"},
+				{"kind": "gear", "rank": "Revered", "price": 900, "name": "Station Warden's Rifle", "slot": "primary_weapon", "gear_id": "guard_service_rifle", "level": 13, "rarity": "prototype"},
+				{"kind": "title", "rank": "Exalted", "price": 500, "title": "Ashfall's Own"}
+			]
+		},
+		"kessler": {
+			"name": "Kessler Deepworks", "start": 0, "color": [0.55, 0.75, 0.95],
+			"blurb": "The mining combine that dug the Underdeep. Polite, rich, and very interested in what's still down there.",
+			"hubs": [], "quartermaster": "O42_Kessler_Receptionist",
+			"rewards": [
+				{"kind": "gear", "rank": "Friendly", "price": 260, "name": "Deepworks Survey Visor", "slot": "headgear", "gear_id": "kessler_visor_helm", "level": 8, "rarity": "field_tested"},
+				{"kind": "cosmetic", "rank": "Friendly", "price": 90, "name": "Kessler Liaison Headset", "slot": "headgear", "gear_id": "comms_headset"},
+				{"kind": "recipe", "rank": "Honored", "price": 300, "id": "schematic_guard_chestplate"},
+				{"kind": "gear", "rank": "Honored", "price": 520, "name": "Deepworks Seal Belt", "slot": "belt", "gear_id": "kessler_seal_belt", "level": 11, "rarity": "reclaimed"},
+				{"kind": "gear", "rank": "Revered", "price": 1100, "name": "Kessler Lockdown Rifle", "slot": "primary_weapon", "gear_id": "kessler_lockdown_rifle", "level": 13, "rarity": "prototype"},
+				{"kind": "title", "rank": "Exalted", "price": 800, "title": "Deepworks Partner"}
+			]
+		},
+		"citizenry": {
+			"name": "Outpost-42 Citizenry", "start": 0, "color": [0.4, 0.9, 0.85],
+			"blurb": "The ten thousand people of the capital: shopkeepers, dockhands, the Council and everyone who needs an odd-job done.",
+			"hubs": [], "quartermaster": "O42_Councillor",
+			"rewards": [
+				{"kind": "cosmetic", "rank": "Friendly", "price": 80, "name": "Concourse Spacer Helm", "slot": "headgear", "gear_id": "spacer_vac_helm"},
+				{"kind": "gear", "rank": "Friendly", "price": 240, "name": "Dockside Mag Boots", "slot": "boots", "gear_id": "spacer_mag_boots", "level": 8, "rarity": "field_tested"},
+				{"kind": "recipe", "rank": "Honored", "price": 260, "id": "formula_reaches_panacea"},
+				{"kind": "gear", "rank": "Honored", "price": 500, "name": "Council Courier Gloves", "slot": "gloves", "gear_id": "salvager_work_gloves", "level": 11, "rarity": "reclaimed"},
+				{"kind": "gear", "rank": "Revered", "price": 950, "name": "Orrery Guard Pauldrons", "slot": "shoulders", "gear_id": "guard_shoulder_plates", "level": 13, "rarity": "prototype"},
+				{"kind": "title", "rank": "Exalted", "price": 600, "title": "Citizen of Outpost-42"}
+			]
+		},
+		"prospectors": {
+			"name": "The Free Prospectors", "start": 0, "color": [0.85, 0.6, 0.4],
+			"blurb": "Salvagers, scouts and camp crews working the Reaches beyond the wall: Breaker's Yard, the camps and Waystation Four.",
+			"hubs": ["breakers_yard", "waystation"], "quartermaster": "NPC_CampQuartermaster",
+			"rewards": [
+				{"kind": "gear", "rank": "Friendly", "price": 200, "name": "Prospector's Strap Boots", "slot": "boots", "gear_id": "salvager_strap_boots", "level": 7, "rarity": "field_tested"},
+				{"kind": "cosmetic", "rank": "Friendly", "price": 70, "name": "Wide-Brim Dust Hat", "slot": "headgear", "gear_id": "scav_wide_hat"},
+				{"kind": "recipe", "rank": "Honored", "price": 240, "id": "schematic_deployable_turret"},
+				{"kind": "gear", "rank": "Honored", "price": 460, "name": "Claim-Jumper's Long Rifle", "slot": "primary_weapon", "gear_id": "salvager_long_rifle", "level": 11, "rarity": "reclaimed"},
+				{"kind": "gear", "rank": "Revered", "price": 980, "name": "Breaker's Riveted Breeches", "slot": "legs", "gear_id": "salvager_riveted_breeches", "level": 13, "rarity": "prototype"},
+				{"kind": "title", "rank": "Exalted", "price": 550, "title": "the Prospector"}
+			]
+		},
+		"cinder_rats": {
+			"name": "The Cinder Rats", "start": -1500, "cap": -1001, "hostile": true, "color": [0.9, 0.35, 0.25],
+			"blurb": "Scavengers and deserters who raid the pipeline. They'll never like you: the best you'll manage is a grudging truce.",
+			"hubs": [], "quartermaster": "",
+			"rewards": []
+		}
+	},
+	"gains": {
+		"quest_base": 150, "quest_per_level": 15, "underdeep_quest_faction": "kessler",
+		"odd_job_multiplier": 12, "city_quest_faction": "citizenry",
+		"kills": [
+			{"prefix": "cinder_", "rep": {"settlers": 4, "prospectors": 6, "cinder_rats": -15}},
+			{"area": "underdeep", "rep": {"kessler": 12}},
+			{"boss": true, "rep": {"kessler": 250, "settlers": 100}},
+			{"default": true, "rep": {"settlers": 1, "prospectors": 1}}
+		]
+	},
+	"greetings": {
+		"settlers": {"cold": "Hm. You again.", "warm": "Good to see you back in one piece.", "revered": "Ashfall owes you more than it can say."},
+		"kessler": {"cold": "Kessler Deepworks has no record of an appointment.", "warm": "A pleasure, as always. The Deepworks remembers its friends.", "revered": "The board sends its warmest regards. Anything you need."},
+		"citizenry": {"cold": "Keep moving, spacer.", "warm": "Oh! You're the one everyone's talking about.", "revered": "Outpost-42 is lucky to have you."},
+		"prospectors": {"cold": "Claim's taken. Move along.", "warm": "Pull up a crate, friend. Coffee's terrible.", "revered": "Any camp in the Reaches is yours, partner."}
+	},
+	"npc_factions": {"prefix": {"O42_Kessler": "kessler", "O42_": "citizenry"}, "hubs": {"ashfall_station": "settlers", "breakers_yard": "prospectors", "waystation": "prospectors"}}
+}

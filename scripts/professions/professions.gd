@@ -378,6 +378,7 @@ static func craft(id: String) -> Array:
 	QuestLog.instance().notify.emit("You create: %s." % ", ".join(made.map(func(it: Item) -> String:
 		return "[%s]%s" % [it.item_name, " x%d" % it.stack_count if it.stack_count > 1 else ""])), "loot")
 	try_skill_up(String(r.profession), int(r.skill))
+	Mmo.count("crafts")
 	QuestLog.instance().inventory_changed.emit()
 	return made
 
@@ -427,6 +428,7 @@ static func gather(id: String, req := -1) -> Array:
 		QuestLog.instance().notify.emit("You receive: %s." % ", ".join(out.map(func(it: Item) -> String:
 			return "[%s]%s" % [it.item_name, " x%d" % it.stack_count if it.stack_count > 1 else ""])), "loot")
 	try_skill_up(prof, req if req >= 0 else int(n.get("skill", 1)))
+	Mmo.count("gathers")
 	QuestLog.instance().inventory_changed.emit()
 	return out
 

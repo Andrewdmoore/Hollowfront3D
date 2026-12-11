@@ -126,11 +126,9 @@ func _run() -> void:
 ## `type` enemies around it. {"won", "time", "hp", "killed"}.
 func _fight(cls: String, type: String, count: int, mode: String, rng_seed: int, level: int) -> Dictionary:
 	seed(rng_seed)
-	# after a lost fight let the player's own respawn happen (its timer would otherwise move the player to the gate
-	# in the middle of the next fight)
-	for i in 600:
-		if not _player.is_dead():
-			break
+	# after a lost fight: back on your feet (since the MMO systems there's no automatic respawn -- a ghost run, GhostRun)
+	if _player.is_dead():
+		_player.respawn()
 		await physics_frame
 	_ql.reset()
 	_player.set_class(cls)

@@ -156,6 +156,8 @@ const ICONS := {
 	"Social": ["ui", "people", "ui"],
 	"Settings": ["ui", "gear", "ui"],
 	"Help": ["ui", "question", "ui"],
+	"Reputation": ["ui", "banner", "ui"],
+	"Achievements": ["ui", "trophy", "ui"],
 	"Backpack": ["ui", "backpack", "ui"],
 	"Bag Slot": ["ui", "bag_empty", "ui"],
 	"Patched Satchel": ["ui", "satchel", "ui"],
@@ -613,6 +615,10 @@ static func _symbol(id: String) -> Array:
 				o.append(["poly", _xf(_pts([0.45, 0.12, 0.55, 0.12, 0.56, 0.26, 0.44, 0.26]), rad_to_deg(a))])
 			o.append(["-circle", 0.5, 0.5, 0.1])
 			return o
+		"trophy":
+			return [["poly", _pts([0.28, 0.2, 0.72, 0.2, 0.68, 0.44, 0.58, 0.56, 0.42, 0.56, 0.32, 0.44])],
+				["arc", 0.28, 0.32, 0.1, 0.035, 90.0, 270.0], ["arc", 0.72, 0.32, 0.1, 0.035, -90.0, 90.0],
+				["box", 0.5, 0.64, 0.05, 0.08, 0.01], ["box", 0.5, 0.78, 0.17, 0.05, 0.02], ["-circle", 0.5, 0.34, 0.06]]
 		"question":
 			return [["arc", 0.5, 0.36, 0.16, 0.05, 160.0, 400.0], ["seg", 0.5, 0.52, 0.5, 0.62, 0.05], ["circle", 0.5, 0.8, 0.055]]
 		"backpack":

@@ -26,7 +26,7 @@ const ROOT := "user://test_runs"
 const BODY := "masculine"
 const NAME := "Tester"
 ## The player's own data: never read or written by a test run
-const REAL := ["user://characters", "user://hollowfront3d_save.json", "user://settings.cfg"]
+const REAL := ["user://characters", "user://hollowfront3d_save.json", "user://settings.cfg", "user://bank.json"]
 ## Set in the child's environment: it's the sandboxed, seeded, fixed-clock run
 const ENV := "HOLLOWFRONT_TEST_RUN"
 
@@ -88,6 +88,8 @@ static func _sandbox() -> void:
 	CharacterStore.last_created = ""
 	QuestLog.save_path = save_path()
 	GameSettings.path = dir().path_join("settings.cfg")
+	Bank.reload()                                     # (the vault follows CharacterStore.root: Bank.file())
+	Mmo.clock_override = -1.0
 
 
 static func _wipe(path: String) -> void:

@@ -5,7 +5,7 @@ extends SceneTree
 ## aggro, chase on a nav path, drone attacks + player damage, floating numbers, shoot animation, kills ->
 ## Mira's "Welcome to Ashfall" credit + XP, lootable corpses (sparkle, right-click -> loot window, Loot all -> Credits
 ## and items in the bags, the emptied corpse fades), the bags (B), drone respawn, leash + reset, player death ->
-## respawn at gate. Also the free cursor: right-button drag turns camera + character, left-button drag orbits the
+## release to the nearest med-station, the medic's resurrection. Also the free cursor: right-button drag turns camera + character, left-button drag orbits the
 ## camera alone, both buttons run forward, the cursor comes back.
 
 const SAVE := "user://test_runs/verify_combat/save.json"
@@ -380,7 +380,7 @@ func _run() -> void:
 	_check(reset and gun.health == gun.max_health and gun.threat_table.is_empty(),
 		"pulled past the leash: it returns home, heals to full and resets (state %s, %.0f/%.0f)" % [EnemyDrone.State.keys()[gun.state], gun.health, gun.max_health])
 
-	print("[combat] ---- player death -> respawn at gate")
+	print("[combat] ---- player death -> release -> med-station")
 	_player.max_health = _player.stats.max_health
 	_player.health = 3.0
 	var heavy: EnemyDrone = _camp("Camp_Foundry_1_Heavy")[0]
@@ -394,10 +394,20 @@ func _run() -> void:
 	_check(died, "the Heavy Drone kills a 3 HP player")
 	await _wait(0.4)
 	_check(heavy.state != EnemyDrone.State.AGGRO, "drones drop aggro on a dead player")
+	# (since the MMO systems: no automatic respawn -- release the spirit to the nearest med-station, then the medic or a
+	# run back to the body: GhostRun, verify_death)
+	var body: Vector3 = _player.global_position
 	await _wait(_player.respawn_delay + 0.5)
-	var gate := _scene.get_node("PlayerSpawn_Gate") as Node3D
-	_check(not _player.is_dead() and _player.global_position.distance_to(gate.global_position) < 1.5 and _player.health == _player.max_health,
-		"respawned at the gate with full health (%.1f m from the marker, %.0f HP)" % [_player.global_position.distance_to(gate.global_position), _player.health])
+	_check(_player.is_dead() and not _player.ghost and _player.global_position.distance_to(body) < 1.0, "no automatic respawn: still lying there")
+	GhostRun.release(self)
+	await _wait(0.2)
+	var med: Transform3D = GhostRun.graveyard_for(self, body)
+	_check(_player.ghost and _player.global_position.distance_to(med.origin) < 1.5, "released: a ghost at the nearest med-station (%.1f m)" % _player.global_position.distance_to(med.origin))
+	GhostRun.res_by_medic(self)
+	await _wait(0.2)
+	_check(not _player.is_dead() and is_equal_approx(_player.health, _player.max_health),
+		"the medic brings you back with full health (%.0f HP)" % _player.health)
+	_player.abilities.buffs.clear()                # (any Resurrection Sickness)
 
 	Engine.time_scale = 1.0
 	_ql.reset()
