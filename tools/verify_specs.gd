@@ -161,9 +161,8 @@ func _mean_ttk(cls: String, spec: String) -> float:
 ## One fight: `cls` at LEVEL with `spec`'s build ("" = no talents) vs `count` drones. {won, time, hp, taken, killed}
 func _fight(cls: String, spec: String, count: int, mode: String, rng_seed: int, siege := false, type := "sentry_drone") -> Dictionary:
 	seed(rng_seed)
-	for i in 600:
-		if not _player.is_dead():
-			break
+	if _player.is_dead():                    # (since the MMO systems there's no automatic respawn: GhostRun)
+		_player.respawn()
 		await physics_frame
 	_ql.reset()
 	_player.set_class(cls)

@@ -67,6 +67,8 @@ static func migrate(ql: QuestLog, from_version: int) -> void:
 	ql.mmo = {}
 	if from_version > 1 or not ql.flags.is_empty():
 		ql.flags["pioneer"] = true          # (a character from before these systems: the Pioneer feat)
+	if ql != QuestLog.instance():
+		return                              # (a spare log -- tests, tools: the rebuild below writes to the live one)
 	Reputation.retro(ql)
 	Achievements.check_all(false)
 

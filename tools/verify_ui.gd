@@ -62,7 +62,7 @@ func _run() -> void:
 	var abr := ab.get_global_rect()
 	_check(absf(abr.get_center().x - vp.x * 0.5) < 2.0 and xp.get_global_rect().position.y >= abr.end.y and absf(xp.get_global_rect().get_center().x - vp.x * 0.5) < 2.0,
 		"action bar centred, the XP bar under it (%s, %s)" % [abr, xp.get_global_rect()])
-	_check(micro != null and micro.buttons.size() == 9 and micro.get_global_rect().position.x > abr.end.x and bag_bar.get_global_rect().position.x > micro.get_global_rect().end.x
+	_check(micro != null and micro.buttons.size() == MicroMenu.ENTRIES.size() and MicroMenu.ENTRIES.size() == 11 and micro.get_global_rect().position.x > abr.end.x and bag_bar.get_global_rect().position.x > micro.get_global_rect().end.x
 			and bag_bar.get_global_rect().end.x <= vp.x, "micro-menu right of the bar, the bag slots at the far right")
 	var minimap := _scene.get_node("Minimap")
 	_check(minimap.find_children("Btn*", "Button", true, false).is_empty(), "the minimap's MAP / LOG / CHR / SET buttons are gone")

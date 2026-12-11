@@ -4,8 +4,8 @@ extends Control
 ## Spellbook, Talents, Quest Log, Collections, Reputation, Achievements, Map, Social, Settings, Help. A click sends the window's input action
 ## (as its key would), the tooltip names its keybind, and a button stays lit while its window is open.
 
-const BUTTON := 40.0
-const GAP := 4.0
+const BUTTON := 32.0         # (11 buttons between the action bar and the bag slots at 1920 x 1080)
+const GAP := 2.0
 ## [icon / tooltip name, input action, window id (UIWindow), key]
 const ENTRIES := [
 	["Character", "toggle_character", "character", "C"],
