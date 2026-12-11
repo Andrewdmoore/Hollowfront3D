@@ -1,0 +1,39 @@
+{
+	"_about": "Combat-juice sound events -> CC0 source files in assets/packs/sfx/<pack>/ (untracked raw packs). tools/audio/import_sfx.py copies them to assets/audio/sfx/ (tracked), writes data/sfx.json (event -> res paths, bus, volume, pitch spread, 3D range, voice limit) and docs/CREDITS.md. Packs: see PACKS.",
+	"packs": {
+		"kenney_scifi": {"title": "Sci-fi Sounds", "author": "Kenney (kenney.nl)", "license": "CC0 1.0", "url": "https://opengameart.org/content/sci-fi-sounds"},
+		"kenney_interface": {"title": "Interface Sounds", "author": "Kenney (kenney.nl)", "license": "CC0 1.0", "url": "https://opengameart.org/content/interface-sounds"},
+		"kenney_rpg": {"title": "RPG Audio (50 RPG sound effects)", "author": "Kenney (kenney.nl)", "license": "CC0 1.0", "url": "https://opengameart.org/content/50-rpg-sound-effects"},
+		"rubberduck_100": {"title": "100 CC0 SFX", "author": "rubberduck", "license": "CC0 1.0", "url": "https://opengameart.org/content/100-cc0-sfx"},
+		"rubberduck_80rpg": {"title": "80 CC0 RPG SFX", "author": "rubberduck", "license": "CC0 1.0", "url": "https://opengameart.org/content/80-cc0-rpg-sfx"}
+	},
+	"events": {
+		"shot_light":     {"bus": "SFX", "db": -6, "pitch": 0.08, "range": 40, "voices": 6, "files": ["kenney_scifi/laserSmall_000", "kenney_scifi/laserSmall_001", "kenney_scifi/laserSmall_002", "kenney_scifi/laserSmall_003", "kenney_scifi/laserSmall_004"]},
+		"shot_heavy":     {"bus": "SFX", "db": -5, "pitch": 0.06, "range": 50, "voices": 4, "files": ["kenney_scifi/laserLarge_000", "kenney_scifi/laserLarge_001", "kenney_scifi/laserLarge_002", "kenney_scifi/laserLarge_003", "kenney_scifi/laserLarge_004"]},
+		"shot_enemy":     {"bus": "SFX", "db": -9, "pitch": 0.1, "range": 40, "voices": 6, "files": ["kenney_scifi/laserRetro_000", "kenney_scifi/laserRetro_001", "kenney_scifi/laserRetro_002", "kenney_scifi/laserRetro_003", "kenney_scifi/laserRetro_004"]},
+		"swing":          {"bus": "SFX", "db": -7, "pitch": 0.1, "range": 25, "voices": 4, "files": ["rubberduck_80rpg/blade_01", "rubberduck_80rpg/blade_02", "rubberduck_80rpg/blade_03", "kenney_rpg/knifeSlice", "kenney_rpg/knifeSlice2"]},
+		"hit_flesh":      {"bus": "SFX", "db": -6, "pitch": 0.1, "range": 30, "voices": 6, "files": ["rubberduck_100/hit_01", "rubberduck_100/hit_02", "rubberduck_100/hit_03", "rubberduck_100/hit_04"]},
+		"hit_metal":      {"bus": "SFX", "db": -8, "pitch": 0.1, "range": 30, "voices": 6, "files": ["kenney_scifi/impactMetal_000", "kenney_scifi/impactMetal_001", "kenney_scifi/impactMetal_002", "kenney_scifi/impactMetal_003", "kenney_scifi/impactMetal_004"]},
+		"hit_crit":       {"bus": "SFX", "db": -4, "pitch": 0.05, "range": 35, "voices": 3, "files": ["rubberduck_100/slam_01", "rubberduck_100/slam_02", "rubberduck_100/slam_03", "rubberduck_100/slam_04"]},
+		"hurt_player":    {"bus": "SFX", "db": -8, "pitch": 0.08, "range": 0, "voices": 2, "files": ["rubberduck_100/metal_01", "rubberduck_100/metal_02", "rubberduck_100/metal_03"]},
+		"cast_charge":    {"bus": "SFX", "db": -12, "pitch": 0.05, "range": 30, "voices": 3, "files": ["kenney_scifi/forceField_000", "kenney_scifi/forceField_001", "kenney_scifi/forceField_002"]},
+		"cast_release":   {"bus": "SFX", "db": -7, "pitch": 0.08, "range": 35, "voices": 4, "files": ["rubberduck_80rpg/spell_01", "rubberduck_80rpg/spell_02"]},
+		"fire":           {"bus": "SFX", "db": -8, "pitch": 0.08, "range": 35, "voices": 4, "files": ["rubberduck_80rpg/spell_fire_01", "rubberduck_80rpg/spell_fire_02", "rubberduck_80rpg/spell_fire_03", "rubberduck_80rpg/spell_fire_04"]},
+		"heal":           {"bus": "SFX", "db": -10, "pitch": 0.06, "range": 30, "voices": 3, "files": ["rubberduck_80rpg/item_gem_01", "rubberduck_80rpg/item_gem_02", "rubberduck_80rpg/item_gem_03", "rubberduck_80rpg/item_gem_04"]},
+		"shield":         {"bus": "SFX", "db": -10, "pitch": 0.05, "range": 30, "voices": 2, "files": ["kenney_scifi/forceField_003", "kenney_scifi/forceField_004"]},
+		"explosion":      {"bus": "SFX", "db": -5, "pitch": 0.06, "range": 60, "voices": 3, "files": ["kenney_scifi/explosionCrunch_000", "kenney_scifi/explosionCrunch_001", "kenney_scifi/explosionCrunch_002", "kenney_scifi/explosionCrunch_003", "kenney_scifi/explosionCrunch_004"]},
+		"death_drone":    {"bus": "SFX", "db": -6, "pitch": 0.06, "range": 50, "voices": 3, "files": ["kenney_scifi/lowFrequency_explosion_000", "kenney_scifi/lowFrequency_explosion_001"]},
+		"death_creature": {"bus": "SFX", "db": -8, "pitch": 0.1, "range": 40, "voices": 3, "files": ["rubberduck_80rpg/creature_die_01", "rubberduck_80rpg/creature_slime_01", "rubberduck_80rpg/creature_slime_02"]},
+		"hurt_creature":  {"bus": "SFX", "db": -11, "pitch": 0.1, "range": 30, "voices": 3, "files": ["rubberduck_80rpg/creature_hurt_01", "rubberduck_80rpg/creature_hurt_02"]},
+		"attack_creature":{"bus": "SFX", "db": -10, "pitch": 0.1, "range": 30, "voices": 3, "files": ["rubberduck_80rpg/creature_misc_01", "rubberduck_80rpg/creature_misc_02", "rubberduck_80rpg/creature_misc_03", "rubberduck_80rpg/creature_misc_04"]},
+		"footstep":       {"bus": "SFX", "db": -16, "pitch": 0.08, "range": 18, "voices": 6, "files": ["kenney_rpg/footstep00", "kenney_rpg/footstep01", "kenney_rpg/footstep02", "kenney_rpg/footstep03", "kenney_rpg/footstep04", "kenney_rpg/footstep05", "kenney_rpg/footstep06", "kenney_rpg/footstep07", "kenney_rpg/footstep08", "kenney_rpg/footstep09"]},
+		"loot_coins":     {"bus": "SFX", "db": -8, "pitch": 0.05, "range": 0, "voices": 2, "files": ["rubberduck_80rpg/item_coins_01", "rubberduck_80rpg/item_coins_02", "rubberduck_80rpg/item_coins_03", "rubberduck_80rpg/item_coins_04", "kenney_rpg/handleCoins", "kenney_rpg/handleCoins2"]},
+		"loot_item":      {"bus": "SFX", "db": -9, "pitch": 0.06, "range": 0, "voices": 2, "files": ["kenney_rpg/handleSmallLeather", "kenney_rpg/handleSmallLeather2", "kenney_rpg/dropLeather", "rubberduck_80rpg/item_misc_01", "rubberduck_80rpg/item_misc_02"]},
+		"ui_click":       {"bus": "UI", "db": -12, "pitch": 0.03, "range": 0, "voices": 2, "files": ["kenney_interface/click_001", "kenney_interface/click_002", "kenney_interface/click_003"]},
+		"ui_open":        {"bus": "UI", "db": -14, "pitch": 0.02, "range": 0, "voices": 2, "files": ["kenney_interface/open_001", "kenney_interface/open_002"]},
+		"ui_close":       {"bus": "UI", "db": -14, "pitch": 0.02, "range": 0, "voices": 2, "files": ["kenney_interface/close_001", "kenney_interface/close_002"]},
+		"ui_error":       {"bus": "UI", "db": -12, "pitch": 0.0, "range": 0, "voices": 1, "files": ["kenney_interface/error_004", "kenney_interface/error_006"]},
+		"ui_confirm":     {"bus": "UI", "db": -10, "pitch": 0.0, "range": 0, "voices": 1, "files": ["kenney_interface/confirmation_001", "kenney_interface/confirmation_002"]},
+		"level_up":       {"bus": "UI", "db": -8, "pitch": 0.0, "range": 0, "voices": 1, "files": ["kenney_interface/maximize_006"]}
+	}
+}

@@ -1006,6 +1006,10 @@ func _build_audio() -> void:
 		pair[0].play()
 	if not missing.is_empty():
 		print("[atmosphere] audio files not found (players are set up, add these to enable): ", ", ".join(missing))
+	var amb := GameSettings.apply_bus("ambience_volume")         # the beds play on the Ambience bus (its slider)
+	for p in audio.get_children():
+		if p is AudioStreamPlayer or p is AudioStreamPlayer3D:
+			p.bus = AudioServer.get_bus_name(amb)
 
 
 func _load_loop(path: String) -> AudioStream:

@@ -239,38 +239,83 @@ static func _expire(n: Node, seconds: float) -> void:
 			o.queue_free())
 
 
+## Pooled (combat juice: a fight makes no new particle nodes): SPARK_POOL emitters of SPARK_MAX particles under a
+## node that outlives scenes; `amount` is the share of them that fires (amount_ratio), the oldest emitter is reused
+## when all are busy. The returned emitter is the pool's: don't keep or free it.
+const SPARK_POOL := 32
+const SPARK_MAX := 48
+static var _spark_root: Node3D
+static var _sparks: Array[GPUParticles3D] = []
+static var _spark_next := 0
+## Bursts fired since start (verify_combat_juice) and emitters ever made (stays SPARK_POOL).
+static var sparks_fired := 0
+
+
+static func spark_pool_size() -> int:
+	return _sparks.size()
+
+
 static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5) -> GPUParticles3D:
-	if parent == null:
+	if parent == null or not parent.is_inside_tree():
 		return null
-	var p := GPUParticles3D.new()
-	p.amount = amount
+	if _spark_root == null or not is_instance_valid(_spark_root):
+		_spark_root = Node3D.new()
+		_spark_root.name = "SparkPool"
+		_sparks.clear()
+		parent.get_tree().root.add_child(_spark_root)
+		for i in SPARK_POOL:
+			_sparks.append(_make_spark_emitter())
+			_spark_root.add_child(_sparks[i])
+	var p := _sparks[_spark_next]
+	_spark_next = (_spark_next + 1) % _sparks.size()
+	var pm := p.process_material as ParticleProcessMaterial
+	p.emitting = false
+	p.amount_ratio = clampf(float(amount) / SPARK_MAX, 0.05, 1.0)
 	p.lifetime = life
+	pm.initial_velocity_min = speed * 0.4
+	pm.initial_velocity_max = speed
+	var g := (pm.color_ramp as GradientTexture1D).gradient
+	g.set_color(1, Color(color, 0.0))
+	p.global_position = at
+	p.visible = true
+	p.restart()
+	sparks_fired += 1
+	return p
+
+
+static func _make_spark_emitter() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = SPARK_MAX
+	p.lifetime = 0.5
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.local_coords = false
+	p.emitting = false
+	p.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3.UP
 	pm.spread = 180.0
-	pm.initial_velocity_min = speed * 0.4
-	pm.initial_velocity_max = speed
 	pm.gravity = Vector3(0, -9.0, 0)
 	pm.scale_min = 0.5
 	pm.scale_max = 1.2
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 0.8, 1))
-	g.set_color(1, Color(color, 0.0))
+	g.set_color(1, Color(1.0, 0.75, 0.3, 0.0))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
+	gt.width = 32
 	pm.color_ramp = gt
 	p.process_material = pm
-	p.draw_pass_1 = _quad(0.07, BaseMaterial3D.BLEND_MODE_ADD)
+	p.draw_pass_1 = _spark_quad()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(p)
-	p.global_position = at
-	p.emitting = true
-	p.finished.connect(p.queue_free)
-	_expire(p, p.lifetime + 0.5)
 	return p
+
+
+static var _spark_mesh: QuadMesh
+static func _spark_quad() -> QuadMesh:
+	if _spark_mesh == null:
+		_spark_mesh = _quad(0.07, BaseMaterial3D.BLEND_MODE_ADD)
+	return _spark_mesh
 
 
 static func smoke(parent: Node, at: Vector3, amount := 10, life := 2.2) -> GPUParticles3D:

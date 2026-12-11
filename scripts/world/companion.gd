@@ -33,6 +33,9 @@ const MAIN_SLOTS := ["headgear", "shoulders", "chestplate", "gloves", "belt", "l
 const WEAPON_BASE := {"soldier": "Blade", "operator": "Pulse Pistol", "corpsman": "Scrap Injector"}
 const CLIPS := {"Run": "Run", "Hit": "HitRecieve", "Death": "Death"}
 
+var _ability_clip := ""
+var _ability_fired := false
+var _stride := 0.0
 var spec := ""
 var role := "dps"
 var display_name := ""
@@ -233,7 +236,8 @@ func _build_model() -> void:
 	var want := CLIPS.duplicate()
 	want["Idle"] = String(cd.get("idle_combat", "Idle_Gun"))
 	want["Attack"] = "Sword_Slash" if melee else "Gun_Shoot"
-	want["Cast"] = "Idle_Gun_Pointing"
+	want["Cast"] = "Cast_Channel" if String(cd.get("attack_animation", "")) != "melee" and src.has_animation("Cast_Channel") \
+		and class_id == "corpsman" else "Idle_Gun_Pointing"
 	# a two-handed weapon: the rifle stance, shot and aim, the left hand on the foregrip while the rifle is up
 	if w and GearCatalog.is_two_handed(w.gear_id) and src.has_animation("Rifle_Idle"):
 		want["Idle"] = "Rifle_Idle"
@@ -249,6 +253,10 @@ func _build_model() -> void:
 			var a := src.get_animation(want[clip]).duplicate() as Animation
 			a.loop_mode = Animation.LOOP_LINEAR if clip in ["Idle", "Run", "Cast"] else Animation.LOOP_NONE
 			lib.add_animation(clip, a)
+	for e: Dictionary in CombatJuice.instance().juice.values():     # every ability's own clip (begin_ability)
+		var c := String(e.get("clip", ""))
+		if c != "" and c != "shoot" and not lib.has_animation(c) and src.has_animation(c):
+			lib.add_animation(c, src.get_animation(c))
 	_anim.add_animation_library(&"", lib)
 	_anim.play("Idle")
 	_nameplate = Label3D.new()
@@ -552,6 +560,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = hv.x
 	velocity.z = hv.z
 	move_and_slide()
+	var gs := Vector2(velocity.x, velocity.z).length()
+	if gs > 0.6 and is_on_floor():                  # footsteps, a little quieter than the player's
+		_stride += gs * delta
+		if _stride >= 1.2:
+			_stride = 0.0
+			CombatJuice.footstep(self, -4.0)
 	# facing: where it's going, else what it's shooting at
 	var look := flat if flat.length() > 0.3 else ((_face - global_position) * Vector3(1, 0, 1) if _face != Vector3.INF else Vector3.ZERO)
 	if look.length() > 0.05 and not _dead:
@@ -563,7 +577,25 @@ func _physics_process(delta: float) -> void:
 			_anim.play(want, 0.15)
 
 
+## AbilitySystem: `ability` is going off -- its clip (data/ability_juice.json) is what the next Attack plays; a self
+## buff with no shot plays it at end_ability.
+func begin_ability(ability: Ability) -> void:
+	_ability_clip = String(CombatJuice.entry(ability.ability_name).get("clip", ""))
+	if _ability_clip == "shoot" or (_anim and not _anim.has_animation(_ability_clip)):
+		_ability_clip = ""
+	_ability_fired = false
+
+
+func end_ability(_ability: Ability) -> void:
+	if _ability_clip != "" and not _ability_fired:
+		_play_once("Attack")
+	_ability_clip = ""
+
+
 func _play_once(clip: String) -> void:
+	if clip == "Attack" and _ability_clip != "":
+		_ability_fired = true
+		clip = _ability_clip
 	if _anim and _anim.has_animation(clip) and not _dead:
 		_anim.play(clip, 0.08)
 		_anim_lock = minf(_anim.get_animation(clip).length, 0.8)

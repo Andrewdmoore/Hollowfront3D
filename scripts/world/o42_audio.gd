@@ -79,6 +79,10 @@ func start() -> void:
 		d.position = (city.markers["Discovery_Steamworks"].xform as Transform3D).origin
 		d.play()
 		_players.append(d)
+	var amb := AudioServer.get_bus_name(GameSettings.apply_bus("ambience_volume"))   # (the bar's music stays on Music)
+	for p: Node in _players:
+		if p.get("bus") == &"Master":
+			p.set("bus", amb)
 	if not missing.is_empty():
 		print("[o42_audio] ambient files not found (slots ready; add these to enable): %s" % ", ".join(missing))
 

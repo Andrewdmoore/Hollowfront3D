@@ -1,14 +1,16 @@
 class_name SettingsPanel
 extends CanvasLayer
 ## Settings window, toggled with O ("toggle_settings"; the micro-menu's Settings button; Esc closes), in the shared
-## window frame (UIWindow): a checkbox per GameSettings option and the music and voice volume sliders, applied and
+## window frame (UIWindow): a checkbox per GameSettings option and the volume sliders (music, voice, effects, interface, ambience), applied and
 ## saved as soon as they change (voice-over: VoiceOver -- auto-play, subtitles); Replay Intro (the intro cinematic again: IntroCinematic.replay). CombatHud and the title add it.
 
 const W := 520.0
 const LABELS := {"show_swing_timer": "Show swing timer (auto-attack, under the cast bar)",
 	"voice_autoplay": "Auto-play voices (quests, dialogue, greetings)",
-	"subtitles": "Subtitles for voices outside a window (greetings, echoes, speeches)"}
-const SLIDERS := {"music_volume": "Music volume", "voice_volume": "Voice volume"}
+	"subtitles": "Subtitles for voices outside a window (greetings, echoes, speeches)",
+	"screen_shake": "Screen shake and hit-stop in combat"}
+const SLIDERS := {"music_volume": "Music volume", "voice_volume": "Voice volume", "sfx_volume": "Effects volume",
+	"ui_volume": "Interface volume", "ambience_volume": "Ambience volume"}
 
 var panel: Control
 var _boxes: Dictionary = {}
@@ -61,8 +63,7 @@ func _ready() -> void:
 			_boxes[key].set_pressed_no_signal(bool(value))
 		elif _sliders.has(key) and not is_equal_approx(_sliders[key].value, float(value)):
 			_sliders[key].set_value_no_signal(float(value)))
-	GameSettings.apply_music_volume()
-	GameSettings.apply_voice_volume()
+	GameSettings.apply_all_buses()
 
 
 func _add_slider(vb: VBoxContainer, key: String, text: String) -> void:
@@ -71,7 +72,7 @@ func _add_slider(vb: VBoxContainer, key: String, text: String) -> void:
 	row.add_theme_constant_override("separation", 12)
 	vb.add_child(row)
 	var l := UIKit.label(text, 18, UIKit.TEXT, "medium")
-	l.custom_minimum_size.x = 150
+	l.custom_minimum_size.x = 170
 	row.add_child(l)
 	var sl := HSlider.new()
 	sl.name = key.to_pascal_case()

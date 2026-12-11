@@ -37,7 +37,9 @@ const EYE_HEIGHT := 1.45
 const CALLS := ["Over here!", "Rats, on me!", "Fresh meat!", "Get 'em!", "Intruder!"]
 const FLEE_SHOUTS := ["I'm out!", "Not worth it!", "Cover me!"]
 ## The humanoid clip each AI clip name plays when the type doesn't say.
-const CLIPS := {"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Attack": "Punch_Right", "Hit": "HitRecieve", "Death": "Death"}
+const CLIPS := {"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Attack": "Punch_Right", "Hit": "Hit_Chest", "Death": "Death_Fall"}
+## Where CLIPS' source isn't in the library (v4 bodies: no Quaternius clips), the one it used to be.
+const FALLBACK := {"Hit": "HitRecieve", "Death": "Death"}
 ## Where each attack clip's blow lands (fraction of the clip): the striking hand furthest forward (the slash's
 ## follow-through, the punch's full extension); the pistol fires on its first recoil frame.
 const IMPACT := {"Sword_Slash": 0.33, "Punch_Right": 0.68, "Gun_Shoot": 0.1, "Rifle_Shoot": 0.05}
@@ -162,6 +164,8 @@ static func _clip_set(idle: String, attack: String) -> AnimationLibrary:
 		var from: String = {"Idle": idle, "Attack": attack}.get(clip, CLIPS[clip])
 		if not src.has_animation(from):
 			from = CLIPS[clip]
+		if not src.has_animation(from):
+			from = String(FALLBACK.get(clip, from))
 		if src.has_animation(from):
 			var a := src.get_animation(from).duplicate() as Animation
 			a.loop_mode = Animation.LOOP_LINEAR if clip in ["Idle", "Walk", "Run"] else Animation.LOOP_NONE
