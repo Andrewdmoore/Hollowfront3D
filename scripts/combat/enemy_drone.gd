@@ -245,6 +245,8 @@ var _cast_flash := 0.0
 var _cast_target: Node3D
 # drone lunge / recoil (model z offset) and the charge glow
 var _lunge := 0.0
+var _jolt := 0.0                      # flyers' hit-react (1 at the hit, decays)
+var _jolt_side := 1.0
 # melee: time spent in reach but away from the slot
 var _off_slot := 0.0
 # ranged: the spot held, and how long it's still tried
@@ -1254,6 +1256,7 @@ func _strike(target: Node3D) -> void:
 		else:
 			CombatFX.tracer(scene, muzzle_point(), to, Color(1.0, 0.25, 0.15), 0.05 if enemy_type == "heavy_drone" else 0.03)
 			_lunge = -0.4                       # the ram
+	CombatJuice.enemy_attack(self)
 	if target.has_method("take_damage"):
 		target.take_damage(attack_damage * (1.0 - debuff_value("weaken")), enemy_name, self, damage_type)
 	if not poison.is_empty() and target.get("abilities") is AbilitySystem and not (target.has_method("is_dead") and target.is_dead()):
@@ -1282,6 +1285,10 @@ func take_damage(amount: float, is_crit := false, source: Node = null) -> void:
 	amount = roundf(amount * (1.0 + debuff_value("vulnerability")))       # (Mark Target: from everyone)
 	_sleep_timer = 0.0                                                   # damage wakes a sleeper
 	FloatingText3D.spawn_damage(self, aim_point() + Vector3.UP * 0.6, amount, is_crit)
+	CombatJuice.hit(self, amount, is_crit, source)
+	if not ground:
+		_jolt = 1.0 if is_crit else 0.6                                 # flyers' hit-react: knocked askew
+		_jolt_side = -1.0 if randf() < 0.5 else 1.0
 	if source and source.is_in_group(&"player"):                        # the combat log
 		Chat.instance().combat("You %s %s for %.0f." % ["crit" if is_crit else "hit", enemy_name, amount])
 	CombatMeter.add_damage(source, minf(amount, health))
@@ -1319,6 +1326,7 @@ func _die() -> void:
 	var scene := get_tree().current_scene
 	var centre := aim_point()
 	var by_player := Party.is_member(_killer)          # the player, or a companion fighting with them
+	CombatJuice.killed(self, by_player, _killer != null and is_instance_valid(_killer) and _killer.is_in_group(&"player"))
 	var corpse := LootCorpse.new()
 	corpse.name = "Corpse_%s" % name
 	var loot: Dictionary = {}
@@ -1676,6 +1684,9 @@ func _animate(delta: float) -> void:
 		else:
 			_lunge = lerpf(_lunge, 0.0, 1.0 - exp(-6.0 * delta))
 		_model.position.z = _lunge
+		_jolt = maxf(_jolt - delta * 4.0, 0.0)
+		_model.rotation.z = 0.35 * _jolt_side * _jolt * _jolt
+		_model.position.y += 0.08 * _jolt
 		if _optic:
 			var glow := 1.0 + (0.35 * clampf(_windup_t / DRONE_WINDUP, 0.0, 1.0) if _winding else 0.0)
 			_optic.scale = _optic.scale.lerp(Vector3.ONE * glow, 1.0 - exp(-12.0 * delta))

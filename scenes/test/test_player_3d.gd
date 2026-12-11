@@ -116,6 +116,14 @@ var _hand: Node3D
 ## The left hand on a two-handed weapon's foregrip (RifleGrip), while one is held; its clips are the Rifle_* ones.
 var _rifle_grip: RifleGrip
 var _rifle := false
+## Footsteps: metres per footfall walking / running, and the distance since the last one.
+const STRIDE_WALK := 0.75
+const STRIDE_RUN := 1.25
+var _stride := 0.0
+## The ability going off now (AbilitySystem begin_ability / end_ability): its clip from data/ability_juice.json, and
+## whether a one-shot fired for it (a self buff fires its own at end_ability).
+var _ability_clip := ""
+var _ability_fired := false
 var _was_in_combat := false
 var _reload_left := 0.0
 ## The character creator's look when playing a character (CharacterStore.active); null = the roster model.
@@ -513,7 +521,40 @@ func _update_rifle(delta: float, in_combat: bool, combat_blend: float) -> void:
 
 
 ## Fires one of the upper-body one-shots (shoot / melee / cast / reload; tools/build_player_anim.gd).
+## AbilitySystem: `ability` is going off. Its clip (data/ability_juice.json) replaces what the next one-shot plays:
+## "shoot" keeps the gun pipeline; a spell clip (Cast_*, or any clip of an ability that casts) plays in the cast slot,
+## any other in the melee slot (upper body) -- every ability animates.
+func begin_ability(ability: Ability) -> void:
+	_ability_clip = String(CombatJuice.entry(ability.ability_name).get("clip", ""))
+	if _ability_clip != "" and _ability_clip != "shoot" and not _anim.has_animation(StringName(_ability_clip)):
+		_ability_clip = ""                       # (a library without the clip: the old behaviour)
+	_ability_fired = false
+
+
+func end_ability(_ability: Ability) -> void:
+	if _ability_clip != "" and not _ability_fired and not _dead:
+		_fire(&"cast" if _ability_clip.begins_with("Cast_") else &"melee")      # a self buff / shout / escape
+	_ability_clip = ""
+	_ability_fired = false
+
+
+## The clips the melee / cast one-shots play when no ability says otherwise.
+const MELEE_CLIP := &"Sword_Slash"
+
+
 func _fire(one_shot: StringName) -> void:
+	var root := _anim.tree_root as AnimationNodeBlendTree
+	if _ability_clip != "":
+		_ability_fired = true
+		if _ability_clip == "shoot":
+			one_shot = &"shoot"
+		else:
+			one_shot = &"cast" if one_shot == &"cast" or _ability_clip.begins_with("Cast_") else &"melee"
+			(root.get_node(StringName(String(one_shot) + "_clip")) as AnimationNodeAnimation).animation = StringName(_ability_clip)
+	elif one_shot == &"melee":
+		(root.get_node(&"melee_clip") as AnimationNodeAnimation).animation = MELEE_CLIP
+	elif one_shot == &"cast":
+		(root.get_node(&"cast_clip") as AnimationNodeAnimation).animation = &"Cast_Release" if _anim.has_animation(&"Cast_Release") else &"Interact"
 	if one_shot == &"shoot":
 		_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
 	_anim.set("parameters/%s/request" % one_shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
@@ -556,6 +597,7 @@ func take_damage(amount: float, source_name := "Unknown", _source: Node = null, 
 	abilities.on_hit_taken()
 	health = maxf(health - amount, 0.0)
 	FloatingText3D.spawn_player_hit(self, aim_point() + Vector3.UP * 0.8, amount)
+	CombatJuice.player_hurt(self, amount, max_health)
 	Chat.instance().combat("%s hits you for %.0f." % [source_name, amount])
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
@@ -799,6 +841,9 @@ func _apply_weapon_clips() -> void:
 	(root.get_node(&"run_shot") as AnimationNodeAnimation).animation = &"Rifle_Run_Shoot" if _rifle else &"Run_Shoot"
 	if root.has_node(&"reload_clip"):
 		(root.get_node(&"reload_clip") as AnimationNodeAnimation).animation = &"Rifle_Reload" if _rifle and _anim.has_animation(&"Rifle_Reload") else &"Interact"
+	# the spell clips (tools/anim/import_ual_clips.gd: Quaternius' CC0 casting) where the library has them
+	(root.get_node(&"channel_clip") as AnimationNodeAnimation).animation = &"Cast_Channel" if _anim.has_animation(&"Cast_Channel") else &"Interact"
+	(root.get_node(&"cast_clip") as AnimationNodeAnimation).animation = &"Cast_Release" if _anim.has_animation(&"Cast_Release") else &"Interact"
 
 
 ## True while the held weapon is two-handed (the Rifle_* clips play).
@@ -1109,6 +1154,13 @@ func _update_animation(delta: float) -> void:
 	anim_grounded = is_on_floor()
 	anim_vertical_speed = velocity.y
 	anim_air_time = 0.0 if anim_grounded else anim_air_time + delta
+	if anim_grounded and ground > 0.6:              # footsteps: one per stride (CombatJuice / Sfx)
+		_stride += ground * delta
+		if _stride >= lerpf(STRIDE_WALK, STRIDE_RUN, anim_run_blend):
+			_stride = 0.0
+			CombatJuice.footstep(self)
+	else:
+		_stride = 0.7
 	# stride matching: play the clips as fast as the body actually moves
 	_anim.set("parameters/loco/Walk/speed/scale", clampf(ground / walk_clip_speed, 0.6, 1.8))
 	_anim.set("parameters/loco/Run/speed/scale", clampf(ground / run_clip_speed, 0.6, 1.8))

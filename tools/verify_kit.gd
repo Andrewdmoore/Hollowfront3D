@@ -338,7 +338,7 @@ func _soldier() -> void:
 	_player.health = 1e7
 	var dodges := 0
 	var blocks := 0
-	for i in 400:
+	for i in 4000:                                # (2% each: 400 rolls gave 8 +- 2.8 -- a floor of 8 passed by luck)
 		var before: float = _player.health
 		_ab._avoid_left = 0.0
 		_player.take_damage(10.0, "Test", m, "physical")
@@ -347,7 +347,7 @@ func _soldier() -> void:
 			dodges += 1
 		elif lost < 10.0 * (1.0 - _player.stats.armor_reduction()) * 0.9 and _ab.avoid_window() > 0.0:
 			blocks += 1
-	_check(dodges >= 8 and dodges <= 40 and blocks >= 8 and blocks <= 45, "Soldiers dodge (%d / 400) and block (%d / 400) physical blows" % [dodges, blocks])
+	_check(dodges >= 45 and dodges <= 120 and blocks >= 45 and blocks <= 120, "Soldiers dodge (%d / 4000) and block (%d / 4000) physical blows (2%% each: 80 expected)" % [dodges, blocks])
 	_player.refresh_stats()
 	_player.health = _player.max_health
 	_ab.on_avoid()

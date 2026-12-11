@@ -996,6 +996,8 @@ func _target_problem(ability: Ability, target: Node) -> String:
 
 
 func _dispatch(ability: Ability, index: int, target: Node) -> void:
+	if caster.has_method("begin_ability"):
+		caster.begin_ability(ability)              # (its clip: data/ability_juice.json)
 	set_cooldown(ability, ability.cooldown)
 	caster.resource.spend(ability.cost)
 	if ability.resource_gain > 0.0:
@@ -1039,6 +1041,9 @@ func _dispatch(ability: Ability, index: int, target: Node) -> void:
 			_use_revive(ability, target)
 		"create_item":
 			_use_create_item(ability)
+	CombatJuice.ability(self, ability, target)     # sound + VFX in the class colour
+	if caster.has_method("end_ability"):
+		caster.end_ability(ability)
 	cooldowns_changed.emit()
 
 
