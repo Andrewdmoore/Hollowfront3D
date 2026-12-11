@@ -217,9 +217,19 @@ func _follow() -> void:
 		var away := leader.global_position - room.arena_center
 		away.y = 0.0
 		spot = leader.global_position + away.normalized().rotated(Vector3.UP, float(slot[0])) * float(slot[1])
+	# the leader's inside a boss fight's room: the slot inside it too (a slot behind someone just past the door is out in
+	# the doorway -- and the door waits for everyone, so nobody may linger there); anyone still outside comes in
+	var lroom := BossEncounter.room_at(me.get_tree(), leader.global_position)
+	var come_in := false
+	if lroom and lroom.stage == BossEncounter.Stage.FIGHTING:
+		for k in 12:
+			if lroom.inside(spot):
+				break
+			spot = me.on_mesh(spot.lerp(lroom.arena_center, 0.25))
+		come_in = not lroom.inside(me.global_position)
 	_anchor = spot
 	var d := me.global_position.distance_to(spot)
-	if d > 2.5:
+	if d > 2.5 or (come_in and d > 0.5):
 		me.move_to(me.on_mesh(spot), 1.25 if d > 10.0 else 1.0)
 	elif not me.moving():
 		me.stop()
@@ -509,7 +519,10 @@ func _place_ranged(tree: SceneTree, t: Node3D, dist: float, side: float) -> void
 	_anchor = spot
 	var d := Vector2(me.global_position.x - t.global_position.x, me.global_position.z - t.global_position.z).length()
 	var los := me.abilities.has_line_of_sight(t) if t is EnemyDrone else true
-	if d > RANGED_BAND.y + 4.0 or d < RANGED_BAND.x - 6.0 or not los:
+	# a boss fight on, and me still outside its room (in range from the doorway): in, or its door never shuts
+	var room := BossEncounter.room_at(tree, t.global_position)
+	var shut_out := room != null and room.stage == BossEncounter.Stage.FIGHTING and not room.inside(me.global_position)
+	if d > RANGED_BAND.y + 4.0 or d < RANGED_BAND.x - 6.0 or not los or shut_out:
 		me.move_to(spot)
 	elif not me.moving():
 		me.stop()

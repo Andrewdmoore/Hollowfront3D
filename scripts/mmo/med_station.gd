@@ -23,7 +23,9 @@ static func ensure_near(tree: SceneTree, xf: Transform3D) -> void:
 	for m in tree.get_nodes_in_group(&"med_stations"):
 		if (m as Node3D).global_position.distance_to(xf.origin) < 10.0:
 			return
-	var ms := MedStation.new().setup_med("Med-Station", true)
+	var ms := MedStation.new()
+	ms.solid = false
+	ms.setup_med("Med-Station", true)
 	tree.current_scene.add_child(ms)
 	var f := -xf.basis.z
 	f.y = 0.0

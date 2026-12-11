@@ -20,6 +20,9 @@ var interact_range := 2.6
 var conversation_range := 5.0
 ## Ghosts can use it (med-stations).
 var ghost_ok := false
+## Blocks walking (false: one dropped at a respawn spot -- a dungeon corridor, a doorway -- where it mustn't get in a
+## party's way).
+var solid := true
 var _hint_label: Label3D
 
 
@@ -58,15 +61,16 @@ func _build() -> void:
 	if kind == "med":
 		_box("CrossV", Vector3(0.1, 0.36, 0.1), Vector3(0, 1.62, 0), trim)
 		_box("CrossH", Vector3(0.36, 0.1, 0.1), Vector3(0, 1.62, 0), trim)
-	var col := StaticBody3D.new()
-	col.name = "Body"
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(0.6, 1.4, 0.45)
-	cs.shape = bs
-	cs.position.y = 0.7
-	col.add_child(cs)
-	add_child(col)
+	if solid:
+		var col := StaticBody3D.new()
+		col.name = "Body"
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.6, 1.4, 0.45)
+		cs.shape = bs
+		cs.position.y = 0.7
+		col.add_child(cs)
+		add_child(col)
 	_hint_label = Label3D.new()
 	_hint_label.name = "Hint"
 	_hint_label.text = display_name
