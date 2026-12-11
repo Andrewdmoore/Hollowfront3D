@@ -8,6 +8,9 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float energy = 4.0;
 uniform int mode = 0;
 uniform vec3 tint = vec3(1.0);
+// The brightest channel is held to `cap` (hue kept): over it ACES turned every colour to white and the glow pass
+// smeared the letters -- a sign must read as its words in its colour.
+uniform float cap = 1.5;
 
 varying vec3 anchor;
 
@@ -32,6 +35,7 @@ void fragment() {
 	} else if (mode == 2) {
 		k = 0.75 + 0.25 * sin(TIME * 1.6 + anchor.x * 0.05);
 	}
-	ALBEDO = t.rgb * tint * energy * k;
+	vec3 c = t.rgb * tint * energy * k;
+	ALBEDO = c * min(1.0, cap / max(max(c.r, max(c.g, c.b)), 1e-4));
 	ALPHA = t.a;
 }

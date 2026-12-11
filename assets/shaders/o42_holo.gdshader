@@ -9,6 +9,8 @@ uniform float energy = 2.0;
 uniform float alpha = 0.6;
 uniform bool scroll = true;
 uniform vec3 tint = vec3(1.0);
+// The brightest channel is held to `cap` (hue kept): the picture on a screen stays a picture, not a white glare.
+uniform float cap = 1.15;
 
 varying vec3 anchor;
 
@@ -29,6 +31,7 @@ void fragment() {
 		k += 0.25 * smoothstep(0.03, 0.0, abs(fract(uv.y * 4.0 + TIME * 0.35 + hash(seed)) - 0.5));
 	}
 	vec4 t = texture(tex, uv);
-	ALBEDO = t.rgb * tint * energy * k;
+	vec3 c = t.rgb * tint * energy * k;
+	ALBEDO = c * min(1.0, cap / max(max(c.r, max(c.g, c.b)), 1e-4));
 	ALPHA = alpha * clamp(0.35 + dot(t.rgb, vec3(0.6)), 0.0, 1.0);
 }

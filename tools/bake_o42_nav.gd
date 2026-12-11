@@ -63,6 +63,11 @@ func _run() -> void:
 		if pending == 0:
 			break
 		await process_frame
+	# (since the streaming rework a loaded chunk waits "ready", built but out of the tree, until the city's streaming
+	# adds it: the bake adds every one itself -- without this it baked an empty city)
+	for k: String in _city.chunks:
+		if _city.chunks[k].state == "ready":
+			_city._add_built(k)
 	for i in 3:
 		await physics_frame
 	print("[o42_nav] chunks in: %s" % [_city.loaded_chunks()])

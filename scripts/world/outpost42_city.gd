@@ -58,6 +58,8 @@ const LIGHT_SCALE := 0.4
 ## The station's fill: an even ambient (no corner is pitch black: the visual sweep, tools/visual_sweep.gd, measures it)
 ## and a soft shadowless key from above, so walls and steps read by their faces.
 const AMBIENT := 1.1
+## The glow pass's strength (the neon's halo). 0.45 with bloom smeared every sign's letters into one blob.
+const GLOW_INTENSITY := 0.3
 const KEY_ENERGY := 0.3
 ## The compact city's draw distances: lights fade from LIGHT_FADE m; every mesh and MultiMesh cell draws to a range by
 ## its size (RANGES: [largest size below, range]; bigger than the last always draws: buildings, facades, the shells), and
@@ -718,15 +720,17 @@ func _build_sky() -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.tonemap_exposure = 1.0
+	# (a soft neon halo, not a wash: no bloom of the whole frame, and only what's lit over the threshold glows --
+	# O42Materials.EMIT_CAP and the neon / holo shaders' caps keep signs and screens just over it, readable)
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.45
-	environment.glow_strength = 0.9
-	environment.glow_bloom = 0.02
-	environment.glow_hdr_threshold = 1.4
+	environment.glow_intensity = GLOW_INTENSITY
+	environment.glow_strength = 0.75
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.2
 	environment.set_glow_level(1, 0.0)
-	environment.set_glow_level(2, 0.7)
-	environment.set_glow_level(3, 0.4)
-	environment.set_glow_level(4, 0.15)
+	environment.set_glow_level(2, 0.55)
+	environment.set_glow_level(3, 0.3)
+	environment.set_glow_level(4, 0.1)
 	environment.volumetric_fog_enabled = true
 	environment.volumetric_fog_density = 0.0
 	environment.volumetric_fog_albedo = Color(0.6, 0.66, 0.75)

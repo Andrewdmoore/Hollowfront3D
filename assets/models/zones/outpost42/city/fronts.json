@@ -1542,7 +1542,7 @@
    "marker": "Door_Boulevards_06",
    "district": "Boulevards",
    "pos": [
-    103.87,
+    101.47,
     7.1
    ],
    "out": [
@@ -1707,34 +1707,6 @@
    "vendor": "NPC_Shopkeeper_O19"
   },
   {
-   "marker": "Door_Boulevards_12",
-   "district": "Boulevards",
-   "pos": [
-    103.92,
-    -7.23
-   ],
-   "out": [
-    -0.048,
-    0.999
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Synth-Sake",
-   "label": "BACK SOON",
-   "signs": [
-    {
-     "word": "synthsake",
-     "pos": [
-      103.83,
-      -7.54,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
    "marker": "Door_Boulevards_13",
    "district": "Boulevards",
    "pos": [
@@ -1873,34 +1845,6 @@
    ],
    "venue": "",
    "vendor": "NPC_Shopkeeper_O25"
-  },
-  {
-   "marker": "Door_Boulevards_18",
-   "district": "Boulevards",
-   "pos": [
-    -7.16,
-    103.92
-   ],
-   "out": [
-    1.0,
-    -0.01
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Food Mart",
-   "label": "RENOVATION",
-   "signs": [
-    {
-     "word": "noodles",
-     "pos": [
-      -7.65,
-      104.06,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
   },
   {
    "marker": "Door_Boulevards_19",
@@ -2051,34 +1995,6 @@
    "vendor": ""
   },
   {
-   "marker": "Door_Boulevards_24",
-   "district": "Boulevards",
-   "pos": [
-    7.14,
-    103.87
-   ],
-   "out": [
-    -1.0,
-    0.005
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Ramen 24/7",
-   "label": "RENOVATION",
-   "signs": [
-    {
-     "word": "ramen",
-     "pos": [
-      7.53,
-      103.71,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
    "marker": "Door_Boulevards_25",
    "district": "Boulevards",
    "pos": [
@@ -2219,34 +2135,6 @@
    "vendor": "NPC_Shopkeeper_O37"
   },
   {
-   "marker": "Door_Boulevards_30",
-   "district": "Boulevards",
-   "pos": [
-    7.3,
-    -103.85
-   ],
-   "out": [
-    -0.999,
-    0.045
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Slurp Station",
-   "label": "BACK SOON",
-   "signs": [
-    {
-     "word": "noodlebar",
-     "pos": [
-      7.58,
-      -104.14,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
    "marker": "Door_Boulevards_31",
    "district": "Boulevards",
    "pos": [
@@ -2273,34 +2161,6 @@
    ],
    "venue": "",
    "vendor": "NPC_Shopkeeper_O39"
-  },
-  {
-   "marker": "Door_Boulevards_32",
-   "district": "Boulevards",
-   "pos": [
-    -9.18,
-    -57.56
-   ],
-   "out": [
-    0.999,
-    0.047
-   ],
-   "role": "closed",
-   "kind": "open",
-   "name": "Shop",
-   "label": "BACK SOON",
-   "signs": [
-    {
-     "word": "pixel",
-     "pos": [
-      -9.8,
-      -57.61,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
   },
   {
    "marker": "Door_Boulevards_33",
@@ -2379,34 +2239,6 @@
      "pos": [
       -7.96,
       -93.57,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
-   "marker": "Door_Boulevards_36",
-   "district": "Boulevards",
-   "pos": [
-    -7.06,
-    -103.87
-   ],
-   "out": [
-    0.999,
-    0.051
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Corner Bar",
-   "label": "RENOVATION",
-   "signs": [
-    {
-     "word": "bar",
-     "pos": [
-      -7.56,
-      -103.77,
       5.4
      ]
     }
@@ -2555,34 +2387,6 @@
    "vendor": ""
   },
   {
-   "marker": "Door_Boulevards_42",
-   "district": "Boulevards",
-   "pos": [
-    -103.9,
-    -7.09
-   ],
-   "out": [
-    0.047,
-    0.999
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Cyberware",
-   "label": "RENOVATION",
-   "signs": [
-    {
-     "word": "cyberware",
-     "pos": [
-      -104.3,
-      -7.6,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
    "marker": "Door_Boulevards_43",
    "district": "Boulevards",
    "pos": [
@@ -2723,34 +2527,6 @@
      "pos": [
       -93.6,
       7.95,
-      5.4
-     ]
-    }
-   ],
-   "venue": "",
-   "vendor": ""
-  },
-  {
-   "marker": "Door_Boulevards_48",
-   "district": "Boulevards",
-   "pos": [
-    -103.91,
-    7.27
-   ],
-   "out": [
-    0.044,
-    -0.999
-   ],
-   "role": "closed",
-   "kind": "spoke",
-   "name": "Cyberware",
-   "label": "RENOVATION",
-   "signs": [
-    {
-     "word": "cyberware",
-     "pos": [
-      -103.79,
-      7.52,
       5.4
      ]
     }
