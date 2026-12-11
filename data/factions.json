@@ -38,7 +38,7 @@
 				{"kind": "cosmetic", "rank": "Friendly", "price": 80, "name": "Concourse Spacer Helm", "slot": "headgear", "gear_id": "spacer_vac_helm"},
 				{"kind": "gear", "rank": "Friendly", "price": 240, "name": "Dockside Mag Boots", "slot": "boots", "gear_id": "spacer_mag_boots", "level": 8, "rarity": "field_tested"},
 				{"kind": "recipe", "rank": "Honored", "price": 260, "id": "formula_reaches_panacea"},
-				{"kind": "gear", "rank": "Honored", "price": 500, "name": "Council Courier Pack", "slot": "back", "gear_id": "field_pack", "level": 11, "rarity": "reclaimed"},
+				{"kind": "gear", "rank": "Honored", "price": 500, "name": "Council Courier Gloves", "slot": "gloves", "gear_id": "salvager_work_gloves", "level": 11, "rarity": "reclaimed"},
 				{"kind": "gear", "rank": "Revered", "price": 950, "name": "Orrery Guard Pauldrons", "slot": "shoulders", "gear_id": "guard_shoulder_plates", "level": 13, "rarity": "prototype"},
 				{"kind": "title", "rank": "Exalted", "price": 600, "title": "Citizen of Outpost-42"}
 			]
@@ -57,7 +57,7 @@
 			]
 		},
 		"cinder_rats": {
-			"name": "The Cinder Rats", "start": -2600, "cap": -1001, "hostile": true, "color": [0.9, 0.35, 0.25],
+			"name": "The Cinder Rats", "start": -1500, "cap": -1001, "hostile": true, "color": [0.9, 0.35, 0.25],
 			"blurb": "Scavengers and deserters who raid the pipeline. They'll never like you: the best you'll manage is a grudging truce.",
 			"hubs": [], "quartermaster": "",
 			"rewards": []
