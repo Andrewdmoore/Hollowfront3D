@@ -28,6 +28,8 @@ const DATA := "res://data/ability_juice.json"
 const VFX := ["muzzle", "muzzle_big", "slash", "nova", "spell", "heal", "shield", "buff", "dash", "beam", "ground"]
 
 static var _instance: CombatJuice
+## Off: abilities make no VFX (perf bisecting: verify_combat_juice --perf --no-vfx).
+static var vfx_enabled := true
 
 var trauma := 0.0
 var stats := {"abilities": 0, "hits": 0, "kills": 0, "hit_stops": 0, "shakes": 0, "footsteps": 0, "ui": 0}
@@ -85,7 +87,8 @@ static func ability(system: Node, ab: Ability, target: Node) -> void:
 		return
 	me.stats.abilities += 1
 	Sfx.play(StringName(e.sfx), caster)
-	me._vfx(String(e.vfx), caster, target as Node3D, class_color(caster, ab))
+	if vfx_enabled:
+		me._vfx(String(e.vfx), caster, target as Node3D, class_color(caster, ab))
 
 
 static func hit(target: Node, amount: float, is_crit: bool, source: Node) -> void:
@@ -212,7 +215,7 @@ func shake_offset() -> Vector2:
 # ------------------------------------------------------------------ VFX (pooled sparks + the shared effects)
 
 func _vfx(style: String, caster: Node3D, target: Node3D, c: Color) -> void:
-	var scene := get_tree().current_scene
+	var scene := caster.get_tree().current_scene       # (this node may not be in the tree yet: added deferred)
 	var at := caster.global_position
 	var fwd := -caster.global_basis.z
 	var muzzle: Vector3 = caster.call("muzzle_position") if caster.has_method("muzzle_position") else at + Vector3.UP * 1.3
@@ -220,38 +223,38 @@ func _vfx(style: String, caster: Node3D, target: Node3D, c: Color) -> void:
 	var to := at + fwd * 3.0 + Vector3.UP
 	if target and is_instance_valid(target) and target.is_inside_tree():
 		to = target.call("aim_point") if target.has_method("aim_point") else target.global_position + Vector3.UP
-	var hot := c.lerp(Color.WHITE, 0.35)
+	var hot := c.lerp(Color.WHITE, 0.05)
 	match style:
 		"muzzle":
-			CombatFX.sparks(scene, muzzle, 10, hot, 3.0, 0.18)
+			CombatFX.sparks(scene, muzzle, 10, hot, 3.0, 0.18, 1.7)
 		"muzzle_big":
-			CombatFX.sparks(scene, muzzle, 22, hot, 5.0, 0.22)
-			CombatFX.sparks(scene, to, 18, c, 4.0, 0.4)
+			CombatFX.sparks(scene, muzzle, 22, hot, 5.0, 0.22, 1.7)
+			CombatFX.sparks(scene, to, 18, c, 4.0, 0.4, 1.7)
 		"slash":
 			for i in 3:
 				var side := caster.global_basis.x * (float(i) - 1.0) * 0.45
-				CombatFX.sparks(scene, at + fwd * 1.2 + side + Vector3.UP * (1.1 + 0.15 * i), 12, hot, 3.0, 0.3)
+				CombatFX.sparks(scene, at + fwd * 1.2 + side + Vector3.UP * (1.1 + 0.15 * i), 12, hot, 3.0, 0.3, 1.7)
 		"nova":
 			CombatFX.shockwave(scene, at + Vector3.UP * 0.1, 5.0, c)
-			CombatFX.sparks(scene, at + Vector3.UP * 0.6, 40, hot, 6.5, 0.5)
+			CombatFX.sparks(scene, at + Vector3.UP * 0.6, 40, hot, 6.5, 0.5, 1.7)
 		"spell":
-			CombatFX.sparks(scene, hand, 16, hot, 1.6, 0.35)
-			CombatFX.sparks(scene, to, 20, c, 3.5, 0.45)
+			CombatFX.sparks(scene, hand, 16, hot, 1.6, 0.35, 1.7)
+			CombatFX.sparks(scene, to, 20, c, 3.5, 0.45, 1.7)
 		"heal":
-			CombatFX.sparks(scene, to + Vector3.DOWN * 0.6, 26, Color(0.6, 1.0, 0.7).lerp(c, 0.4), 2.2, 0.8)
+			CombatFX.sparks(scene, to + Vector3.DOWN * 0.6, 26, Color(0.6, 1.0, 0.7, 1.7).lerp(c, 0.4), 2.2, 0.8)
 		"shield":
-			CombatFX.sparks(scene, to, 28, c.lerp(Color(0.6, 0.85, 1.0), 0.5), 2.6, 0.6)
+			CombatFX.sparks(scene, to, 28, c.lerp(Color(0.6, 0.85, 1.0, 1.7), 0.5), 2.6, 0.6)
 		"buff":
 			CombatFX.shockwave(scene, at + Vector3.UP * 0.05, 1.8, c)
-			CombatFX.sparks(scene, at + Vector3.UP * 1.0, 24, hot, 2.4, 0.7)
+			CombatFX.sparks(scene, at + Vector3.UP * 1.0, 24, hot, 2.4, 0.7, 1.7)
 		"dash":
-			CombatFX.sparks(scene, at + Vector3.UP * 0.4, 24, hot, 3.5, 0.4)
-			CombatFX.sparks(scene, to, 20, c, 4.5, 0.4)
+			CombatFX.sparks(scene, at + Vector3.UP * 0.4, 24, hot, 3.5, 0.4, 1.7)
+			CombatFX.sparks(scene, to, 20, c, 4.5, 0.4, 1.7)
 		"beam":
 			CombatFX.tracer(scene, hand, to, hot, 0.06, 0.18)
-			CombatFX.sparks(scene, to, 18, c, 3.5, 0.4)
+			CombatFX.sparks(scene, to, 18, c, 3.5, 0.4, 1.7)
 		"ground":
-			CombatFX.sparks(scene, at + fwd * 1.5 + Vector3.UP * 0.1, 18, hot, 2.0, 0.5)
+			CombatFX.sparks(scene, at + fwd * 1.5 + Vector3.UP * 0.1, 18, hot, 2.0, 0.5, 1.7)
 
 
 # ------------------------------------------------------------------ UI / loot / level sounds

@@ -255,7 +255,8 @@ static func spark_pool_size() -> int:
 	return _sparks.size()
 
 
-static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5) -> GPUParticles3D:
+## `size` scales the particles (ability bursts: CombatJuice). They start as `color` lightened and burn out into it.
+static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 0.75, 0.3), speed := 4.0, life := 0.5, size := 1.0) -> GPUParticles3D:
 	if parent == null or not parent.is_inside_tree():
 		return null
 	if _spark_root == null or not is_instance_valid(_spark_root):
@@ -274,7 +275,10 @@ static func sparks(parent: Node, at: Vector3, amount := 14, color := Color(1.0, 
 	p.lifetime = life
 	pm.initial_velocity_min = speed * 0.4
 	pm.initial_velocity_max = speed
+	pm.scale_min = 0.5 * size
+	pm.scale_max = 1.2 * size
 	var g := (pm.color_ramp as GradientTexture1D).gradient
+	g.set_color(0, Color(color.lerp(Color(1, 1, 0.9), 0.12), 1.0))
 	g.set_color(1, Color(color, 0.0))
 	p.global_position = at
 	p.visible = true
@@ -314,7 +318,7 @@ static func _make_spark_emitter() -> GPUParticles3D:
 static var _spark_mesh: QuadMesh
 static func _spark_quad() -> QuadMesh:
 	if _spark_mesh == null:
-		_spark_mesh = _quad(0.07, BaseMaterial3D.BLEND_MODE_ADD)
+		_spark_mesh = _quad(0.07, BaseMaterial3D.BLEND_MODE_MIX)     # (mixed, not added: colours hold on the bright sand)
 	return _spark_mesh
 
 

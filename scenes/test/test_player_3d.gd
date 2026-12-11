@@ -522,7 +522,8 @@ func _update_rifle(delta: float, in_combat: bool, combat_blend: float) -> void:
 
 ## Fires one of the upper-body one-shots (shoot / melee / cast / reload; tools/build_player_anim.gd).
 ## AbilitySystem: `ability` is going off. Its clip (data/ability_juice.json) replaces what the next one-shot plays:
-## "shoot" keeps the gun pipeline, any other clip plays in the melee slot (upper body) -- every ability animates.
+## "shoot" keeps the gun pipeline; a spell clip (Cast_*, or any clip of an ability that casts) plays in the cast slot,
+## any other in the melee slot (upper body) -- every ability animates.
 func begin_ability(ability: Ability) -> void:
 	_ability_clip = String(CombatJuice.entry(ability.ability_name).get("clip", ""))
 	if _ability_clip != "" and _ability_clip != "shoot" and not _anim.has_animation(StringName(_ability_clip)):
@@ -532,26 +533,28 @@ func begin_ability(ability: Ability) -> void:
 
 func end_ability(_ability: Ability) -> void:
 	if _ability_clip != "" and not _ability_fired and not _dead:
-		_fire(&"melee")                          # a self buff / shout / escape: no on_shot fired one
+		_fire(&"cast" if _ability_clip.begins_with("Cast_") else &"melee")      # a self buff / shout / escape
 	_ability_clip = ""
 	_ability_fired = false
 
 
-## The clip the melee one-shot plays when no ability says otherwise.
+## The clips the melee / cast one-shots play when no ability says otherwise.
 const MELEE_CLIP := &"Sword_Slash"
 
 
 func _fire(one_shot: StringName) -> void:
+	var root := _anim.tree_root as AnimationNodeBlendTree
 	if _ability_clip != "":
 		_ability_fired = true
 		if _ability_clip == "shoot":
 			one_shot = &"shoot"
 		else:
-			var root := _anim.tree_root as AnimationNodeBlendTree
-			(root.get_node(&"melee_clip") as AnimationNodeAnimation).animation = StringName(_ability_clip)
-			one_shot = &"melee"
+			one_shot = &"cast" if one_shot == &"cast" or _ability_clip.begins_with("Cast_") else &"melee"
+			(root.get_node(StringName(String(one_shot) + "_clip")) as AnimationNodeAnimation).animation = StringName(_ability_clip)
 	elif one_shot == &"melee":
-		((_anim.tree_root as AnimationNodeBlendTree).get_node(&"melee_clip") as AnimationNodeAnimation).animation = MELEE_CLIP
+		(root.get_node(&"melee_clip") as AnimationNodeAnimation).animation = MELEE_CLIP
+	elif one_shot == &"cast":
+		(root.get_node(&"cast_clip") as AnimationNodeAnimation).animation = &"Cast_Release" if _anim.has_animation(&"Cast_Release") else &"Interact"
 	if one_shot == &"shoot":
 		_anim.set("parameters/shoot_pick/blend_amount", 1.0 if anim_ground_speed > 0.5 else 0.0)
 	_anim.set("parameters/%s/request" % one_shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
