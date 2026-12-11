@@ -7,7 +7,8 @@ extends RefCounted
 ##    the Underdeep entrance (and inside, at the instance's entrance) and Outpost-42's Med Bay. The world turns grey,
 ##    you run faster, nothing attacks you, and a pillar of light marks your body.
 ##  - Reach your body: RESURRECT, back on your feet at half health. Or ask the station medic (the kiosk) to bring you
-##    back where you stand: full health, but Resurrection Sickness for a while (-25% health and attributes; none
+##    back where you stand: full health, but Resurrection Sickness for a while (-25% max health, Might, Reflex and
+##    Synapse; none
 ##    below level SICK_FROM_LEVEL).
 ## State: QuestLog.mmo.death {"ghost", "corpse" [x, y, z], "dead" (dead, not yet released), "sick_until"}.
 
@@ -162,7 +163,7 @@ static func apply_sickness(p: Node3D, secs: float) -> void:
 	a.max_health_pct = -0.25
 	var bonus := {}
 	if p.get("stats"):
-		for st in ["power", "precision", "vitality", "synapse"]:
+		for st in ["power", "precision", "synapse"]:          # (vitality spared: max health takes its 25% once)
 			var v := float(p.stats.get(st))
 			if v > 0.0:
 				bonus[st] = -roundf(v * 0.25)

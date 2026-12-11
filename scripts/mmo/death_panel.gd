@@ -44,7 +44,7 @@ func _ready() -> void:
 	_panel.add_child(vb)
 	_title = UIKit.label("YOU HAVE DIED", 26, Color(0.95, 0.35, 0.3), "head_bold", HORIZONTAL_ALIGNMENT_CENTER)
 	vb.add_child(_title)
-	_line = UIKit.label("", 17, UIKit.TEXT, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	_line = UIKit.label("", 17, UIKit.TEXT, "medium", HORIZONTAL_ALIGNMENT_CENTER)
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.custom_minimum_size = Vector2(480, 0)
 	vb.add_child(_line)
