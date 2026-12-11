@@ -209,7 +209,11 @@ func _die() -> void:
 		if not _door.closed and _f.stage == BossEncounter.Stage.WAITING:
 			opened = true
 			break
-	await _frames(60 * 6)                         # the respawn
+	await _frames(60)
+	GhostRun.release(self)                        # (since the MMO systems: release, then the med-station's medic)
+	await _frames(5)
+	GhostRun.res_by_medic(self)
+	await _frames(5)
 	var at_entrance: bool = _player.global_position.distance_to(_ud.marker("DungeonEntrance").global_position) < 3.0
 	_check(sealed and opened and not _door.blocking() and at_entrance and not bool(_player.call("is_dead")),
 		"dying inside: the fight resets, the door opens at once, you're back at the dungeon's entrance")
@@ -318,7 +322,11 @@ func _party() -> void:
 			opened = true
 			break
 	_check(opened and not _door.blocking(), "the whole party down: the fight resets and the door opens")
-	await _frames(60 * 7)
+	await _frames(60)
+	GhostRun.release(self)                        # (since the MMO systems: release, then the med-station's medic)
+	await _frames(5)
+	GhostRun.res_by_medic(self)
+	await _frames(60 * 2)
 	for c in party.members:
 		if c.is_dead():
 			c.revive(1.0)
