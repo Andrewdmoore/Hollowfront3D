@@ -5,7 +5,7 @@ extends MmoWindow
 ## quartermaster stands with the next reward's rank. The Cinder Rats' card says they never get past Hostile.
 
 const W := 900.0
-const H := 720.0
+const H := 820.0          # (all five factions without scrolling)
 var _list: VBoxContainer
 var _summary: Label
 

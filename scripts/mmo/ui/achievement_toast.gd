@@ -30,7 +30,7 @@ func _ready() -> void:
 	_card.anchor_right = 0.5
 	_card.offset_left = -270
 	_card.offset_right = 270
-	_card.offset_top = 92
+	_card.offset_top = 14           # (the free strip between the player frame and the minimap, clear of windows)
 	_card.pivot_offset = Vector2(270, 40)
 	root.add_child(_card)
 	var hb := HBoxContainer.new()
