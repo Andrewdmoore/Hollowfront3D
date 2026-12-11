@@ -1,0 +1,1331 @@
+{
+	"_about": "Achievements (scripts/mmo/achievements.gd, docs/MMO_SYSTEMS.md): id, category, name, desc, points, criteria ({t: type, ...}: Achievements.met()), optional title (granted with it) and hidden (shown as ??? until earned).",
+	"categories": [
+		"Quests",
+		"Exploration",
+		"Combat",
+		"Dungeons",
+		"Professions",
+		"Collections",
+		"City Life",
+		"Feats of Strength"
+	],
+	"achievements": [
+		{
+			"id": "first_steps",
+			"category": "Quests",
+			"name": "First Steps",
+			"desc": "Turn in your first quest.",
+			"points": 5,
+			"criteria": {
+				"t": "quests",
+				"n": 1
+			}
+		},
+		{
+			"id": "errand_runner",
+			"category": "Quests",
+			"name": "Errand Runner",
+			"desc": "Turn in 10 quests.",
+			"points": 10,
+			"criteria": {
+				"t": "quests",
+				"n": 10
+			}
+		},
+		{
+			"id": "reliable",
+			"category": "Quests",
+			"name": "Reliable",
+			"desc": "Turn in 25 quests.",
+			"points": 10,
+			"criteria": {
+				"t": "quests",
+				"n": 25
+			}
+		},
+		{
+			"id": "pillar",
+			"category": "Quests",
+			"name": "Pillar of the Reaches",
+			"desc": "Turn in 50 quests.",
+			"points": 25,
+			"criteria": {
+				"t": "quests",
+				"n": 50
+			}
+		},
+		{
+			"id": "welcome",
+			"category": "Quests",
+			"name": "Welcome to Ashfall",
+			"desc": "Finish Welcome to Ashfall.",
+			"points": 5,
+			"criteria": {
+				"t": "quest",
+				"id": "welcome_to_ashfall"
+			}
+		},
+		{
+			"id": "out_to_the_yard",
+			"category": "Quests",
+			"name": "Out to the Yard",
+			"desc": "Reach Breaker's Yard for Mira.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "out_to_the_yard"
+			}
+		},
+		{
+			"id": "four_walls",
+			"category": "Quests",
+			"name": "Four Walls and a Fire",
+			"desc": "Reach Waystation Four.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "waystation_four"
+			}
+		},
+		{
+			"id": "song",
+			"category": "Quests",
+			"name": "The Song Beneath the Ash",
+			"desc": "Follow Kassius's song to its end.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "song_beneath_the_ash"
+			}
+		},
+		{
+			"id": "ratcatcher",
+			"category": "Quests",
+			"name": "Ratcatcher",
+			"desc": "Bring Vex Harrow to justice.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "wanted_vex_harrow"
+			},
+			"title": "Ratcatcher"
+		},
+		{
+			"id": "last_shift",
+			"category": "Quests",
+			"name": "The Last Shift",
+			"desc": "Finish Quill Maddox's last shift.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "the_last_shift"
+			}
+		},
+		{
+			"id": "act1",
+			"category": "Quests",
+			"name": "Act 1: The Ashen Reaches",
+			"desc": "Finish Act 1: A Hero's Welcome on Outpost-42.",
+			"points": 25,
+			"criteria": {
+				"t": "quest",
+				"id": "a_heros_welcome"
+			},
+			"title": "Hero of Ashfall"
+		},
+		{
+			"id": "loremaster",
+			"category": "Quests",
+			"name": "Loremaster of the Ashen Reaches",
+			"desc": "Complete every quest in the Ashen Reaches.",
+			"points": 25,
+			"criteria": {
+				"t": "zone_complete"
+			},
+			"title": "Loremaster"
+		},
+		{
+			"id": "wanted_poster",
+			"category": "Quests",
+			"name": "Wanted Poster",
+			"desc": "Claim a bounty from a Wanted Board.",
+			"points": 10,
+			"criteria": {
+				"t": "quests_prefix",
+				"prefix": "bounty_",
+				"n": 1
+			}
+		},
+		{
+			"id": "bounty_hunter",
+			"category": "Quests",
+			"name": "Bounty Hunter",
+			"desc": "Claim all six Wanted Board bounties.",
+			"points": 10,
+			"criteria": {
+				"t": "quests_prefix",
+				"prefix": "bounty_",
+				"n": 6
+			},
+			"title": "the Bounty Hunter"
+		},
+		{
+			"id": "level5",
+			"category": "Quests",
+			"name": "Finding Your Feet",
+			"desc": "Reach level 5.",
+			"points": 5,
+			"criteria": {
+				"t": "level",
+				"n": 5
+			}
+		},
+		{
+			"id": "level10",
+			"category": "Quests",
+			"name": "Frontier Hand",
+			"desc": "Reach level 10.",
+			"points": 10,
+			"criteria": {
+				"t": "level",
+				"n": 10
+			}
+		},
+		{
+			"id": "level14",
+			"category": "Quests",
+			"name": "Veteran of the Reaches",
+			"desc": "Reach level 14.",
+			"points": 10,
+			"criteria": {
+				"t": "level",
+				"n": 14
+			}
+		},
+		{
+			"id": "level20",
+			"category": "Quests",
+			"name": "Seasoned Spacer",
+			"desc": "Reach level 20.",
+			"points": 10,
+			"criteria": {
+				"t": "level",
+				"n": 20
+			}
+		},
+		{
+			"id": "friendly_any",
+			"category": "Quests",
+			"name": "Making Friends",
+			"desc": "Reach Friendly with any faction.",
+			"points": 10,
+			"criteria": {
+				"t": "rep_count",
+				"rank": "Friendly",
+				"n": 1
+			}
+		},
+		{
+			"id": "honored_any",
+			"category": "Quests",
+			"name": "Honored Guest",
+			"desc": "Reach Honored with any faction.",
+			"points": 10,
+			"criteria": {
+				"t": "rep_count",
+				"rank": "Honored",
+				"n": 1
+			}
+		},
+		{
+			"id": "ambassador",
+			"category": "Quests",
+			"name": "The Ambassador",
+			"desc": "Reach Friendly with all four friendly factions.",
+			"points": 25,
+			"criteria": {
+				"t": "rep_count",
+				"rank": "Friendly",
+				"n": 4
+			},
+			"title": "the Ambassador"
+		},
+		{
+			"id": "settlers_honored",
+			"category": "Quests",
+			"name": "One of Us",
+			"desc": "Reach Honored with the Ashfall Settlers.",
+			"points": 10,
+			"criteria": {
+				"t": "rep",
+				"faction": "settlers",
+				"rank": "Honored"
+			}
+		},
+		{
+			"id": "prospectors_honored",
+			"category": "Quests",
+			"name": "Claim Staked",
+			"desc": "Reach Honored with the Free Prospectors.",
+			"points": 10,
+			"criteria": {
+				"t": "rep",
+				"faction": "prospectors",
+				"rank": "Honored"
+			}
+		},
+		{
+			"id": "wanderer",
+			"category": "Exploration",
+			"name": "Wanderer",
+			"desc": "Discover 5 places in the Ashen Reaches.",
+			"points": 5,
+			"criteria": {
+				"t": "discover_count",
+				"n": 5,
+				"city": false
+			}
+		},
+		{
+			"id": "pathfinder",
+			"category": "Exploration",
+			"name": "Pathfinder",
+			"desc": "Discover 10 places in the Ashen Reaches.",
+			"points": 10,
+			"criteria": {
+				"t": "discover_count",
+				"n": 10,
+				"city": false
+			}
+		},
+		{
+			"id": "explorer",
+			"category": "Exploration",
+			"name": "Explorer of the Ashen Reaches",
+			"desc": "Discover every location in the Ashen Reaches.",
+			"points": 25,
+			"criteria": {
+				"t": "discover_all",
+				"city": false
+			},
+			"title": "the Explorer"
+		},
+		{
+			"id": "beyond_wall",
+			"category": "Exploration",
+			"name": "Beyond the Wall",
+			"desc": "Discover the Worker Camp, the Supply Camp and Breaker's Yard.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"WorkerCamp",
+					"SupplyCamp",
+					"BreakersYard"
+				]
+			}
+		},
+		{
+			"id": "into_west",
+			"category": "Exploration",
+			"name": "Into the West",
+			"desc": "Discover the Mining Rig, Pump Station 3, the Hauler Wreck, the Sensor Array, Kassius' Rig and the Dry Reservoir.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"MiningRig",
+					"PumpStation",
+					"Hauler",
+					"SensorArray",
+					"KassiusRig",
+					"DryReservoir"
+				]
+			}
+		},
+		{
+			"id": "far_east",
+			"category": "Exploration",
+			"name": "The Far East",
+			"desc": "Discover the Foundry Ruins, the Workers' Block, the Quarantine Clinic, Perimeter's Edge, The Breach and Waystation Four.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"Foundry",
+					"WorkersBlock",
+					"QuarantineClinic",
+					"PerimeterEdge",
+					"Cavern",
+					"Waystation"
+				]
+			}
+		},
+		{
+			"id": "hollow",
+			"category": "Exploration",
+			"name": "The Hollow Under the Rock",
+			"desc": "Find the cave hidden in the canyon.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"CanyonCave"
+				]
+			},
+			"hidden": true
+		},
+		{
+			"id": "sealed",
+			"category": "Exploration",
+			"name": "Something Sealed",
+			"desc": "Find the Sealed Tunnel.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"UnderdeepEntrance"
+				]
+			}
+		},
+		{
+			"id": "arrival",
+			"category": "Exploration",
+			"name": "Arrival",
+			"desc": "Fly up to Outpost-42.",
+			"points": 5,
+			"criteria": {
+				"t": "flag",
+				"key": "visited_outpost42"
+			}
+		},
+		{
+			"id": "city_wanderer",
+			"category": "Exploration",
+			"name": "City Wanderer",
+			"desc": "Discover 10 places on Outpost-42.",
+			"points": 10,
+			"criteria": {
+				"t": "discover_count",
+				"n": 10,
+				"city": true
+			}
+		},
+		{
+			"id": "know_capital",
+			"category": "Exploration",
+			"name": "Know Your Capital",
+			"desc": "Discover every place on Outpost-42.",
+			"points": 25,
+			"criteria": {
+				"t": "discover_all",
+				"city": true
+			},
+			"title": "the Cartographer"
+		},
+		{
+			"id": "underdecks",
+			"category": "Exploration",
+			"name": "Mind the Gap",
+			"desc": "Find your way down to the Underdecks.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"O42_Underdecks"
+				]
+			}
+		},
+		{
+			"id": "spire",
+			"category": "Exploration",
+			"name": "Up the Spire",
+			"desc": "Visit the Kessler Spire.",
+			"points": 10,
+			"criteria": {
+				"t": "discover",
+				"keys": [
+					"O42_KesslerSpire"
+				]
+			}
+		},
+		{
+			"id": "finders_keepers",
+			"category": "Exploration",
+			"name": "Finders Keepers",
+			"desc": "Open a hidden cache.",
+			"points": 5,
+			"criteria": {
+				"t": "caches",
+				"n": 1
+			}
+		},
+		{
+			"id": "cache_hunter",
+			"category": "Exploration",
+			"name": "Cache Hunter",
+			"desc": "Open all six hidden caches in the Reaches.",
+			"points": 25,
+			"criteria": {
+				"t": "caches",
+				"n": 6
+			}
+		},
+		{
+			"id": "first_blood",
+			"category": "Combat",
+			"name": "First Blood",
+			"desc": "Defeat an enemy.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "kills",
+				"n": 1
+			}
+		},
+		{
+			"id": "seasoned",
+			"category": "Combat",
+			"name": "Seasoned",
+			"desc": "Defeat 100 enemies.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills",
+				"n": 100
+			}
+		},
+		{
+			"id": "veteran",
+			"category": "Combat",
+			"name": "Veteran",
+			"desc": "Defeat 500 enemies.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills",
+				"n": 500
+			}
+		},
+		{
+			"id": "relentless",
+			"category": "Combat",
+			"name": "Relentless",
+			"desc": "Defeat 1,000 enemies.",
+			"points": 25,
+			"criteria": {
+				"t": "stat",
+				"key": "kills",
+				"n": 1000
+			},
+			"title": "the Relentless"
+		},
+		{
+			"id": "scrap_merchant",
+			"category": "Combat",
+			"name": "Scrap Merchant",
+			"desc": "Destroy 100 drones.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills_cat:drone",
+				"n": 100
+			}
+		},
+		{
+			"id": "exterminator",
+			"category": "Combat",
+			"name": "Exterminator",
+			"desc": "Defeat 100 Brood.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills_cat:brood",
+				"n": 100
+			}
+		},
+		{
+			"id": "big_game",
+			"category": "Combat",
+			"name": "Big Game",
+			"desc": "Defeat 50 wild beasts.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills_cat:wildlife",
+				"n": 50
+			}
+		},
+		{
+			"id": "rat_problem",
+			"category": "Combat",
+			"name": "Rat Problem",
+			"desc": "Defeat 50 Cinder Rats.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills_cat:cinder_rat",
+				"n": 50
+			}
+		},
+		{
+			"id": "elite_company",
+			"category": "Combat",
+			"name": "Elite Company",
+			"desc": "Defeat 10 elite enemies.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills_elite",
+				"n": 10
+			}
+		},
+		{
+			"id": "rare_hunter",
+			"category": "Combat",
+			"name": "Rare Hunter",
+			"desc": "Defeat every rare of the Ashen Reaches: Warden-7, Scrapjaw, The Choir, the Ashback Alpha, the Rust Widow, the First Skitter, Ashjaw.",
+			"points": 25,
+			"criteria": {
+				"t": "kills_all",
+				"types": [
+					"warden_7",
+					"scrapjaw",
+					"the_choir",
+					"ashback_alpha",
+					"the_rust_widow",
+					"first_skitter",
+					"ashjaw"
+				]
+			},
+			"title": "the Hunter"
+		},
+		{
+			"id": "ashjaw",
+			"category": "Combat",
+			"name": "Jaws of the Canyon",
+			"desc": "Defeat Ashjaw in its lair.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills:ashjaw",
+				"n": 1
+			}
+		},
+		{
+			"id": "vex",
+			"category": "Combat",
+			"name": "Smoke and Mirrors",
+			"desc": "Defeat Vex Harrow.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills:cinder_vex",
+				"n": 1
+			}
+		},
+		{
+			"id": "heavy",
+			"category": "Combat",
+			"name": "Heavy Metal",
+			"desc": "Destroy a Heavy Drone.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills:heavy_drone",
+				"n": 1
+			}
+		},
+		{
+			"id": "dust",
+			"category": "Combat",
+			"name": "Dust to Dust",
+			"desc": "Die. It happens to everyone.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "deaths",
+				"n": 1
+			}
+		},
+		{
+			"id": "long_walk",
+			"category": "Combat",
+			"name": "The Long Walk Back",
+			"desc": "Run back to your body as a ghost and revive.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "corpse_runs",
+				"n": 1
+			}
+		},
+		{
+			"id": "second_wind",
+			"category": "Combat",
+			"name": "Second Wind",
+			"desc": "Be resurrected by a party member.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "res_by_party",
+				"n": 1
+			}
+		},
+		{
+			"id": "into_dark",
+			"category": "Dungeons",
+			"name": "Into the Underdeep",
+			"desc": "Accept Lieutenant Cole's call into the Underdeep.",
+			"points": 5,
+			"criteria": {
+				"t": "quest_active",
+				"id": "into_the_underdeep"
+			}
+		},
+		{
+			"id": "warden_k7",
+			"category": "Dungeons",
+			"name": "Warden K7, Decommissioned",
+			"desc": "Defeat Warden K7 in the Underdeep.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills:ud_warden_k7",
+				"n": 1
+			}
+		},
+		{
+			"id": "matricide",
+			"category": "Dungeons",
+			"name": "Matricide",
+			"desc": "Defeat the Brood Matron in the Underdeep.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "kills:ud_brood_matron",
+				"n": 1
+			}
+		},
+		{
+			"id": "mawslayer",
+			"category": "Dungeons",
+			"name": "Mawslayer",
+			"desc": "Kill The Maw.",
+			"points": 25,
+			"criteria": {
+				"t": "stat_any",
+				"keys": [
+					"kills:ud_the_maw",
+					"kills:the_maw"
+				],
+				"n": 1
+			},
+			"title": "Mawslayer"
+		},
+		{
+			"id": "underdeep_cleared",
+			"category": "Dungeons",
+			"name": "The Underdeep Cleared",
+			"desc": "Defeat every boss of the Underdeep.",
+			"points": 25,
+			"criteria": {
+				"t": "kills_all",
+				"types": [
+					"ud_warden_k7",
+					"ud_brood_matron",
+					"ud_the_maw"
+				]
+			}
+		},
+		{
+			"id": "up_the_well",
+			"category": "Dungeons",
+			"name": "Up the Well",
+			"desc": "Bring Mira the news from the deep.",
+			"points": 10,
+			"criteria": {
+				"t": "quest",
+				"id": "up_the_well"
+			}
+		},
+		{
+			"id": "deep_regular",
+			"category": "Dungeons",
+			"name": "Deep Regular",
+			"desc": "Defeat The Maw 5 times.",
+			"points": 10,
+			"criteria": {
+				"t": "stat_any",
+				"keys": [
+					"kills:ud_the_maw",
+					"kills:the_maw"
+				],
+				"n": 5
+			}
+		},
+		{
+			"id": "apprentice",
+			"category": "Professions",
+			"name": "Apprentice",
+			"desc": "Learn a profession.",
+			"points": 5,
+			"criteria": {
+				"t": "prof_known",
+				"n": 1
+			}
+		},
+		{
+			"id": "two_trades",
+			"category": "Professions",
+			"name": "Jack of Two Trades",
+			"desc": "Know two major professions.",
+			"points": 10,
+			"criteria": {
+				"t": "prof_known",
+				"n": 2
+			}
+		},
+		{
+			"id": "journeyman",
+			"category": "Professions",
+			"name": "Journeyman",
+			"desc": "Reach 75 skill in a profession.",
+			"points": 10,
+			"criteria": {
+				"t": "prof_skill",
+				"n": 75
+			}
+		},
+		{
+			"id": "expert",
+			"category": "Professions",
+			"name": "Expert",
+			"desc": "Reach 150 skill in a profession.",
+			"points": 10,
+			"criteria": {
+				"t": "prof_skill",
+				"n": 150
+			}
+		},
+		{
+			"id": "artisan",
+			"category": "Professions",
+			"name": "Master of a Trade",
+			"desc": "Max a profession (225 skill).",
+			"points": 25,
+			"criteria": {
+				"t": "prof_skill",
+				"n": 225
+			},
+			"title": "the Artisan"
+		},
+		{
+			"id": "handy",
+			"category": "Professions",
+			"name": "Handy",
+			"desc": "Craft 10 things.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "crafts",
+				"n": 10
+			}
+		},
+		{
+			"id": "production",
+			"category": "Professions",
+			"name": "Production Line",
+			"desc": "Craft 100 things.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "crafts",
+				"n": 100
+			}
+		},
+		{
+			"id": "green_fingers",
+			"category": "Professions",
+			"name": "Green Fingers",
+			"desc": "Gather 50 times.",
+			"points": 10,
+			"criteria": {
+				"t": "stat",
+				"key": "gathers",
+				"n": 50
+			}
+		},
+		{
+			"id": "recipes",
+			"category": "Professions",
+			"name": "Recipe Collector",
+			"desc": "Know 10 recipes.",
+			"points": 10,
+			"criteria": {
+				"t": "recipes",
+				"n": 10
+			}
+		},
+		{
+			"id": "gone_fishing",
+			"category": "Professions",
+			"name": "Gone Fishing",
+			"desc": "Learn Angling from Pip.",
+			"points": 5,
+			"criteria": {
+				"t": "angling",
+				"n": 1
+			}
+		},
+		{
+			"id": "steady_hand",
+			"category": "Professions",
+			"name": "Steady Hand",
+			"desc": "Reach Angling 10.",
+			"points": 10,
+			"criteria": {
+				"t": "angling",
+				"n": 10
+			}
+		},
+		{
+			"id": "master_angler",
+			"category": "Professions",
+			"name": "Master Angler",
+			"desc": "Reach the top Angling level.",
+			"points": 25,
+			"criteria": {
+				"t": "angling_max"
+			}
+		},
+		{
+			"id": "tank_wraith",
+			"category": "Professions",
+			"name": "She Rises",
+			"desc": "Catch the Tank Wraith.",
+			"points": 25,
+			"criteria": {
+				"t": "fish_caught",
+				"id": "tank_wraith"
+			},
+			"title": "the Angler"
+		},
+		{
+			"id": "echo1",
+			"category": "Collections",
+			"name": "An Echo in the Ash",
+			"desc": "Find an Ash Echo.",
+			"points": 5,
+			"criteria": {
+				"t": "echoes",
+				"n": 1
+			}
+		},
+		{
+			"id": "echo6",
+			"category": "Collections",
+			"name": "Half the Story",
+			"desc": "Find six Ash Echoes.",
+			"points": 10,
+			"criteria": {
+				"t": "echoes",
+				"n": 6
+			}
+		},
+		{
+			"id": "echo12",
+			"category": "Collections",
+			"name": "The Foundry Collapse",
+			"desc": "Find all twelve Ash Echoes.",
+			"points": 25,
+			"criteria": {
+				"t": "echoes",
+				"n": 12
+			}
+		},
+		{
+			"id": "heard_echoes",
+			"category": "Collections",
+			"name": "Every Voice",
+			"desc": "Hear every Ash Echo played aloud.",
+			"points": 25,
+			"criteria": {
+				"t": "heard_all",
+				"prefix": "echo.",
+				"n": 12
+			}
+		},
+		{
+			"id": "verse1",
+			"category": "Collections",
+			"name": "A Verse",
+			"desc": "Find one of Kassius's verses.",
+			"points": 5,
+			"criteria": {
+				"t": "verses",
+				"n": 1
+			}
+		},
+		{
+			"id": "verses",
+			"category": "Collections",
+			"name": "Kassius's Biggest Fan",
+			"desc": "Find all of Kassius's verses.",
+			"points": 10,
+			"criteria": {
+				"t": "verses",
+				"n": 5
+			}
+		},
+		{
+			"id": "eggs",
+			"category": "Collections",
+			"name": "Easter Egg Hunter",
+			"desc": "Find every easter egg in the Reaches.",
+			"points": 10,
+			"criteria": {
+				"t": "flag_prefix",
+				"prefix": "egg:",
+				"n": 4
+			},
+			"hidden": true
+		},
+		{
+			"id": "fish10",
+			"category": "Collections",
+			"name": "Catch of the Day",
+			"desc": "Log 10 different catches in your fishing log.",
+			"points": 10,
+			"criteria": {
+				"t": "fish_log",
+				"n": 10
+			}
+		},
+		{
+			"id": "fish_all",
+			"category": "Collections",
+			"name": "Complete Catch Log",
+			"desc": "Log every catch in Pip's pool.",
+			"points": 25,
+			"criteria": {
+				"t": "fish_log",
+				"n": 19
+			}
+		},
+		{
+			"id": "lore20",
+			"category": "Collections",
+			"name": "Lore Listener",
+			"desc": "Hear 20 pieces of voiced lore.",
+			"points": 10,
+			"criteria": {
+				"t": "flag_prefix",
+				"prefix": "heard:",
+				"n": 20
+			}
+		},
+		{
+			"id": "titles3",
+			"category": "Collections",
+			"name": "Many Names",
+			"desc": "Earn three titles.",
+			"points": 10,
+			"criteria": {
+				"t": "titles",
+				"n": 3
+			}
+		},
+		{
+			"id": "window_shopper",
+			"category": "City Life",
+			"name": "Window Shopper",
+			"desc": "Visit 10 shops on Outpost-42.",
+			"points": 5,
+			"criteria": {
+				"t": "shops",
+				"n": 10
+			}
+		},
+		{
+			"id": "regular",
+			"category": "City Life",
+			"name": "Regular",
+			"desc": "Visit 40 shops on Outpost-42.",
+			"points": 10,
+			"criteria": {
+				"t": "shops",
+				"n": 40
+			}
+		},
+		{
+			"id": "every_shop",
+			"category": "City Life",
+			"name": "Shop Till You Drop",
+			"desc": "Visit every shop on Outpost-42.",
+			"points": 25,
+			"criteria": {
+				"t": "shops_all"
+			}
+		},
+		{
+			"id": "odd_job",
+			"category": "City Life",
+			"name": "Odd-Jobber",
+			"desc": "Finish an odd-job for the city.",
+			"points": 5,
+			"criteria": {
+				"t": "flag_value_count",
+				"prefix": "job:",
+				"value": "done",
+				"n": 1
+			}
+		},
+		{
+			"id": "odd_jobs10",
+			"category": "City Life",
+			"name": "Handyman of the Concourse",
+			"desc": "Finish 10 odd-jobs for the city.",
+			"points": 10,
+			"criteria": {
+				"t": "flag_value_count",
+				"prefix": "job:",
+				"value": "done",
+				"n": 10
+			}
+		},
+		{
+			"id": "chess_easy",
+			"category": "City Life",
+			"name": "Opening Gambit",
+			"desc": "Win a chess game on Easy in the Gambit Lounge.",
+			"points": 5,
+			"criteria": {
+				"t": "flag",
+				"key": "o42_chess_won_easy"
+			}
+		},
+		{
+			"id": "chess_medium",
+			"category": "City Life",
+			"name": "Middlegame",
+			"desc": "Win a chess game on Medium.",
+			"points": 10,
+			"criteria": {
+				"t": "flag",
+				"key": "o42_chess_won_medium"
+			}
+		},
+		{
+			"id": "chess_hard",
+			"category": "City Life",
+			"name": "Grandmaster",
+			"desc": "Win a chess game on Hard.",
+			"points": 25,
+			"criteria": {
+				"t": "flag",
+				"key": "o42_chess_won_hard"
+			},
+			"title": "Grandmaster"
+		},
+		{
+			"id": "holo1",
+			"category": "City Life",
+			"name": "Card Shark",
+			"desc": "Win a game of holo-cards.",
+			"points": 5,
+			"criteria": {
+				"t": "flag_count",
+				"key": "o42_holocards_won",
+				"n": 1
+			}
+		},
+		{
+			"id": "holo10",
+			"category": "City Life",
+			"name": "High Roller",
+			"desc": "Win 10 games of holo-cards.",
+			"points": 10,
+			"criteria": {
+				"t": "flag_count",
+				"key": "o42_holocards_won",
+				"n": 10
+			}
+		},
+		{
+			"id": "race",
+			"category": "City Life",
+			"name": "Lucky Drone",
+			"desc": "Win a bet on the drone race.",
+			"points": 5,
+			"criteria": {
+				"t": "flag_count",
+				"key": "o42_race_won",
+				"n": 1
+			}
+		},
+		{
+			"id": "arcade",
+			"category": "City Life",
+			"name": "Arcade Rat",
+			"desc": "Set a high score on three arcade cabinets.",
+			"points": 10,
+			"criteria": {
+				"t": "flag_prefix",
+				"prefix": "arcade:",
+				"n": 3
+			}
+		},
+		{
+			"id": "home",
+			"category": "City Life",
+			"name": "Home Away from Home",
+			"desc": "Key your Recall Beacon to Outpost-42.",
+			"points": 5,
+			"criteria": {
+				"t": "flag_value",
+				"key": "recall_bind",
+				"value": "outpost42"
+			}
+		},
+		{
+			"id": "well_rested",
+			"category": "City Life",
+			"name": "Well Rested",
+			"desc": "Earn XP from being rested.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "rested_xp",
+				"n": 1
+			}
+		},
+		{
+			"id": "vault",
+			"category": "City Life",
+			"name": "Safe Keeping",
+			"desc": "Open your vault at a bank.",
+			"points": 5,
+			"criteria": {
+				"t": "flag",
+				"key": "bank_opened"
+			}
+		},
+		{
+			"id": "bigger_vault",
+			"category": "City Life",
+			"name": "Bigger Vault",
+			"desc": "Buy a vault slot upgrade.",
+			"points": 10,
+			"criteria": {
+				"t": "bank_rows",
+				"n": 1
+			}
+		},
+		{
+			"id": "rental",
+			"category": "City Life",
+			"name": "Rental Rider",
+			"desc": "Rent a speeder at Ashfall.",
+			"points": 5,
+			"criteria": {
+				"t": "stat",
+				"key": "rentals",
+				"n": 1
+			}
+		},
+		{
+			"id": "hoverbike",
+			"category": "City Life",
+			"name": "Born to Ride",
+			"desc": "Own a hoverbike.",
+			"points": 10,
+			"criteria": {
+				"t": "mount"
+			},
+			"title": "the Rider"
+		},
+		{
+			"id": "citizen",
+			"category": "City Life",
+			"name": "Citizen",
+			"desc": "Reach Friendly with the Outpost-42 Citizenry.",
+			"points": 10,
+			"criteria": {
+				"t": "rep",
+				"faction": "citizenry",
+				"rank": "Friendly"
+			}
+		},
+		{
+			"id": "pioneer",
+			"category": "Feats of Strength",
+			"name": "Pioneer",
+			"desc": "Played Hollowfront before the MMO systems arrived.",
+			"points": 0,
+			"criteria": {
+				"t": "flag",
+				"key": "pioneer"
+			},
+			"title": "the Pioneer"
+		},
+		{
+			"id": "exalted",
+			"category": "Feats of Strength",
+			"name": "Exalted",
+			"desc": "Reach Exalted with any faction.",
+			"points": 0,
+			"criteria": {
+				"t": "rep_count",
+				"rank": "Exalted",
+				"n": 1
+			}
+		},
+		{
+			"id": "wealthy",
+			"category": "Feats of Strength",
+			"name": "Deep Pockets",
+			"desc": "Hold 10,000 Credits at once.",
+			"points": 0,
+			"criteria": {
+				"t": "credits",
+				"n": 10000
+			}
+		},
+		{
+			"id": "deathless",
+			"category": "Feats of Strength",
+			"name": "Untouched",
+			"desc": "Reach level 10 without dying once.",
+			"points": 0,
+			"criteria": {
+				"t": "deathless",
+				"level": 10
+			}
+		},
+		{
+			"id": "solo_maw",
+			"category": "Feats of Strength",
+			"name": "Alone in the Deep",
+			"desc": "Kill The Maw with no companions in your party.",
+			"points": 0,
+			"criteria": {
+				"t": "flag",
+				"key": "solo_maw"
+			},
+			"title": "the Unbowed"
+		},
+		{
+			"id": "collector",
+			"category": "Feats of Strength",
+			"name": "Completionist",
+			"desc": "Earn 50 achievements.",
+			"points": 0,
+			"criteria": {
+				"t": "achievements",
+				"n": 50
+			}
+		}
+	]
+}

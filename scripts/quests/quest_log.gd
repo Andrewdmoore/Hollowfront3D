@@ -26,6 +26,8 @@ signal discovered(key: String)
 signal talents_changed
 ## Every quest of the zone is turned in (once per character): the HUD's "Zone complete" moment.
 signal zone_completed(zone_name: String)
+## Anything in the progress changed (fires with every queued save): achievements re-check (Mmo).
+signal changed
 
 const STATE_NOT_STARTED := 0
 const STATE_ACTIVE := 1
@@ -38,7 +40,9 @@ const STATE_TURNED_IN := 3
 ## re-expressed in the new table (migrate_xp()).
 ## 7: The Underdeep (Batch 8b): the old "find the sealed tunnel" quest's id into_the_underdeep went to the dungeon's
 ## quest (kill The Maw); the tunnel quest is the_sealed_tunnel now and a save's progress on it moves across.
-const SAVE_VERSION := 8
+## 9: the MMO systems (Mmo: rested XP, reputation, achievements and titles, the mount, death state) in "mmo"; an old
+## save gets its standing from the quests it turned in and the achievements it already earned (Mmo.migrate()).
+const SAVE_VERSION := 9
 ## Systems the 3D build has; quests listing other requires_systems aren't offered.
 const PORTED_SYSTEMS: Array[String] = []
 
@@ -76,6 +80,8 @@ var trained: Dictionary = {}
 var angling: Dictionary = {}
 ## Professions (Professions: {"known": {id: {"skill", "rank"}}, "recipes": [recipe ids]}).
 var professions: Dictionary = {}
+## The MMO systems' per-character state (Mmo: rested, rep, ach, title, stats, mount, death).
+var mmo: Dictionary = {}
 var _save_queued := false
 ## wants_collect()'s answers (cleared whenever a quest's state or progress changes).
 var _want_cache := {}
@@ -89,6 +95,7 @@ static func instance() -> QuestLog:
 		_instance.gear.changed.connect(_instance._on_gear_changed)
 		_instance.load_game()
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_instance)
+		Mmo.instance()
 	return _instance
 
 
@@ -275,6 +282,8 @@ func turn_in(quest_id: String) -> void:
 			parts.append(reward.item_name)
 		else:
 			notify.emit("Your bags are full: %s is lost." % reward.item_name, "system")
+	Reputation.on_quest(quest_id)
+	Mmo.count("quests")
 	if gained_xp > 0.0 or gained_credits > 0:
 		stats_changed.emit()
 	notify.emit("Quest complete: %s%s" % [data.get("title", quest_id), (" (" + ", ".join(parts) + ")") if parts else ""], "system")
@@ -576,7 +585,7 @@ func to_save_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "quests": _quests.duplicate(true), "quest_items": quest_items.duplicate(),
 		"inventory": bags.to_list(), "bags_equipped": bags.bags_to_list(), "equipped": gear.to_dict(), "bar_layouts": bar_layouts.duplicate(true), "player_class": player_class, "xp": xp, "credits": credits, "flags": flags.duplicate(),
 		"talents": _talents_dict(), "trained": trained.duplicate(true), "angling": angling.duplicate(true),
-		"professions": professions.duplicate(true)}
+		"professions": professions.duplicate(true), "mmo": mmo.duplicate(true)}
 
 
 func apply_save_dict(data: Dictionary) -> void:
@@ -624,6 +633,9 @@ func apply_save_dict(data: Dictionary) -> void:
 	flags = data.get("flags", {}).duplicate()
 	angling = (data.get("angling", {}) as Dictionary).duplicate(true)
 	professions = (data.get("professions", {}) as Dictionary).duplicate(true)
+	mmo = (data.get("mmo", {}) as Dictionary).duplicate(true) if data.get("mmo") is Dictionary else {}
+	Mmo.migrate(self, int(data.get("version", 1)))
+	Rested.on_load()
 	# version 8: every piece of gear has an item level and a required level (Item.from_dict gave the old ones theirs);
 	# anything worn above the character's level comes off into the bags
 	var moved := gear.unequip_over_level(bags, PlayerStats.level_for_xp(xp))
@@ -634,6 +646,7 @@ func apply_save_dict(data: Dictionary) -> void:
 
 func save_game() -> void:
 	_save_queued = false
+	Rested.stamp()
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
 		push_error("QuestLog: can't write %s (%s)" % [save_path, error_string(FileAccess.get_open_error())])
@@ -668,6 +681,7 @@ func use_save(path: String) -> void:
 	trained.clear()
 	angling.clear()
 	professions.clear()
+	mmo.clear()
 	xp = 0.0
 	credits = 0
 	load_game()
@@ -692,6 +706,7 @@ func reset() -> void:
 	trained.clear()
 	angling.clear()
 	professions.clear()
+	mmo.clear()
 	xp = 0.0
 	credits = 0
 	talents_changed.emit()
@@ -702,6 +717,11 @@ func reset() -> void:
 	equipment_changed.emit()
 	quest_state_changed.emit("")
 	progress_reset.emit()
+
+
+## Something outside QuestLog changed its state (QuestLog.mmo): saved with the rest at the end of the frame.
+func mark_changed() -> void:
+	_queue_save()
 
 
 func set_flag(key: String, value: Variant = true) -> void:
@@ -958,6 +978,7 @@ func _on_bags_changed() -> void:
 
 ## Saves once at the end of the frame however many changes happened.
 func _queue_save() -> void:
+	changed.emit()
 	if _save_queued:
 		return
 	_save_queued = true

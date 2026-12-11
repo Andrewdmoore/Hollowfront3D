@@ -108,7 +108,10 @@ static func activate(index: int, player: Node) -> void:
 	if it == null:
 		return
 	var shop := (Engine.get_main_loop() as SceneTree).get_first_node_in_group(&"shop_window")
-	if shop and shop.is_open():
+	var bank := (Engine.get_main_loop() as SceneTree).get_first_node_in_group(&"bank_window")
+	if bank and bank.is_open():
+		bank.deposit(index)                       # (the vault's open: store it -- Bank)
+	elif shop and shop.is_open():
 		shop.sell_from_bags(index)
 	elif it.is_consumable():
 		ql.bags.use_item(index, player)

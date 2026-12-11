@@ -163,10 +163,13 @@ func nearest_in_range() -> Node:
 	var best_d := INF
 	var fallback: Node = null                  # (low_priority ones -- Pip's pool -- only when nothing else is in reach)
 	var fallback_d := INF
+	var ghost: bool = player.get("ghost") == true
 	for n in _tree().get_nodes_in_group(&"interactable"):
 		if n is Node3D and absf((n as Node3D).global_position.y - player.global_position.y) > FLOOR_GAP:
 			continue
 		var d := float(n.interact_distance(player)) if n.has_method("interact_distance") else flat_distance(player, n)
+		if ghost and n.get("ghost_ok") != true:
+			continue                          # (a spirit talks to nobody but the medic: GhostRun)
 		if d > float(n.interact_range) or (n.has_method("can_interact") and not n.can_interact()):
 			continue                          # (a Gatherable no quest needs right now)
 		if n.get("low_priority") == true:

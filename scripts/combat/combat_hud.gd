@@ -49,6 +49,10 @@ var _t_text: Label
 var _t_pct: Label
 var _slots: Array[ActionSlot] = []
 var _xp_bar: XpBar
+## "RESTED" over the XP bar's right end while rested XP is banked ("RESTING" while it builds) -- Rested.
+var _rested_tag: Label
+## The title chosen in the achievements panel, beside the name (Achievements.title_text()).
+var _p_title: Label
 var chat_box: ChatBox
 var _crosshair: Control
 var _cast: Control
@@ -156,6 +160,8 @@ func _ready() -> void:
 	pf.add_child(pp)
 	_p_level = _badge(pf, Vector2(4, 78), UIKit.AMBER)
 	_p_name = _put(pf, UIKit.label("Operator", 24, UIKit.AMBER, "head"), Vector2(110, 8), Vector2(316, 30))
+	_p_title = _put(pf, UIKit.label("", 14, Color(0.95, 0.8, 0.45), "bold", HORIZONTAL_ALIGNMENT_RIGHT), Vector2(110, 14), Vector2(316, 22))
+	_p_title.name = "Title"
 	_p_bar = _put(pf, UIKit.bar(UIKit.HEALTH), Vector2(110, 42), Vector2(316, 28))
 	_p_text = _put(_p_bar, UIKit.label("", 18, Color(1, 1, 1), "mono", HORIZONTAL_ALIGNMENT_CENTER), Vector2.ZERO, Vector2(316, 28))
 	_p_res = _put(pf, UIKit.bar(UIKit.RESOURCE_COLORS["focus"]), Vector2(110, 76), Vector2(316, 18))
@@ -235,6 +241,18 @@ func _ready() -> void:
 	_xp_bar.offset_top = -XP_HEIGHT - BOTTOM_GAP
 	_xp_bar.offset_bottom = -BOTTOM_GAP
 	root.add_child(_xp_bar)
+	_rested_tag = UIKit.label("RESTED", 13, XpBar.RESTED_COLOR.lightened(0.3), "bold", HORIZONTAL_ALIGNMENT_RIGHT)
+	_rested_tag.name = "RestedTag"
+	_rested_tag.anchor_left = 1.0
+	_rested_tag.anchor_right = 1.0
+	_rested_tag.offset_left = -160.0
+	_rested_tag.offset_right = -4.0
+	_rested_tag.offset_top = -20.0
+	_rested_tag.offset_bottom = -2.0
+	_rested_tag.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
+	_rested_tag.add_theme_constant_override(&"outline_size", 4)
+	_rested_tag.visible = false
+	_xp_bar.add_child(_rested_tag)
 	# micro-menu right of the action bar, the bag slots at the far right (both centred on the action bar's height)
 	var micro := MicroMenu.new()
 	micro.name = "MicroMenu"
@@ -310,6 +328,10 @@ func _ready() -> void:
 	var crafting := CraftingWindow.new()
 	crafting.name = "CraftingWindow"
 	add_child(crafting)
+	# the MMO systems' windows (docs/MMO_SYSTEMS.md)
+	for w: Node in [ReputationPanel.new(), AchievementsPanel.new(), QuartermasterWindow.new(), BankWindow.new(), AchievementToast.new()]:
+		w.name = String(w.get_script().get_global_name())
+		add_child(w)
 	add_child(SimpleWindow.make("social", "SOCIAL / PARTY", "Y", "toggle_social", UIKit.CYAN, Vector2(560, 360), [
 		["Party", UIKit.CYAN, 22, true],
 		["Not in a party.", UIKit.TEXT, 17],
@@ -317,7 +339,8 @@ func _ready() -> void:
 	var help: Array = [["Keybinds", UIKit.AMBER, 22, true]]
 	for row in [["W A S D", "move (Shift: walk)"], ["Right / left mouse", "turn the camera; click to target, right-click to attack / talk"],
 			["1 - 9", "action bar"], ["Tab", "next target"], ["F", "interact"], ["Esc", "close the newest window, then clear the target"],
-			["C", "character"], ["P", "spellbook"], ["N", "talents"], ["L", "quest log"], ["J", "collections"], ["K", "professions (crafting)"], ["M", "map"],
+			["C", "character"], ["P", "spellbook"], ["N", "talents"], ["L", "quest log"], ["J", "collections"], ["U", "reputation"], ["I", "achievements"], ["Z", "summon / dismiss your mount"],
+			["K", "professions (crafting)"], ["M", "map"],
 			["B", "bags"], ["Y", "social / party"], ["O", "settings"], ["H", "help"]]:
 		help.append(["%-20s %s" % [row[0], row[1]], UIKit.TEXT, 17])
 	add_child(SimpleWindow.make("help", "HELP", "H", "toggle_help", UIKit.CYAN, Vector2(640, 640), help))
@@ -587,6 +610,12 @@ func _refresh_xp() -> void:
 	var ql := QuestLog.instance()
 	var prog := PlayerStats.xp_progress(ql.xp)
 	_xp_bar.set_progress(PlayerStats.level_for_xp(ql.xp), prog.x, prog.y)
+	_xp_bar.set_rested(Rested.pool())
+	if _rested_tag:
+		_rested_tag.visible = Rested.is_rested() or Rested.is_resting()
+		_rested_tag.text = "RESTED" if Rested.is_rested() else "RESTING"
+	if _p_title:
+		_p_title.text = Achievements.title_text()
 
 
 func _panel(parent: Control, node_name: String, pos: Vector2, size: Vector2, accent: Color) -> Control:
