@@ -7,14 +7,16 @@ var _base: Array[float] = []
 
 func _ready() -> void:
 	_t = fmod(position.x * 0.37 + position.z * 0.11, TAU)
-	for c in get_children():
-		_base.append((c as Node3D).position.y)
 
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta
+	if _base.size() != get_child_count():      # (the cards are dealt after this node enters the tree)
+		_base.clear()
+		for c in get_children():
+			_base.append((c as Node3D).position.y)
 	var i := 0
 	for c in get_children():
 		var n := c as Node3D

@@ -23,7 +23,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE, "o42_lib.py")).read())                 # (Part, mat, polar)
-VERSION = 3
+VERSION = 4
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 DRY = "--dry" in ARGS
 ONLY = ARGS[ARGS.index("--only") + 1].split(",") if "--only" in ARGS else None
@@ -506,8 +506,8 @@ def _move_fn(moves, c):
 ## Composite signs -- a plate, its letters (Sign_Text), its sub-line (Sign_Sub) -- fitted as one: the islands of a
 ## sign's objects clustered by touch (0.3 m), each cluster's plane from its biggest face, moved / shrunk / removed whole.
 SIGN_PART = re.compile(r"^(.*Sign)_(Plate|Text|Sub)(_NoCol)?$")
-SIGN_MAX_SLIDE = 1.5            # (a named sign further off its spot than this is no longer over its door: left for a look)
-SIGN_MIN_SCALE = 0.75
+SIGN_MAX_SLIDE = 4.0            # (the audit-driven fix only: a named sign slid along its wall out of a wall it runs into)
+SIGN_MIN_SCALE = 0.6
 SIGN_PLANTED = ("Homestead_Plot",)   # (plot signs on posts planted in the soil: their foot is in the ground on purpose)
 
 
@@ -560,6 +560,158 @@ def fit_signs():
                 log("fit", "sign %s at (%.1f, %.1f, %.1f): %s %.2f m, scale %.2f" % (key, c.x, c.y, c.z,
                     "up" if a.z else "along", shift, k))
     log("fit", "signs: " + (", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do"))
+
+
+# ------------------------------------------------------------------ nothing through a named sign's face (stage 4)
+## In game (o42_shots at each named sign the audit still reported): a shopfront's lit window panels and strips stood
+## through the lettering (Aegis Outfitters, Kessler Arms Exchange, the Gambit's Game Room), the Academy Quad's sign sat
+## behind its colonnade, a flat plate on a curved facade sank into it at both ends. Each named sign (plate + letters, as
+## fit_signs clusters them) is sampled 11 x 5 over its face: a ray from 3 m out in front comes back through it; the
+## first thing that isn't the sign and stands in front of the plate's back (within CLEAR_NEAR m) pushes the whole sign
+## out that far + 4 cm, at most CLEAR_MAX m. The gateway banners (BANNERS: plates spanning an opening, their ends set
+## into the walls on purpose) aren't pushed: their letters are narrowed instead, about the plate's middle, to clear the
+## walls they ran into (at least BANNER_MIN_SCALE).
+CLEAR_NEAR = 2.2
+CLEAR_MAX = 1.5
+BANNERS = ("Ring_Gate_", "Residential_District", "Spire_District", "Docks_Ceremony", "Leisure_Lounge")
+BANNER_MIN_SCALE = 0.6
+BANNER_PUSH = "--banners" in ARGS
+
+
+def _sign_clusters():
+    groups = {}
+    for o in OB:
+        if o.type == "MESH" and SIGN_PART.match(o.name):
+            groups.setdefault(SIGN_PART.match(o.name).group(1), []).append(o)
+    for key, obs in groups.items():
+        parts = [(o, fidx, lo, hi) for o in obs for fidx, lo, hi, _m in islands(o)]
+        clusters = []
+        for prt in parts:
+            hit = [cl for cl in clusters if any(_boxes_meet(prt[2], prt[3], q[2], q[3], 0.3) for q in cl)]
+            new = [prt]
+            for cl in hit:
+                new.extend(cl)
+                clusters.remove(cl)
+            clusters.append(new)
+        for cl in clusters:
+            yield key, obs, cl
+
+
+def _bbox(o):
+    bb = [o.matrix_world @ Vector(q) for q in o.bound_box]
+    return [min(v[i] for v in bb) for i in range(3)], [max(v[i] for v in bb) for i in range(3)]
+
+
+def _ray_skip(dg, a, d, dist, skip):
+    """First hit from a along d within dist on anything not in `skip` (object names): (t, object) or None."""
+    gone = 0.0
+    for _ in range(12):
+        ok, loc, _n, _i, ob, _m = SC.ray_cast(dg, a + d * gone, d, distance=dist - gone)
+        if not ok:
+            return None
+        ob = ob.original if hasattr(ob, "original") else ob
+        gone += (loc - (a + d * gone)).length
+        if ob.name not in skip and not any(c.name.startswith("O42_RenderOnly") for c in ob.users_collection):
+            return gone, ob
+        gone += 0.005
+    return None
+
+
+def clearfront():
+    dg = bpy.context.evaluated_depsgraph_get()
+    stats = Counter()
+    # the tram street-sign gantries the stairs to the platform were later built through (stations 1, 3, 5): the
+    # station keeps its sign over the platform
+    for o in list(OB):
+        m = re.match(r"^Tram_Station_(\d+)_StreetSign_(Plate|Text)", o.name)
+        st = OB.get("O42Fix_Stairs_Tram_%s_Steps_NoCol" % m.group(1)) if m else None
+        if st is None:
+            continue
+        from mathutils.bvhtree import BVHTree
+        wt = lambda x: BVHTree.FromPolygons([x.matrix_world @ v.co for v in x.data.vertices],
+                                            [list(pg.vertices) for pg in x.data.polygons])
+        hits = wt(o).overlap(wt(st))
+        if len(hits) >= 3:
+            log("clear", "%s stands in the stairs: removed" % o.name)
+            bpy.data.objects.remove(o)
+            stats["street sign on stairs removed"] += 1
+    for key, obs, cl in list(_sign_clusters()):
+        banner = any(b in key for b in BANNERS)
+        if (banner and not BANNER_PUSH) or any(k in key for k in SIGN_PLANTED):
+            continue
+        skip = {o.name for o in obs}
+        pts, big, bign = [], 0.0, None
+        for o, fidx, _lo, _hi in cl:
+            me, mw = o.data, o.matrix_world
+            for i in fidx:
+                pg = me.polygons[i]
+                if pg.area * mw.median_scale ** 2 > big:
+                    big, bign = pg.area * mw.median_scale ** 2, (mw.to_3x3() @ pg.normal).normalized()
+            pts.extend(mw @ me.vertices[v].co for i in fidx for v in me.polygons[i].vertices)
+        if bign is None or abs(bign.z) > 0.7:
+            continue
+        r = _rect(pts, bign)
+        c = r["c"]
+        fa = _ray_skip(dg, c, bign, 6.0, skip)
+        fb = _ray_skip(dg, c, -bign, 6.0, skip)
+        f = bign if (fa[0] if fa else 99.0) >= (fb[0] if fb else 99.0) else -bign
+        dmin = min((p - c).dot(f) for p in pts)
+        dmax = max((p - c).dot(f) for p in pts)
+        cut = {}                                       # column -> deepest poke through the sign's slab
+        near = Counter()                               # column -> samples blocked just in front (a colonnade)
+        nearest = 0.0
+        what = Counter()
+        n = 0
+        for i in range(11):
+            for j in range(5):
+                a = c + r["u"] * r["hu"] * (i / 5.0 - 1.0) * 0.97 + r["w"] * r["hw"] * (j / 2.0 - 1.0) * 0.9
+                n += 1
+                h = _ray_skip(dg, a + f * 3.0, -f, 3.0 - dmin + 0.02, skip)
+                if not h or "_Sign_" in h[1].name or "ColOnly" in h[1].name:
+                    continue
+                dd = 3.0 - h[0]
+                if dd < dmin - 0.01:
+                    continue
+                if dd <= dmax + 0.3:
+                    cut[i] = max(cut.get(i, 0.0), dd - dmin + 0.04)
+                    what[h[1].name] += 1
+                elif dd - dmax < CLEAR_NEAR and not any(k in h[1].name for k in ("Tree", "Plant", "Preset", "Lamp")):
+                    near[i] += 1
+                    nearest = max(nearest, dd - dmin + 0.04) if nearest else dd - dmin + 0.04
+                    what[h[1].name] += 1
+        blocked = sum(near.values()) >= 0.3 * n
+        if banner:
+            # a gateway banner: out onto the face of the wall round the opening, whatever pokes through it
+            cut = {i: v for i, v in cut.items()}
+            blocked = False
+        if not cut and not blocked:
+            continue
+        inner = [i for i in cut if abs(i - 5) <= 2]
+        if cut and not inner and not blocked and not banner and max(cut.values()) > 0.3:
+            # only its ends sink into the wall (a flat sign on a curved facade): narrowed to the clean span
+            span = min(abs(i - 5) for i in cut) - 0.5
+            k = span / 5.0
+            if k >= BANNER_MIN_SCALE:
+                fn = _move_fn([(r["u"], 0.0, k)], c)
+                for o, fidx, _lo, _hi in cl:
+                    _xform_verts(o, sorted({v for i in fidx for v in o.data.polygons[i].vertices}), fn)
+                log("clear", "sign %s at (%.1f, %.1f, %.1f): narrowed x%.2f (its ends in %s)" % (key, c.x, c.y, c.z, k,
+                    ", ".join(nm for nm, _ in what.most_common(2))))
+                stats["narrowed"] += 1
+                continue
+        push = max(list(cut.values()) + ([nearest] if blocked else []))
+        if push > CLEAR_MAX:
+            log("clear", "sign %s at (%.1f, %.1f, %.1f): %.2f m out needed (%s) -- left" % (key, c.x, c.y, c.z, push,
+                ", ".join(nm for nm, _ in what.most_common(3))))
+            stats["left (too far)"] += 1
+            continue
+        fn = lambda q, _f=f * push: q + _f
+        for o, fidx, _lo, _hi in cl:
+            _xform_verts(o, sorted({v for i in fidx for v in o.data.polygons[i].vertices}), fn)
+        log("clear", "sign %s at (%.1f, %.1f, %.1f): %.2f m out (past %s)" % (key, c.x, c.y, c.z, push,
+            ", ".join(nm for nm, _ in what.most_common(3))))
+        stats["pushed out"] += 1
+    log("clear", ", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do")
 
 
 # ------------------------------------------------------------------ no two signs in one spot (stage 3)
@@ -882,6 +1034,7 @@ def auditfix():
     spots = json.loads(raw.decode("utf-8"))
     stats = Counter()
     done = set()
+    banner_done = set()
     dead = {}
     for f in spots:
         if not f.get("fail") or f["type"] not in ("SIGN_IN_WALL", "SIGN_OVERLAP"):
@@ -890,7 +1043,7 @@ def auditfix():
         if f["type"] == "SIGN_IN_WALL" and "dir" in f:
             name = what.split(" [")[0]
             if "#" not in name:
-                if any(b in name for b in UNCLASH_BB) and _drop_placement(name, _bl(f["at"])):
+                if any(b in name for b in UNCLASH_BB + ("Prop_Sign",)) and _drop_placement(name, _bl(f["at"])):
                     stats["pack billboard removed (in a wall)"] += 1
                 else:
                     stats["left (a placed prop)"] += 1
@@ -909,6 +1062,33 @@ def auditfix():
             pts = [x.matrix_world @ x.data.vertices[v].co for x, fi in cl for i in fi for v in x.data.polygons[i].vertices]
             c = sum(pts, Vector()) / len(pts)
             d = _bl(f["dir"]).normalized()
+            if any(b in name for b in BANNERS):
+                # a gateway banner: its plate spans the opening (allowlisted); its letters narrowed about the middle
+                done.discard(key)
+                if name.split("#")[0].split("_NoCol")[0].endswith("_Plate"):
+                    stats["left (banner plate, allowlisted)"] += 1
+                    continue
+                base = SIGN_PART.match(obn).group(1) if SIGN_PART.match(obn) else obn
+                if base in banner_done:
+                    continue
+                banner_done.add(base)
+                vmax = max(float(g["value"]) for g in spots if g.get("fail") and g["type"] == "SIGN_IN_WALL"
+                           and g["what"].startswith(base + "_") and "_Plate" not in g["what"].split(" [")[0])
+                let = [(x, fi) for x, fi in cl if not x.name.split("_NoCol")[0].endswith("_Plate")]
+                lp = [x.matrix_world @ x.data.vertices[v].co for x, fi in let for i in fi for v in x.data.polygons[i].vertices]
+                dd = Vector((d.x, d.y, 0.0)).normalized() if abs(d.z) < 0.7 else d
+                hl = max(abs((p - c).dot(dd)) for p in lp)
+                k = (hl - vmax - 0.1) / hl
+                if k < BANNER_MIN_SCALE:
+                    stats["left (banner letters, no room)"] += 1
+                    log("audit", "left banner %s: letters would need x%.2f" % (name, k))
+                    continue
+                fn = _move_fn([(dd, 0.0, k)], c)
+                for x, fi in let:
+                    _xform_verts(x, sorted({vv for i in fi for vv in x.data.polygons[i].vertices}), fn)
+                log("audit", "banner %s: letters x%.2f" % (name, k))
+                stats["banner letters narrowed"] += 1
+                continue
             h = max(abs((p - c).dot(d)) for p in pts)
             v, room = float(f["value"]), float(f.get("room", 0.0))
             lo_t, hi_t = -h - room + 0.05, h - v - 0.05      # (the free span along d, in the sign's own frame)
@@ -947,6 +1127,25 @@ def auditfix():
                 # a named sign and a pack billboard over each other: the billboard goes (of two billboards, the second)
                 if _drop_placement(bb[-1][2], _bl(bb[-1][3])):
                     stats["pack billboard removed (over a named sign)"] += 1
+                    continue
+            if not fills and all(SIGN_PART.match(x[2].split("#")[0]) for x in sides):
+                # two named signs: the letters reaching over the other's sign narrowed (x0.85 a round, about their middle)
+                txt = [x for x in sides if not x[2].split("#")[0].split("_NoCol")[0].endswith("_Plate")]
+                tside = txt[-1] if txt else sides[-1]
+                hit = _find_island(tside[2].split("#")[0], _bl(tside[3]))
+                if hit is not None:
+                    cl = _cluster_of(hit[0], hit[1])
+                    allp = [x.matrix_world @ x.data.vertices[v].co for x, fi in cl for i in fi for v in x.data.polygons[i].vertices]
+                    cc = sum(allp, Vector()) / len(allp)
+                    big = max(((x, i) for x, fi in cl for i in fi), key=lambda t: t[0].data.polygons[t[1]].area)
+                    nn = big[0].matrix_world.to_3x3() @ big[0].data.polygons[big[1]].normal
+                    u = Vector((-nn.y, nn.x, 0.0)).normalized()
+                    let = [(x, fi) for x, fi in cl if not x.name.split("_NoCol")[0].endswith("_Plate")]
+                    fn = _move_fn([(u, 0.0, 0.85)], cc)
+                    for x, fi in let:
+                        _xform_verts(x, sorted({vv for i in fi for vv in x.data.polygons[i].vertices}), fn)
+                    log("audit", "overlap: %s letters x0.85" % tside[2])
+                    stats["named sign letters narrowed (overlap)"] += 1
                     continue
             if not fills:
                 stats["left (two named signs / props)"] += 1
@@ -1418,7 +1617,7 @@ def furniture():
 
 ## (name, fn, the version that added it): a checkout at an older version runs only the newer sections
 SECTIONS = [("gambit", gambit, 1), ("fronts", stairfronts, 1), ("blades", blades, 1), ("furn", furniture, 1),
-            ("fit", fit, 2), ("fit3", fit, 3), ("signs", fit_signs, 3), ("unclash", unclash, 3),
+            ("fit", fit, 2), ("fit3", fit, 3), ("signs", fit_signs, 3), ("unclash", unclash, 3), ("clear", clearfront, 4),
             ("auditfix", auditfix, None)]          # (report-driven: only with --only auditfix)
 
 

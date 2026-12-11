@@ -167,5 +167,71 @@
 		],
 		"radius": 2.0,
 		"why": "CivicQuarter_12's shutter (a sign front, no collision) runs its end into the Records Tower's corner: hidden inside the tower, nothing to walk into."
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Ring_Gate_45_Sign_",
+		"why": "a ring gate's name banner hangs across the gate's opening in the curved ring shell; its plate's ends are set into the shell either side, and the end letters tuck up to 0.5 m behind the shell's curve (pushed out 0.55 m and narrowed; the name still reads through the opening)"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Ring_Gate_135_Sign_",
+		"why": "a ring gate's name banner hangs across the gate's opening in the curved ring shell; its plate's ends are set into the shell either side, and the end letters tuck up to 0.5 m behind the shell's curve (pushed out 0.55 m and narrowed; the name still reads through the opening)"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Ring_Gate_225_Sign_",
+		"why": "a ring gate's name banner hangs across the gate's opening in the curved ring shell; its plate's ends are set into the shell either side, and the end letters tuck up to 0.5 m behind the shell's curve (pushed out 0.55 m and narrowed; the name still reads through the opening)"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Ring_Gate_315_Sign_",
+		"why": "a ring gate's name banner hangs across the gate's opening in the curved ring shell; its plate's ends are set into the shell either side, and the end letters tuck up to 0.5 m behind the shell's curve (pushed out 0.55 m and narrowed; the name still reads through the opening)"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Residential_District_Sign_",
+		"why": "the Residential Ring's gateway banner spans the street between the hab towers, its ends set into them; a pod-hab's corner stands 0.2-0.5 m into the outer letters (pushed out 0.6 m, narrowed)"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Spire_District_Sign_Plate",
+		"why": "the Kessler Spire's gateway banner spans the gate between the ring bulkheads, its ends set into them"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Leisure_Lounge_Sign_Plate",
+		"why": "the Leisure Deck's lounge banner spans the arboretum entrance, its ends set into the planting either side"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Docks_Ceremony_Sign_",
+		"why": "the ceremony backdrop spans the hangar's back wall bay over the stage, its ends set into the shell"
+	},
+	{
+		"world": "city",
+		"type": "SIGN_IN_WALL",
+		"what": "Academy_Guild_Botany_Sign_",
+		"why": "the Botany Conservatory's sign hangs in front of its clear glass front; a glass pane (alpha 0.08) crosses the plate's end, the full name reads"
+	},
+	{
+		"world": "ashfall",
+		"type": "FURN_CLIP",
+		"what": "LastLight_Booth_",
+		"why": "The Last Light's booths: the bench is built tucked under its table's edge, as a diner booth"
+	},
+	{
+		"world": "reaches",
+		"type": "FURN_CLIP",
+		"what": "LastLight_Booth_",
+		"why": "The Last Light's booths: the bench is built tucked under its table's edge, as a diner booth"
 	}
 ]

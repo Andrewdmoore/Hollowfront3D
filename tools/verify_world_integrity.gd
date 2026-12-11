@@ -114,9 +114,13 @@ const SIGN_SRC := ["Neon", "Screens", "HoloAd", "Sign_Text", "Sign_Plate", "Sign
 	"StreetSign"]
 ## (strung across the streets, or the merged district lighting: not signs)
 const NOT_SIGN := ["HangingNeon", "Lit_", "Strip", "Posts", "Mounts"]
+## The part words of a built furniture piece (its own objects: the seat on its frame, the top on its base) and what's set
+## on it on purpose (papers, keys, a map, bowls).
+const PIECE_PARTS := ["Top", "Base", "Seat", "Seats", "Frame", "Legs", "Doors", "Drawers", "Cross", "Strap", "Panels",
+	"Display", "Markers", "Keys", "Papers", "Map", "Bowls", "CoreUnit", "Stools", "StoolSeats", "Cushion"]
 ## Merged sign meshes that are one pack model each (its parts are one sign, not signs through each other).
 const ONE_MODEL_SIGNS := ["RoofBillboard", "Billboard_", "PackScreens", "Wayfinding", "Sign_Text", "Sign_Sub",
-	"StreetSign_Text", "NeonVending"]                              # (and a word's letters: kerned into each other, one sign)
+	"StreetSign_Text", "NeonVending", "Prop_Sign_"]                              # (and a word's letters: kerned into each other, one sign)
 ## Parts of a merged sign mesh that aren't sign faces: light strips, rails and brackets, puddles, lamps, glass.
 const NOT_SIGN_MATS := ["Strip", "Rail", "Puddle", "Light_", "Glass", "Floor", "Metal", "Steam", "Lamp"]
 const SIGN_INTO := 0.15
@@ -1170,6 +1174,7 @@ func _check_furniture() -> void:
 		# what it stands on
 		var on := {}
 		var on_floor := 0
+		var on_own := 0                                # (on a part of its own piece: a top on its base)
 		for o: Vector2 in [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]:
 			var x := c.x + o.x * box.size.x
 			var z := c.z + o.y * box.size.z
@@ -1181,6 +1186,8 @@ func _check_furniture() -> void:
 				on[String((under as Dictionary).name)] = int(on.get(String((under as Dictionary).name), 0)) + 1
 			else:
 				on_floor += 1
+				if under != null and _one_piece(nm, String((under as Dictionary).name)):
+					on_own += 1
 		var top_on := ""
 		for k: String in on:
 			if int(on[k]) >= 2:
@@ -1191,7 +1198,7 @@ func _check_furniture() -> void:
 		# up on something over the floor: the walkable floor round it is well below its foot, and what holds it up ends
 		# within a stride of it on most sides (a table top, a crate -- not a deck or a dais)
 		var np := NavigationServer3D.map_get_closest_point(_map, Vector3(c.x, bottom, c.z))
-		if Vector2(np.x - c.x, np.z - c.z).length() < 2.5 and bottom - np.y > FURN_RAISED:
+		if on_own < 2 and Vector2(np.x - c.x, np.z - c.z).length() < 2.5 and bottom - np.y > FURN_RAISED:
 			var ends := 0
 			for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 				var x := c.x + o.x * (box.size.x * 0.5 + 0.6)
@@ -1199,7 +1206,7 @@ func _check_furniture() -> void:
 				var h := _ray(Vector3(x, bottom + 0.1, z), Vector3(x, bottom - 0.3, z), VIS_LAYER, ex)
 				if h.is_empty():
 					ends += 1
-			if ends >= 2:                                   # (a chair at a table's edge: two sides over the top)
+			if ends >= 2 and not _held_by_own(p):            # (a chair at a table's edge: two sides over the top)
 				_add("FURN_STACKED", c, "%s stands %.2f m up over the floor" % [label, bottom - np.y], bottom - np.y)
 				continue
 		# inside other furniture: its core (the middle 60 % across, from 0.2 m up) meets another piece's faces
@@ -1224,13 +1231,36 @@ func _check_furniture() -> void:
 		# a seat with something over it (pushed in under a table top)
 		if _has(nm, SEATS):
 			var up := _ray(Vector3(c.x, bottom + 0.3, c.z), Vector3(c.x, bottom + SEAT_CLEAR, c.z), VIS_LAYER, ex)
-			if not up.is_empty() and (up.position as Vector3).y > box.end.y - 0.05:
+			if not up.is_empty() and (up.position as Vector3).y > box.end.y - 0.05 and not _one_piece(nm, _name_of(up)):
 				_add("FURN_CLIP", c, "%s is pushed in under %s" % [label, _name_of(up)], 1.0)
+
+
+## Held up by a part of its own piece (a table top on its base, a cross on its cabinet's doors): their boxes touch.
+func _held_by_own(p: Dictionary) -> bool:
+	var box: AABB = (p.aabb as AABB).grow(0.05)
+	for o: Dictionary in _props:
+		if o.rid != p.rid and _one_piece(String(p.name), String(o.name)) and box.intersects(o.aabb):
+			return true
+	return false
 
 
 ## Two loose parts of one merged furniture mesh ("X#3", "X#4": a table's top and its pedestal) are one piece.
 static func _one_piece(a: String, b: String) -> bool:
-	return a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0)
+	if a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0):
+		return true
+	# a built piece's named parts ("Galley_Stool_01" + "_Seat", "TallTable_02_Top" on "_Base", a counter's "_Top" on
+	# its "_Panels_A", the papers on "MedBay_Desk"): with the part words off the end, one name starts the other
+	var x := _piece_base(a)
+	var y := _piece_base(b)
+	return x != "" and y != "" and (x.begins_with(y) or y.begins_with(x))
+
+
+## A furniture name without "#n", "_NoCol" and its trailing part words (PIECE_PARTS, a single capital: "Panels_A").
+static func _piece_base(n: String) -> String:
+	var segs := n.get_slice("#", 0).trim_suffix("_NoCol").split("_")
+	while segs.size() > 1 and (segs[-1] in PIECE_PARTS or (segs[-1].length() == 1 and segs[-1] == segs[-1].to_upper() and not segs[-1].is_valid_int())):
+		segs.resize(segs.size() - 1)
+	return "_".join(segs)
 
 
 ## A ray that passes through signs (the merged sign sheets are architecture to the other checks): the first thing

@@ -1070,8 +1070,8 @@
 				111.0
 			],
 			"always": false,
-			"tris": 66513,
-			"objects": 213,
+			"tris": 66523,
+			"objects": 214,
 			"cells": [
 				[
 					0,
@@ -1350,6 +1350,10 @@
 				[
 					0,
 					0
+				],
+				[
+					5,
+					-1
 				],
 				[
 					6,
@@ -2128,16 +2132,16 @@
 			"glb": "res://assets/models/zones/outpost42/city/RingPromenade_E.glb",
 			"district": "RingPromenade",
 			"aabb": [
-				72.81,
+				72.42,
 				0.0,
 				-84.9,
-				51.89,
+				52.28,
 				18.0,
 				169.73
 			],
 			"always": false,
-			"tris": 1294,
-			"objects": 22,
+			"tris": 844,
+			"objects": 18,
 			"cells": [
 				[
 					3,
@@ -2215,8 +2219,8 @@
 				51.72
 			],
 			"always": false,
-			"tris": 951,
-			"objects": 14,
+			"tris": 691,
+			"objects": 12,
 			"cells": [
 				[
 					-5,
@@ -2296,14 +2300,14 @@
 			"aabb": [
 				-85.28,
 				-0.05,
-				72.93,
+				72.54,
 				170.33,
 				18.05,
-				51.27
+				51.65
 			],
 			"always": false,
-			"tris": 2974,
-			"objects": 15,
+			"tris": 2735,
+			"objects": 13,
 			"cells": [
 				[
 					-5,
@@ -2396,7 +2400,7 @@
 				-124.63,
 				0.0,
 				-84.91,
-				52.33,
+				52.71,
 				18.0,
 				170.2
 			],

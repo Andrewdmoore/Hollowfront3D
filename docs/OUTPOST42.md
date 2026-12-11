@@ -958,3 +958,69 @@ Maps: a sold-from shop is an amber square, a flavour shop a dim one. Chain after
   one food, one drink buff), vanity toys from the new shops, the daily odd-jobs board at every notice board and three
   neighbours' side stories (`city_jobs.gd`, `JobsWindow`; reputation with the city), fishing at the Arboretum pond.
 - Tests: `tools/verify_city_games.gd` (mini-games, odd-jobs, stories, food), `verify_outpost42` "a living city".
+
+## Placement and glow
+
+A playtest found chairs on top of the Gambit Lounge's tables, holo-card tables and pendant lamps glowing white, a
+closed "Renovation" shutter on a staircase, and the HOTEL blade sign cutting through a "Residences" poster. This pass
+fixes those and every case like them, and adds checks so they don't come back.
+
+### Fixes (`tools/blender/outpost42_placement.py`)
+
+The pass is split into versioned sections; the scene flag `o42_placement` records the last one applied. Re-running the
+script applies only the newer sections. `-- --only <names>` runs the named sections; `-- --dry` changes nothing.
+
+- **gambit**: the Gambit Lounge's card and chess tables rebuilt, chairs on the floor round them facing in, sofas
+  against the wall, pendants over the tables, the white hologram slabs gone.
+- **fronts**: closed shutters that stood on stairs removed (the Renovation one and seven others); a stall slid off
+  its flight. `tools/o42_fronts_sync.py` then drops their entries from the game's front list.
+- **blades**: blade signs seated on their wall with a bracket (`O42Fix_BladeMounts_*`), slid clear of flat signs,
+  removed if nowhere fits; the HOTEL blade lifted out of the deck it poked through.
+- **furn**: furniture pulled apart where pieces overlapped, duplicates removed, seats that ended up inside a table
+  removed (their sit markers follow the seats).
+- **fit / fit3 / signs**: every flat sign face measured the way the audit does. One cut by a wall, deck or ceiling is
+  slid clear, shrunk to fit, or removed. A named sign (its plate, letters and sub-line) moves as one piece.
+- **unclash**: where two signs overlap, a generic screen, ad or neon panel gives way to a named sign or billboard;
+  of two generic ones, the smaller goes; billboards standing up through a deck are removed.
+- **clear** (v4): each named sign is sampled across its face. Anything poking through it (a shopfront's lit window
+  panels, a colonnade, a curved wall) pushes the sign out past it, at most 1.5 m. A sign whose ends alone sink into a
+  curved wall is narrowed instead. `-- --banners` also moves the gateway banners out onto their wall's face. Tram
+  street signs that the platform stairs were built through (stations 1, 3, 4 and 5) are removed; each station keeps
+  the sign over its platform.
+- **auditfix** (`-- --only auditfix`): works from the audit's report (`audit/city_spots.json`; it won't re-apply the
+  same report). It slides or shrinks what the audit still finds in a wall, narrows a gateway banner's letters, removes
+  billboards and pack prop signs that sit in a wall or over a named sign, and adds a dark patch where a removed sign
+  had covered a view into the void.
+
+The loop: run the pass, then export, re-import the changed GLBs, re-bake the nav (if anything with collision moved),
+re-sync the fronts and people, and audit. Repeat `auditfix` and the audit until the report is clean.
+
+### Checks (`tools/verify_world_integrity.gd`)
+
+- `FURN_STACKED`: furniture standing on other furniture, or raised over the floor with nothing of its own under it.
+  Parts of one built piece don't count (a seat on its frame, a top on its base, a cabinet's doors on its drawers,
+  papers on a desk), via the part words in `PIECE_PARTS`.
+- `FURN_CLIP`: furniture inside another piece, or a seat pushed in under something.
+- `SIGN_OVERLAP`: two signs in one spot (one over the other, or through it). The parts of one pack model or one word
+  count as one sign.
+- `SIGN_IN_WALL`: a sign that runs into a wall, deck or ceiling. The report includes the direction and the room on
+  the other side, which `auditfix` uses.
+- `DOOR_ON_STAIRS`: a door, shutter or shopfront standing on a flight of stairs.
+- The gateway banners that span an opening (the four ring gates, Residential, Spire, Lounge, the Docks ceremony
+  backdrop) and the Botany sign behind its clear glass are allowlisted, each with its reason.
+
+**Fixed along the way (pre-existing):** since the streaming rework, the audit and `bake_o42_nav.gd` loaded an empty
+city: a chunk counted as ready even though it was never added to the tree. Both now add the chunks, so the city audit
+and navmesh cover the whole city again. The first real audit found 1408 failures; after this pass the city has
+0 failures outside the allowlist.
+
+### Glow
+
+- Emission is capped at `EMIT_CAP` 1.5 in `o42_materials.gd`, and at `STRIP_CAP` 0.8 for light strips and lit
+  ceiling panels (the Docks' cyan ceiling panels read as white slabs before). The strips' base colour is dimmed too.
+  The neon and holo shaders cap their brightest channel the same way, keeping the hue.
+- Glow strength is down (`GLOW_INTENSITY` 0.3), and lamps' volumetric fog is capped (spot 0.25, omni 0.5), so lamps
+  no longer draw white cones.
+- The holo-card tables show a dealt hand (`T_O42_HoloCards.png`, `o42_holo_hand.gd` bobs the standing cards).
+
+Before/after contact sheets: `assets/renders/visual_sweep/placement/`.

@@ -26,6 +26,10 @@ const FACADE_GLOW := 0.6
 ## under ACES and the glow (a playtest: the Gambit Lounge's lamps, its holo tables). The neon and holo shaders hold their
 ## brightest channel to their own `cap` the same way, keeping the hue, so every sign still reads.
 const EMIT_CAP := 1.5
+## Light strips, lit ceiling panels and lit window bands lower still: a broad strip panel at EMIT_CAP read as a solid white
+## slab (the Docks ceiling panels, the tram cars' window band at the platforms); at this they keep their colour. Their base colour dimmed too, so lamps don't add to the glow.
+const STRIP_CAP := 0.8
+const WINDOW_CAP := 0.55
 ## Unshaded see-through holograms (their colour times this, then held under EMIT_CAP on the brightest channel).
 const HOLO_LIFT := 1.6
 ## The pack's own lit faces (screens and lamps in the atlas).
@@ -60,7 +64,7 @@ const PALETTE := {
 	"Strip_Amber": [Color(1.0, 0.62, 0.22), 6.0, 1.0, 0.5, 0.0],
 	"Strip_Magenta": [Color(0.95, 0.30, 0.90), 5.0, 1.0, 0.5, 0.0],
 	"Window_Warm": [Color(1.0, 0.70, 0.36), 4.0, 1.0, 0.5, 0.0],
-	"Window_Cool": [Color(0.78, 0.90, 1.0), 3.0, 1.0, 0.5, 0.0],
+	"Window_Cool": [Color(0.50, 0.76, 1.0), 3.0, 1.0, 0.5, 0.0],   # (a clear blue: paler read as a white band on the trams)
 	"Lamp": [Color(1.0, 0.86, 0.66), 8.0, 1.0, 0.5, 0.0],
 	"Sign": [Color(1.0, 0.62, 0.22), 7.0, 1.0, 0.5, 0.0],
 	"SignCyan": [Color(0.30, 0.85, 1.0), 7.0, 1.0, 0.5, 0.0],
@@ -263,6 +267,9 @@ static func _build(n: String) -> Material:
 		m.emission_enabled = true
 		m.emission = col
 		m.emission_energy_multiplier = minf(emit * EMIT_SCALE, EMIT_CAP)
+		if n.begins_with("Strip_") or n.begins_with("Window_"):
+			m.emission_energy_multiplier = minf(emit * EMIT_SCALE, WINDOW_CAP if n.begins_with("Window_") else STRIP_CAP)
+			m.albedo_color = Color(col * 0.4, alpha)
 	if alpha < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
