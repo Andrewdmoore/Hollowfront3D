@@ -178,7 +178,8 @@ func _build_ui() -> void:
 		list.add_child(b)
 		buttons[spec[0]] = b
 		b.pressed.connect(choose.bind(spec[0]))
-	version_label = UIKit.label("v%s" % ProjectSettings.get_setting("application/config/version", "0"), 18, UIKit.TEXT_DIM, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
+	version_label = UIKit.label("v%s%s" % [ProjectSettings.get_setting("application/config/version", "0"),
+		"  TESTER BUILD" if Chat.tester_build() else ""], 18, UIKit.TEXT_DIM, "mono", HORIZONTAL_ALIGNMENT_RIGHT)
 	version_label.name = "Version"
 	version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	version_label.position = Vector2(1920 - 260, 1080 - 50)

@@ -38,12 +38,30 @@ const HELP := ["/say <text> (or just type): speak -- a bubble over your head", "
 ## multiplayer exists.
 const PARTY_HELP := ["/party: fill your group with AI companions (Vanguard, Biosmith, damage dealers at your level)",
 	"/party dismiss: send them home; /party focus <enemy name>: they all hit that one (no name: your target again)"]
-## Dev commands: debug builds only (a release answers "Unknown command", like any other).
-const DEV_HELP := "[dev] /level <n>, /gear, /tp <area> (or /tp outpost42), /god, /credits <n>, /reset confirm, /angling <n>, /quest complete <quest_id>"
+## Dev commands: debug builds and tester builds (project setting hollowfront/build/tester_build); a public release
+## answers "Unknown command", like any other. One line each for /help: what it does, an example.
+const DEV_HELP := [
+	"[tester] /tp <area>: teleport to a zone area -- /tp the_breach (/tp alone lists the areas)",
+	"[tester] /tp outpost42: to Outpost-42's Docks (the city loads) -- /tp outpost42",
+	"[tester] /tp underdeep: into a fresh Underdeep instance (the dungeon, levels 12-14) -- /tp underdeep",
+	"[tester] /level <n>: set your level -- /level 20",
+	"[tester] /gear [set]: equip a generated gear set for your level: field (fills empty slots), dungeon or best (replace) -- /gear dungeon",
+	"[tester] /credits <n>: add Credits -- /credits 5000",
+	"[tester] /quest complete <quest_id>: hand in a quest and everything before it -- /quest complete up_the_well",
+	"[tester] /god: take no damage (again to turn off) -- /god",
+	"[tester] /angling <n>: set your Angling level -- /angling 10",
+	"[tester] /reset: wipe this character's progress (asks first; /reset confirm to do it) -- /reset",
+]
 const DEV_COMMANDS := ["level", "gear", "tp", "god", "credits", "reset", "angling", "quest"]
+## /gear sets: [rarity, replace what's worn]
+const GEAR_SETS := {"field": [Item.Rarity.FIELD_TESTED, false], "dungeon": [Item.Rarity.RECLAIMED, true],
+	"best": [Item.Rarity.PROTOTYPE, true]}
+## /reset waits this long for /reset confirm.
+const RESET_WINDOW_MS := 30000
 
 static var _instance: Chat
 static var _count := 0
+static var _reset_armed := -1
 
 var history: Array[Dictionary] = []
 
@@ -180,7 +198,8 @@ func submit(text: String) -> Dictionary:
 			for h in HELP + PARTY_HELP:
 				system(h)
 			if dev_enabled():
-				system(DEV_HELP)
+				for h in DEV_HELP:
+					system(h)
 			return {}
 		"party":
 			_party(arg)
@@ -192,12 +211,32 @@ func submit(text: String) -> Dictionary:
 	return {}
 
 
-## Dev commands work in debug builds only (tests can turn them off to check a release's behaviour).
+## Dev commands work in debug builds and tester builds (tests can turn them off to check a release's behaviour).
 static var dev_override := -1
 
 
 static func dev_enabled() -> bool:
-	return OS.is_debug_build() if dev_override < 0 else dev_override == 1
+	return (OS.is_debug_build() or tester_build()) if dev_override < 0 else dev_override == 1
+
+
+## A tester build (project setting hollowfront/build/tester_build): the dev commands in a release, the TESTER BUILD tag.
+static func tester_build() -> bool:
+	return bool(ProjectSettings.get_setting("hollowfront/build/tester_build", false))
+
+
+func _ready() -> void:
+	if tester_build():                                 # (the small tag in the corner, over everything)
+		var layer := CanvasLayer.new()
+		layer.layer = 120
+		var tag := Label.new()
+		tag.text = "TESTER BUILD v%s" % ProjectSettings.get_setting("application/config/version", "0")
+		tag.add_theme_font_size_override("font_size", 14)
+		tag.add_theme_color_override("font_color", Color(1.0, 0.75, 0.25, 0.85))
+		tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		tag.position = Vector2(-190, 6)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(tag)
+		add_child(layer)
 
 
 ## /party (every build): summon the AI companions, "dismiss" them, "focus <name>" their damage on an enemy.
@@ -250,21 +289,39 @@ func _dev(cmd: String, arg: String) -> void:
 			ql._queue_save()
 			system("[dev] Level set to %d." % lvl)
 		"gear":
+			var set_name := arg if arg != "" else "field"
+			if not GEAR_SETS.has(set_name):
+				system("[dev] Usage: /gear [%s]" % "|".join(PackedStringArray(GEAR_SETS.keys())))
+				return
+			var rarity: int = GEAR_SETS[set_name][0]
+			var replace: bool = GEAR_SETS[set_name][1]
 			var lvl := ql.player_level()
 			var n := 0
 			for slot in ["headgear", "shoulders", "chestplate", "gloves", "belt", "legs", "boots", "neural_link", "implant", "augment"]:
-				var it := LootGenerator.generate_item(lvl, Item.Rarity.FIELD_TESTED, slot, "", Item.Rarity.FIELD_TESTED)
-				if it and ql.gear.equip_new(it):
+				var it := LootGenerator.generate_item(lvl, rarity, slot, "", rarity)
+				if it == null:
+					continue
+				if replace and ql.gear.slots.get(slot) != null:
+					ql.gear.slots[slot] = null
+				if ql.gear.equip_new(it):
 					n += 1
-			system("[dev] Equipped %d generated pieces for level %d (filled the empty slots)." % [n, lvl])
+			ql.gear.changed.emit()
+			system("[dev] Equipped %d generated %s pieces for level %d%s." % [n, set_name, lvl,
+				" (replacing what you wore)" if replace else " (filled the empty slots)"])
 		"tp":
 			var areas := Leveling.areas().keys()
 			if arg == "outpost42":                       # (the city loaded, the player at Spawn_Arrival)
 				if player is Node3D:
 					_tp_outpost42(player as Node3D)
 				return
+			if arg == "underdeep":                       # (a fresh instance; leaving brings you back here)
+				if player is Node3D:
+					Underdeep.enter_instance(get_tree() if is_inside_tree() else (Engine.get_main_loop() as SceneTree),
+						player as Node3D, (player as Node3D).global_transform)
+					system("[dev] Into the Underdeep.")
+				return
 			if arg == "" or not Leveling.areas().has(arg):
-				system("[dev] Usage: /tp <area>: %s" % ", ".join(PackedStringArray(areas)))
+				system("[dev] Usage: /tp <area>: outpost42, underdeep, %s" % ", ".join(PackedStringArray(areas)))
 				return
 			if player is Node3D:
 				var c := Leveling.centre(arg)
@@ -281,9 +338,11 @@ func _dev(cmd: String, arg: String) -> void:
 			ql.grant(0.0, int(arg))
 			system("[dev] +%d Credits." % int(arg))
 		"reset":
-			if arg != "confirm":
-				system("[dev] /reset confirm wipes this character's progress.")
+			if arg != "confirm" or _reset_armed < 0 or Time.get_ticks_msec() - _reset_armed > RESET_WINDOW_MS:
+				_reset_armed = Time.get_ticks_msec()
+				system("[dev] Are you sure? This wipes this character's progress (level, quests, gear, Credits). Type /reset confirm within 30 s to do it.")
 				return
+			_reset_armed = -1
 			ql.reset()
 			system("[dev] Progress reset.")
 		"quest":

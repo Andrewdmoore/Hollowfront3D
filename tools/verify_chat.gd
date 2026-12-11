@@ -184,10 +184,10 @@ func _commands() -> void:
 
 	var n := _chat.history.size()
 	_box.submit("/help")
-	var dev := 1 if OS.is_debug_build() else 0         # (debug builds add the dev commands' line: Chat.DEV_HELP)
+	var dev := Chat.DEV_HELP.size() if Chat.dev_enabled() else 0   # (debug / tester builds add the dev commands: Chat.DEV_HELP)
 	var listed := _chat.history.slice(n).map(func(m: Dictionary) -> String: return String(m.text))
 	_check(_chat.history.size() == n + Chat.HELP.size() + Chat.PARTY_HELP.size() + dev and _chat.history[-1].channel == "system"
-		and listed.has(Chat.PARTY_HELP[0]) and (dev == 0 or _chat.history[-1].text == Chat.DEV_HELP),
+		and listed.has(Chat.PARTY_HELP[0]) and (dev == 0 or _chat.history[-1].text == Chat.DEV_HELP[-1]),
 		"/help lists the commands and /party%s" % (" (and the dev commands: a debug build)" if dev else ""))
 	await _release_commands()
 	_box.submit("/frobnicate")
@@ -205,7 +205,7 @@ func _release_commands() -> void:
 	var n := _chat.history.size()
 	_box.submit("/help")
 	var help := _chat.history.slice(n).map(func(m: Dictionary) -> String: return String(m.text))
-	_check(help.has(Chat.PARTY_HELP[0]) and not help.has(Chat.DEV_HELP) and help.size() == Chat.HELP.size() + Chat.PARTY_HELP.size(),
+	_check(help.has(Chat.PARTY_HELP[0]) and not help.has(Chat.DEV_HELP[0]) and help.size() == Chat.HELP.size() + Chat.PARTY_HELP.size(),
 		"release: /help lists /party and no dev commands (%d lines)" % help.size())
 	_box.submit("/party dismiss")
 	var said := String(_chat.history[-1].text)
@@ -222,6 +222,10 @@ func _release_commands() -> void:
 	Chat.dev_override = 1
 	_box.submit("/credits 5")
 	_check(ql.credits == cr0 + 5, "debug: the dev commands run (/credits 5: %d -> %d)" % [cr0, ql.credits])
+	var lvl0 := ql.xp
+	_box.submit("/reset confirm")                      # (not armed: it asks first, wipes nothing)
+	_check(ql.xp == lvl0 and ql.credits == cr0 + 5 and String(_chat.history[-1].text).contains("Are you sure"),
+		"debug: /reset asks for confirmation first (\"%s\")" % _chat.history[-1].text)
 	Chat.dev_override = -1
 
 
