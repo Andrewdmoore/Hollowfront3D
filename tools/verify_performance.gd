@@ -190,6 +190,7 @@ func _outpost42() -> void:
 	var frames := PackedFloat32Array()
 	var by := {}
 	var hitches: Array[String] = []
+	var slow_log: Array[String] = []             # (printed after the route: printing mid-run makes slow frames itself)
 	var worst_shadows := 0
 	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	var last := Time.get_ticks_usec()
@@ -223,7 +224,7 @@ func _outpost42() -> void:
 			if dt * 1000.0 > 25.0 and Outpost42City.debug_timing:
 				var f := Engine.get_process_frames()
 				var ev := Outpost42City.events.filter(func(e: Array) -> bool: return int(e[0]) >= f - 2)
-				print("[o42 timing] SLOW %.0f ms at %s: %s" % [dt * 1000.0, stretch, ", ".join(ev.map(func(e: Array) -> String: return "%s %.0fms" % [e[1], e[2]]))])
+				slow_log.append("[o42 timing] SLOW %.0f ms at %s: %s" % [dt * 1000.0, stretch, ", ".join(ev.map(func(e: Array) -> String: return "%s %.0fms" % [e[1], e[2]]))])
 			if dt * 1000.0 > O42_HITCH_MS:
 				hitches.append("%s %.0f ms (%s)" % [stretch, dt * 1000.0, ", ".join(city.chunks.keys().filter(func(k: String) -> bool: return city.chunks[k].state == "loading"))])
 			var to: Vector3 = path[seg + 1] - pos
@@ -241,6 +242,8 @@ func _outpost42() -> void:
 			if pivot and flat.length() > 0.01:
 				pivot.global_rotation.y = atan2(-flat.x, -flat.z)
 			worst_shadows = maxi(worst_shadows, city.shadowed_lights())
+	for l in slow_log:
+		print(l)
 	var o := PerfRoute.frame_stats(frames)
 	var mem1 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("[perf] Outpost-42: %d frames, avg %.1f fps, 1%% low %.1f fps, worst %.1f ms | memory %.0f -> %.0f MB | chunks in at the end: %s" % [
