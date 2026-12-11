@@ -270,10 +270,65 @@ func _fun() -> void:
 		_panel(n, "arcade", "[F] Play %s" % _game(n))
 	for n in city.marker_names("HoloCard_Table_"):
 		_panel(n, "holocards", "[F] Play holo-cards")
+		_holo_cards(n)
 	for n in city.marker_names("Telescope_"):
 		_panel(n, "telescope", "[F] Look through the telescope")
 	for n in city.marker_names("NoticeBoard_"):
 		_panel(n, "notices", "[F] Notices & odd-jobs")
+
+
+## Over each holo-card table: a hand of the house deck's cards (T_O42_HoloCards.png, tools/o42_holocards_tex.py), one
+## standing over the felt facing each seat, and the dealer's two face up on the felt -- readable cards, lit but not
+## glaring (unshaded at the texture's own brightness: under the glow threshold). They turn and bob slowly.
+const CARD_SIZE := Vector2(0.26, 0.39)
+const CARD_TEX := "res://assets/models/zones/outpost42/T_O42_HoloCards.png"
+static var _card_mats: Array[StandardMaterial3D] = []
+
+
+static func card_material(i: int) -> StandardMaterial3D:
+	if _card_mats.is_empty():
+		var tex := load(CARD_TEX) as Texture2D
+		for c in 8:
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_texture = tex
+			m.albedo_color = Color(1.1, 1.1, 1.1, 0.92)
+			m.uv1_scale = Vector3(0.25, 0.5, 1.0)
+			m.uv1_offset = Vector3((c % 4) * 0.25, (c / 4) * 0.5, 0.0)
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			_card_mats.append(m)
+	return _card_mats[i % 8]
+
+
+func _holo_cards(n: String) -> void:
+	var xf: Transform3D = city.markers[n].xform
+	var hand := Node3D.new()
+	hand.name = "HoloCards_" + n
+	hand.set_script(preload("res://scripts/world/o42_holo_hand.gd"))
+	city.add_child(hand)
+	hand.position = Vector3(xf.origin.x, xf.origin.y, xf.origin.z)
+	var t := int(n.trim_prefix("HoloCard_Table_"))
+	var quad := QuadMesh.new()
+	quad.size = CARD_SIZE
+	for j in 5:                            # (the seats stand round the table every 72 degrees: Sit_HoloCards_<t>_<j>)
+		var a := deg_to_rad(j * 72.0)
+		var dir := Vector3(cos(a), 0.0, -sin(a))       # (Blender polar(r, deg) -> Godot: x, -y)
+		var card := MeshInstance3D.new()
+		card.mesh = quad
+		card.material_override = card_material(t * 3 + j)
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.position = dir * 0.62 + Vector3.UP * 0.42
+		card.basis = Basis.looking_at(-dir, Vector3.UP)    # (-Z inward: the quad's face, +Z, out to the seat)
+		hand.add_child(card)
+	for k in 2:                            # the dealer's two, face up on the felt
+		var card := MeshInstance3D.new()
+		card.mesh = quad
+		card.material_override = card_material(t + 5 + k)
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.position = Vector3(-0.17 + k * 0.34, 0.02, 0.0)
+		card.rotation = Vector3(-PI / 2, 0.0, 0.0)
+		hand.add_child(card)
 
 
 func _panel(n: String, kind: String, label: String) -> O42Panel:

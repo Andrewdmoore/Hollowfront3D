@@ -22,6 +22,18 @@ const EMIT_SCALE := 0.35
 const METAL_SCALE := 0.5
 ## The lit window facades a shade down (they washed out white in the compact city's narrow streets).
 const FACADE_GLOW := 0.6
+## No lit surface brighter than this (emission energy): lamps, strips and signs over it burnt to white blobs and cones
+## under ACES and the glow (a playtest: the Gambit Lounge's lamps, its holo tables). The neon and holo shaders hold their
+## brightest channel to their own `cap` the same way, keeping the hue, so every sign still reads.
+const EMIT_CAP := 1.5
+## Light strips, lit ceiling panels and lit window bands lower still: a broad strip panel at EMIT_CAP read as a solid white
+## slab (the Docks ceiling panels, the tram cars' window band at the platforms); at this they keep their colour. Their base colour dimmed too, so lamps don't add to the glow.
+const STRIP_CAP := 0.8
+const WINDOW_CAP := 0.55
+## Unshaded see-through holograms (their colour times this, then held under EMIT_CAP on the brightest channel).
+const HOLO_LIFT := 1.6
+## The pack's own lit faces (screens and lamps in the atlas).
+const PACK_GLOW := 1.15
 
 ## name: [colour (sRGB), emission, alpha, roughness, metallic] -- tools/blender/o42_lib.py PALETTE. Nothing darker than
 ## ~0.25: a 0.15 grey (sRGB) is 0.02 linear, black under the city's lamps and ambient (the visual sweep's "dark").
@@ -52,7 +64,7 @@ const PALETTE := {
 	"Strip_Amber": [Color(1.0, 0.62, 0.22), 6.0, 1.0, 0.5, 0.0],
 	"Strip_Magenta": [Color(0.95, 0.30, 0.90), 5.0, 1.0, 0.5, 0.0],
 	"Window_Warm": [Color(1.0, 0.70, 0.36), 4.0, 1.0, 0.5, 0.0],
-	"Window_Cool": [Color(0.78, 0.90, 1.0), 3.0, 1.0, 0.5, 0.0],
+	"Window_Cool": [Color(0.50, 0.76, 1.0), 3.0, 1.0, 0.5, 0.0],   # (a clear blue: paler read as a white band on the trams)
 	"Lamp": [Color(1.0, 0.86, 0.66), 8.0, 1.0, 0.5, 0.0],
 	"Sign": [Color(1.0, 0.62, 0.22), 7.0, 1.0, 0.5, 0.0],
 	"SignCyan": [Color(0.30, 0.85, 1.0), 7.0, 1.0, 0.5, 0.0],
@@ -183,7 +195,7 @@ static func _build(n: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://assets/shaders/o42_vc.gdshader")
 		sm.set_shader_parameter("atlas", load(ATLAS))
-		sm.set_shader_parameter("glow", 1.6 if n.begins_with("PackGlow") else 0.0)
+		sm.set_shader_parameter("glow", PACK_GLOW if n.begins_with("PackGlow") else 0.0)
 		sm.set_shader_parameter("use_vc", n.ends_with("VC"))
 		return sm
 	if n.begins_with("Facade"):
@@ -242,7 +254,7 @@ static func _build(n: String) -> Material:
 			m.emission_enabled = true
 			m.emission_texture = tex
 			m.emission = col
-			m.emission_energy_multiplier = emit * EMIT_SCALE * (FACADE_GLOW if n.begins_with("Facade") else 1.0)
+			m.emission_energy_multiplier = minf(emit * EMIT_SCALE * (FACADE_GLOW if n.begins_with("Facade") else 1.0), EMIT_CAP)
 			if n == "Screen" or n == "ShopGlow":
 				var sm2 := ShaderMaterial.new()                 # the solid screens scroll too
 				sm2.shader = load("res://assets/shaders/o42_holo.gdshader")
@@ -254,7 +266,10 @@ static func _build(n: String) -> Material:
 	elif emit > 0.0:
 		m.emission_enabled = true
 		m.emission = col
-		m.emission_energy_multiplier = emit * EMIT_SCALE
+		m.emission_energy_multiplier = minf(emit * EMIT_SCALE, EMIT_CAP)
+		if n.begins_with("Strip_") or n.begins_with("Window_"):
+			m.emission_energy_multiplier = minf(emit * EMIT_SCALE, WINDOW_CAP if n.begins_with("Window_") else STRIP_CAP)
+			m.albedo_color = Color(col * 0.4, alpha)
 	if alpha < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -265,7 +280,9 @@ static func _build(n: String) -> Material:
 			m.roughness = 0.05
 		if n in ["Steam", "ForceField", "Hologram"]:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.albedo_color = Color(col * (1.0 + emit), alpha)
+			var lit := col * (1.0 + minf(emit, HOLO_LIFT - 1.0))
+			var hi := maxf(lit.r, maxf(lit.g, lit.b))
+			m.albedo_color = Color(lit * minf(1.0, EMIT_CAP / maxf(hi, 0.001)), alpha)
 			m.emission_enabled = false
 	return m
 

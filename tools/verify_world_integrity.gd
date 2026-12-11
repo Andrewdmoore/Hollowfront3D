@@ -24,6 +24,16 @@ extends SceneTree
 ##   STAIR_NOWHERE   a flight whose foot or top has no navmesh, or isn't reachable from the arrival
 ##   DOOR_NOWHERE    a door with no open floor on either side; DOOR_DROP: one side opens onto a drop (pieces under
 ##                   DOOR_MIN_H tall are the doorway's trim, not doors)
+##   FURN_STACKED    furniture (FURNITURE: chairs, tables, sofas, beds, counters, shelves, cabinets ...) standing on
+##                   other furniture, or up on something over the floor (a chair on a table top); what's meant to sit on
+##                   furniture (goods on shelves, cups on tables) isn't furniture and isn't asked
+##   FURN_CLIP       furniture inside other furniture, or a seat with a table top over it (pushed in under it)
+##   SIGN_OVERLAP    two signs (neon, holo-ads, screens, posters, billboards, sign plates: SIGN_SRC) in one spot: one
+##                   cuts through the other, or they overlap in one plane (a word on its own plate -- one inside the
+##                   other -- is a sign, not two)
+##   SIGN_IN_WALL    a sign whose face runs into a wall or a building: more than SIGN_INTO of it past a surface
+##   DOOR_ON_STAIRS  a door, shutter or shop front standing on a flight of stairs or across its way (the city's door
+##                   markers against stairs.json; any world: a door whose two ends stand on floors at different heights)
 ## Exceptions on purpose (the hangar mouth's open side, say) are listed with their reasons in ALLOW.
 ## Report: user://test_runs/verify_world_integrity/<world>.json, and the findings' spots for the shot tool in
 ## assets/renders/outpost42/audit/<world>_spots.json.
@@ -70,7 +80,7 @@ const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap", "Sa
 const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
 	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
 ## Hang on walls and ceilings: only "touches something" is asked of them.
-const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
+const HANG := ["Sign", "Mount", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
 	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
 	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight",
 	# (painted or burnt onto a wall, and fittings plumbed into one: they're meant to sit in it)
@@ -88,6 +98,32 @@ const DOOR_MIN_H := 1.6
 const NAV_CLEAR := 1.05
 const GRID_OFF := Vector3(0.013, 0.0, 0.017)
 const NOT_DOOR := ["Doorway", "Garage", "Elevator", "Hatch", "Frame", "Indoor", "Outdoor"]
+## Furniture: must stand on a floor, not on other furniture, and not inside it.
+const FURNITURE := ["Chair", "Stool", "Sofa", "Couch", "Bench", "Table", "Desk", "Bed_", "Bunk", "Counter", "Shelf",
+	"Shelves", "Cabinet", "Locker", "Armchair", "Dresser", "Wardrobe", "Sideboard"]
+## Seats: nothing but air over them up to SEAT_CLEAR (a table top over a chair is the chair pushed in under it).
+const SEATS := ["Chair", "Stool", "Sofa", "Couch", "Bench", "Armchair"]
+const SEAT_CLEAR := 1.0
+## Never furniture, whatever the name says: goods on shelves, things on tables, bits of a building.
+const NOT_FURNITURE := ["Goods", "Fill", "Cup", "Mug", "Plate", "Bottle", "Sign", "Neon", "Lamp", "Screen", "Station_",
+	"Building", "Barracks", "Bld_"]
+## How far up off the floor (the navmesh round it) furniture may stand: a dais, a kerb.
+const FURN_RAISED := 0.45
+## Signs: what's drawn as a sign (merged meshes are split into their loose parts, each a sign).
+const SIGN_SRC := ["Neon", "Screens", "HoloAd", "Sign_Text", "Sign_Plate", "Sign_Sub", "Billboard", "Poster", "Prop_Sign",
+	"StreetSign"]
+## (strung across the streets, or the merged district lighting: not signs)
+const NOT_SIGN := ["HangingNeon", "Lit_", "Strip", "Posts", "Mounts"]
+## The part words of a built furniture piece (its own objects: the seat on its frame, the top on its base) and what's set
+## on it on purpose (papers, keys, a map, bowls).
+const PIECE_PARTS := ["Top", "Base", "Seat", "Seats", "Frame", "Legs", "Doors", "Drawers", "Cross", "Strap", "Panels",
+	"Display", "Markers", "Keys", "Papers", "Map", "Bowls", "CoreUnit", "Stools", "StoolSeats", "Cushion"]
+## Merged sign meshes that are one pack model each (its parts are one sign, not signs through each other).
+const ONE_MODEL_SIGNS := ["RoofBillboard", "Billboard_", "PackScreens", "Wayfinding", "Sign_Text", "Sign_Sub",
+	"StreetSign_Text", "NeonVending", "Prop_Sign_"]                              # (and a word's letters: kerned into each other, one sign)
+## Parts of a merged sign mesh that aren't sign faces: light strips, rails and brackets, puddles, lamps, glass.
+const NOT_SIGN_MATS := ["Strip", "Rail", "Puddle", "Light_", "Glass", "Floor", "Metal", "Steam", "Lamp"]
+const SIGN_INTO := 0.15
 
 var _ok := true
 var _space: PhysicsDirectSpaceState3D
@@ -118,6 +154,8 @@ func _initialize() -> void:
 
 ## --voids: every view ray that escapes, unclustered, to SPOTS_DIR <world>_void_rays.json ([eye xyz, dir xyz]):
 ## tools/blender/outpost42_edges.py backs the gaps they escape through.
+var _prop_of := {}            # body RID -> its _props entry
+var _signs: Array = []        # {name, c, n, u, v, hu, hv, ht, chunk}
 var _dump_voids := false
 var _void_rays: Array = []
 
@@ -153,6 +191,8 @@ func _audit(w: String) -> int:
 	_findings.clear()
 	_props.clear()
 	_arch.clear()
+	_prop_of.clear()
+	_signs.clear()
 	_samples.clear()
 	var t0 := Time.get_ticks_msec()
 	print("[integrity] ===== %s" % w)
@@ -178,6 +218,10 @@ func _audit(w: String) -> int:
 		print("[integrity]   %d escaping view rays -> %s_void_rays.json" % [_void_rays.size(), w])
 	_check_props()
 	print("[integrity]   props checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
+	_check_furniture()
+	_check_signs()
+	print("[integrity]   furniture (%d) and signs (%d) checked (%d s)" % [_props.filter(func(p: Dictionary) -> bool:
+		return _is_furniture(String(p.name))).size(), _signs.size(), (Time.get_ticks_msec() - t0) / 1000])
 	await _check_ways()
 	print("[integrity]   stairs and doors checked (%d s)" % ((Time.get_ticks_msec() - t0) / 1000))
 	var fails := _report()
@@ -208,6 +252,11 @@ func _load_city() -> void:
 		if pending == 0:
 			break
 		await process_frame
+	# (since the streaming rework a loaded chunk waits "ready", built but out of the tree, until the city's streaming
+	# adds it: the audit adds every one itself -- without this it audited an empty city)
+	for k: String in _city.chunks:
+		if _city.chunks[k].state == "ready":
+			_city._add_built(k)
 	for i in 3:
 		await physics_frame
 	_spawn = (_city.markers["Spawn_Arrival"].xform as Transform3D).origin
@@ -368,11 +417,14 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 			if _city and _city.instances.has(chunk) and (_city.instances[chunk] as Dictionary).has(key):
 				var e: Dictionary = _city.instances[chunk][key]
 				table = (e.col as Array) + (e.nocol as Array)
+			var signy := _has(nm, SIGN_SRC) and not _has(nm, NOT_SIGN)
 			for i in (table.size() if not table.is_empty() else mm.instance_count):
 				var lx := Outpost42City._xf(table[i]) if i < table.size() else mm.get_instance_transform(i)
 				if lx.basis.determinant() == 0.0:
 					continue
 				var xf := mmi.global_transform * lx
+				if signy:
+					_sign_box(nm, xf, maabb, chunk)
 				var rid := _body(holder, shape, xf, nm)
 				var box := xf * maabb
 				if floorish or _too_big(box):
@@ -385,6 +437,8 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 				continue
 			var nm := String(mi.name)
 			var box := mi.global_transform * mi.get_aabb()
+			if _has(nm, SIGN_SRC) and not _has(nm, NOT_SIGN):
+				_sign_parts(mi, chunk)
 			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and (_has(nm, FILL) and _too_big(box) or _has(nm, SPLIT)):
 				_islands(holder, mi, chunk)
 				continue
@@ -494,6 +548,138 @@ func _islands(holder: Node3D, mi: MeshInstance3D, chunk: String) -> void:
 		else:
 			_props.append({"name": "%s#%d" % [nm, n], "aabb": box, "rid": rid, "xf": xf, "chunk": chunk})
 		n += 1
+
+
+## A mesh's loose parts (faces joined through shared vertex positions, welded at 5 mm), in its own space.
+static func face_groups(mesh: Mesh, skip_mats: Array = []) -> Array[PackedVector3Array]:
+	var tris := PackedVector3Array()
+	for s in mesh.get_surface_count():
+		if not skip_mats.is_empty():
+			var m := mesh.surface_get_material(s)
+			var mn := "" if m == null else (m.resource_name if m.resource_name != "" else String(m.resource_path))
+			if _has(mn, skip_mats):
+				continue
+		var arr := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ii: Variant = arr[Mesh.ARRAY_INDEX]
+		if ii != null and (ii as PackedInt32Array).size() > 0:
+			for i in ii:
+				tris.append(vs[i])
+		else:
+			tris.append_array(vs)
+	var nt := tris.size() / 3
+	var vid := {}
+	var parent := PackedInt32Array()
+	var tri_v := PackedInt32Array()
+	tri_v.resize(nt * 3)
+	for t in nt * 3:
+		var v := tris[t]
+		var k := Vector3i(roundi(v.x * 200.0), roundi(v.y * 200.0), roundi(v.z * 200.0))
+		if not vid.has(k):
+			vid[k] = parent.size()
+			parent.append(parent.size())
+		tri_v[t] = vid[k]
+	for t in nt:
+		var a := _root_of(parent, tri_v[t * 3])
+		for j in [1, 2]:
+			var b := _root_of(parent, tri_v[t * 3 + j])
+			if a != b:
+				parent[b] = a
+	var groups := {}
+	for t in nt:
+		var r := _root_of(parent, tri_v[t * 3])
+		if not groups.has(r):
+			groups[r] = PackedVector3Array()
+		var g: PackedVector3Array = groups[r]
+		g.append(tris[t * 3])
+		g.append(tris[t * 3 + 1])
+		g.append(tris[t * 3 + 2])
+		groups[r] = g
+	var out: Array[PackedVector3Array] = []
+	for r: int in groups:
+		out.append(groups[r])
+	return out
+
+
+static func _root_of(parent: PackedInt32Array, x: int) -> int:
+	var r := x
+	while parent[r] != r:
+		r = parent[r]
+	while parent[x] != r:
+		var nx := parent[x]
+		parent[x] = r
+		x = nx
+	return r
+
+
+## A merged sign mesh's loose parts, each a sign.
+func _sign_parts(mi: MeshInstance3D, chunk: String) -> void:
+	var xf := mi.global_transform
+	var n := 0
+	for faces in face_groups(mi.mesh, NOT_SIGN_MATS):
+		var w := PackedVector3Array()
+		for v in faces:
+			w.append(xf * v)
+		_sign_rect("%s#%d" % [mi.name, n], w, chunk)
+		n += 1
+
+
+## A sign prop placed whole: its box's corners.
+func _sign_box(nm: String, xf: Transform3D, local: AABB, chunk: String) -> void:
+	var w := PackedVector3Array()
+	for i in 8:
+		w.append(xf * local.get_endpoint(i))
+	_sign_rect(nm, w, chunk, [xf.basis.x.normalized(), xf.basis.y.normalized(), xf.basis.z.normalized()])
+
+
+## A sign as a flat rectangle: its plane's normal (the thinnest of the three ways across its points: the face of a
+## plate, the quad of a word), a horizontal axis in that plane, its third axis, and the half sizes along them.
+func _sign_rect(nm: String, pts: PackedVector3Array, chunk: String, extra: Array[Vector3] = []) -> void:
+	if pts.size() < 3:
+		return
+	var c := Vector3.ZERO
+	for v in pts:
+		c += v
+	c /= pts.size()
+	var best: Array = []
+	for nrm: Vector3 in _normal_candidates(pts) + extra:
+		var u := nrm.cross(Vector3.UP)
+		u = Vector3.RIGHT if u.length() < 0.2 else u.normalized()
+		var v := nrm.cross(u).normalized()
+		var e := [0.0, 0.0, 0.0]
+		for p in pts:
+			var d := p - c
+			e[0] = maxf(e[0], absf(d.dot(u)))
+			e[1] = maxf(e[1], absf(d.dot(v)))
+			e[2] = maxf(e[2], absf(d.dot(nrm)))
+		if best.is_empty() or e[2] < float(best[4]) - 0.005:
+			best = [nrm, u, v, e[0], e[2], e[1]]
+	var hu: float = best[3]
+	var hv: float = best[5]
+	if maxf(hu, hv) < 0.12 or maxf(hu, hv) > 15.0 or float(best[4]) > 0.35 * maxf(hu, hv):
+		return                                     # (a speck, a whole facade, or not flat: a box, not a sign)
+	if minf(hu, hv) < 0.06:
+		return                                     # (a ribbon of light, a tube: no face to read)
+	_signs.append({"name": nm, "c": c, "n": best[0], "u": best[1], "v": best[2], "hu": hu, "hv": hv, "ht": best[4],
+		"chunk": chunk})
+
+
+## Candidate normals for a flat thing: its biggest triangle's, and the three world axes' horizontal ones.
+static func _normal_candidates(pts: PackedVector3Array) -> Array[Vector3]:
+	var out: Array[Vector3] = [Vector3.RIGHT, Vector3.BACK, Vector3.UP]
+	var big := 0.0
+	var bn := Vector3.ZERO
+	for t in range(0, pts.size() - 2, 3):
+		var cr := (pts[t + 1] - pts[t]).cross(pts[t + 2] - pts[t])
+		if cr.length() > big:
+			big = cr.length()
+			bn = cr.normalized()
+	if big > 0.0:
+		out.push_front(bn)
+		var h := Vector3(bn.x, 0.0, bn.z)
+		if h.length() > 0.3:
+			out.append(h.normalized())
+	return out
 
 
 # ------------------------------------------------------------------ the navmesh and its samples
@@ -966,6 +1152,253 @@ func _held(q: PhysicsShapeQueryParameters3D, box: AABB) -> bool:
 	return false
 
 
+# ------------------------------------------------------------------ furniture and signs
+
+func _is_furniture(nm: String) -> bool:
+	return _has(nm, FURNITURE) and not _has(nm, NOT_FURNITURE) and not _has(nm, ARCH)
+
+
+func _check_furniture() -> void:
+	for p: Dictionary in _props:
+		_prop_of[p.rid] = p
+	for p: Dictionary in _props:
+		var nm := String(p.name)
+		if not _is_furniture(nm) or (_only != "" and String(p.chunk) != _only):
+			continue
+		var label := "%s [%s]" % [nm, p.chunk]
+		var box: AABB = p.aabb
+		var rid: RID = p.rid
+		var ex: Array[RID] = [rid]
+		var c := box.get_center()
+		var bottom := box.position.y
+		# what it stands on
+		var on := {}
+		var on_floor := 0
+		var on_own := 0                                # (on a part of its own piece: a top on its base)
+		for o: Vector2 in [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]:
+			var x := c.x + o.x * box.size.x
+			var z := c.z + o.y * box.size.z
+			var h := _ray(Vector3(x, bottom + minf(0.3, box.size.y * 0.4), z), Vector3(x, bottom - 0.4, z), VIS_LAYER, ex)
+			if h.is_empty() or bottom - (h.position as Vector3).y > FLOAT_GAP + 0.05:
+				continue
+			var under: Variant = _prop_of.get(h.rid)
+			if under != null and _is_furniture(String((under as Dictionary).name)) and not _one_piece(nm, String((under as Dictionary).name)):
+				on[String((under as Dictionary).name)] = int(on.get(String((under as Dictionary).name), 0)) + 1
+			else:
+				on_floor += 1
+				if under != null and _one_piece(nm, String((under as Dictionary).name)):
+					on_own += 1
+		var top_on := ""
+		for k: String in on:
+			if int(on[k]) >= 2:
+				top_on = k
+		if top_on != "":
+			_add("FURN_STACKED", c, "%s stands on %s" % [label, top_on], 1.0)
+			continue
+		# up on something over the floor: the walkable floor round it is well below its foot, and what holds it up ends
+		# within a stride of it on most sides (a table top, a crate -- not a deck or a dais)
+		var np := NavigationServer3D.map_get_closest_point(_map, Vector3(c.x, bottom, c.z))
+		if on_own < 2 and Vector2(np.x - c.x, np.z - c.z).length() < 2.5 and bottom - np.y > FURN_RAISED:
+			var ends := 0
+			for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				var x := c.x + o.x * (box.size.x * 0.5 + 0.6)
+				var z := c.z + o.y * (box.size.z * 0.5 + 0.6)
+				var h := _ray(Vector3(x, bottom + 0.1, z), Vector3(x, bottom - 0.3, z), VIS_LAYER, ex)
+				if h.is_empty():
+					ends += 1
+			if ends >= 2 and not _held_by_own(p):            # (a chair at a table's edge: two sides over the top)
+				_add("FURN_STACKED", c, "%s stands %.2f m up over the floor" % [label, bottom - np.y], bottom - np.y)
+				continue
+		# inside other furniture: its core (the middle 60 % across, from 0.2 m up) meets another piece's faces
+		var q := PhysicsShapeQueryParameters3D.new()
+		var bs := BoxShape3D.new()
+		var hy := maxf(0.1, box.size.y * 0.7 - 0.2)
+		bs.size = Vector3(box.size.x * 0.6, hy, box.size.z * 0.6)
+		q.shape = bs
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(c.x, bottom + 0.2 + hy * 0.5, c.z))
+		q.collision_mask = VIS_LAYER
+		q.exclude = ex
+		var inside := ""
+		for hit: Dictionary in _space.intersect_shape(q, 8):
+			var other: Variant = _prop_of.get(hit.rid)
+			if other != null and _is_furniture(String((other as Dictionary).name)) and (other as Dictionary).rid != rid \
+					and not _one_piece(nm, String((other as Dictionary).name)):
+				inside = String((other as Dictionary).name)
+				break
+		if inside != "":
+			_add("FURN_CLIP", c, "%s is inside %s" % [label, inside], 1.0)
+			continue
+		# a seat with something over it (pushed in under a table top)
+		if _has(nm, SEATS):
+			var up := _ray(Vector3(c.x, bottom + 0.3, c.z), Vector3(c.x, bottom + SEAT_CLEAR, c.z), VIS_LAYER, ex)
+			if not up.is_empty() and (up.position as Vector3).y > box.end.y - 0.05 and not _one_piece(nm, _name_of(up)):
+				_add("FURN_CLIP", c, "%s is pushed in under %s" % [label, _name_of(up)], 1.0)
+
+
+## Held up by a part of its own piece (a table top on its base, a cross on its cabinet's doors): their boxes touch.
+func _held_by_own(p: Dictionary) -> bool:
+	var box: AABB = (p.aabb as AABB).grow(0.05)
+	for o: Dictionary in _props:
+		if o.rid != p.rid and _one_piece(String(p.name), String(o.name)) and box.intersects(o.aabb):
+			return true
+	return false
+
+
+## Two loose parts of one merged furniture mesh ("X#3", "X#4": a table's top and its pedestal) are one piece.
+static func _one_piece(a: String, b: String) -> bool:
+	if a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0):
+		return true
+	# a built piece's named parts ("Galley_Stool_01" + "_Seat", "TallTable_02_Top" on "_Base", a counter's "_Top" on
+	# its "_Panels_A", the papers on "MedBay_Desk"): with the part words off the end, one name starts the other
+	var x := _piece_base(a)
+	var y := _piece_base(b)
+	return x != "" and y != "" and (x.begins_with(y) or y.begins_with(x))
+
+
+## A furniture name without "#n", "_NoCol" and its trailing part words (PIECE_PARTS, a single capital: "Panels_A").
+static func _piece_base(n: String) -> String:
+	var segs := n.get_slice("#", 0).trim_suffix("_NoCol").split("_")
+	while segs.size() > 1 and (segs[-1] in PIECE_PARTS or (segs[-1].length() == 1 and segs[-1] == segs[-1].to_upper() and not segs[-1].is_valid_int())):
+		segs.resize(segs.size() - 1)
+	return "_".join(segs)
+
+
+## A ray that passes through signs (the merged sign sheets are architecture to the other checks): the first thing
+## that isn't one.
+func _ray_past_signs(from: Vector3, to: Vector3) -> Dictionary:
+	var ex: Array[RID] = []
+	for i in 6:
+		var h := _ray(from, to, VIS_LAYER, ex)
+		if h.is_empty() or not _has(_name_of(h), SIGN_SRC):
+			return h
+		ex.append(h.rid)
+	return {}
+
+
+func _check_signs() -> void:
+	# into walls: from just in front of its face, along its face to each edge; a wall met on the way cuts it off
+	for sg: Dictionary in _signs:
+		if _only != "" and String(sg.chunk) != _only:
+			continue
+		var c: Vector3 = sg.c
+		var n: Vector3 = sg.n
+		var front := n
+		var fwd := _ray_past_signs(c + n * (float(sg.ht) + 0.02), c + n * 0.5)
+		var back := _ray_past_signs(c - n * (float(sg.ht) + 0.02), c - n * 0.5)
+		if not fwd.is_empty() and back.is_empty():
+			front = -n
+		var face := c + front * (float(sg.ht) + 0.04)
+		var worst := 0.0
+		var what := ""
+		var wdir := Vector3.ZERO
+		var free := {}                                 # (room on each side, for the fix: tools/blender/outpost42_placement.py)
+		for ax: Array in [[sg.u, sg.hu], [-(sg.u as Vector3), sg.hu], [sg.v, sg.hv], [-(sg.v as Vector3), sg.hv]]:
+			var d: Vector3 = ax[0]
+			var half: float = ax[1]
+			var h := _ray_past_signs(face, face + d * half)
+			if h.is_empty() or _has(_name_of(h), TERRAIN):
+				continue
+			var past := half - face.distance_to(h.position)
+			if past > SIGN_INTO and past > half * 0.12 and past > worst:
+				worst = past
+				what = _name_of(h)
+				wdir = d
+		if worst > 0.0:
+			# the room the other way, from the sign's edge there (the fix slides it back that far at most)
+			var opp := _ray_past_signs(face, face - wdir * (float(sg.hu) * absf(wdir.dot(sg.u)) + float(sg.hv) * absf(wdir.dot(sg.v)) + 3.0))
+			var room := 3.0 if opp.is_empty() else face.distance_to(opp.position) - (float(sg.hu) * absf(wdir.dot(sg.u)) + float(sg.hv) * absf(wdir.dot(sg.v)))
+			_add("SIGN_IN_WALL", c, "%s [%s] runs %.2f m into %s" % [sg.name, sg.chunk, worst, what], worst,
+				{"dir": wdir, "room": maxf(room, 0.0), "face": face, "n": (face - c).normalized()})
+	# two in one spot
+	var grid := {}
+	for i in _signs.size():
+		var c: Vector3 = _signs[i].c
+		var k := Vector3i(floori(c.x / 4.0), floori(c.y / 4.0), floori(c.z / 4.0))
+		if not grid.has(k):
+			grid[k] = []
+		(grid[k] as Array).append(i)
+	for i in _signs.size():
+		var a: Dictionary = _signs[i]
+		if _only != "" and String(a.chunk) != _only:
+			continue
+		var ca: Vector3 = a.c
+		var k0 := Vector3i(floori(ca.x / 4.0), floori(ca.y / 4.0), floori(ca.z / 4.0))
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					for j: int in grid.get(k0 + Vector3i(dx, dy, dz), []):
+						if j <= i:
+							continue
+						var why := _sign_clash(a, _signs[j])
+						if why != "":
+							_add("SIGN_OVERLAP", (ca + (_signs[j].c as Vector3)) * 0.5, "%s [%s] %s %s" % [a.name, a.chunk, why,
+								_signs[j].name], 1.0, {"ca": ca, "cb": _signs[j].c, "areas": [float(a.hu) * float(a.hv),
+								float(_signs[j].hu) * float(_signs[j].hv)]})
+
+
+## How two signs clash: "cuts through" (one passes through the other's face) or "overlaps" (in one plane, partly over
+## each other); "" if they don't -- apart, or one wholly inside the other (a word on its plate: one sign).
+static func _sign_clash(a: Dictionary, b: Dictionary) -> String:
+	if (a.c as Vector3).distance_to(b.c) > float(a.hu) + float(a.hv) + float(b.hu) + float(b.hv):
+		return ""
+	if _same_sign(String(a.name), String(b.name)):
+		return ""
+	# b's face sampled on a grid, measured in a's frame
+	var inside := 0
+	var pos := 0
+	var neg := 0
+	var total := 0
+	for i in 7:
+		for j in 5:
+			var p: Vector3 = (b.c as Vector3) + (b.u as Vector3) * float(b.hu) * (i / 3.0 - 1.0) + (b.v as Vector3) * float(b.hv) * (j / 2.0 - 1.0)
+			total += 1
+			var d := p - (a.c as Vector3)
+			if absf(d.dot(a.u)) > float(a.hu) - 0.02 or absf(d.dot(a.v)) > float(a.hv) - 0.02:
+				continue
+			inside += 1
+			var t := d.dot(a.n)
+			if t > float(a.ht) + 0.03:
+				pos += 1
+			elif t < -float(a.ht) - 0.03:
+				neg += 1
+	var parallel := absf((a.n as Vector3).dot(b.n)) > 0.9
+	if not parallel and pos > 0 and neg > 0:
+		return "cuts through"
+	if parallel and inside > 0:
+		var gap := absf(((b.c as Vector3) - (a.c as Vector3)).dot(a.n))
+		var share := float(inside) / total
+		var a_area := float(a.hu) * float(a.hv)
+		var b_area := float(b.hu) * float(b.hv)
+		# (one wholly within the other: a word on its plate, a screen in its frame)
+		if gap < 0.25 and share < 0.9 and share > 0.15 and not _covers(a, b) and not _covers(b, a) and minf(a_area, b_area) > 0.04:
+			return "overlaps"
+	return ""
+
+
+## a's rectangle holds all of b's (in a's plane, a few cm to spare).
+static func _covers(a: Dictionary, b: Dictionary) -> bool:
+	for su in [-1.0, 1.0]:
+		for sv in [-1.0, 1.0]:
+			var p: Vector3 = (b.c as Vector3) + (b.u as Vector3) * float(b.hu) * su + (b.v as Vector3) * float(b.hv) * sv
+			var d := p - (a.c as Vector3)
+			if absf(d.dot(a.u)) > float(a.hu) + 0.06 or absf(d.dot(a.v)) > float(a.hv) + 0.06:
+				return false
+	return true
+
+
+## Parts of one sign: "Tram_Station_3_Sign_Plate" and "Tram_Station_3_Sign_Text" (the same name up to the part).
+static func _same_sign(a: String, b: String) -> bool:
+	var ka := a.get_slice("#", 0)
+	var kb := b.get_slice("#", 0)
+	for part in ["_Plate", "_Text", "_Sub"]:
+		ka = ka.replace(part, "")
+		kb = kb.replace(part, "")
+	if a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0):
+		# (two loose parts of one merged sheet: two signs -- unless the sheet is one pack billboard, frame and face)
+		return _has(a.get_slice("#", 0), ONE_MODEL_SIGNS)
+	return ka.trim_suffix("_NoCol") == kb.trim_suffix("_NoCol")
+
+
 # ------------------------------------------------------------------ stairs and doors
 
 func _check_ways() -> void:
@@ -1017,6 +1450,67 @@ func _check_ways() -> void:
 		if not _has(nm, DOOR) or _has(nm, NOT_DOOR) or (p.aabb as AABB).size.y < DOOR_MIN_H:
 			continue
 		_check_door(p)
+		_door_level(p)
+	if _world == "city":
+		_fronts_on_stairs()
+
+
+## A door standing across steps: the floor under its two ends (along its width) at different heights.
+func _door_level(p: Dictionary) -> void:
+	var box: AABB = p.aabb
+	var c := box.get_center()
+	var w := Vector3.RIGHT if box.size.x > box.size.z else Vector3.BACK
+	var half := absf(w.dot(box.size)) * 0.5 - 0.15
+	var ys: Array[float] = []
+	for s: float in [-1.0, 1.0]:
+		var e := c + w * half * s
+		var h := _ray(Vector3(e.x, box.position.y + 0.6, e.z), Vector3(e.x, box.position.y - 1.5, e.z), WORLD)
+		if h.is_empty():
+			return
+		ys.append((h.position as Vector3).y)
+	if absf(ys[0] - ys[1]) > 0.35:
+		_add("DOOR_ON_STAIRS", c, "%s stands across steps (its ends' floors %.2f m apart)" % [p.name, absf(ys[0] - ys[1])],
+			absf(ys[0] - ys[1]))
+
+
+## The city's doors and shop fronts (Door_* markers: a front `width` wide, its face across the marker's X) against its
+## flights (stairs.json: foot, top, width): a front whose face crosses a flight's band, at the flight's height, stands on
+## the stairs or across their way.
+func _fronts_on_stairs() -> void:
+	var flights: Array = Outpost42City._json(Outpost42City.DIR + "stairs.json").get("stairs", [])
+	for mk: String in _city.markers:
+		if not mk.begins_with("Door_"):
+			continue
+		var xf: Transform3D = _city.markers[mk].xform
+		var props: Dictionary = _city.marker_props(mk)
+		var width := float(props.get("width", 2.0))
+		var across := xf.basis.x.normalized()
+		for f: Dictionary in flights:
+			var foot := _v(f.foot)
+			var top := _v(f.top)
+			var along := Vector3(top.x - foot.x, 0.0, top.z - foot.z)
+			var run := along.length()
+			along /= run
+			var side := Vector3(-along.z, 0.0, along.x)
+			var hits := 0
+			for i in 9:
+				var q := xf.origin + across * width * (i / 8.0 - 0.5)
+				var d := q - foot
+				var a := d.dot(along)
+				if absf(d.dot(side)) > float(f.width) * 0.5 + 0.1:
+					continue
+				if a >= 0.0 and a <= run:
+					# (on the flight: steps there within a doorway's height of the front's floor -- not high overhead --
+					# or going down under it: a front standing over a stairwell)
+					var h := lerpf(foot.y, top.y, a / run)
+					if h > q.y - 4.0 and h < q.y + 4.0:
+						hits += 1
+				elif i == 4 and a > -0.6 and a < run + 0.6 and absf(q.y - (foot.y if a < 0.0 else top.y)) < 0.5:
+					hits += 2                                       # (its middle on a landing, a stride out)
+			if hits >= 2:
+				_add("DOOR_ON_STAIRS", xf.origin, "%s (%s, %s) stands across the flight %s" % [mk, props.get("role", "?"),
+					props.get("label", ""), f.name], 1.0)
+				break
 
 
 static func _v(a: Array) -> Vector3:
@@ -1075,7 +1569,8 @@ func _check_door(p: Dictionary) -> void:
 # ------------------------------------------------------------------ the report
 
 const FAIL := ["FLOOR_HOLE", "UNSEEN_FLOOR", "FALL_VOID", "VOID_VIEW", "NAV_HOLE", "PROP_FLOAT", "PROP_SUNK",
-	"PROP_IN_WALL", "STAIR_NOWHERE", "DOOR_NOWHERE", "DOOR_DROP"]
+	"PROP_IN_WALL", "STAIR_NOWHERE", "DOOR_NOWHERE", "DOOR_DROP", "FURN_STACKED", "FURN_CLIP", "SIGN_OVERLAP",
+	"SIGN_IN_WALL", "DOOR_ON_STAIRS"]
 
 
 func _allowed(f: Dictionary) -> String:
@@ -1123,6 +1618,14 @@ func _report() -> int:
 		if g.has("dir"):
 			var d: Vector3 = g.dir
 			rec["dir"] = [snappedf(d.x, 0.01), snappedf(d.y, 0.01), snappedf(d.z, 0.01)]
+		if g.has("room"):
+			rec["room"] = snappedf(float(g.room), 0.01)
+		for k: String in ["ca", "cb"]:
+			if g.has(k):
+				var v: Vector3 = g[k]
+				rec[k] = [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)]
+		if g.has("areas"):
+			rec["areas"] = g.areas
 		out.append(rec)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return [int(a.fail), String(a.type)] > [int(b.fail), String(b.type)] if a.fail != b.fail or a.type != b.type else int(a.n) > int(b.n))
