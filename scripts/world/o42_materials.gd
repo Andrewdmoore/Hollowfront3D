@@ -299,6 +299,9 @@ static func tile_material() -> Material:
 
 ## Every material made now, on the main thread (Outpost42City at its start): the chunks are built on worker threads,
 ## which must only read the cache (a material made off the main thread came out null in the renderer).
+static var _retired: Array[Material] = []
+
+
 static func prewarm() -> void:
 	for n: String in PALETTE.keys() + ["Pack", "PackGlow", "PackVC", "PackGlowVC"]:
 		get_material("O42_" + n)
@@ -333,9 +336,23 @@ static func apply_mesh(mesh: Mesh) -> int:
 			cn += "VC"                                       # (no atlas UVs on this one: its per-face colours)
 		var m := get_material(cn)
 		if m:
+			_lock.lock()
+			_retired.append(cur)                         # (released on the main thread: release_retired())
+			_lock.unlock()
 			mesh.surface_set_material(i, m)
 			n += 1
 	return n
+
+
+## The imported materials apply_mesh() swapped out, let go here, on the main thread: a material freed on a worker
+## thread (the chunk builders) races the renderer's dirty-material list -- it can corrupt it, and the main thread then
+## loops on a dead material ("material_set_shader: Parameter "material" is null", forever).
+static func release_retired() -> void:
+	if _retired.is_empty():
+		return
+	_lock.lock()
+	_retired.clear()
+	_lock.unlock()
 
 
 ## The ceiling decks' lit plating (assets/shaders/o42_ceiling.gdshader), its light panels in the district's window

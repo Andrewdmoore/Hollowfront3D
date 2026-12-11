@@ -43,6 +43,15 @@ const UNLOAD_DIST := 75.0
 const PREFETCH := 2.0
 const LOAD_DIST_BY := {"KesslerSpire": 260.0, "ArrivalDocks": 80.0}
 const STREAM_TICK := 0.25
+## Districts this much past their load distance are loaded, built and their collision warmed ahead (not added to the
+## tree): when the player walks into reach, adding one is only add_child.
+const READY_AHEAD := 25.0
+## Collision warming's share of a frame (ms): Jolt builds a shape the first time a body using it enters the space (a
+## district's trimeshes: 10-30 ms at once), and keeps it built -- so a chunk's shapes go through WarmBody a few a frame
+## before the chunk is added, and the chunk's own bodies then cost next to nothing.
+const WARM_MS := 2.5
+## Frames between two districts going into the tree (a district's first frames drawn cost a few ms more).
+const ADD_GAP := 8
 const SHADOW_BUDGET := 3
 ## Every chunk light's imported energy (scenes/outpost42/o42_import.gd) times this: the city's overall brightness.
 const LIGHT_SCALE := 0.4
@@ -101,6 +110,10 @@ var _cranes: Array = []
 var _stream_t := 0.0
 var _stream_last := Vector3.INF
 var _last_add_frame := -1
+var _in_drum := false
+var _warm_body: StaticBody3D
+var _warmed := {}            # Shape3D -> true (built by Jolt already)
+var _warm_queue: Array = []  # [chunk, Shape3D]
 ## Chunks loaded and built on the main thread instead of the loader / worker threads: under the headless dummy
 ## renderer (the verify tools, a dedicated server) whose resource tables aren't thread-safe -- meshes and materials
 ## made off the main thread there corrupt them ("Attempting to initialize the wrong RID", "Parameter "m" is null")
@@ -168,6 +181,12 @@ func _ready() -> void:
 	_load_lib()
 	for key: String in lib:                     # (every placement's shape made now: the chunk builders only read them)
 		_lib_shape(key)
+	_warm_body = StaticBody3D.new()
+	_warm_body.name = "WarmBody"
+	_warm_body.collision_layer = 0
+	_warm_body.collision_mask = 0
+	add_child(_warm_body)
+	_warm_body.position = Vector3(0.0, -5000.0, 0.0)          # (far under the city; touches nothing)
 	_build_sky()
 	_build_fog()
 	visible = false
@@ -200,6 +219,10 @@ func _exit_tree() -> void:
 			if c.get("built") is Node:
 				(c.built as Node).free()
 			c.built = null
+		elif c.state == "ready" and c.get("built") is Node:     # (built ahead, never added)
+			(c.built as Node).free()
+			c.built = null
+	O42Materials.release_retired()              # (after the builders are done)
 
 
 static func _json(path: String) -> Dictionary:
@@ -291,12 +314,15 @@ func prepare(at: Vector3, progress := Callable()) -> void:
 		if bool(chunks[k].spec.always) or _cell_distance(chunks[k].spec, at) < _load_dist(k):
 			want.append(k)
 	for k in want:
+		chunks[k].want_in = true
 		_request(k)
 	var done := 0
 	while done < want.size():
 		done = 0
+		_warm_step()
 		for k in want:
 			_poll(k)
+			_try_add(k)
 			if chunks[k].state == "in" or chunks[k].get("failed", false):
 				done += 1
 		if progress.is_valid():
@@ -354,7 +380,11 @@ func _poll(k: String) -> void:
 			c.failed = true
 			return
 		_build_chunk(k, loaded)
-		_add_built(k)
+		if c.get("want_in", false):
+			_add_built(k)
+		else:
+			_build_instances(k, c.built as Node3D)   # (built ahead, as on the threaded path: added when in reach)
+			c.state = "ready"
 		return
 	var path := String(c.spec.glb)
 	var st := ResourceLoader.THREAD_LOAD_LOADED if c.has("task") else ResourceLoader.load_threaded_get_status(path)
@@ -374,11 +404,57 @@ func _poll(k: String) -> void:
 		return
 	if not WorkerThreadPool.is_task_completed(int(c.task)):
 		return
-	if Engine.get_process_frames() == _last_add_frame and is_prepared:
-		return                                   # (one district into the tree a frame: no pile-up as you walk in)
-	_last_add_frame = Engine.get_process_frames()
 	WorkerThreadPool.wait_for_task_completion(int(c.task))
 	c.erase("task")
+	if c.get("want_out", false) or c.built == null:
+		_add_built(k)                            # (drops it)
+		return
+	_build_instances(k, c.built as Node3D)       # (MultiMeshes and their collision nodes, still out of the tree)
+	_queue_warm(k, c.built as Node3D)
+	c.state = "ready"
+
+
+## The chunk's shapes Jolt hasn't built yet, onto the warm queue.
+func _queue_warm(k: String, node: Node3D) -> void:
+	var seen := {}
+	for cs in node.find_children("*", "CollisionShape3D", true, false):
+		var sh := (cs as CollisionShape3D).shape
+		if sh and not _warmed.has(sh) and not seen.has(sh):
+			seen[sh] = true
+			_warm_queue.append([k, sh])
+
+
+## A few shapes through the warm body (WARM_MS of this frame).
+func _warm_step() -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _warm_queue.is_empty() and (Time.get_ticks_usec() - t0) < WARM_MS * 1000.0:
+		var e: Array = _warm_queue.pop_front()
+		var sh := e[1] as Shape3D
+		if _warmed.has(sh) or chunks[String(e[0])].state != "ready":
+			continue                             # (done already, or its chunk went)
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		_warm_body.add_child(cs)                 # (Jolt builds it here)
+		_warm_body.remove_child(cs)
+		cs.free()
+		_warmed[sh] = true
+
+
+func _warming(k: String) -> bool:
+	for e: Array in _warm_queue:
+		if String(e[0]) == k:
+			return true
+	return false
+
+
+## A ready chunk (built, warmed) into the tree, if this frame hasn't had one yet.
+func _try_add(k: String) -> void:
+	var c: Dictionary = chunks[k]
+	if c.state != "ready" or _warming(k):
+		return
+	if Engine.get_process_frames() - _last_add_frame < ADD_GAP and is_prepared and not _sync_build:
+		return                                   # (one district into the tree every ADD_GAP frames: no pile-up)
+	_last_add_frame = Engine.get_process_frames()
 	_add_built(k)
 
 
@@ -394,15 +470,19 @@ func _add_built(k: String) -> void:
 		c.want_out = false
 		return
 	var t0 := Time.get_ticks_usec()
-	_build_instances(k, node)                    # (MultiMeshes and their collision: here, on the main thread)
+	if node.get_node_or_null("Instances") == null:
+		_build_instances(k, node)                # (the main-thread path: not built while it loaded)
+	var ta := Time.get_ticks_usec()
 	add_child(node)
+	var tb := Time.get_ticks_usec()
 	_register(node)
+	var tc := Time.get_ticks_usec()
 	O42Materials.dress(node, String(c.spec.district))
 	c.node = node
 	c.state = "in"
 	var t1 := Time.get_ticks_usec()
 	chunk_loaded.emit(k, node)
-	note("add " + k, (Time.get_ticks_usec() - t0) / 1000.0)
+	note("add %s [inst %.0f tree %.0f reg %.0f dress %.0f signal %.0f]" % [k, (ta - t0) / 1000.0, (tb - ta) / 1000.0, (tc - tb) / 1000.0, (t1 - tc) / 1000.0, (Time.get_ticks_usec() - t1) / 1000.0], (Time.get_ticks_usec() - t0) / 1000.0)
 
 
 ## A worker thread's part: the chunk instanced and its materials swapped (from the prewarmed cache), out of the tree.
@@ -417,6 +497,13 @@ func _unload(k: String) -> void:
 	var c: Dictionary = chunks[k]
 	if c.state == "loading":                    # (dropped when it's done loading / building)
 		c.want_out = true
+		return
+	if c.state == "ready":                      # (built ahead, never added: just dropped)
+		if c.get("built") is Node:
+			(c.built as Node).free()
+		c.built = null
+		c.state = "out"
+		c.want_in = false
 		return
 	if c.state != "in":
 		return
@@ -437,11 +524,18 @@ func _unload(k: String) -> void:
 func stream(p: Vector3, ahead := Vector3.INF) -> void:
 	if ahead == Vector3.INF:
 		ahead = p
-	var in_drum := Vector2(p.x, p.z).length() < CONCOURSE_R - 6.0 and p.y > -2.0
+	# (in the drum: past 6 m inside its wall going in, out only past 2 m inside it -- skirting the wall doesn't swap the
+	# quadrants in and out)
+	var r := Vector2(p.x, p.z).length()
+	_in_drum = p.y > -2.0 and r < CONCOURSE_R - (2.0 if _in_drum else 6.0)
+	var in_drum := _in_drum
+	# (heading into the drum: the quadrants behind it would go again in a moment -- built ahead, but not added)
+	var drum_ahead := ahead.y > -2.0 and Vector2(ahead.x, ahead.z).length() < CONCOURSE_R - 6.0
 	for k: String in chunks:
 		var c: Dictionary = chunks[k]
 		_poll(k)
 		if bool(c.spec.always):
+			c.want_in = true
 			_request(k)
 			continue
 		var d := minf(_cell_distance(c.spec, p), _cell_distance(c.spec, ahead))
@@ -449,14 +543,20 @@ func stream(p: Vector3, ahead := Vector3.INF) -> void:
 		if in_drum and String(c.spec.district) in BEHIND_DRUM:
 			# (inside the drum its walls hide these: none loads; one loaded on the way in stays only as near as the
 			# gate you came through (DRUM_KEEP), or the Concourse draws whole quadrants it can't see)
+			c.want_in = false
+			if c.state == "ready" and d < near + READY_AHEAD + (UNLOAD_DIST - LOAD_DIST):
+				continue                         # (built ahead, out of the tree: kept for the way out)
 			if c.state != "out" and _cell_distance(c.spec, p) > DRUM_KEEP:
 				_unload(k)
 			continue
-		if d < near:
+		c.want_in = d < near and not (drum_ahead and String(c.spec.district) in BEHIND_DRUM)
+		if d < near + READY_AHEAD:
 			if c.state == "loading" and c.get("want_out", false):
 				c.want_out = false
-			_request(k)
-		elif d > near + (UNLOAD_DIST - LOAD_DIST):
+			_request(k)                          # (past `near`: loaded, built and warmed ahead, added when in reach)
+		elif d > near + READY_AHEAD + (UNLOAD_DIST - LOAD_DIST):
+			_unload(k)
+		elif c.state == "in" and d > near + (UNLOAD_DIST - LOAD_DIST):
 			_unload(k)
 
 
@@ -797,6 +897,11 @@ func _process(delta: float) -> void:
 	var player := Interaction.instance().get_player()
 	if player == null:
 		return
+	O42Materials.release_retired()
+	_warm_step()
+	for k: String in chunks:                    # (built-ahead districts in reach: one into the tree a frame)
+		if chunks[k].state == "ready" and chunks[k].get("want_in", false):
+			_try_add(k)
 	_stream_t -= delta
 	if _stream_t <= 0.0:
 		_stream_t = STREAM_TICK

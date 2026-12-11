@@ -28,7 +28,8 @@ func _ready() -> void:
 	city = get_parent() as Outpost42City
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	data = v if v is Dictionary else {}
-	city.chunk_loaded.connect(func(_k: String, _n: Node3D) -> void: refresh_spots())
+	# (the spots are fixed city positions: they don't wait on chunks -- rebuilding the board on every chunk load cost
+	# ~40 ms a district; they're refreshed when a job moves on, and once the doors are up)
 	refresh_spots.call_deferred()
 
 
@@ -309,6 +310,8 @@ func active_spots() -> Array:
 
 ## Every shop with a keeper and a spot to talk to them: [{name, keeper, marker, kind, district, talk (city space)}].
 func _keepers() -> Array:
+	if not _keepers_cache.is_empty():
+		return _keepers_cache                     # (the shops and their keepers never change while the city's up)
 	var out := []
 	if city.doors == null:
 		return out
@@ -323,7 +326,10 @@ func _keepers() -> Array:
 		out.append({"name": String(s.name), "keeper": "the keeper at " + String(s.name), "marker": m, "kind": String(p.get("business", p.get("shop", ""))),
 			"district": _place(talk), "talk": talk})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.marker) < String(b.marker))
+	_keepers_cache = out
 	return out
+
+var _keepers_cache := []
 
 
 func _talk_spot(marker: String) -> Vector3:
