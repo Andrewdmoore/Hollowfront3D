@@ -55,6 +55,9 @@ const ADD_GAP := 8
 const SHADOW_BUDGET := 3
 ## Every chunk light's imported energy (scenes/outpost42/o42_import.gd) times this: the city's overall brightness.
 const LIGHT_SCALE := 0.4
+## How much of a lamp's light its fog volume catches (1.0 = Godot's default: pendants drew white-out cones).
+const SPOT_FOG := 0.25
+const OMNI_FOG := 0.5
 ## The station's fill: an even ambient (no corner is pitch black: the visual sweep, tools/visual_sweep.gd, measures it)
 ## and a soft shadowless key from above, so walls and steps read by their faces.
 const AMBIENT := 1.1
@@ -677,6 +680,8 @@ func _register(node: Node3D) -> void:
 		var li := l as Light3D
 		li.set_meta(&"casts", not String(li.name).contains("Neon") and not String(li.name).contains("Tram"))
 		li.light_energy = float(li.get_meta(&"on_energy", li.light_energy)) * LIGHT_SCALE
+		# (in the districts' fog volumes a lamp's full share drew a solid white cone under it: a haze, not a beam)
+		li.light_volumetric_fog_energy = SPOT_FOG if li is SpotLight3D else OMNI_FOG
 		li.distance_fade_begin = LIGHT_FADE                # (the compact city: lights packed close, fade them sooner)
 		li.distance_fade_length = 8.0
 		li.distance_fade_shadow = 20.0

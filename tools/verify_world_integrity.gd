@@ -80,7 +80,7 @@ const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap", "Sa
 const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
 	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
 ## Hang on walls and ceilings: only "touches something" is asked of them.
-const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
+const HANG := ["Sign", "Mount", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
 	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
 	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight",
 	# (painted or burnt onto a wall, and fittings plumbed into one: they're meant to sit in it)
@@ -113,7 +113,10 @@ const FURN_RAISED := 0.45
 const SIGN_SRC := ["Neon", "Screens", "HoloAd", "Sign_Text", "Sign_Plate", "Sign_Sub", "Billboard", "Poster", "Prop_Sign",
 	"StreetSign"]
 ## (strung across the streets, or the merged district lighting: not signs)
-const NOT_SIGN := ["HangingNeon", "Lit_", "Strip"]
+const NOT_SIGN := ["HangingNeon", "Lit_", "Strip", "Posts", "Mounts"]
+## Merged sign meshes that are one pack model each (its parts are one sign, not signs through each other).
+const ONE_MODEL_SIGNS := ["RoofBillboard", "Billboard_", "PackScreens", "Wayfinding", "Sign_Text", "Sign_Sub",
+	"StreetSign_Text", "NeonVending"]                              # (and a word's letters: kerned into each other, one sign)
 ## Parts of a merged sign mesh that aren't sign faces: light strips, rails and brackets, puddles, lamps, glass.
 const NOT_SIGN_MATS := ["Strip", "Rail", "Puddle", "Light_", "Glass", "Floor", "Metal", "Steam", "Lamp"]
 const SIGN_INTO := 0.15
@@ -1174,7 +1177,7 @@ func _check_furniture() -> void:
 			if h.is_empty() or bottom - (h.position as Vector3).y > FLOAT_GAP + 0.05:
 				continue
 			var under: Variant = _prop_of.get(h.rid)
-			if under != null and _is_furniture(String((under as Dictionary).name)):
+			if under != null and _is_furniture(String((under as Dictionary).name)) and not _one_piece(nm, String((under as Dictionary).name)):
 				on[String((under as Dictionary).name)] = int(on.get(String((under as Dictionary).name), 0)) + 1
 			else:
 				on_floor += 1
@@ -1211,7 +1214,8 @@ func _check_furniture() -> void:
 		var inside := ""
 		for hit: Dictionary in _space.intersect_shape(q, 8):
 			var other: Variant = _prop_of.get(hit.rid)
-			if other != null and _is_furniture(String((other as Dictionary).name)) and (other as Dictionary).rid != rid:
+			if other != null and _is_furniture(String((other as Dictionary).name)) and (other as Dictionary).rid != rid \
+					and not _one_piece(nm, String((other as Dictionary).name)):
 				inside = String((other as Dictionary).name)
 				break
 		if inside != "":
@@ -1222,6 +1226,11 @@ func _check_furniture() -> void:
 			var up := _ray(Vector3(c.x, bottom + 0.3, c.z), Vector3(c.x, bottom + SEAT_CLEAR, c.z), VIS_LAYER, ex)
 			if not up.is_empty() and (up.position as Vector3).y > box.end.y - 0.05:
 				_add("FURN_CLIP", c, "%s is pushed in under %s" % [label, _name_of(up)], 1.0)
+
+
+## Two loose parts of one merged furniture mesh ("X#3", "X#4": a table's top and its pedestal) are one piece.
+static func _one_piece(a: String, b: String) -> bool:
+	return a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0)
 
 
 ## A ray that passes through signs (the merged sign sheets are architecture to the other checks): the first thing
@@ -1251,6 +1260,8 @@ func _check_signs() -> void:
 		var face := c + front * (float(sg.ht) + 0.04)
 		var worst := 0.0
 		var what := ""
+		var wdir := Vector3.ZERO
+		var free := {}                                 # (room on each side, for the fix: tools/blender/outpost42_placement.py)
 		for ax: Array in [[sg.u, sg.hu], [-(sg.u as Vector3), sg.hu], [sg.v, sg.hv], [-(sg.v as Vector3), sg.hv]]:
 			var d: Vector3 = ax[0]
 			var half: float = ax[1]
@@ -1261,8 +1272,13 @@ func _check_signs() -> void:
 			if past > SIGN_INTO and past > half * 0.12 and past > worst:
 				worst = past
 				what = _name_of(h)
+				wdir = d
 		if worst > 0.0:
-			_add("SIGN_IN_WALL", c, "%s [%s] runs %.2f m into %s" % [sg.name, sg.chunk, worst, what], worst)
+			# the room the other way, from the sign's edge there (the fix slides it back that far at most)
+			var opp := _ray_past_signs(face, face - wdir * (float(sg.hu) * absf(wdir.dot(sg.u)) + float(sg.hv) * absf(wdir.dot(sg.v)) + 3.0))
+			var room := 3.0 if opp.is_empty() else face.distance_to(opp.position) - (float(sg.hu) * absf(wdir.dot(sg.u)) + float(sg.hv) * absf(wdir.dot(sg.v)))
+			_add("SIGN_IN_WALL", c, "%s [%s] runs %.2f m into %s" % [sg.name, sg.chunk, worst, what], worst,
+				{"dir": wdir, "room": maxf(room, 0.0), "face": face, "n": (face - c).normalized()})
 	# two in one spot
 	var grid := {}
 	for i in _signs.size():
@@ -1286,7 +1302,8 @@ func _check_signs() -> void:
 						var why := _sign_clash(a, _signs[j])
 						if why != "":
 							_add("SIGN_OVERLAP", (ca + (_signs[j].c as Vector3)) * 0.5, "%s [%s] %s %s" % [a.name, a.chunk, why,
-								_signs[j].name], 1.0)
+								_signs[j].name], 1.0, {"ca": ca, "cb": _signs[j].c, "areas": [float(a.hu) * float(a.hv),
+								float(_signs[j].hu) * float(_signs[j].hv)]})
 
 
 ## How two signs clash: "cuts through" (one passes through the other's face) or "overlaps" (in one plane, partly over
@@ -1347,7 +1364,8 @@ static func _same_sign(a: String, b: String) -> bool:
 		ka = ka.replace(part, "")
 		kb = kb.replace(part, "")
 	if a.contains("#") and b.contains("#") and a.get_slice("#", 0) == b.get_slice("#", 0):
-		return false                              # (two loose parts of one merged sheet: two signs)
+		# (two loose parts of one merged sheet: two signs -- unless the sheet is one pack billboard, frame and face)
+		return _has(a.get_slice("#", 0), ONE_MODEL_SIGNS)
 	return ka.trim_suffix("_NoCol") == kb.trim_suffix("_NoCol")
 
 
@@ -1570,6 +1588,14 @@ func _report() -> int:
 		if g.has("dir"):
 			var d: Vector3 = g.dir
 			rec["dir"] = [snappedf(d.x, 0.01), snappedf(d.y, 0.01), snappedf(d.z, 0.01)]
+		if g.has("room"):
+			rec["room"] = snappedf(float(g.room), 0.01)
+		for k: String in ["ca", "cb"]:
+			if g.has(k):
+				var v: Vector3 = g[k]
+				rec[k] = [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)]
+		if g.has("areas"):
+			rec["areas"] = g.areas
 		out.append(rec)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return [int(a.fail), String(a.type)] > [int(b.fail), String(b.type)] if a.fail != b.fail or a.type != b.type else int(a.n) > int(b.n))

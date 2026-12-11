@@ -6,15 +6,24 @@
 ##   gambit      the Gambit Lounge re-laid: card and chess tables rebuilt at a size that fits the room, chairs on the
 ##               floor round them facing in, sofas along the south wall, pendants over the tables, the seat/table
 ##               markers moved with them, the old hologram slabs (white blobs) gone (the game deals holo cards)
-##   (more sections follow below)
+##   fronts      closed shop fronts standing on the spoke / Underdecks stairs taken out (shutter, CLOSED neon, marker),
+##               the Void Lounge stall slid off its flight
+##   blades      vertical blade signs seated on their wall (inner edge on it), slid along it clear of screens, posters,
+##               windows and other blades (or removed), a bracket each (O42Fix_BladeMounts_*)
+##   furn        pack furniture apart: duplicates on one spot removed, pieces up on others put down, pieces through each
+##               other stepped apart onto clear floor (or the seat removed); their Sit_* markers follow
+##   fit (v2)    every flat sign face measured as the audit does: cut by a wall / deck / ceiling -> slid clear, shrunk to
+##               the free span, or removed (blades lifted off the decks they poked through, brackets with them)
+## Sections carry the version that added them: a .blend at an older version runs only the newer ones.
 ##   blender -b assets/models/zones/outpost42.blend --python tools/blender/outpost42_placement.py [-- --dry] [-- --only gambit]
-import bpy, bmesh, math, os, sys
+##   (FITDBG=x,y prints the fit section's rays for the sign face at plan x, y)
+import bpy, bmesh, math, os, re, sys
 from collections import Counter
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(HERE, "o42_lib.py")).read())                 # (Part, mat, polar)
-VERSION = 1
+VERSION = 3
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 DRY = "--dry" in ARGS
 ONLY = ARGS[ARGS.index("--only") + 1].split(",") if "--only" in ARGS else None
@@ -255,14 +264,16 @@ def stairfronts():
 ## edge put on the wall, and a bracket (two arms and a wall plate, dark metal) added so it hangs from something.
 BLADE_MATS = {"O42_NeonV", "O42_NeonFlickerV"}
 NOT_WALL = ("Neon", "_Lit", "Holo", "Sign", "Billboard", "Screen", "Goods", "Tree", "Plant", "Prop_", "Rail", "Steps",
-            "Cable", "RO_", "Blade", "Stall", "Shutters", "Chair", "Sofa", "Table", "Lamp", "Light", "Ramp_ColOnly")
+            "Cable", "RO_", "Blade", "Stall", "Shutters", "Chair", "Sofa", "Table", "Lamp", "Light", "Ramp_ColOnly",
+            "Wayfinding", "Kiosk", "Mounts")
 FLAT_SIGN = ("Neon_NoCol", "Lit_NoCol", "Holo", "Billboard", "Sign_Plate", "Sign_Text", "Sign_Sub", "Screens")
 FLAT_MATS = {"O42_Screen", "O42_HoloAd", "O42_HoloLogo", "O42_Neon", "O42_NeonFlicker", "O42_Window_Warm", "O42_Window_Cool"}
 WALL_GAP = 0.03
 
 
-def _wall_ray(o, d, dist):
+def _wall_ray(o, d, dist, skip=None):
     """The first wall surface along o + d*t (t <= dist), skipping signs, props and the like: (t, normal) or None."""
+    skip = NOT_WALL if skip is None else skip
     dg = bpy.context.evaluated_depsgraph_get()
     start = o.copy()
     gone = 0.0
@@ -271,7 +282,7 @@ def _wall_ray(o, d, dist):
         if not hit:
             return None
         t = gone + (loc - start).length
-        if ob.type == "MESH" and not any(k in ob.name for k in NOT_WALL) and not ob.hide_render:
+        if ob.type == "MESH" and not any(k in ob.name for k in skip) and not ob.hide_render:
             return (t, nrm)
         gone = t + 0.005
         start = o + d * gone
@@ -394,6 +405,727 @@ def blades():
             bpy.data.objects.remove(old)
         mp.finish(OB[name].users_collection[0], nocol=True)
     log("blades", ", ".join("%s %d" % kv for kv in sorted(stats.items())))
+
+
+# ------------------------------------------------------------------ signs fit their walls (stage 2)
+## Every flat sign face in the merged sign meshes (screens, holo-ads, neon words, windows, the blades) measured as the
+## audit does (verify_world_integrity SIGN_IN_WALL): from just in front of its face, out along its face to each edge.
+## A wall, deck or ceiling met before an edge cuts it: it slides clear the other way if there's room, else it shrinks
+## to the free span (centred in it), else (under half its size) it goes. A blade's bracket moves with it.
+## (Composite signs -- Sign_Text letters on a Sign_Plate -- are left whole: moving one letter would break the word.)
+FIT_OBJ = ("Neon_NoCol", "Lit_NoCol", "Screens", "HoloAd", "_Holo_NoCol")
+FIT_MATS = FLAT_MATS | BLADE_MATS | {"O42_Sign"}
+FIT_MIN = 0.08                  # (cut deeper than this: fix it)
+## What the fit looks through: as the blades', but stair steps and pack props (a vending machine) are in the way.
+FIT_SKIP = tuple(k for k in NOT_WALL if k not in ("Steps", "Prop_")) + ("Prop_Sign", "Prop_Billboard", "Prop_Screen",
+                                                                        "Prop_Neon")
+
+
+def _fit_axis(o, a, half):
+    """Free room from point o along +a and -a, up to half + 2 m each way."""
+    out = []
+    for sgn in (1, -1):
+        r = _wall_ray(o, a * sgn, half + 2.0, FIT_SKIP)
+        out.append(r[0] if r else half + 2.0)
+    return out
+
+
+def _wall_ray_dbg(o, d, dist):
+    dg = bpy.context.evaluated_depsgraph_get()
+    start, gone = o.copy(), 0.0
+    for _ in range(12):
+        hit, loc, nrm, _i, ob, _m = SC.ray_cast(dg, start, d, distance=dist - gone)
+        if not hit:
+            return None
+        t = gone + (loc - start).length
+        if ob.type == "MESH" and not any(k in ob.name for k in NOT_WALL) and not ob.hide_render:
+            return (round(t, 2), ob.name, tuple(round(x, 2) for x in nrm))
+        gone = t + 0.005
+        start = o + d * gone
+    return None
+
+
+def _xform_verts(ob, vids, fn):
+    me = ob.data
+    mw = ob.matrix_world
+    inv = mw.inverted()
+    for i in vids:
+        v = me.vertices[i]
+        v.co = inv @ fn(mw @ v.co)
+    me.update()
+
+
+def _fit_plan(c, n, pts, ob_name="", mats=()):
+    """How a flat sign (its points, face normal n) fits its wall: [] (fine), None (no room: it goes), or the moves
+    [(axis, shift, scale)] -- see fit()."""
+    n = n.copy()
+    n.z = 0.0
+    if n.length < 1e-3:
+        return []
+    n.normalize()
+    u = n.cross(Vector((0, 0, 1))).normalized()
+    w = Vector((0, 0, 1))
+    hu = max(abs((p - c).dot(u)) for p in pts)
+    hw = max(abs((p - c).dot(w)) for p in pts)
+    if max(hu, hw) < 0.12 or min(hu, hw) < 0.06:
+        return []
+    fb = _wall_ray(c, n, 0.5, FIT_SKIP)
+    bb = _wall_ray(c, -n, 0.5, FIT_SKIP)
+    front = -n if (fb and not bb) else n
+    for off in (0.04, 0.1, 0.2, 0.35, 0.5):
+        face = c + front * off
+        r = _wall_ray(face, -front, off + 0.6, FIT_SKIP)
+        if not (r and r[1].dot(-front) > 0):
+            break
+    else:
+        return []
+    moves = []
+    for a, h in ((u, hu), (w, hw)):
+        tp, tn = _fit_axis(face, a, h)
+        if max(h - tp, h - tn) <= FIT_MIN:
+            continue
+        if tp + tn >= 2 * h + 0.1:
+            moves.append((a, -(h - tp + 0.05) if h > tp else (h - tn + 0.05), 1.0))
+        else:
+            moves.append((a, (tp - tn) / 2, (tp + tn - 0.1) / (2 * h)))
+    if any(k < 0.5 for (_a, _s, k) in moves):
+        return None
+    return moves
+
+
+def _move_fn(moves, c):
+    def fn(p):
+        q = p.copy()
+        for a, shift, k in moves:
+            t = (p - c).dot(a)
+            q += a * (shift + t * k - t)
+        return q
+    return fn
+
+
+## Composite signs -- a plate, its letters (Sign_Text), its sub-line (Sign_Sub) -- fitted as one: the islands of a
+## sign's objects clustered by touch (0.3 m), each cluster's plane from its biggest face, moved / shrunk / removed whole.
+SIGN_PART = re.compile(r"^(.*Sign)_(Plate|Text|Sub)(_NoCol)?$")
+SIGN_MAX_SLIDE = 1.5            # (a named sign further off its spot than this is no longer over its door: left for a look)
+SIGN_MIN_SCALE = 0.75
+SIGN_PLANTED = ("Homestead_Plot",)   # (plot signs on posts planted in the soil: their foot is in the ground on purpose)
+
+
+def fit_signs():
+    groups = {}
+    for o in OB:
+        if o.type == "MESH" and SIGN_PART.match(o.name):
+            groups.setdefault(SIGN_PART.match(o.name).group(1), []).append(o)
+    stats = Counter()
+    for key, obs in groups.items():
+        parts = []                                     # (ob, fidx, lo, hi)
+        for o in obs:
+            for fidx, lo, hi, _m in islands(o):
+                parts.append((o, fidx, lo, hi))
+        clusters = []
+        for prt in parts:
+            hit = [cl for cl in clusters if any(_boxes_meet(prt[2], prt[3], q[2], q[3], 0.3) for q in cl)]
+            new = [prt]
+            for cl in hit:
+                new.extend(cl)
+                clusters.remove(cl)
+            clusters.append(new)
+        for cl in clusters:
+            pts, big, bign = [], 0.0, None
+            for o, fidx, _lo, _hi in cl:
+                me, mw = o.data, o.matrix_world
+                for i in fidx:
+                    pg = me.polygons[i]
+                    if pg.area * mw.median_scale ** 2 > big:
+                        big, bign = pg.area * mw.median_scale ** 2, (mw.to_3x3() @ pg.normal).normalized()
+                pts.extend(mw @ me.vertices[v].co for i in fidx for v in me.polygons[i].vertices)
+            if bign is None or abs(bign.z) > 0.7:
+                continue
+            c = sum(pts, Vector()) / len(pts)
+            if any(k in key for k in SIGN_PLANTED):
+                continue
+            moves = _fit_plan(c, bign, pts)
+            if moves == []:
+                continue
+            if moves is None or any(abs(sh) > SIGN_MAX_SLIDE or k < SIGN_MIN_SCALE for (_a, sh, k) in moves):
+                log("fit", "sign %s at (%.1f, %.1f, %.1f): left -- %s" % (key, c.x, c.y, c.z, "no room" if moves is None else
+                    ", ".join("%s %.2f m x%.2f" % ("up" if a.z else "along", sh, k) for a, sh, k in moves)))
+                stats["left (too big a change)"] += 1
+                continue
+            fn = _move_fn(moves, c)
+            for o, fidx, _lo, _hi in cl:
+                _xform_verts(o, sorted({v for i in fidx for v in o.data.polygons[i].vertices}), fn)
+            stats["shrunk" if any(k < 0.999 for (_a, _s, k) in moves) else "slid"] += 1
+            for a, shift, k in moves:
+                log("fit", "sign %s at (%.1f, %.1f, %.1f): %s %.2f m, scale %.2f" % (key, c.x, c.y, c.z,
+                    "up" if a.z else "along", shift, k))
+    log("fit", "signs: " + (", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do"))
+
+
+# ------------------------------------------------------------------ no two signs in one spot (stage 3)
+## Every sign as a rectangle in its plane: the named signs (a plate with its letters, clustered as in fit_signs) and the
+## pack billboards are keepers; the merged fillers (screens, holo-ads, neon, lit windows, blades) give way. A filler over
+## or through a keeper goes; of two fillers over or through each other the smaller goes. "Over" and "through" as the
+## audit's SIGN_OVERLAP: the other's face sampled 7 x 7 in this one's frame -- in its plane over it, or across it.
+UNCLASH_BB = ("Bld_Billboard", "Prop_Billboard")
+
+
+def _rect(pts, n):
+    n = n.normalized()
+    u = n.cross(Vector((0, 0, 1)))
+    u = Vector((1, 0, 0)) if u.length < 0.2 else u.normalized()
+    w = n.cross(u).normalized()
+    c = sum(pts, Vector()) / len(pts)
+    return {"c": c, "n": n, "u": u, "w": w, "hu": max(abs((p - c).dot(u)) for p in pts),
+            "hw": max(abs((p - c).dot(w)) for p in pts)}
+
+
+def _clash(a, b):
+    """"over", "through" or "" -- b against a."""
+    if (a["c"] - b["c"]).length > a["hu"] + a["hw"] + b["hu"] + b["hw"]:
+        return ""
+    over = pos = neg = 0
+    inside_all = True
+    for i in range(7):
+        for j in range(7):
+            p = b["c"] + b["u"] * (b["hu"] * (i / 3.0 - 1) * 0.9) + b["w"] * (b["hw"] * (j / 3.0 - 1) * 0.9)
+            q = p - a["c"]
+            ins = abs(q.dot(a["u"])) < a["hu"] * 0.95 and abs(q.dot(a["w"])) < a["hw"] * 0.95
+            d = q.dot(a["n"])
+            if not ins:
+                inside_all = False
+                continue
+            if abs(d) < 0.25:
+                over += 1
+            if d > 0.03:
+                pos += 1
+            elif d < -0.03:
+                neg += 1
+    if pos and neg and abs(a["n"].dot(b["n"])) < 0.9:
+        return "through"
+    if over > 5 and not inside_all:
+        return "over"
+    return ""
+
+
+def _keepers():
+    out = []
+    groups = {}
+    for o in OB:
+        if o.type == "MESH" and SIGN_PART.match(o.name):
+            groups.setdefault(SIGN_PART.match(o.name).group(1), []).append(o)
+    for key, obs in groups.items():
+        parts = [(o, fidx, lo, hi) for o in obs for fidx, lo, hi, _m in islands(o)]
+        clusters = []
+        for prt in parts:
+            hit = [cl for cl in clusters if any(_boxes_meet(prt[2], prt[3], q[2], q[3], 0.3) for q in cl)]
+            new = [prt]
+            for cl in hit:
+                new.extend(cl)
+                clusters.remove(cl)
+            clusters.append(new)
+        for cl in clusters:
+            pts, big, bign = [], 0.0, None
+            for o, fidx, _lo, _hi in cl:
+                me, mw = o.data, o.matrix_world
+                for i in fidx:
+                    if me.polygons[i].area > big:
+                        big, bign = me.polygons[i].area, mw.to_3x3() @ me.polygons[i].normal
+                pts.extend(mw @ me.vertices[v].co for i in fidx for v in me.polygons[i].vertices)
+            if bign is not None and abs(bign.normalized().z) < 0.7:
+                r = _rect(pts, bign)
+                r["name"] = key
+                out.append(r)
+    # the pack billboards: their mesh's box, turned; the face is across its thinnest horizontal side
+    for o in OB:
+        if o.type != "MESH":
+            continue
+        k = o.get("instances_of")
+        places = []
+        if k and any(b in k for b in UNCLASH_BB):
+            src = bpy.data.meshes.get("O42_" + k) or bpy.data.meshes.get("O42G_" + k)
+            if src is None:
+                continue
+            me = o.data
+            for i, v in enumerate(me.vertices):
+                rz = me.attributes["rot"].data[i].vector.z
+                sc = me.attributes["scl"].data[i].vector
+                from mathutils import Matrix
+                m = Matrix.Translation(o.matrix_world @ v.co) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Diagonal((sc.x, sc.y, sc.z, 1))
+                places.append((src, m))
+        elif not k and o.data.name.startswith("O42_") and any(b in o.data.name for b in UNCLASH_BB):
+            places.append((o.data, o.matrix_world))
+        for src, m in places:
+            lo = Vector([min(v.co[i] for v in src.vertices) for i in range(3)])
+            hi = Vector([max(v.co[i] for v in src.vertices) for i in range(3)])
+            sx, sy = (hi.x - lo.x) * m.to_scale().x, (hi.y - lo.y) * m.to_scale().y
+            nl = Vector((0, 1, 0)) if sy < sx else Vector((1, 0, 0))
+            cs = [m @ Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+            r = _rect(cs, (m.to_3x3() @ nl))
+            r["name"] = src.name
+            out.append(r)
+    return out
+
+
+def _billboards_through_decks():
+    """Pack billboards standing on one floor up through the deck over it (the spoke billboards through the walkway):
+    removed -- their points dropped from the instancer / their objects deleted."""
+    from mathutils import Matrix
+    drop, kill = {}, []
+    for o in list(OB):
+        if o.type != "MESH":
+            continue
+        k = o.get("instances_of")
+        places = []
+        if k and any(b in k for b in UNCLASH_BB):
+            src = bpy.data.meshes.get("O42_" + k) or bpy.data.meshes.get("O42G_" + k)
+            if src is None:
+                continue
+            me = o.data
+            for i, v in enumerate(me.vertices):
+                sc = me.attributes["scl"].data[i].vector
+                places.append((src, o.matrix_world @ v.co, sc.z, i))
+        elif not k and o.data.name.startswith("O42_") and any(b in o.data.name for b in UNCLASH_BB):
+            loc, _r, sc = o.matrix_world.decompose()
+            places.append((o.data, loc, sc.z, None))
+        for src, at, sz, idx in places:
+            lo = min(v.co.z for v in src.vertices) * sz
+            hi = max(v.co.z for v in src.vertices) * sz
+            if hi - lo < 2.0:
+                continue
+            for dx, dy in ((0.0, 0.0), (0.6, 0.0), (-0.6, 0.0), (0.0, 0.6), (0.0, -0.6)):
+                top = Vector((at.x + dx, at.y + dy, at.z + hi - 0.1))
+                r = _wall_ray(top, Vector((0, 0, -1)), hi - lo - 0.6, FIT_SKIP + (o.name,))   # (not its own frame)
+                if r and r[1].z > 0.7 and r[0] < hi - lo - 0.6:
+                    log("unclash", "%s at (%.1f, %.1f, %.1f) removed: up through a deck %.1f m over its foot" % (
+                        src.name, at.x, at.y, at.z, hi - lo - 0.1 - r[0]))
+                    if idx is None:
+                        kill.append(o.name)
+                    else:
+                        drop.setdefault(o.name, set()).add(idx)
+                    break
+    for nm in kill:
+        bpy.data.objects.remove(OB[nm])
+    for nm, idx in drop.items():
+        _drop_points(OB[nm], idx)
+    return len(kill) + sum(len(v) for v in drop.values())
+
+
+def unclash():
+    n = _billboards_through_decks()
+    if n:
+        log("unclash", "%d pack billboards through decks removed" % n)
+    keep = _keepers()
+    fill = []
+    for ob in [o for o in OB if o.type == "MESH" and any(k in o.name for k in FIT_OBJ) and o.data.materials and
+               FIT_MATS & {m.name for m in o.data.materials}]:
+        me, mw = ob.data, ob.matrix_world
+        for fidx, lo, hi, mats in islands(ob):
+            if not (mats & FIT_MATS):
+                continue
+            big = max(fidx, key=lambda i: me.polygons[i].area)
+            n = mw.to_3x3() @ me.polygons[big].normal
+            if n.length < 1e-6 or abs(n.normalized().z) > 0.7:
+                continue
+            pts = [mw @ me.vertices[v].co for i in fidx for v in me.polygons[i].vertices]
+            r = _rect(pts, n)
+            if max(r["hu"], r["hw"]) < 0.12 or min(r["hu"], r["hw"]) < 0.06:
+                continue
+            r.update({"ob": ob, "fidx": fidx, "name": ob.name, "mat": sorted(mats)[0]})
+            fill.append(r)
+    grid = {}
+    for i, r in enumerate(fill):
+        grid.setdefault((int(r["c"].x // 6), int(r["c"].y // 6)), []).append(i)
+
+    def near(c):
+        gx, gy = int(c.x // 6), int(c.y // 6)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                yield from grid.get((gx + dx, gy + dy), ())
+
+    gone = set()
+    stats = Counter()
+    for k in keep:
+        for i in near(k["c"]):
+            f = fill[i]
+            if i in gone or abs(f["c"].z - k["c"].z) > k["hw"] + f["hw"] + 1:
+                continue
+            if _clash(k, f) or _clash(f, k):
+                gone.add(i)
+                stats["filler off a named sign / billboard"] += 1
+                if stats["filler off a named sign / billboard"] <= 40:
+                    log("unclash", "%s %s at (%.1f, %.1f, %.1f) removed: over %s" % (f["name"], f["mat"], f["c"].x, f["c"].y,
+                        f["c"].z, k["name"]))
+    for i, a in enumerate(fill):
+        if i in gone:
+            continue
+        for j in near(a["c"]):
+            if j <= i or j in gone or i in gone:
+                continue
+            b = fill[j]
+            if b["ob"] == a["ob"] and (a["c"] - b["c"]).length < 0.12:
+                continue                                    # (a double-sided twin)
+            if _clash(a, b) or _clash(b, a):
+                lose = i if a["hu"] * a["hw"] < b["hu"] * b["hw"] else j
+                gone.add(lose)
+                # its twin goes with it
+                for t in near(fill[lose]["c"]):
+                    if t != lose and fill[t]["ob"] == fill[lose]["ob"] and (fill[t]["c"] - fill[lose]["c"]).length < 0.12:
+                        gone.add(t)
+                stats["smaller of two fillers"] += 1
+    dead = {}
+    for i in gone:
+        dead.setdefault(fill[i]["ob"].name, []).extend(fill[i]["fidx"])
+    for nm, idx in dead.items():
+        delete_faces(OB[nm], idx)
+    log("unclash", "%d keepers, %d fillers: " % (len(keep), len(fill)) +
+        (", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do"))
+
+
+# ------------------------------------------------------------------ the audit's own sign findings (report-driven)
+## After the sections above, what the audit (verify_world_integrity -- city) still reports, fixed from its spots file:
+## SIGN_IN_WALL -- the sign (a merged face; a named sign's plate + letters whole) slid back from the wall along the
+## audit's cut direction by the cut + 5 cm if the room the audit measured allows, else shrunk to the free span (a filler
+## under half its size goes; a named sign is left and reported). SIGN_OVERLAP -- a filler in the pair goes (of two
+## fillers the smaller). Run: --only auditfix, after an audit; it refuses a report it has applied already.
+SPOTS = os.path.join(os.path.dirname(HERE), "..", "assets", "renders", "outpost42", "audit", "city_spots.json")
+
+
+def _bl(v):
+    return Vector((v[0], -v[2], v[1]))                  # (Godot city space -> Blender)
+
+
+def _find_island(name, at, reach=0.6):
+    """(object, face indices, points) of the island of `name` whose middle is nearest `at` (Blender), or None."""
+    o = OB.get(name)
+    if o is None or o.type != "MESH":
+        return None
+    best = None
+    me, mw = o.data, o.matrix_world
+    for fidx, lo, hi, _m in islands(o):
+        c = (lo + hi) / 2
+        d = (c - at).length
+        if d < reach and (best is None or d < best[0]):
+            best = (d, fidx)
+    if best is None:
+        return None
+    pts = [mw @ me.vertices[v].co for i in best[1] for v in me.polygons[i].vertices]
+    return o, best[1], pts
+
+
+def _cluster_of(o, fidx):
+    """A named sign's whole cluster (its plate, letters, sub-line) holding island fidx of o: [(ob, fidx)]."""
+    m = SIGN_PART.match(o.name)
+    if not m:
+        return [(o, fidx)]
+    key = m.group(1)
+    obs = [x for x in OB if x.type == "MESH" and SIGN_PART.match(x.name) and SIGN_PART.match(x.name).group(1) == key]
+    parts = [(x, fi, lo, hi) for x in obs for fi, lo, hi, _m in islands(x)]
+    clusters = []
+    for prt in parts:
+        hit = [cl for cl in clusters if any(_boxes_meet(prt[2], prt[3], q[2], q[3], 0.3) for q in cl)]
+        new = [prt]
+        for cl in hit:
+            new.extend(cl)
+            clusters.remove(cl)
+        clusters.append(new)
+    want = set(fidx)
+    for cl in clusters:
+        if any(x is o and set(fi) == want for x, fi, _lo, _hi in cl):
+            return [(x, fi) for x, fi, _lo, _hi in cl]
+    return [(o, fidx)]
+
+
+def _drop_placement(mesh_name, at, reach=1.5):
+    """Remove the placement of pack mesh `mesh_name` (an instancer's point or an object) nearest `at` (Blender, its
+    middle): True if one was within reach."""
+    best = None
+    for o in OB:
+        if o.type != "MESH":
+            continue
+        k = o.get("instances_of")
+        if k and mesh_name in ("O42_" + k, "O42G_" + k):
+            src = bpy.data.meshes.get(mesh_name)
+            mid_z = (min(v.co.z for v in src.vertices) + max(v.co.z for v in src.vertices)) / 2 if src else 0.0
+            for i, v in enumerate(o.data.vertices):
+                p = o.matrix_world @ v.co
+                sz = o.data.attributes["scl"].data[i].vector.z
+                d = (Vector((p.x, p.y, p.z + mid_z * sz)) - at).length
+                if best is None or d < best[0]:
+                    best = (d, o.name, i)
+        elif not k and o.data.name == mesh_name:
+            d = ((o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)) - at).length
+            if best is None or d < best[0]:
+                best = (d, o.name, None)
+    if best is None or best[0] > reach:
+        return False
+    if best[2] is None:
+        bpy.data.objects.remove(OB[best[1]])
+    else:
+        _drop_points(OB[best[1]], {best[2]})
+    # its support posts (outpost42_props_fix.py) go with it
+    for o in [o for o in OB if o.name.startswith("O42Fix_BillboardPosts_")]:
+        c = o.matrix_world @ (sum((Vector(x) for x in o.bound_box), Vector()) / 8)
+        if (c.xy - at.xy).length < 3.0 and c.z < at.z + 1.0:
+            bpy.data.objects.remove(o)
+    log("audit", "%s at (%.1f, %.1f, %.1f) removed" % (mesh_name, at.x, at.y, at.z))
+    return True
+
+
+def auditfix():
+    import hashlib, json
+    raw = open(SPOTS, "rb").read()
+    sig = hashlib.md5(raw).hexdigest()
+    if SC.get("o42_placement_report") == sig:
+        log("audit", "this report was applied already: re-run the audit first")
+        return
+    spots = json.loads(raw.decode("utf-8"))
+    stats = Counter()
+    done = set()
+    dead = {}
+    for f in spots:
+        if not f.get("fail") or f["type"] not in ("SIGN_IN_WALL", "SIGN_OVERLAP"):
+            continue
+        what = f["what"]
+        if f["type"] == "SIGN_IN_WALL" and "dir" in f:
+            name = what.split(" [")[0]
+            if "#" not in name:
+                if any(b in name for b in UNCLASH_BB) and _drop_placement(name, _bl(f["at"])):
+                    stats["pack billboard removed (in a wall)"] += 1
+                else:
+                    stats["left (a placed prop)"] += 1
+                continue
+            obn = name.split("#")[0]
+            hit = _find_island(obn, _bl(f["at"]))
+            if hit is None:
+                stats["left (not found)"] += 1
+                continue
+            o, fidx, _pts = hit
+            cl = _cluster_of(o, fidx)
+            key = tuple(sorted((x.name, min(fi)) for x, fi in cl))
+            if key in done:
+                continue
+            done.add(key)
+            pts = [x.matrix_world @ x.data.vertices[v].co for x, fi in cl for i in fi for v in x.data.polygons[i].vertices]
+            c = sum(pts, Vector()) / len(pts)
+            d = _bl(f["dir"]).normalized()
+            h = max(abs((p - c).dot(d)) for p in pts)
+            v, room = float(f["value"]), float(f.get("room", 0.0))
+            lo_t, hi_t = -h - room + 0.05, h - v - 0.05      # (the free span along d, in the sign's own frame)
+            named = len(cl) > 1 or SIGN_PART.match(o.name)
+            if hi_t - lo_t >= 2 * h:
+                moves = [(d, -(v + 0.05), 1.0)]
+            else:
+                k = (hi_t - lo_t) / (2 * h)
+                if k < (SIGN_MIN_SCALE if named else 0.5):
+                    if named:
+                        stats["left (named sign, no room)"] += 1
+                        log("audit", "left %s at (%.1f, %.1f, %.1f): %.2f m in, %.2f m room" % (name, c.x, c.y, c.z, v, room))
+                    else:
+                        dead.setdefault(o.name, []).extend(fidx)
+                        stats["removed (no room)"] += 1
+                    continue
+                moves = [(d, (lo_t + hi_t) / 2, k)]
+            if named and abs(moves[0][1]) > SIGN_MAX_SLIDE:
+                stats["left (named sign, too far)"] += 1
+                log("audit", "left %s at (%.1f, %.1f, %.1f): would slide %.2f m" % (name, c.x, c.y, c.z, moves[0][1]))
+                continue
+            fn = _move_fn(moves, c)
+            for x, fi in cl:
+                _xform_verts(x, sorted({vv for i in fi for vv in x.data.polygons[i].vertices}), fn)
+            stats["slid" if moves[0][2] > 0.999 else "shrunk"] += 1
+        elif f["type"] == "SIGN_OVERLAP" and "ca" in f:
+            a_name = what.split(" [")[0]
+            b_name = what.split(" through ")[-1].split(" overlaps ")[-1]
+            sides = []
+            for nm, at, area in ((a_name, f["ca"], f["areas"][0]), (b_name, f["cb"], f["areas"][1])):
+                filler = "#" in nm and any(k in nm for k in FIT_OBJ) and not SIGN_PART.match(nm.split("#")[0])
+                sides.append((filler, area, nm, at))
+            fills = [x for x in sides if x[0]]
+            bb = [x for x in sides if any(b in x[2] for b in UNCLASH_BB) and "#" not in x[2]]
+            if not fills and bb:
+                # a named sign and a pack billboard over each other: the billboard goes (of two billboards, the second)
+                if _drop_placement(bb[-1][2], _bl(bb[-1][3])):
+                    stats["pack billboard removed (over a named sign)"] += 1
+                    continue
+            if not fills:
+                stats["left (two named signs / props)"] += 1
+                log("audit", "left overlap: %s" % what)
+                continue
+            lose = min(fills, key=lambda x: x[1])
+            hit = _find_island(lose[2].split("#")[0], _bl(lose[3]))
+            if hit is None:
+                stats["left (not found)"] += 1
+                continue
+            dead.setdefault(hit[0].name, []).extend(hit[1])
+            stats["filler removed (overlap)"] += 1
+    for nm, idx in dead.items():
+        delete_faces(OB[nm], sorted(set(idx)))
+    voidpatch(spots)
+    if not DRY:
+        SC["o42_placement_report"] = sig
+    log("audit", ", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do")
+
+
+## VOID_VIEW the audit still fails (a gap a removed sign used to cover): each escaping ray from that spot
+## (city_void_rays.json, the audit's --voids dump) gets a dark panel facing the eye where the rays round it meet the
+## building (their middle distance), sized to the ring that first meets something. Report-driven, with auditfix.
+def voidpatch(spots):
+    import json
+    from mathutils import Matrix, Quaternion
+    rays = json.load(open(os.path.join(os.path.dirname(SPOTS), "city_void_rays.json"), encoding="utf-8"))
+    dg = bpy.context.evaluated_depsgraph_get()
+    parts = {}
+    n = 0
+    for f in spots:
+        if f["type"] != "VOID_VIEW" or not f.get("fail"):
+            continue
+        at = f["at"]
+        for r in rays:
+            if abs(r[0] - at[0]) > 1.5 or abs(r[2] - at[2]) > 1.5:
+                continue
+            eye = _bl(r[0:3])
+            d = _bl(r[3:6]).normalized()
+            t1 = d.orthogonal().normalized()
+            t2 = d.cross(t1).normalized()
+            for ang in (2, 4, 7, 11, 16):
+                hits = []
+                for k in range(12):
+                    ax = (t1 * math.cos(k * math.pi / 6) + t2 * math.sin(k * math.pi / 6)).normalized()
+                    q = Quaternion(ax, math.radians(ang)) @ d
+                    start, gone = eye.copy(), 0.0
+                    for _ in range(8):                  # (past what the game doesn't have: the render-only set)
+                        ok, loc, _n, _i, ob, _m = SC.ray_cast(dg, start, q, distance=400.0 - gone)
+                        if not ok:
+                            break
+                        ob = ob.original if hasattr(ob, "original") else ob
+                        gone += (loc - start).length + 0.01
+                        start = eye + q * gone
+                        if any(c.name.startswith("O42_RenderOnly") for c in ob.users_collection):
+                            continue
+                        hits.append((gone, ob))
+                        break
+                if len(hits) >= 9:
+                    break
+            else:
+                continue
+            hits.sort(key=lambda h: h[0])
+            dist, owner = hits[len(hits) // 2]
+            dist += 0.3
+            size = max(1.5, 2.4 * dist * math.tan(math.radians(ang)))
+            c = eye + d * dist
+            coll = owner.users_collection[0] if owner.users_collection else SC.collection
+            p = parts.setdefault(coll.name, Part("O42Fix_VoidPatch_%s" % coll.name))
+            mtx = Matrix.Translation(c) @ d.to_track_quat("X", "Z").to_matrix().to_4x4() @ \
+                Matrix.Diagonal((0.05, size, size, 1.0))
+            p._op(bmesh.ops.create_cube, "HullDark", size=1.0, matrix=mtx)
+            n += 1
+            log("audit", "void patch %.1f m over the gap from (%.1f, %.1f, %.1f), %.1f m wide, in %s" % (dist, eye.x, eye.y,
+                eye.z, size, coll.name))
+    for cname, p in parts.items():
+        nm = p.name + "_NoCol"
+        k = 2
+        while OB.get(nm):                               # (earlier rounds' patches stay)
+            p.name = "O42Fix_VoidPatch_%s_%d" % (cname, k)
+            nm = p.name + "_NoCol"
+            k += 1
+        p.finish(bpy.data.collections.get(cname) or SC.collection, nocol=True)
+    log("audit", "%d void patches" % n)
+
+
+def fit():
+    stats = Counter()
+    mounts = [o for o in OB if o.type == "MESH" and o.name.startswith("O42Fix_BladeMounts_")]
+    mount_isl = {m.name: islands(m) for m in mounts}
+    for ob in [o for o in OB if o.type == "MESH" and any(k in o.name for k in FIT_OBJ) and o.data.materials and
+               FIT_MATS & {m.name for m in o.data.materials}]:
+        me, mw = ob.data, ob.matrix_world
+        rot = mw.to_3x3()
+        dead = []
+        done = []                                    # (lo, hi): double-sided twins fixed once
+        for fidx, lo, hi, mats in islands(ob):
+            if not (mats & FIT_MATS):
+                continue
+            big = max(fidx, key=lambda i: me.polygons[i].area)
+            n = (rot @ me.polygons[big].normal).normalized()
+            if abs(n.z) > 0.7:
+                continue                             # (lying flat: a floor decal, a table top)
+            n.z = 0.0
+            n.normalize()
+            u = n.cross(Vector((0, 0, 1))).normalized()
+            w = Vector((0, 0, 1))
+            vids = sorted({v for i in fidx for v in me.polygons[i].vertices})
+            pts = [mw @ me.vertices[v].co for v in vids]
+            c = sum(pts, Vector()) / len(pts)
+            hu = max(abs((p - c).dot(u)) for p in pts)
+            hw = max(abs((p - c).dot(w)) for p in pts)
+            if max(hu, hw) < 0.12 or min(hu, hw) < 0.06:
+                continue
+            if any((lo - a).length < 0.1 and (hi - b).length < 0.1 for a, b in done):
+                twin = True
+            else:
+                twin = False
+            # its front: the side away from the wall it hangs on
+            fb = _wall_ray(c, n, 0.5)
+            bb = _wall_ray(c, -n, 0.5)
+            front = -n if (fb and not bb) else n
+            for off in (0.04, 0.1, 0.2, 0.35, 0.5):    # (in open air: looking back at its wall it sees the wall's face,
+                face = c + front * off                  # not the inside of a back face)
+                r = _wall_ray(face, -front, off + 0.6, FIT_SKIP)
+                if not (r and r[1].dot(-front) > 0):
+                    break
+            else:
+                continue
+            moves = []                               # (axis, shift, scale)
+            dbg = os.environ.get("FITDBG") and (c.xy - Vector(map(float, os.environ["FITDBG"].split(",")))).length < 0.5
+            for a, h in ((u, hu), (w, hw)):
+                tp, tn = _fit_axis(face, a, h)
+                if dbg:
+                    for sgn in (1, -1):
+                        r = _wall_ray_dbg(face, a * sgn, h + 2.0)
+                        log("fitdbg", "%s n=%s a=%s h=%.2f hit=%s" % (ob.name, tuple(round(x, 2) for x in front), tuple(round(x, 2) for x in a * sgn), h, r))
+                cut = max(h - tp, h - tn)
+                if cut <= FIT_MIN:
+                    continue
+                if tp + tn >= 2 * h + 0.1:           # (room: slide clear)
+                    shift = -(h - tp + 0.05) if h > tp else (h - tn + 0.05)
+                    moves.append((a, shift, 1.0))
+                else:                                # (no room: shrink to the free span, centred in it)
+                    k = (tp + tn - 0.1) / (2 * h)
+                    moves.append((a, (tp - tn) / 2, k))
+            if not moves:
+                continue
+            if any(k < 0.5 for (_a, _s, k) in moves):
+                dead.extend(fidx)
+                stats["removed (no room)"] += 1
+                log("fit", "removed %s %s at (%.1f, %.1f, %.1f) %.1f x %.1f m: no room" % (ob.name, sorted(mats)[0], c.x, c.y,
+                    c.z, 2 * hu, 2 * hw))
+                continue
+            for a, shift, k in moves:
+                if abs(shift) > 0.6 or k < 0.8:
+                    log("fit", "%s %s at (%.1f, %.1f, %.1f): %s %.2f m, scale %.2f" % (ob.name, sorted(mats)[0], c.x, c.y,
+                        c.z, "up" if a.z else "along", shift, k))
+
+            def fn(p, moves=moves, c=c):
+                q = p.copy()
+                for a, shift, k in moves:
+                    t = (p - c).dot(a)
+                    q += a * (shift + t * k - t)
+                return q
+
+            _xform_verts(ob, vids, fn)
+            if not twin:
+                done.append((lo, hi))
+                stats["shrunk" if any(k < 0.999 for (_a, _s, k) in moves) else "slid"] += 1
+            # its bracket
+            if mats & BLADE_MATS and not twin:
+                for m in mounts:
+                    for mf, mlo, mhi, _mm in mount_isl[m.name]:
+                        if _boxes_meet(lo, hi, mlo, mhi, 0.12):
+                            mv = sorted({v for i in mf for v in m.data.polygons[i].vertices})
+                            _xform_verts(m, mv, fn)
+        delete_faces(ob, dead)
+    log("fit", ", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do")
 
 
 # ------------------------------------------------------------------ furniture apart
@@ -684,15 +1416,19 @@ def furniture():
     log("furn", ", ".join("%s %d" % kv for kv in sorted(stats.items())) or "nothing to do")
 
 
-SECTIONS = [("gambit", gambit), ("fronts", stairfronts), ("blades", blades), ("furn", furniture)]
+## (name, fn, the version that added it): a checkout at an older version runs only the newer sections
+SECTIONS = [("gambit", gambit, 1), ("fronts", stairfronts, 1), ("blades", blades, 1), ("furn", furniture, 1),
+            ("fit", fit, 2), ("fit3", fit, 3), ("signs", fit_signs, 3), ("unclash", unclash, 3),
+            ("auditfix", auditfix, None)]          # (report-driven: only with --only auditfix)
 
 
 def main():
-    if SC.get("o42_placement", 0) >= VERSION and not ONLY:
+    have = SC.get("o42_placement", 0)
+    if have >= VERSION and not ONLY:
         log("all", "already at version %d (scene flag): nothing to do" % VERSION)
         return
-    for name, fn in SECTIONS:
-        if ONLY and name not in ONLY:
+    for name, fn, ver in SECTIONS:
+        if (ONLY and name not in ONLY) or (not ONLY and (ver is None or ver <= have)):
             continue
         fn()
     if DRY:
