@@ -10,10 +10,11 @@ extends CanvasLayer
 const W := 1260.0
 const H := 800.0
 const CARD := Vector2(236, 64)
-const TABS := ["echoes", "verses", "caches", "discoveries", "eggs", "fishing"]
+const TABS := ["echoes", "verses", "caches", "discoveries", "eggs", "fishing", "heard"]
 const TAB_NAMES := {"echoes": "ASH ECHOES", "verses": "KASSIUS'S VERSES", "caches": "CACHES", "discoveries": "DISCOVERIES", "eggs": "EASTER EGGS",
-	"fishing": "FISHING"}
-const ICONS := {"echoes": "Ash Echo", "verses": "Verse", "caches": "Cache", "discoveries": "Discovery", "eggs": "Easter Egg", "fishing": "Fishing Log"}
+	"fishing": "FISHING", "heard": "HEARD LORE"}
+const ICONS := {"echoes": "Ash Echo", "verses": "Verse", "caches": "Cache", "discoveries": "Discovery", "eggs": "Easter Egg", "fishing": "Fishing Log",
+	"heard": "Ash Echo"}
 
 var panel: Control
 var _tab := "echoes"
@@ -22,6 +23,9 @@ var _pages := {}
 var _pane_title: Label
 var _pane_sub: Label
 var _pane_body: Label
+## HEARD LORE: the voiced lore this character has heard (VoiceLore), grouped by zone; PLAY says the selected one again.
+var _pane_play: Button
+var _lore_id := ""
 
 
 ## The reading pane: a worn datapad (a scuffed bezel round a dark green-black screen with scanlines).
@@ -115,6 +119,14 @@ func _ready() -> void:
 	_pane_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pane_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	scroll.add_child(_pane_body)
+	_pane_play = Button.new()
+	_pane_play.focus_mode = Control.FOCUS_NONE
+	_pane_play.add_theme_font_size_override("font_size", 18)
+	_pane_play.name = "PlayButton"
+	_pane_play.text = "▶  PLAY"
+	_pane_play.visible = false
+	_pane_play.pressed.connect(func() -> void: play_selected())
+	pv.add_child(_pane_play)
 	QuestLog.instance().notify.connect(func(_t: String, _k: String) -> void:
 		if panel.visible:
 			refresh())
@@ -153,6 +165,9 @@ func reading_title() -> String:
 
 
 func read(title: String, sub: String, body: String) -> void:
+	_lore_id = ""
+	if _pane_play:
+		_pane_play.visible = false
 	_pane_title.text = title
 	_pane_sub.text = sub
 	_pane_body.text = body
@@ -246,9 +261,74 @@ func refresh() -> void:
 		["Pip's pool, the station's north-west corner. " + ("Angling %d." % Angling.level() if Angling.knows() else "Pip teaches Angling."),
 		"Reward claimed: Pip's Lucky Lure -- the Tank Wraith is in your log." if Angling.caught(Angling.WRAITH) > 0
 			else "Find all twelve: one of them glows, and only bites at Angling 20."], fish)
+	_fill_heard()
 	show_tab(_tab)
 	if _pane_title.text == "":
 		read("NO ENTRY SELECTED", "DATAPAD  ·  ASHEN REACHES", "Pick something you've found to read it here.")
+
+
+## HEARD LORE: every voiced lore entry this character has heard, a group per zone; a card selects it, PLAY says it.
+func _fill_heard() -> void:
+	var pg: VBoxContainer = _pages["heard"]
+	for c in pg.get_children():
+		pg.remove_child(c)
+		c.queue_free()
+	var heard: Array = VoiceLore.heard_entries()
+	var total := VoiceLore.entries().size()
+	(_tab_buttons["heard"] as Button).text = "%s  %d/%d" % [TAB_NAMES["heard"], heard.size(), total]
+	pg.add_child(UIKit.label("HEARD LORE  %d / %d" % [heard.size(), total], 21, UIKit.CYAN, "head_bold"))
+	var note := UIKit.label("Every voiced log, verse and landmark you've heard: each plays once where you find it. Select one and press PLAY to hear it again.", 16, UIKit.TEXT_DIM, "medium")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pg.add_child(note)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pg.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "Zones"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	if heard.is_empty():
+		list.add_child(UIKit.label("Nothing heard yet. Read an Ash Echo, find a verse, or stand at a landmark.", 16, UIKit.TEXT_DIM, "medium"))
+	for zone: String in VoiceLore.ZONES:
+		var es: Array = heard.filter(func(e: Dictionary) -> bool: return e.zone == zone)
+		if es.is_empty():
+			continue
+		list.add_child(UIKit.label(zone.to_upper(), 18, UIKit.AMBER, "head_bold"))
+		var grid := GridContainer.new()
+		grid.name = "Zone_" + zone.replace(" ", "").replace("-", "")
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		list.add_child(grid)
+		for e: Dictionary in es:
+			var b := Button.new()
+			b.name = "Lore_" + String(e.id).replace(".", "_")
+			b.text = String(e.title)
+			b.clip_text = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = CARD
+			b.tooltip_text = String(e.title)
+			var id := String(e.id)
+			b.pressed.connect(func() -> void: select_lore(id))
+			grid.add_child(b)
+
+
+## Shows a heard lore entry in the reading pane with its PLAY button.
+func select_lore(id: String) -> void:
+	var e := VoiceLore.entry(id)
+	if e.is_empty():
+		return
+	read(String(e.title), "%s  ·  %s" % [String(e.zone).to_upper(), String(e.speaker).to_upper()], String(e.text))
+	_lore_id = id
+	_pane_play.visible = true
+
+
+## PLAY: the selected lore entry, said again (even with auto-play off).
+func play_selected() -> bool:
+	return _lore_id != "" and VoiceLore.replay(_lore_id)
 
 
 ## One category page: header (count) with its progress bar and notes, then the cards. cards: [node name, card text,

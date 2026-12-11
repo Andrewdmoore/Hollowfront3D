@@ -102,6 +102,7 @@ func close() -> void:
 	if not _panel.visible:
 		return
 	_panel.visible = false
+	VoiceOver.instance().stop()                  # (an Ash Echo or verse being read out)
 	Interaction.instance().close()
 
 

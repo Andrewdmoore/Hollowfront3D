@@ -51,8 +51,10 @@ const CLUSTER := {"VOID_VIEW": 8.0, "FALL_VOID": 3.0, "NAV_HOLE": 2.5}
 ## Props bigger than this (any side) are architecture, not props.
 const PROP_MAX := 12.0
 ## Merged meshes whose loose parts are props, each tested on its own.
-const FILL := ["Fill", "Dress", "Clutter", "Furniture", "Props", "Seating", "Booth", "Bar", "Stall", "Craft",
+const FILL := ["IVStand", "Fill", "Dress", "Clutter", "Furniture", "Props", "Seating", "Booth", "Bar", "Stall", "Craft",
 	"GameRoom", "Arboretum", "Lounge", "EventHorizon", "Range", "Barracks", "Medical", "Terminal", "Customs", "Stage"]
+## Always tested piece by piece: a row of separate things merged into one mesh (an opened shop's goods on its shelves).
+const SPLIT := ["Goods"]
 ## Never props (architecture, or merged sheets of hanging things).
 const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceiling", "Glass", "Streets", "Skylights",
 	"Wall", "Vault", "Dome", "Deck", "Track", "Ring", "Terrain", "Ground", "Cliff", "Rock", "Hull", "Gallery", "Arcade",
@@ -63,14 +65,16 @@ const ARCH := ["Floor", "Shell", "Buildings", "Facades", "Roofs", "Roof", "Ceili
 	# (Outpost-42's QOL pass: a storefront's bay walls meet the building they close, by design)
 	"ShopBay"]
 ## The ground outdoors: props bedded into it (half-buried wreckage, a crate's downhill edge on a slope) aren't sunk.
-const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap"]
+const TERRAIN := ["Terrain", "Ground", "Cliff", "Rock", "Dune", "Heightmap", "SandDrift"]
 ## Meant to hang free: holograms, drones, ships, light beams, steam, cables strung across.
 const FLY := ["Holo", "Drone", "Hologram", "Logo", "Ship", "Traffic", "Courier", "Hauler", "Shuttle", "Beam", "Planet",
 	"Steam", "Spark", "Shield", "ForceField", "Fog", "Cable", "Lantern", "Orrery", "Orbit", "Crane", "Bird", "Dust"]
 ## Hang on walls and ceilings: only "touches something" is asked of them.
 const HANG := ["Sign", "Neon", "Screen", "Billboard", "Symbol", "Banner", "Plate", "Text", "Lamp", "Light_04", "Poster",
 	"Flag", "Clock", "Vent", "Pipe", "Wire", "Strip", "Lit", "Window", "Frame", "Panel", "Board", "Speaker", "Camera",
-	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight"]
+	"Light_1", "Spot", "Hanging", "Mural", "Logo", "Decal", "Puddle", "Glow", "Cross", "Bulkhead", "Shade", "WarningLight",
+	# (painted or burnt onto a wall, and fittings plumbed into one: they're meant to sit in it)
+	"Graffiti", "Scorch", "Drips", "Stain", "Valves"]
 ## Exits: a door's floor may be the lift car's, a hatch's, etc.
 ## Never split into loose parts (a tree's leaf clusters float by design): tested whole, as architecture.
 const NO_ISLANDS := ["Preset", "Plant", "Tree", "Palm", "Foliage", "Flower", "Bush", "Fern", "Grass", "Vine"]
@@ -381,7 +385,7 @@ func _visual_from(node: Node3D, chunk: String) -> void:
 				continue
 			var nm := String(mi.name)
 			var box := mi.global_transform * mi.get_aabb()
-			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and _has(nm, FILL) and _too_big(box):
+			if not _has(nm, ARCH) and not _has(nm, NO_ISLANDS) and (_has(nm, FILL) and _too_big(box) or _has(nm, SPLIT)):
 				_islands(holder, mi, chunk)
 				continue
 			var shape := _shape(mi.mesh)
@@ -631,11 +635,15 @@ func _sample_tri(a: Vector3, b: Vector3, c: Vector3, box: AABB, outside: bool) -
 
 
 ## Any wall within `r` of `p` (rays all round at 1 m)?
+## Anything standing within `r` (+ a cell) at knee or chest height, solid or drawn: a wall, a sofa, a glass case -- the
+## bake keeps its clearance from all of them.
 func _wall_near(p: Vector3, r: float) -> bool:
-	for i in 8:
-		var d := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0))
-		if not _ray(p + Vector3.UP, p + Vector3.UP + d * r, WORLD).is_empty():
-			return true
+	for h: float in [0.4, 1.0]:
+		for i in 8:
+			var d := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0))
+			var o := p + Vector3.UP * h
+			if not _ray(o, o + d * (r + 0.1), WORLD | VIS_LAYER).is_empty():
+				return true
 	return false
 
 
@@ -672,21 +680,24 @@ func _sample_at(ix: int, iz: int, y: float) -> bool:
 func _check_floors() -> void:
 	for k: Vector3i in _samples:
 		var p: Vector3 = _samples[k]
-		var h := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, WORLD)
+		# (the navmesh doesn't follow rough ground closely: over rocks and ridges its polygons pass up to ~1.5 m above or
+		# below the surface, so the floor is looked for from 1.8 m over the sample -- under an NPC's headroom, so no deck
+		# above stands in for a missing floor -- to 2.5 m under it)
+		var h := _ray(p + Vector3.UP * 1.8, p + Vector3.DOWN * 2.5, WORLD)
 		# (a sample on a whole metre lies on the terrain's triangle edges, and a ray straight down an edge can slip
 		# between its two triangles: a hole only if it misses a few centimetres round too)
 		for o: Vector3 in [Vector3(0.07, 0, 0.05), Vector3(-0.05, 0, 0.07), Vector3(-0.07, 0, -0.05), Vector3(0.05, 0, -0.07)]:
 			if not h.is_empty():
 				break
-			h = _ray(p + o + Vector3.UP * 0.6, p + o + Vector3.DOWN * 1.2, WORLD)
+			h = _ray(p + o + Vector3.UP * 1.8, p + o + Vector3.DOWN * 2.5, WORLD)
 		if h.is_empty():
 			_add("FLOOR_HOLE", p, "no floor under walkable ground")
 			continue
-		var v := _ray(p + Vector3.UP * 0.6, p + Vector3.DOWN * 1.2, VIS_LAYER)
+		var v := _ray(p + Vector3.UP * 1.8, p + Vector3.DOWN * 2.5, VIS_LAYER)
 		for o: Vector3 in [Vector3(0.07, 0, 0.05), Vector3(-0.05, 0, 0.07), Vector3(-0.07, 0, -0.05), Vector3(0.05, 0, -0.07)]:
 			if not v.is_empty():
 				break
-			v = _ray(p + o + Vector3.UP * 0.6, p + o + Vector3.DOWN * 1.2, VIS_LAYER)
+			v = _ray(p + o + Vector3.UP * 1.8, p + o + Vector3.DOWN * 2.5, VIS_LAYER)
 		if v.is_empty():
 			_add("UNSEEN_FLOOR", p, "a floor you walk on that nothing draws (%s)" % _name_of(h))
 		for d: Vector2i in DIRS:
@@ -705,6 +716,10 @@ func _check_floors() -> void:
 			var high := _ray(p + Vector3.UP * 1.2, q + Vector3.UP * 1.2 + dir * 0.8, WORLD)
 			if low.is_empty() and high.is_empty():
 				var down := _ray(q + Vector3.UP * 0.5, q + Vector3.DOWN * 80.0, WORLD)
+				for o: Vector3 in [Vector3(0.07, 0, 0.05), Vector3(-0.05, 0, 0.07), Vector3(-0.07, 0, -0.05)]:
+					if not down.is_empty():
+						break                               # (a ray down a terrain triangle's edge slips through)
+					down = _ray(q + o + Vector3.UP * 0.5, q + o + Vector3.DOWN * 80.0, WORLD)
 				if down.is_empty():
 					_add("FALL_VOID", q, "an open edge over nothing (from %s)" % p.snapped(Vector3.ONE * 0.01), 80.0, {"dir": dir})
 				elif p.y - (down.position as Vector3).y > 2.5:
@@ -721,7 +736,7 @@ func _check_floors() -> void:
 				continue                               # (a tabletop, a step: not this floor)
 			if not _ray(fp + Vector3.UP * 0.1, fp + Vector3.UP * 1.9, WORLD).is_empty():
 				continue
-			if _blocked(fp):
+			if _blocked(fp) or _enclosed(fp):
 				continue
 			if _wall_near(fp, NAV_CLEAR):
 				continue                               # (the bake's clearance beside a wall: thin inner walls)
@@ -755,6 +770,23 @@ static func _v3(t: String) -> Vector3:
 	return Vector3(float(p[0]), float(p[1]), float(p[2]))
 
 
+## True if `fp` is inside a column or a cubby no NPC fits: rays out level at chest height meet a surface within 1.2 m on
+## most sides, solid or only drawn (a shape query from inside a hollow trimesh tube touches no surface).
+func _enclosed(fp: Vector3) -> bool:
+	for layer: int in [WORLD, VIS_LAYER]:
+		var n := 0
+		for i in 8:
+			var a := TAU * i / 8.0
+			var d := Vector3(cos(a), 0.0, sin(a))
+			var o := fp + Vector3.UP * 1.0
+			var h := _ray(o, o + d * 1.2, layer)
+			if not h.is_empty():
+				n += 1                                 # (either face: some columns are built inside out)
+		if n >= 6:
+			return true                                # (inside a column: drawn or solid, the navmesh is right to skip it)
+	return false
+
+
 func _blocked(fp: Vector3) -> bool:
 	var sh := CylinderShape3D.new()
 	sh.radius = 0.55
@@ -777,6 +809,18 @@ func _name_of(h: Dictionary) -> String:
 	return "?"
 
 
+## A view ray that met nothing is a gap only if its neighbours (half a degree round it) meet nothing too: a single ray
+## can slip along a shared edge between two terrain triangles where nothing is open.
+func _void_too(eye: Vector3, az: float, er: float) -> bool:
+	for d: Vector2 in [Vector2(0.009, 0.0), Vector2(-0.009, 0.0), Vector2(0.0, 0.009)]:
+		var a := az + d.x
+		var e := clampf(er + d.y, -PI / 2.0, PI / 2.0)
+		var dir := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+		if not _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER | VIEWS_LAYER).is_empty():
+			return false
+	return true
+
+
 func _check_views() -> void:
 	_void_rays.clear()
 	var every := int(VIEW_EVERY[_world])
@@ -791,7 +835,7 @@ func _check_views() -> void:
 				var az := TAU * i / n
 				var er := deg_to_rad(e)
 				var dir := Vector3(cos(az) * cos(er), sin(er), sin(az) * cos(er))
-				if _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER | VIEWS_LAYER).is_empty():
+				if _ray(eye, eye + dir * VIEW_LEN, VIS_LAYER | VIEWS_LAYER).is_empty() and _void_too(eye, az, er):
 					_void_rays.append([eye.x, eye.y, eye.z, dir.x, dir.y, dir.z])
 					_add("VOID_VIEW", eye, "the void through a gap, looking %s" % _dir_name(dir), 0.0, {"dir": dir})
 
@@ -847,7 +891,7 @@ func _check_props() -> void:
 		for o: Vector2 in pts:
 			var x := c.x + o.x * box.size.x
 			var z := c.z + o.y * box.size.z
-			var h := _ray(Vector3(x, bottom + 0.06, z), Vector3(x, bottom - 3.0, z), VIS_LAYER, ex)
+			var h := _ray(Vector3(x, bottom + minf(0.5, box.size.y * 0.5), z), Vector3(x, bottom - 3.0, z), VIS_LAYER, ex)
 			if not h.is_empty():
 				var g := bottom - (h.position as Vector3).y
 				gaps.append(g)
@@ -893,10 +937,20 @@ func _check_props() -> void:
 			var a := _ray(from, from + (ax as Vector3) * half, VIS_LAYER, ex)
 			if a.is_empty() or not _arch.has(a.rid):
 				continue
+			if _has(_name_of(a), TERRAIN) or _same_assembly(nm, _name_of(a)):
+				continue                                  # (bedded into a slope outdoors; a part of its own machine)
 			var depth := half - from.distance_to(a.position)
 			if depth > IN_WALL and depth > half * 0.5:
-				_add("PROP_IN_WALL", c, "%s %.2f m into %s" % [label, depth, _name_of(a)], depth)
+				_add("PROP_IN_WALL", c, "%s %.2f m into %s" % [label, depth, _name_of(a)], depth, {"dir": ax})
 				break
+
+
+## True if prop `a` and the piece it meets are parts of one thing: "SupplyCamp_Crawler_Wheels" and
+## "SupplyCamp_Crawler_Body", "RelayStation_Mast_Dish" and "RelayStation_Mast" (their names agree up to the part).
+static func _same_assembly(a: String, b: String) -> bool:
+	var pa := a.trim_prefix("SFW_").split("_")
+	var pb := b.trim_prefix("SFW_").split("_")
+	return pa.size() >= 3 and pb.size() >= 2 and pa[0] == pb[0] and pa[1] == pb[1]
 
 
 ## Held by what it touches low down: a contact in the lower 40 % of it (resting on a ledge or a bracket, a screen
@@ -954,7 +1008,8 @@ func _check_ways() -> void:
 			NavigationServer3D.query_path(q, res)
 			var path := res.path
 			if path.is_empty() or path[path.size() - 1].distance_to(at) > 1.5:
-				_add("STAIR_NOWHERE", at, "%s: its %s can't be reached from the arrival" % [f[0], end[1]])
+				_add("STAIR_NOWHERE", at, "%s: its %s can't be reached from the arrival (the path ends at %s)" % [f[0], end[1],
+					(path[path.size() - 1] as Vector3).snapped(Vector3.ONE * 0.1) if not path.is_empty() else "nowhere"])
 	for p: Dictionary in _props:
 		var nm := String(p.name)
 		if _only != "" and String(p.chunk) != _only:

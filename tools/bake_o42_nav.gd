@@ -164,6 +164,7 @@ func _run() -> void:
 	var reach := _npc_reach(spawn)
 	routes["npc_spots"] = reach.spots
 	routes["npc_talk"] = reach.talk
+	routes["chatter"] = _chatter_spots(routes, spawn)
 	var f := FileAccess.open(DIR + "routes.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(routes, "", false))
 	f.close()
@@ -200,6 +201,74 @@ static func links_for(city: Outpost42City, map: RID) -> Array[RID]:
 
 
 ## Is `p` reachable from `from` (the path ends within 1.5 m of it)?
+## Where O42Life stands its chatter groups: open floor CHAT_OFFSET m to the side of the crowd's routes (so the walkers
+## pass by, not through), a clear CHAT_CLEAR m round it on the same floor, reachable, CHAT_GAP m apart, CHAT_MAX a chunk.
+## {chunk: [[x, y, z], ...]}.
+const CHAT_OFFSET := 3.0
+const CHAT_CLEAR := 1.5
+const CHAT_GAP := 14.0
+const CHAT_MAX := 8
+
+
+func _chatter_spots(routes: Dictionary, spawn: Vector3) -> Dictionary:
+	var out := {}
+	var all: Array[Vector3] = []
+	var total := 0
+	for k: String in routes:
+		if not routes[k] is Array or k in ["patrols"]:
+			continue
+		var line_pts: Array[Vector3] = []
+		for r: Dictionary in routes[k]:
+			for leg: Array in r.legs:
+				for q: Array in leg:
+					line_pts.append(Vector3(float(q[0]), float(q[1]), float(q[2])))
+		var spots: Array = []
+		for i in range(0, line_pts.size() - 1, 6):
+			if spots.size() >= CHAT_MAX:
+				break
+			var a := line_pts[i]
+			var d := line_pts[i + 1] - a
+			d.y = 0.0
+			if d.length() < 0.3:
+				continue
+			var side := Vector3(-d.z, 0.0, d.x).normalized()
+			for sgn in [1.0, -1.0]:
+				var c: Vector3 = a + side * CHAT_OFFSET * sgn
+				var p := NavigationServer3D.map_get_closest_point(_map, c)
+				if Vector2(p.x - c.x, p.z - c.z).length() > 0.25 or absf(p.y - a.y) > 0.3:
+					continue
+				var clear := true
+				for j in 8:
+					var e := p + Vector3(cos(j * TAU / 8.0), 0.0, sin(j * TAU / 8.0)) * CHAT_CLEAR
+					var ep := NavigationServer3D.map_get_closest_point(_map, e)
+					if Vector2(ep.x - e.x, ep.z - e.z).length() > 0.2 or absf(ep.y - p.y) > 0.25:
+						clear = false
+						break
+				if not clear:
+					continue
+				var near_line := false
+				for q in line_pts:
+					if Vector2(q.x - p.x, q.z - p.z).length() < CHAT_OFFSET - 0.6 and absf(q.y - p.y) < 1.0:
+						near_line = true
+						break
+				if near_line:
+					continue
+				var crowded := false
+				for o in all:
+					if o.distance_to(p) < CHAT_GAP:
+						crowded = true
+						break
+				if crowded or not _reaches(spawn, p):
+					continue
+				spots.append([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)])
+				all.append(p)
+				break
+		out[k] = spots
+		total += spots.size()
+	print("[o42_nav] %d chatter spots" % total)
+	return out
+
+
 func _reaches(from: Vector3, p: Vector3) -> bool:
 	var path := _path(from, p)
 	return path.size() >= 2 and path[path.size() - 1].distance_to(p) < 1.5

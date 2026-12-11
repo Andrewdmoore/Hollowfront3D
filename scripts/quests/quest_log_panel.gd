@@ -26,6 +26,7 @@ var _left_list: VBoxContainer
 var _right_content: VBoxContainer
 var _abandon_btn: Button
 var _track_btn: Button
+var _replay_btn: Button
 var _selected_quest := ""
 var _group_collapsed := {}
 var _quest_btns := {}
@@ -68,7 +69,28 @@ func toggle() -> void:
 
 
 func close() -> void:
+	if panel.visible:
+		VoiceOver.instance().stop()
 	panel.visible = false
+
+
+## The selected quest's offer, said again in its giver's voice (the REPLAY button). False if it has no voice.
+func replay() -> bool:
+	var v := _replay_voice()
+	if v == "":
+		return false
+	return VoiceOver.instance().say_all(v, QuestData.get_quest_data(_selected_quest).get("dialogue", {}).get("available", []), true)
+
+
+func _replay_voice() -> String:
+	if _selected_quest.is_empty():
+		return ""
+	var data := QuestData.get_quest_data(_selected_quest)
+	var v := VoiceCast.for_name(String(data.get("giver", "")))
+	for l in data.get("dialogue", {}).get("available", []):
+		if VoiceOver.has_line(v, String(l)):
+			return v
+	return ""
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,6 +155,11 @@ func _build_ui_children(frame_content: Control) -> void:
 	_track_btn = _make_action_btn("TRACK")
 	_track_btn.tooltip_text = "Every active quest is tracked for now (pin/unpin comes later, as in 2D)."
 	row.add_child(_track_btn)
+	_replay_btn = _make_action_btn("REPLAY")
+	_replay_btn.name = "ReplayButton"
+	_replay_btn.tooltip_text = "Hear the quest giver tell it again"
+	_replay_btn.pressed.connect(replay)
+	row.add_child(_replay_btn)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
@@ -339,6 +366,8 @@ func _update_bottom_buttons() -> void:
 	var can_act := not _selected_quest.is_empty()
 	_abandon_btn.modulate.a = 1.0 if can_act else 0.35
 	_track_btn.modulate.a = 1.0 if can_act else 0.35
+	_replay_btn.disabled = _replay_voice() == ""
+	_replay_btn.modulate.a = 0.35 if _replay_btn.disabled else 1.0
 
 
 # ------------------------------------------------------------------ style helpers (as 2D, scaled)

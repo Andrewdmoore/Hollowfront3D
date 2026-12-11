@@ -1,0 +1,86 @@
+{
+	"_about": "Outpost-42's street life (scripts/world/o42_life.gd, docs/OUTPOST42.md 'A living city'). chatter: groups of 2-4 citizens talking; each conversation's lines are [speaker index, text]; voices: a voice type per speaker (data/voice_cast.json), the first line is voiced (tools/voice_lines.gd 'chatter'), the rest are speech bubbles. when: any / morning / day / evening / night; needs: a flag or quest state (quest:<id> = turned in; flag:<key>). hawks: what the shops' keepers call out, by shop kind. events: the ambient events' lines. jobs: the daily odd-jobs board's templates. stories: three neighbours' short side stories.",
+	"chatter": [
+		{"id": "rent", "topic": "life", "voices": ["worker_m", "young_f"], "when": "any", "lines": [[0, "Rent went up again. Third time this cycle."], [1, "Kessler says it's the oxygen levy."], [0, "I breathe less than I did last year, I swear."], [1, "Move to the Underdecks. Air's free down there. Mostly."]]},
+		{"id": "maw", "topic": "player", "voices": ["young_m", "old_m"], "when": "any", "needs": "quest:into_the_underdeep", "lines": [[0, "That's the one who killed The Maw. Don't stare."], [1, "Looks smaller than the broadcasts."], [0, "They always do. Heroes, I mean."], [1, "Buy them a drink, maybe they'll tell us what's down there."]]},
+		{"id": "newcomer", "topic": "player", "voices": ["young_f", "gruff_m"], "when": "any", "lines": [[0, "New face. Came up on the Ashfall shuttle, I bet."], [1, "Dust still on their boots. Ashfall dust gets everywhere."], [0, "Be nice. Everyone was new once."]]},
+		{"id": "spire", "topic": "kessler", "voices": ["old_m", "worker_f"], "when": "any", "lines": [[0, "The Spire's lift goes down further than the Spire goes up. Think on that."], [1, "You and your conspiracies."], [0, "Ask a maintenance crew. Ask where the cables end."], [1, "I'd rather keep my job, thanks."]]},
+		{"id": "directorate", "topic": "kessler", "voices": ["corporate_m", "worker_m"], "when": "day", "lines": [[0, "The Directorate's voting on the dock tariffs today."], [1, "Voting. As if the vote was ever in doubt."], [0, "Careful. The screens have ears."], [1, "The screens have adverts. The guards have ears."]]},
+		{"id": "prices", "topic": "prices", "voices": ["gruff_f", "young_m"], "when": "day", "lines": [[0, "Twelve credits for a noodle bowl! Twelve!"], [1, "The broth's been simmering since the last refit."], [0, "Then it should be cheaper, not dearer."], [1, "That's not how broth works."]]},
+		{"id": "ships", "topic": "ships", "voices": ["worker_m", "gruff_m"], "when": "any", "lines": [[0, "Bay one's had that freighter docked a week. Nobody's unloading it."], [1, "Kessler stencils on every crate. Sealed."], [0, "What's a freighter wait a week for?"], [1, "Something that isn't ready yet. Or isn't dead yet."]]},
+		{"id": "couriers", "topic": "ships", "voices": ["young_f", "young_m"], "when": "morning", "lines": [[0, "Courier's late. Again."], [1, "Solar weather off the Well, they said."], [0, "They always say that."]]},
+		{"id": "pond", "topic": "rumor", "voices": ["old_m", "young_f"], "when": "any", "lines": [[0, "Something lives in the Arboretum pond. Something big."], [1, "It's koi. Moonscale koi."], [0, "Koi don't glow, girl."], [1, "...these ones might."]]},
+		{"id": "pipeway", "topic": "rumor", "voices": ["smuggler_m", "worker_f"], "when": "night", "lines": [[0, "Loose panel in the Pipeway. Behind it, you'd be surprised."], [1, "I'd be surprised if you weren't lying."], [0, "Suit yourself. More for me."]]},
+		{"id": "vault", "topic": "secret", "voices": ["gruff_m", "smuggler_f"], "when": "night", "lines": [[0, "Vex's old vault's still down there. Padlocked."], [1, "Empty, they say. Cleaned out in a hurry."], [0, "Nobody empties a vault in a hurry. They leave something."]]},
+		{"id": "kassius", "topic": "rumor", "voices": ["young_m", "old_f"], "when": "evening", "lines": [[0, "You hear Kassius play at the Event Horizon?"], [1, "Every verse is about a man who went down the Well and didn't come back."], [0, "Maybe he's singing about himself."], [1, "Maybe he's singing about all of us."]]},
+		{"id": "foundry", "topic": "lore", "voices": ["old_m", "worker_m"], "when": "any", "lines": [[0, "My brother worked the Foundry, before the collapse."], [1, "I'm sorry."], [0, "Kessler sent flowers. Kessler sent a bill for the flowers."]]},
+		{"id": "shift", "topic": "life", "voices": ["worker_f", "worker_m"], "when": "morning", "lines": [[0, "First shift already. I swear the cycle's getting shorter."], [1, "Coffee from the diner, then the docks."], [0, "Get me one. Black. Blacker than vacuum."]]},
+		{"id": "market", "topic": "prices", "voices": ["young_f", "old_f"], "when": "day", "lines": [[0, "Fresh flowers at the hydroponic stall! Real ones!"], [1, "Grown under lamps. Like the rest of us."], [0, "Smell them, though. Go on."]]},
+		{"id": "karaoke", "topic": "nightlife", "voices": ["young_m", "young_f"], "when": "night", "lines": [[0, "Karaoke tonight. I'm doing the Kessler anthem."], [1, "Ironically?"], [0, "There's no other way to do it."]]},
+		{"id": "arcade", "topic": "nightlife", "voices": ["young_m", "young_m"], "when": "evening", "lines": [[0, "Somebody beat KSL's score on Asteroid Miner."], [1, "Nobody beats KSL. KSL is a myth."], [0, "Initials on the board. I saw them."]]},
+		{"id": "races", "topic": "nightlife", "voices": ["gruff_m", "young_f"], "when": "any", "lines": [[0, "Put fifty on the red drone. Lost it in the last turn."], [1, "Red always fades in the last turn."], [0, "Now you tell me."]]},
+		{"id": "security", "topic": "kessler", "voices": ["worker_m", "gruff_f"], "when": "any", "lines": [[0, "Security doubled on the spokes since the ceremony."], [1, "Looking for someone?"], [0, "Looking busy, more like."]]},
+		{"id": "air", "topic": "life", "voices": ["old_f", "worker_m"], "when": "any", "lines": [[0, "Air tastes of copper again."], [1, "Scrubbers on the Leisure deck. Maintenance is three weeks behind."], [0, "Three weeks. I'll be a coin by then."]]},
+		{"id": "ashfall", "topic": "player", "voices": ["young_f", "old_m"], "when": "any", "needs": "flag:o42_arrived", "lines": [[0, "Is it true what they say about Ashfall? Ash for sky?"], [1, "Ash for sky and grit for bread. We left for a reason."], [0, "Some people go back."], [1, "Some people are brave. Or stupid. Same thing, down there."]]},
+		{"id": "underdeep", "topic": "rumor", "voices": ["smuggler_f", "young_m"], "when": "night", "lines": [[0, "Kessler's buying anything from the Underdeep. Anything at all."], [1, "What've they lost down there?"], [0, "Not lost. Left."]]},
+		{"id": "medic", "topic": "life", "voices": ["medic_f", "worker_m"], "when": "day", "lines": [[0, "Two stims a day, no more. I mean it."], [1, "Three makes the shift go faster."], [0, "Three makes your heart go faster. Then stop."]]},
+		{"id": "tram", "topic": "life", "voices": ["corporate_f", "young_m"], "when": "morning", "lines": [[0, "The maglev was four seconds late. Four!"], [1, "Write to the Directorate."], [0, "I am the Directorate. Junior."]]},
+		{"id": "cards", "topic": "nightlife", "voices": ["gruff_f", "old_m"], "when": "evening", "lines": [[0, "Holo-cards at the Gambit. You in?"], [1, "The dealer counts cards. I'm sure of it."], [0, "It's a computer. Of course it counts cards."]]},
+		{"id": "orrery", "topic": "lore", "voices": ["old_f", "young_f"], "when": "day", "lines": [[0, "The Orrery shows Ashfall where it was the day the station launched."], [1, "It's moved?"], [0, "Everything moves. The Orrery just won't admit it."]]}
+	],
+	"hawks": {
+		"food": ["Noodles! Hot noodles, real broth!", "Dumplings, six for five credits!", "Skewers off the grill -- smell that!"],
+		"drink": ["Cold lager, colder welcome. Come in!", "Synth-sake, two for one this hour!"],
+		"cyber": ["New chrome, fresh firmware! Upgrade yourself!", "Implant check-ups, no waiting!"],
+		"pharmacy": ["Stims, salves, field kits -- stay alive out there!", "Filters for the copper air, right here!"],
+		"tailor": ["Look sharp, spacer! Fitted while you wait!", "New colours from the Civic looms!"],
+		"pawn": ["Cash for your salvage, no questions!", "Buy back what you sold -- or what somebody else did!"],
+		"flowers": ["Real blooms, grown under lamps!", "Flowers for the one you left down the Well!"],
+		"books": ["Datachips! Stories, schematics, star charts!", "Old paper books -- smell the history!"],
+		"tattoo": ["Holo-ink that moves! Walk-ins welcome!", "Kessler logo half price -- wear the company proud!"],
+		"repair": ["Fix anything that buzzes, beeps or sparks!", "Bring me your broken -- leave with working!"],
+		"tickets": ["Shuttles to Ashfall, every cycle!", "Maglev passes, monthly and daily!"],
+		"supplies": ["Wire, solder, gel -- everything for the bench!", "Bait and line for the pond, too!"],
+		"general": ["Bags, rations, spice -- all you need!", "General store, generally open!"],
+		"armor": ["Plates and padding, Aegis quality!"],
+		"weapons": ["Kessler arms -- licensed and inspected!"],
+		"consumables": ["Stims and rations for the road!"],
+		"goods": ["Have a look round, have a look round!"],
+		"tech": ["Parts and cells, fresh off the freighter!"],
+		"flavor": ["Step inside, friend!"]
+	},
+	"events": {
+		"busker": {"name": "Street musician", "lines": ["♪ Down the Well and up again, the ash gets in your eyes... ♪", "♪ Oh Outpost, my Outpost, you spin and you spin... ♪", "Thank you, thank you! Credits in the case, friends!"], "tip": 5},
+		"stop": {"name": "Security stop", "lines": ["You. Stop right there. ID.", "I didn't do anything!", "Then you won't mind us checking.", "...Clean. Move along. And stay off the spokes after curfew."]},
+		"drunk": {"name": "Thrown out", "lines": ["And STAY out!", "I'll be back! With... with friends!", "You don't have friends, Garro. Go home."]},
+		"drone": {"name": "Delivery drone", "lines": ["DELIVERY FOR: UNIT 4-C. PLEASE COLLECT.", "PACKAGE DROPPED. HAVE A KESSLER DAY."]},
+		"glitch": {"name": "Holo-ad malfunction", "lines": ["KESSLER DEEPWORKS -- BUILDING TOM-- TOMORR-- TOMORROW TODAY", "ERR 0x42: DREAM NOT FOUND", "...BUY... BUY... BUY..."]},
+		"argument": {"name": "Argument at a stall", "lines": ["This was twelve credits yesterday!", "And today it's fifteen. Freighter was late.", "Highway robbery!", "Station robbery. We don't have highways."]},
+		"announce": {"name": "Kessler announcement", "voice": "corporate_f", "lines": ["Citizens of Outpost-42: Kessler Deepworks thanks you for another productive cycle. Remember: a safe station is a working station."]}
+	},
+	"jobs": [
+		{"id": "deliver", "kind": "delivery", "title": "Special Delivery", "text": "A parcel for %s at %s. Pick it up from %s.", "credits": 18, "rep": 10},
+		{"id": "terminal", "kind": "fix", "title": "Glitchy Terminal", "text": "A public terminal on %s keeps crashing. Reset it.", "credits": 14, "rep": 8},
+		{"id": "lost", "kind": "find", "title": "Lost and Found", "text": "%s lost %s somewhere near %s. Find it and hand it back.", "credits": 16, "rep": 10},
+		{"id": "dispute", "kind": "calm", "title": "Neighbourly Dispute", "text": "Two neighbours are shouting at each other near %s. Calm them down before Security does.", "credits": 12, "rep": 12}
+	],
+	"lost_things": ["a ration card", "a pair of spectacles", "a Kessler pass badge", "a toy drone", "a datachip of love letters", "a lucky dice"],
+	"stories": {
+		"busker": {"title": "The Busker's Lost Song", "giver": "Wynn the Busker", "steps": [
+			{"text": "Wynn lost the last verse of a song his mother wrote: three torn sheets, blown down the Concourse vents. The first went towards the Arboretum.", "kind": "find", "area": "Arboretum"},
+			{"text": "One sheet back. The second, he thinks, got caught round the Orrery's rail.", "kind": "find", "area": "TheOrrery"},
+			{"text": "Two sheets. The last one -- somebody saw it stuck to the noodle bar's window on Hearth Row.", "kind": "find", "area": "HearthRow"},
+			{"text": "Bring all three back to Wynn.", "kind": "return"}],
+			"done": "Wynn plays it through once, the whole thing, and the Concourse goes quiet. \"She'd have liked you,\" he says. He presses some credits on you and won't take them back.", "credits": 40, "rep": 25},
+		"florist": {"title": "Seeds for the Spire", "giver": "Ilse of the Green Room", "steps": [
+			{"text": "Ilse grows the only roses on the station. Kessler wants a bouquet for the Directorate -- but her seed stock was stolen. The thief, she thinks, fenced it at a pawn shop.", "kind": "talk", "to": "pawn"},
+			{"text": "The pawnbroker sold the seeds on to a tattooist who mixes ink from crushed petals. Go and ask.", "kind": "talk", "to": "tattoo"},
+			{"text": "The tattooist still has half the packet. Take it back to Ilse.", "kind": "return"}],
+			"done": "Ilse counts the seeds twice and laughs. \"Enough for one more season -- and one rose for you.\"", "credits": 35, "rep": 25},
+		"letters": {"title": "Letters to Ashfall", "giver": "Old Hallam", "steps": [
+			{"text": "Hallam has written to his daughter in Ashfall every cycle for six years; none of them were sent. He wants them posted, at last -- at the Transit & Tickets office.", "kind": "talk", "to": "tickets"},
+			{"text": "The clerk says the courier needs a station pass stamped at the Civic Quarter. Find a Civic noticeboard and file the form.", "kind": "board", "area": "CivicQuarter"},
+			{"text": "Stamped and sent. Tell Hallam.", "kind": "return"}],
+			"done": "Hallam doesn't say anything for a while. Then: \"Six years. She'll think I'm mad.\" He smiles. \"She'll be right.\"", "credits": 30, "rep": 30}
+	}
+}

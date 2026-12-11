@@ -124,7 +124,9 @@ func _run() -> void:
 	var amb_out := env.ambient_light_energy
 	print("[cave] ambient light out %.2f -> in the cavern %.2f | ash in the cavern %.2f | work lamp energy %.2f .. %.2f"
 			% [amb_out, amb_in, ash_in, lo, hi])
-	_check(amb_in < amb_out * 0.2 and ash_in == 0.0, "dark underground, no ash")
+	# (under 30 % of the surface's: the visual sweep (81c51343) lifted the cavern's fill so no walkable place is pitch
+	# black -- dim and moody, not dark as night)
+	_check(amb_in < amb_out * 0.3 and ash_in == 0.0, "dark underground (%.0f %% of the surface's light), no ash" % (100.0 * amb_in / maxf(amb_out, 0.001)))
 	_check(hi - lo > 0.1, "work lamps stutter")
 
 	# ---- the cave as an interior: wind fades, the cave ambience slot is up

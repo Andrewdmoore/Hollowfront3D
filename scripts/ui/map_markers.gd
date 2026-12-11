@@ -224,13 +224,14 @@ static var _marks_of := 0
 
 static func city_marks(c: Outpost42City) -> Array[Dictionary]:
 	if _marks_of == c.get_instance_id() and not _marks.is_empty():
-		return _marks
+		return _with_live(_marks, c)
 	var out: Array[Dictionary] = []
 	if c.doors:
 		for v: Dictionary in c.doors.venues():
 			out.append({"kind": "venue", "name": v.name, "short": String(v.name).trim_prefix("The "), "pos": v.pos})
 		for s: Dictionary in c.doors.shops():
-			out.append({"kind": "shop", "name": s.name, "short": s.name, "pos": s.pos})
+			# (a shop that sells: amber; a flavour shop, just a keeper to chat with: dimmer)
+			out.append({"kind": "shop" if String(s.shop) != "flavor" else "shop_flavor", "name": s.name, "short": s.name, "pos": s.pos})
 	if c.tram:
 		for st: Dictionary in c.tram.stations:
 			var lift := "Elevator_Tram_%d" % int(st.index)
@@ -238,9 +239,28 @@ static func city_marks(c: Outpost42City) -> Array[Dictionary]:
 			out.append({"kind": "tram", "name": "Tram: %s" % st.name, "short": String(st.name), "pos": at, "index": int(st.index)})
 	for n in c.marker_names("Kiosk_"):
 		out.append({"kind": "kiosk", "name": "Directory", "short": "", "pos": c.marker_pos(n)})
+	if c.race and (c.race as DroneRace).terminal:
+		out.append({"kind": "fun", "name": "Drone Races", "short": "Drone Races", "pos": (c.race as DroneRace).terminal.global_position})
+	for n in c.marker_names("NoticeBoard_"):
+		out.append({"kind": "jobs", "name": "Odd-jobs board", "short": "", "pos": c.marker_pos(n)})
 	if c.doors:                                   # (cached once the fronts are in: they don't move)
 		_marks = out
 		_marks_of = c.get_instance_id()
+	return _with_live(out, c)
+
+
+static func _with_live(fixed: Array[Dictionary], c: Outpost42City) -> Array[Dictionary]:
+	var all: Array[Dictionary] = fixed.duplicate()
+	all.append_array(live_marks(c))
+	return all
+
+
+## What moves on the city's maps (not cached): the odd-jobs' and stories' current spots.
+static func live_marks(c: Outpost42City) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if c.jobs:
+		for s: Dictionary in (c.jobs as CityJobs).active_spots():
+			out.append({"kind": "job", "name": String(s.label), "short": "", "pos": s.pos})
 	return out
 
 
@@ -254,6 +274,16 @@ static func draw_city_icon(ci: CanvasItem, kind: String, at: Vector2, s: float) 
 		"shop":
 			ci.draw_rect(Rect2(at - Vector2.ONE * (s * 0.7 + 2.0), Vector2.ONE * (s * 1.4 + 4.0)), Color(0, 0, 0, 0.85))
 			ci.draw_rect(Rect2(at - Vector2.ONE * s * 0.7, Vector2.ONE * s * 1.4), COL_SHOP)
+		"shop_flavor":
+			ci.draw_rect(Rect2(at - Vector2.ONE * (s * 0.55 + 2.0), Vector2.ONE * (s * 1.1 + 4.0)), Color(0, 0, 0, 0.85))
+			ci.draw_rect(Rect2(at - Vector2.ONE * s * 0.55, Vector2.ONE * s * 1.1), Color(COL_SHOP, 0.55))
+		"job":
+			ci.draw_colored_polygon(diamond(at, s + 3.0), Color(0, 0, 0, 0.9))
+			ci.draw_colored_polygon(diamond(at, s + 1.0), Color(1.0, 0.82, 0.3))
+			ci.draw_string(ThemeDB.fallback_font, at + Vector2(-2.5, 4.5), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, int(s * 1.4), Color(0.1, 0.06, 0.0))
+		"jobs", "fun":
+			ci.draw_circle(at, s * 0.8 + 2.0, Color(0, 0, 0, 0.85))
+			ci.draw_circle(at, s * 0.8, Color(1.0, 0.82, 0.3) if kind == "jobs" else Color(1.0, 0.45, 0.85))
 		"tram":
 			ci.draw_circle(at, s + 2.0, Color(0, 0, 0, 0.85))
 			ci.draw_circle(at, s, COL_TRAM)

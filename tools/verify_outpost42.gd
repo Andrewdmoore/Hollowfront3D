@@ -14,6 +14,11 @@ extends SceneTree
 ##              shopkeeper there and selling), closed (locked: F says so) -- and no other open-looking front is left;
 ##              the venues and shops named over their doors and on both maps, a directory at every tram stop, the
 ##              "[F] ..." prompt naming what F uses, auto-run, Ctrl-sprint in the sanctuary, the maglev's map
+##   life       the station's hours (StationClock: more walkers where the hour wants them); chatter groups of 2-4 at
+##              the baked spots near the player (MAX_GROUPS), talking in bubbles, the first line voiced up close (once,
+##              then quiet for VOICE_GAP), let go when you walk off; reactions to the player only once they've earned
+##              them; every ambient event starts near the player and cleans up after; a busker takes a tip; the
+##              shops' keepers call out; the arcade, the holo-card tables, the drone races, the odd-jobs boards there
 ##   tram       the trains run; boarding at the Docks station and riding to the Leisure Deck sets you down there
 ##   places     lifts, the pond (its own catches), a discovery, a secret passage, a cache, the sealed Spire
 ##   beacon     keyed to the Concourse it brings you up; keyed to Ashfall, home
@@ -67,6 +72,7 @@ func _run() -> void:
 	await _streaming()
 	await _npcs()
 	await _qol()
+	await _life()
 	await _tram()
 	await _places()
 	await _beacon()
@@ -386,10 +392,33 @@ func _qol() -> void:
 			var a: Vector3 = (_city.markers[vend].xform as Transform3D).origin
 			var b: Vector3 = (_city.markers[n].xform as Transform3D).origin
 			far = Vector2(a.x - b.x, a.z - b.z).length()
-		if sec == "" or not Vendor.is_vendor(sec) or far > 6.0:
+		var flavor := String(pr.get("shop", "")) in ["flavor", "tickets"]
+		if sec == "" or (not flavor and not Vendor.is_vendor(sec)) or far > 8.0:		# (a carved shop's keeper stands deeper in)
 			no_keeper.append("%s (%s %.1f m)" % [n, vend, far])
-	_check(no_keeper.is_empty(), "every storefront (%d) has its shopkeeper behind the counter, selling%s" % [roles.storefront,
+	_check(no_keeper.is_empty(), "every storefront (%d) has its shopkeeper behind the counter, selling (the flavour shops: a keeper to talk to)%s" % [roles.storefront,
 		(": not " + ", ".join(no_keeper)) if not no_keeper.is_empty() else ""])
+	# the city's open: few shop fronts still shut, each with a reason; every open shop's keeper reached from the arrival
+	var shut_shops := 0
+	for n in doors:
+		var pr := _city.marker_props(n)
+		if String(pr.get("role", "")) == "closed" and String(pr.get("label", "")) in ["CLOSED", "BACK SOON", "RENOVATION"]:
+			shut_shops += 1
+	var share := float(shut_shops) / maxf(1.0, shut_shops + roles.storefront)
+	_check(roles.storefront >= 60 and share <= 0.16, "the city's open: %d shops, %d shut (%.0f%%; BACK SOON, under renovation)" % [roles.storefront, shut_shops, share * 100.0])
+	var talk: Dictionary = Outpost42City._json(Outpost42City.DIR + "routes.json").get("npc_talk", {})
+	var unreached: Array[String] = []
+	for n in doors:
+		var pr := _city.marker_props(n)
+		if String(pr.get("role", "")) == "storefront" and not talk.has(String(pr.get("vendor", ""))):
+			unreached.append(String(pr.get("vendor", "")))
+	_check(unreached.is_empty(), "every open shop's keeper can be walked up to from the arrival (the nav bake's talk spots)%s" % (
+		(": not " + ", ".join(unreached.slice(0, 8))) if not unreached.is_empty() else ""))
+	var kinds := {}
+	for n in doors:
+		var pr := _city.marker_props(n)
+		if String(pr.get("role", "")) == "storefront":
+			kinds[String(_city.marker_props(String(pr.get("vendor", ""))).get("business", pr.get("shop", "")))] = true
+	_check(kinds.size() >= 14, "%d kinds of business round the city (%s)" % [kinds.size(), ", ".join(kinds.keys())])
 	_check(Vendor.is_vendor("O42_Cook_Diner") and Vendor.is_vendor("O42_KaraokeHost"), "the diner's cook sells food, the karaoke host drinks")
 	# closed fronts: locked, and F says so
 	var locked := _city.get_tree().get_nodes_in_group(&"o42_door")
@@ -399,6 +428,16 @@ func _qol() -> void:
 	_ql.notify.connect(grab)
 	if not locked.is_empty():
 		var d := locked[0] as Node3D
+		var npcs := _city.marker_names("NPC_")
+		for l: Node3D in locked:		# (one with nobody else to talk to beside it)
+			var alone := true
+			for n in npcs:
+				if (_city.markers[n].xform as Transform3D).origin.distance_to(_city.to_local(l.global_position)) < 5.0:
+					alone = false
+					break
+			if alone:
+				d = l
+				break
 		await _goto(_city.to_local(d.global_position))
 		_player.global_position = d.global_position
 		await _frames(5)
@@ -416,7 +455,7 @@ func _qol() -> void:
 	var counts := {}
 	for mk in marks:
 		counts[mk.kind] = int(counts.get(mk.kind, 0)) + 1
-	_check(MapMarkers.city_texture() != null and int(counts.get("venue", 0)) == roles.interior and int(counts.get("shop", 0)) == roles.storefront \
+	_check(MapMarkers.city_texture() != null and int(counts.get("venue", 0)) == roles.interior and int(counts.get("shop", 0)) + int(counts.get("shop_flavor", 0)) == roles.storefront \
 		and int(counts.get("tram", 0)) == 8, "the city's map: %d venue, %d shop, %d tram and %d directory icons, each named" % [
 		int(counts.get("venue", 0)), int(counts.get("shop", 0)), int(counts.get("tram", 0)), int(counts.get("kiosk", 0))])
 	var kiosks := _city.get_tree().get_nodes_in_group(&"o42_kiosk")
@@ -450,6 +489,146 @@ func _qol() -> void:
 	_check(tm != null and tm.find_children("Stop_*", "Button", true, false).size() == 8, "the maglev's map: a button for each of the 8 stops")
 	if tm:
 		tm.free()
+
+
+func _life() -> void:
+	print("[o42] a living city")
+	var life: O42Life = _city.get_node_or_null("O42Life")
+	_check(life != null and _city.get_node_or_null("CityJobs") != null and _city.get_node_or_null("DroneRace") != null, "O42Life, CityJobs, DroneRace in the city")
+	if life == null:
+		return
+	# the station's hours
+	StationClock.pin(8.0)
+	var morning := StationClock.crowd_per_route("Boulevards_Arch")
+	var morning_res := StationClock.crowd_per_route("ResidentialRing")
+	StationClock.pin(23.0)
+	_check(StationClock.phase() == "night" and StationClock.crowd_per_route("LeisureDeck") > StationClock.crowd_per_route("ResidentialRing")
+		and morning > StationClock.crowd_per_route("Boulevards_Arch") and StationClock.sitters("LeisureDeck") > StationClock.sitters("CommerceRing"),
+		"the hours: commuters on the boulevards at 08:00 (%d a route), the Leisure Deck busy and the homes quiet at 23:00 (%d vs %d)" % [
+		morning, StationClock.crowd_per_route("LeisureDeck"), StationClock.crowd_per_route("ResidentialRing")])
+	_check(morning_res >= 1, "(nobody's street is empty)")
+	StationClock.pin(13.0)
+	var spots := 0
+	for k: String in life.spots:
+		spots += (life.spots[k] as Array).size()
+	_check(spots >= 30, "%d chatter spots baked beside the routes" % spots)
+	# chatter: stand near a spot in the Commerce Ring, a group gathers and talks
+	var spot: Vector3 = (life.spots.get("CommerceRing", []) as Array)[0] if not (life.spots.get("CommerceRing", []) as Array).is_empty() else Vector3.INF
+	if spot == Vector3.INF:
+		_check(false, "a chatter spot in the Commerce Ring")
+		return
+	await _goto(spot + Vector3(4.0, 0.0, 0.0))
+	life.end_event()
+	for i in 120:                            # (a group gathers)
+		await process_frame
+		if not life.active_groups().is_empty():
+			break
+	var gs := life.active_groups()
+	_check(not gs.is_empty() and gs.size() <= O42Life.MAX_GROUPS and gs.all(func(g: Dictionary) -> bool: return int(g.size) >= 2 and int(g.size) <= 4),
+		"chatter: %d groups of 2-4 people near the player (at most %d)" % [gs.size(), O42Life.MAX_GROUPS])
+	var near_g: Dictionary = {}
+	for g: Dictionary in gs:
+		if near_g.is_empty() or (g.at as Vector3).distance_to(_player.global_position) < (near_g.at as Vector3).distance_to(_player.global_position):
+			near_g = g
+	if near_g.is_empty():
+		return
+	_player.global_position = (near_g.at as Vector3) + Vector3(2.5, 0.2, 0.0)     # (stand beside them, listening)
+	var vo := VoiceOver.instance()
+	vo.stop()
+	life._voice_t = 0.0
+	life.groups[near_g.key].line = 0
+	life.groups[near_g.key].voiced = false
+	life.groups[near_g.key].t = 0.2
+	var said: Array[String] = []
+	var voiced := false
+	var most_bubbles := 0
+	var cb: Node = root.find_child("ChatBox", true, false)
+	var t_end := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < t_end:
+		await process_frame
+		var g: Dictionary = life.groups.get(near_g.key, {})
+		if g.is_empty():
+			break
+		var last := String(g.get("last", ""))
+		if last != "" and not said.has(last):
+			said.append(last)
+		voiced = voiced or (vo.is_speaking() and vo.current_voice != "")
+		if cb:
+			most_bubbles = maxi(most_bubbles, (cb.bubbles() as Array).size())
+		if said.size() >= 3 and voiced:
+			break
+	_check(said.size() >= 3, "they talk: %s" % " / ".join(said.slice(0, 3)))
+	_check(cb == null or most_bubbles > 0, "speech bubbles over them (%d)" % most_bubbles)
+	_check(voiced, "a conversation's first line, voiced up close")
+	var t0 := life._voice_t
+	_check(t0 > O42Life.VOICE_GAP - 20.0, "then the voices rest (%.0f s before the next)" % t0)
+	# reactions: only once earned
+	var maw_ok := O42Life.needs_met("quest:into_the_underdeep")
+	var convos := life.conversations().map(func(c: Dictionary) -> String: return String(c.id))
+	_check(convos.has("maw") == maw_ok, "\"That's the one who killed The Maw...\" only once they have (%s)" % ("they have" if maw_ok else "not yet"))
+	StationClock.pin(23.0)
+	var night := life.conversations().map(func(c: Dictionary) -> String: return String(c.id))
+	_check(night.has("karaoke") and not night.has("shift"), "night talk (karaoke) at night, not the morning shift's")
+	StationClock.pin(13.0)
+	# walking off lets them go
+	var lent := (_city.people as Node).get("lent").size() as int
+	await _goto(Vector3(0.0, 0.0, -150.0))
+	for i in 10:
+		await process_frame
+	_check(life.active_groups().all(func(g: Dictionary) -> bool: return (g.at as Vector3).distance_to(_player.global_position) < O42Life.RELEASE_R + 5.0),
+		"walking off, the far groups go back to the pool (%d lent before, %d now)" % [lent, (_city.people as Node).get("lent").size()])
+	_check(_city.people.crowd_count() <= _city.people.MAX_CROWD, "everyone out (crowd and chatter) within the cap: %d of %d" % [_city.people.crowd_count(), _city.people.MAX_CROWD])
+	# events: each starts near the player and cleans up
+	await _goto(spot + Vector3(4.0, 0.0, 0.0))
+	var pp := _city.to_local(_player.global_position)
+	var ran: Array[String] = []
+	for k in O42Life.EVENTS:
+		if k == "drunk":
+			continue
+		life.end_event()
+		for key: String in life.groups.keys():
+			life._release(key)
+		if life.start_event(k, pp):
+			ran.append(k)
+			for i in 30:
+				await process_frame
+			if k == "busker":
+				var tip: Node = _city.get_node_or_null("Event_Busker_Tip")
+				var c0 := _ql.credits
+				_ql.credits = maxi(_ql.credits, 10)
+				c0 = _ql.credits
+				_check(tip != null and tip.tip() and _ql.credits == c0 - 5, "the street musician takes a 5-Credit tip")
+			life.end_event()
+	_check(ran.size() == O42Life.EVENTS.size() - 1, "ambient events near the player: %s" % ", ".join(ran))
+	await _goto(_city.to_local(_city.marker_pos("Door_EventHorizon")) + Vector3(0.0, 0.0, -8.0))
+	life.end_event()
+	for key: String in life.groups.keys():
+		life._release(key)
+	_check(life.start_event("drunk", _city.to_local(_player.global_position)), "a drunk thrown out of the Event Horizon")
+	var ws: Array = life.event.get("walkers", [])
+	var t_out := Time.get_ticks_msec() + 6000          # (he stumbles out: a few seconds)
+	while Time.get_ticks_msec() < t_out and ws.size() == 2 and (ws[1] as Node3D).global_position.distance_to(_city.marker_pos("Door_EventHorizon")) <= 2.0:
+		await process_frame
+	_check(ws.size() == 2 and (ws[1] as Node3D).global_position.distance_to(_city.marker_pos("Door_EventHorizon")) > 2.0, "out the door he goes")
+	life.end_event()
+	_check(life.event.is_empty() and _city.get_node_or_null("Event_Drone") == null, "and the event's gone after")
+	# hawkers
+	var hawked := false
+	for section: String in _city.people.named:
+		if String(_city.marker_props(String(_city.people.named[section].marker)).get("shop", "")) in ["food", "drink", "cyber"] and _city.people.named[section].node:
+			var n: Node3D = _city.people.named[section].node
+			await _goto(_city.to_local(n.global_position) + Vector3(2.0, 0.0, 2.0))
+			life._hawk_t = 0.0
+			for i in 30:
+				await process_frame
+			hawked = n.has_meta(&"said")
+			break
+	_check(hawked, "a shopkeeper calls out to the passer-by")
+	# the things to do are there
+	_check(_city.get_node_or_null("Panel_Arcade_Cabinet_1") != null and _city.get_node_or_null("Panel_HoloCard_Table_1") != null
+		and _city.has_marker("Stage_Karaoke") and _city.get_node_or_null("DroneRace_Terminal") != null and _city.get_node_or_null("Panel_NoticeBoard_N") != null,
+		"the arcade, the holo-card tables, karaoke, the drone races and the odd-jobs boards")
+	StationClock.pin(-1.0)
 
 
 func _tram() -> void:

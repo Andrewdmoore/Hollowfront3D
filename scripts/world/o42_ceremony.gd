@@ -166,11 +166,16 @@ func start(player: Node3D) -> void:
 		_who.text = String(l[0])
 		_text.text = String(l[1])
 		Chat.instance().post(Chat.message("say", String(l[1]), String(l[0]), "npc:o42_ceremony"))
+		var vo := VoiceOver.instance()
+		var hold := LINE_TIME
+		if vo.say(VoiceCast.for_name(String(l[0])), String(l[1])):      # (spoken: as long as the voice takes)
+			hold = maxf(3.0, vo.length() + 0.8)
 		var t := 0.0
 		_skip = false
-		while t < LINE_TIME and not _skip and running:
+		while t < hold and not _skip and running:
 			await get_tree().process_frame
 			t += get_process_delta_time()
+		vo.stop()
 		if not running:
 			break
 		if bool(l[2]):

@@ -1,0 +1,18 @@
+{
+ "discovery.Hauler": 2,
+ "discovery.KassiusRig": 2,
+ "discovery.O42_ArrivalDocks": 2,
+ "discovery.O42_ArrivalWay": 2,
+ "discovery.O42_HearthsidePark": 1,
+ "discovery.O42_TheOrrery": 1,
+ "discovery.O42_Underdecks": 2,
+ "discovery.WorkersBlock": 2,
+ "fishing.wraith_caught.0": 2,
+ "npc.O42_ProfTrainer_FieldEngineering.lines.1": 2,
+ "quest.dish_duty.ready.0": 2,
+ "quest.ghosts_in_the_machine.ready.3": 1,
+ "quest.lost_cargo.available.2": 2,
+ "quest.the_last_shift.in_progress.0": 2,
+ "quest.the_pool_filter.ready.1": 1,
+ "quest.tracks_in_the_ash.in_progress.0": 2
+}

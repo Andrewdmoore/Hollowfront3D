@@ -922,3 +922,39 @@ facade soffits.
 - Ashfall and the Reaches already ranged their meshes by size with a fade (`PerfManager.RANGES`: 45 m under 0.6 m,
   90 m or more above).
 - Godot generates LODs for every imported chunk mesh (`meshes/generate_lods`).
+
+## Open city
+
+The QOL pass left 89 shop fronts shuttered and the city felt dead. `tools/blender/outpost42_open.py` (once, flag
+`o42_open`, after `outpost42_lid.py`) opens all but `KEEP_CLOSED` of them: each front's building has its ground floor
+carved into a small walk-in shop (the venues' way: the shell lifted to the first floor) with an open door, a counter,
+lit shelves of goods, the neon word over the door when the business has one, and a shopkeeper marker
+(`NPC_Shopkeeper_O<n>`, props `shop`, `shop_name`, `business`). The Door marker becomes a storefront (its `display`,
+`shop`, `vendor`). Businesses per district (`MIX`): the Commerce Ring's shops branched out (outfitter, arms,
+provisions, supplies, general store: the named vendors' stock) and new ones -- noodle bars, street food, bars,
+cybernetics, pharmacies, a tailor, pawn shops, hydroponic flowers, datachips and books, holo-ink tattoos, repairs, a
+transit office, a credit exchange, a games shop. `tools/o42_people.py` gives each keeper a vendor table by its kind
+(`SHOP_GOODS`, `SHOP_STOCK_OF`) and a greeting (`BUSINESS_DIALOGUE`); the flavour businesses (`tickets`, `flavor`)
+have a keeper to talk to and nothing for sale. The shut ones carry a reason (BACK SOON, under renovation).
+Maps: a sold-from shop is an amber square, a flavour shop a dim one. Chain after it: export, reimport, `bake_o42_nav`,
+`o42_people.py`, the integrity / outpost42 / stairs verifies.
+
+## A living city
+
+- **Station hours** (`scripts/world/station_clock.gd`): a 48-minute station day from the system clock. Walkers per
+  route by phase and district (commuters on the boulevards in the morning, the Commerce Ring at midday, the Leisure
+  Deck at night, quiet homes at night), more people on the bars' and lounges' seats after dark.
+- **Chatter** (`scripts/world/o42_life.gd`, lines in `data/city_life.json`): groups of 2-4 citizens (O42People's pool,
+  lent and given back) at the chatter spots `bake_o42_nav.gd` finds (open floor 3 m beside the routes, reachable,
+  14 m apart). Only the `MAX_GROUPS` nearest within 30 m have people. Speech bubbles within 14 m, a talking gesture per
+  line; a conversation's first line voiced within 9 m, then the voices rest `VOICE_GAP` s. Topics by the hour and the
+  player's deeds (`needs`: quest turned in / flag).
+- **Hawkers**: the shops' keepers call out their goods when you pass (a cooldown each).
+- **Events** every 70-140 s near the player: a busker (tip 5 Credits), a security stop, a drunk thrown out of the
+  Event Horizon, a delivery drone, a glitching holo-ad, an argument at a stall, a voiced Kessler announcement.
+- **Things to do**: the Gambit Lounge's cabinets play three games (`arcade_games.gd`, `ArcadeWindow`: high scores per
+  character), holo-cards at its four tables (`holo_cards.gd`, `HoloCardsWindow`), drone races over the Concourse every
+  150 s with a betting terminal (`drone_race.gd`), the karaoke stage, food and drink buffs (`scripts/items/city_food.gd`:
+  one food, one drink buff), vanity toys from the new shops, the daily odd-jobs board at every notice board and three
+  neighbours' side stories (`city_jobs.gd`, `JobsWindow`; reputation with the city), fishing at the Arboretum pond.
+- Tests: `tools/verify_city_games.gd` (mini-games, odd-jobs, stories, food), `verify_outpost42` "a living city".

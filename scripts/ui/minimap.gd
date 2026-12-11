@@ -305,9 +305,11 @@ func _draw_city(c: Outpost42City, centre: Vector2, pp: Vector2) -> void:
 	for mk in MapMarkers.city_marks(c):
 		var m := _to_view(MapMarkers.flat(mk.pos) - pp)
 		var inside := absf(m.x) < SIZE * 0.5 - 4.0 and absf(m.y) < SIZE * 0.5 - 4.0
-		if not inside:
-			continue
 		var kind := String(mk.kind)
+		if kind == "job":                         # (an odd-job's spot: on the rim when it's further, like an objective)
+			m = _clamped(m, clamp_r)
+		elif not inside:
+			continue
 		MapMarkers.draw_city_icon(_view, kind, centre + m, 6.0 if kind == "venue" else 4.5)
 		var label := String(mk.short)
 		if label != "" and (kind == "venue" or (kind == "shop" and m.length() < SIZE * 0.3) or kind == "tram"):

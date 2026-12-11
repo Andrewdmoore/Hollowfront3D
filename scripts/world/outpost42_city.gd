@@ -127,6 +127,9 @@ var places: Node
 var doors: Node
 var audio: Node
 var ceremony: Node
+var life: Node
+var jobs: Node
+var race: Node
 
 
 ## The city in `tree`'s current scene, or null.
@@ -169,7 +172,8 @@ func _ready() -> void:
 	_build_fog()
 	visible = false
 	for script_path in ["res://scripts/world/o42_traffic.gd", "res://scripts/world/o42_tram.gd", "res://scripts/world/o42_people.gd",
-			"res://scripts/world/o42_places.gd", "res://scripts/world/o42_doors.gd", "res://scripts/world/o42_audio.gd", "res://scripts/world/o42_ceremony.gd"]:
+			"res://scripts/world/o42_places.gd", "res://scripts/world/o42_doors.gd", "res://scripts/world/o42_audio.gd", "res://scripts/world/o42_ceremony.gd",
+			"res://scripts/world/o42_life.gd", "res://scripts/world/city_jobs.gd", "res://scripts/world/drone_race.gd"]:
 		if ResourceLoader.exists(script_path):
 			var n: Node = (load(script_path) as GDScript).new()
 			add_child(n)
@@ -180,6 +184,9 @@ func _ready() -> void:
 	doors = get_node_or_null("O42Doors")
 	audio = get_node_or_null("O42Audio")
 	ceremony = get_node_or_null("O42Ceremony")
+	life = get_node_or_null("O42Life")
+	jobs = get_node_or_null("CityJobs")
+	race = get_node_or_null("DroneRace")
 
 
 func _exit_tree() -> void:

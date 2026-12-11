@@ -16,7 +16,7 @@ extends Node
 const SIT_KIND := {"EventHorizon": "stool", "Lounge": "booth", "Chess": "stool", "HoloCards": "stool", "GameRoom": "stool",
 	"Terminal": "bench", "Ceremony": "bench", "Diner_Stool": "stool", "Diner_Booth": "booth", "Karaoke_Booth": "booth"}
 ## The Gambit Lounge's cabinets (Arcade_Cabinet_n: the city's arcade), by number.
-const ARCADE_GAMES := ["ASTEROID MINER", "VOID RUNNER", "DRONE DEFENSE", "ORBIT RACER", "KESSLER KONG"]
+const ARCADE_GAMES := ArcadeGames.GAMES
 
 var city: Outpost42City
 var pond: FishingSpot
@@ -268,10 +268,12 @@ func _fun() -> void:
 		_panel(n, "chess", "[F] Chess table")
 	for n in city.marker_names("Arcade_Cabinet_"):
 		_panel(n, "arcade", "[F] Play %s" % _game(n))
+	for n in city.marker_names("HoloCard_Table_"):
+		_panel(n, "holocards", "[F] Play holo-cards")
 	for n in city.marker_names("Telescope_"):
 		_panel(n, "telescope", "[F] Look through the telescope")
 	for n in city.marker_names("NoticeBoard_"):
-		_panel(n, "notices", "[F] Read the notices")
+		_panel(n, "notices", "[F] Notices & odd-jobs")
 
 
 func _panel(n: String, kind: String, label: String) -> O42Panel:
@@ -297,14 +299,17 @@ func use_fun(p: O42Panel) -> void:
 			QuestLog.instance().set_flag("o42_chess_seen")
 			sit_at_chess(String(p.data.get("marker", "")), player)
 		"arcade":
-			var score := randi_range(1200, 98000)
-			QuestLog.instance().record_secret("o42_arcade")
-			QuestLog.instance().notify.emit("You play a round of %s: %d points. %s" % [_game(String(p.data.get("marker", ""))), score,
-				"NEW HIGH SCORE!" if score > 90000 else "The cabinet's high score is still \"KSL 99,999\"."], "system")
+			ArcadeWindow.instance().open(_game(String(p.data.get("marker", ""))))
+		"holocards":
+			HoloCardsWindow.instance().open(String(p.data.get("marker", "")))
 		"telescope":
 			reader.open("Telescope", "The Observation Lounge", "Ashfall fills the eyepiece: the ash bands, the dark scar of the Reaches, and -- if you know where to look -- a pinprick of light that is Ashfall Station, still burning its lamps.", p)
 		"notices":
-			reader.open("Notice Board", "Outpost-42", "\n\n".join(NOTICES), p)
+			ChoiceMenu.open(get_tree(), "Notice Board", "Outpost-42", ["Today's odd-jobs", "Read the notices"] as Array[String], func(i: int) -> void:
+				if i == 0:
+					JobsWindow.instance().open()
+				elif i == 1:
+					reader.open("Notice Board", "Outpost-42", "\n\n".join(NOTICES), p), p)
 
 
 static func _game(cabinet: String) -> String:

@@ -232,6 +232,41 @@ const CONSUMABLES: Dictionary = {
 		"effect_type": "recall", "effect_amount": 0.0, "sell_value": 0,
 		"description": "A Kessler Deepworks transit beacon. Use: after a 10 second channel, return to where it's keyed (an innkeeper keys it). 15 minute cooldown. It never runs out.",
 	},
+	"dumplings": {
+		"item_name": "Pork-Free Dumplings", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 90.0, "sell_value": 4,
+		"description": "Six to a box, vat-protein and spring onion. Health returns over 12 seconds; Well Fed: +4 Power for 15 minutes.",
+	},
+	"skewers": {
+		"item_name": "Grill Skewers", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 80.0, "sell_value": 3,
+		"description": "Charred, glazed, on a reusable steel stick (please return the stick). Health returns over 12 seconds; Well Fed: +4 Precision for 15 minutes.",
+	},
+	"synth_sake": {
+		"item_name": "Synth-Sake", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "regen", "effect_amount": 40.0, "sell_value": 3,
+		"description": "Rice wine that has never met rice. Health returns over 12 seconds; Warm Inside: +3 Synapse for 10 minutes.",
+	},
+	"holo_ink": {
+		"item_name": "Holo-Ink Tattoo", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
+		"effect_type": "toy", "effect_amount": 0.0, "sell_value": 5,
+		"description": "Vanity. A moving holo-tattoo for an hour: a little drone loops round your wrist.",
+	},
+	"hydro_rose": {
+		"item_name": "Hydroponic Rose", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "toy", "effect_amount": 0.0, "sell_value": 2,
+		"description": "Vanity. A real rose, grown under lamps. Wear it for half an hour.",
+	},
+	"disco_ball": {
+		"item_name": "Pocket Disco Ball", "slot_type": "consumable", "rarity": Rarity.FIELD_TESTED,
+		"effect_type": "toy", "effect_amount": 0.0, "sell_value": 4,
+		"description": "Toy. Throw it up; it hangs there spinning. You will dance.",
+	},
+	"pulp_novel": {
+		"item_name": "Pulp Novel Datachip", "slot_type": "consumable", "rarity": Rarity.STANDARD_ISSUE,
+		"effect_type": "toy", "effect_amount": 0.0, "sell_value": 1,
+		"description": "Reading. DEEP STATION BLUES, a noir in twelve chapters. Mostly ash and trouble.",
+	},
 	"bait_grubs": {
 		"item_name": "Bait Grubs", "slot_type": "material", "rarity": Rarity.STANDARD_ISSUE, "sell_value": 1,
 		"description": "Fishing supply. Still wriggling.",
