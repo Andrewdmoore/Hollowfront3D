@@ -15,7 +15,10 @@ const ROW_COSTS := [150, 400, 900, 1800, 3500]
 const ASHFALL_SLOTS := 12
 
 ## Tests point this elsewhere.
-static var path := PATH
+## The vault file: bank.json beside the characters folder (user://bank.json; the test sandbox moves CharacterStore.root,
+## and the vault with it -- a static path set from the sandbox didn't hold).
+static func file() -> String:
+	return CharacterStore.root.get_base_dir().path_join("bank.json")
 static var _slots: Array = []
 static var _rows := 0
 static var _loaded := false
@@ -33,14 +36,14 @@ static func load_vault() -> void:
 	_slots = []
 	_rows = 0
 	var data := {}
-	for p in [path, path + ".bak"]:
+	for p in [file(), file() + ".bak"]:
 		if FileAccess.file_exists(p):
 			var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 			if v is Dictionary and (v as Dictionary).has("version"):
 				data = v
 				break
 	if int(data.get("version", VERSION)) > VERSION:
-		push_warning("Bank: %s is from a newer version; not touching it." % path)
+		push_warning("Bank: %s is from a newer version; not touching it." % file())
 		data = {}
 	_rows = clampi(int(data.get("rows", 0)), 0, ROW_COSTS.size())
 	_slots.resize(capacity())
@@ -53,6 +56,7 @@ static func load_vault() -> void:
 static func save_vault() -> Error:
 	var data := {"version": VERSION, "rows": _rows, "slots": _slots.map(func(s: Variant) -> Variant:
 		return (s as Item).to_dict() if s != null else null)}
+	var path := file()
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -68,6 +72,7 @@ static func save_vault() -> Error:
 
 static func _changed() -> void:
 	save_vault()
+	QuestLog.instance().save_game()         # (at once, with the vault: a crash between the two would dupe or lose items)
 	for cb in changed_hook:
 		if cb.is_valid():
 			cb.call()

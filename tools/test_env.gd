@@ -88,8 +88,7 @@ static func _sandbox() -> void:
 	CharacterStore.last_created = ""
 	QuestLog.save_path = save_path()
 	GameSettings.path = dir().path_join("settings.cfg")
-	Bank.path = dir().path_join("bank.json")          # (the vault shared by the PC's characters: Bank)
-	Bank.reload()
+	Bank.reload()                                     # (the vault follows CharacterStore.root: Bank.file())
 	Mmo.clock_override = -1.0
 
 
